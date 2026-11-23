@@ -25,13 +25,10 @@ function build(): void
 #[AsTask(description: 'Builds the production image of the last commit, pushes it to the registry of the VPS and deploys it with Dokploy')]
 function deploy(): void
 {
-    // From the environment only: the repository is public, and the names of the hosts stay out of it.
+    // Never from the repository: it is public, and the names of the hosts stay out of it.
     // DOKPLOY_APPLICATION_ID is in the URL of the application in the dashboard, DOKPLOY_API_KEY in
     // Settings > Profile > API/CLI Keys.
-    $env = [];
-    foreach (['RSSBASE_REGISTRY', 'DOKPLOY_URL', 'DOKPLOY_APPLICATION_ID', 'DOKPLOY_API_KEY'] as $name) {
-        $env[$name] = getenv($name) ?: throw new \RuntimeException("Set {$name} to deploy.");
-    }
+    $env = \settings('RSSBASE_REGISTRY', 'DOKPLOY_URL', 'DOKPLOY_APPLICATION_ID', 'DOKPLOY_API_KEY');
     $dokploy = rtrim($env['DOKPLOY_URL'], '/');
 
     // Production runs a commit: an image of uncommitted changes could not be traced or rebuilt.

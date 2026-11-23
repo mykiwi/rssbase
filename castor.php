@@ -2,6 +2,7 @@
 
 use Castor\Attribute\AsRawTokens;
 use Castor\Attribute\AsTask;
+use Symfony\Component\Dotenv\Dotenv;
 
 use function Castor\context;
 use function Castor\exit_code;
@@ -150,6 +151,28 @@ function make(string ...$targets): void
 {
     // An unbounded --jobs is fine: the graph of app/Makefile never has more than a few runnable recipes.
     run(['make', '--jobs', '--silent', '--no-print-directory', ...$targets]);
+}
+
+/**
+ * The settings that stay out of this public repository: from the environment, as CI gives them, or
+ * else from the .env of the repository, which Git ignores.
+ *
+ * @return array<string, string>
+ */
+function settings(string ...$names): array
+{
+    // parse() rather than load_dot_env(), which puts the whole file in the environment of every child
+    // process: a secret goes only to the task that asks for it.
+    $file = context()['root_dir'] . '/.env';
+    $fromFile = is_file($file) ? (new Dotenv())->parse(file_get_contents($file), $file) : [];
+
+    $settings = [];
+    foreach ($names as $name) {
+        $settings[$name] = (getenv($name) ?: ($fromFile[$name] ?? null))
+            ?: throw new \RuntimeException("Set {$name} in the environment or in .env.");
+    }
+
+    return $settings;
 }
 
 #[AsTask(description: 'Clears and warms the application cache', namespace: 'app', aliases: ['cache-clear'])]
