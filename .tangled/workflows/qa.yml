@@ -10,6 +10,11 @@ when:
 engine: microvm
 image: nixos
 
+# The project's own builds of PHP and FrankenPHP, which castor nix:cache pushes there. Without them,
+# each run compiles both for 8 minutes.
+substituters:
+  https://rssbase.cachix.org: "rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc="
+
 environment:
   NIX_CONFIG: "experimental-features = nix-command flakes"
 

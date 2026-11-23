@@ -16,6 +16,10 @@ image: nixos
 dependencies:
   - tailscale
 
+# As in qa.yml: the project's own builds of PHP and FrankenPHP.
+substituters:
+  https://rssbase.cachix.org: "rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc="
+
 environment:
   NIX_CONFIG: "experimental-features = nix-command flakes"
 

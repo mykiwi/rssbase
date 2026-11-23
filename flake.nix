@@ -66,6 +66,7 @@
           pkgs.jq
           pkgs.gnumake
           pkgs.skopeo
+          pkgs.cachix
           shortcuts
         ];
 

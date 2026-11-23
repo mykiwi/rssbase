@@ -1,0 +1,32 @@
+# Fills the Cachix cache that qa.yml and deploy.yml read: the dev shell of the flake, of which PHP and
+# FrankenPHP are the project's own builds. Only when what the dev shell is made of changes.
+#
+# CACHIX_AUTH_TOKEN is a secret of the repository, allowed to write to the cache.
+when:
+  - event: ["push"]
+    branch: ["main"]
+    paths: ["flake.nix", "flake.lock", "infra/packages/**"]
+  - event: ["manual"]
+
+engine: microvm
+image: nixos
+
+dependencies:
+  - cachix
+
+substituters:
+  https://rssbase.cachix.org: "rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc="
+
+environment:
+  NIX_CONFIG: "experimental-features = nix-command flakes"
+
+steps:
+  - name: Build and push the dev shell
+    command: |
+      set -euo pipefail
+      : "${CACHIX_AUTH_TOKEN:?add it to the secrets of the repository}"
+
+      # watch-exec pushes each build as soon as it is done, not at the end. The spindle sets the time
+      # limit of a workflow, 15 minutes on the hosted one, and a cold build takes about 9: a run that is
+      # stopped still leaves its finished builds to the next one.
+      cachix watch-exec rssbase -- nix develop --command true
