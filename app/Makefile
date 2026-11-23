@@ -36,6 +36,14 @@ var/tailwind/app.built.css: config/packages/symfonycasts_tailwind.yaml assets/ve
 	bin/console tailwind:build
 	touch $@
 
+# The Node.js server of playwright-php, installed by npm ci from its own lock, which gives the Playwright whose
+# browser playwright-browsers.json pins. Without an argument, playwright-install downloads no browser. Composer
+# removes the server with the package, so any change of the vendors asks it again; it returns at once when up to date.
+var/make/playwright-server: vendor/composer/installed.json
+	vendor/bin/playwright-install
+	mkdir -p $(@D)
+	touch $@
+
 # Out of the dev shell, which a stale hash in playwright-browsers.json would stop: nix-hashes writes the new one first.
 # The link is a garbage-collector root, and tests/bootstrap.php gives it to Playwright. Its date is the one of the store.
 var/make/chromium: var/make/nix-hashes ../infra/packages/playwright-browsers.json ../infra/packages/playwright-browsers.nix
@@ -57,8 +65,8 @@ var/data_test.db: vendor/composer/installed.json $(wildcard src/Migrations/*.php
 
 # The download hashes of infra/packages/app.nix follow the lock files, or the production build stops. A
 # stamp rather than app.nix itself: git dates a file it checks out to the checkout, not to its content.
-# The installed vendors give the revision of the browser of the e2e suite.
-var/make/nix-hashes: vendor/composer/installed.json importmap.php
+# The installed Playwright gives the revision of the browser of the e2e suite.
+var/make/nix-hashes: var/make/playwright-server importmap.php
 	castor prod:hashes
 	mkdir -p $(@D)
 	touch $@
