@@ -5,32 +5,106 @@ namespace prod;
 use Castor\Attribute\AsOption;
 use Castor\Attribute\AsTask;
 
+use function Castor\capture;
 use function Castor\context;
+use function Castor\http_client;
 use function Castor\io;
 use function Castor\run;
 
 #[AsTask(description: 'Builds the production image from the flake, refreshing the download hashes of infra/packages/app.nix, and loads it into Docker')]
-function build(): string
+function build(): void
+{
+    [$stream, $image] = image();
+
+    run("{$stream} 2>/dev/null | docker load --quiet", context: context()->withQuiet());
+    run(['docker', 'tag', $image, 'rssbase:latest']);
+    io()->success("Loaded {$image}, also tagged rssbase:latest");
+}
+
+#[AsTask(description: 'Builds the production image of the last commit, pushes it to the registry of the VPS and deploys it with Dokploy')]
+function deploy(): void
+{
+    // From the environment only: the repository is public, and the names of the hosts stay out of it.
+    // DOKPLOY_APPLICATION_ID is in the URL of the application in the dashboard, DOKPLOY_API_KEY in
+    // Settings > Profile > API/CLI Keys.
+    $env = [];
+    foreach (['RSSBASE_REGISTRY', 'DOKPLOY_URL', 'DOKPLOY_APPLICATION_ID', 'DOKPLOY_API_KEY'] as $name) {
+        $env[$name] = getenv($name) ?: throw new \RuntimeException("Set {$name} to deploy.");
+    }
+    $dokploy = rtrim($env['DOKPLOY_URL'], '/');
+
+    // Production runs a commit: an image of uncommitted changes could not be traced or rebuilt.
+    $changes = capture(['git', 'status', '--porcelain', '--untracked-files=no'], context: context()->withWorkingDirectory(context()['root_dir']));
+    if ('' !== $changes) {
+        throw new \RuntimeException("Commit or stash these changes before deploying:\n{$changes}");
+    }
+
+    [$stream, $image] = image();
+    $remote = "{$env['RSSBASE_REGISTRY']}/{$image}";
+
+    // skopeo rather than docker push: CI has no Docker daemon. It needs a seekable archive, not the stream.
+    // --insecure-policy: the policy checks the signatures of pulled images, and this one is built here.
+    io()->section("Pushing {$remote}");
+    $archive = tempnam(sys_get_temp_dir(), 'rssbase-image-');
+    try {
+        run("{$stream} 2>/dev/null > {$archive}", context: context()->withQuiet());
+        run(['skopeo', '--insecure-policy', 'copy', '--quiet', "docker-archive:{$archive}", "docker://{$remote}"]);
+    } finally {
+        unlink($archive);
+    }
+
+    io()->section('Deploying with Dokploy');
+    $api = static fn(string $method, string $route, array $options): array => http_client()
+        ->request($method, "{$dokploy}/api/{$route}", ['headers' => ['x-api-key' => $env['DOKPLOY_API_KEY']], ...$options])
+        ->toArray();
+    $applicationId = $env['DOKPLOY_APPLICATION_ID'];
+
+    // The registry answers only on the tailnet, without credentials: the VPS pulls from it like any peer.
+    $api('POST', 'application.saveDockerProvider', ['json' => [
+        'applicationId' => $applicationId,
+        'dockerImage' => $remote,
+        'username' => null,
+        'password' => null,
+        'registryUrl' => null,
+    ]]);
+    $api('POST', 'application.deploy', ['json' => ['applicationId' => $applicationId, 'title' => $image]]);
+
+    // Dokploy queues the deploy: the application goes to "running", then to "done" or "error".
+    $started = false;
+    for ($deadline = time() + 600; time() < $deadline; sleep(3)) {
+        $status = $api('GET', 'application.one', ['query' => ['applicationId' => $applicationId]])['applicationStatus'] ?? null;
+        $started = $started || 'running' === $status;
+
+        if ('error' === $status) {
+            throw new \RuntimeException("Dokploy failed to deploy {$remote}: see the deployment logs in {$dokploy}.");
+        }
+        if ($started && 'done' === $status) {
+            io()->success("{$image} is deployed.");
+
+            return;
+        }
+    }
+
+    throw new \RuntimeException("The deploy of {$remote} did not finish in 10 minutes: see {$dokploy}.");
+}
+
+/**
+ * The flake builds a script that streams the image, so that no image archive lands in the Nix store.
+ *
+ * @return array{string, string} the script, and the image as rssbase:<commit>
+ */
+function image(): array
 {
     hashes();
 
     io()->section('Building the production image');
 
-    $c = context()->withWorkingDirectory(context()['root_dir']);
-    $stream = trim(
-        run(['nix', 'build', '.#docker-image-prod', '--no-link', '--print-out-paths'], context: $c->withPty(false))->getOutput(),
-    );
+    $c = context()->withWorkingDirectory(context()['root_dir'])->withPty(false);
+    $stream = trim(run(['nix', 'build', '.#docker-image-prod', '--no-link', '--print-out-paths'], context: $c)->getOutput());
+    $name = capture(['nix', 'eval', '--raw', '.#docker-image-prod.imageName'], context: $c);
+    $tag = capture(['nix', 'eval', '--raw', '.#docker-image-prod.imageTag'], context: $c);
 
-    $loaded = run("{$stream} 2>/dev/null | docker load --quiet", context: $c->withQuiet())->getOutput();
-    if (!preg_match('/^Loaded image: (\S+)$/m', $loaded, $matches)) {
-        throw new \RuntimeException("docker load did not name the image it loaded:\n{$loaded}");
-    }
-
-    $image = $matches[1];
-    run(['docker', 'tag', $image, 'rssbase:latest'], context: $c);
-    io()->success("Loaded {$image}, also tagged rssbase:latest");
-
-    return $image;
+    return [$stream, "{$name}:{$tag}"];
 }
 
 /**

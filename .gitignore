@@ -3,3 +3,6 @@
 /.castor.stub.php
 /.playwright-mcp/
 /compose.override.yaml
+
+# Deploy settings of castor prod:deploy: host names and API keys of the production.
+/.env
