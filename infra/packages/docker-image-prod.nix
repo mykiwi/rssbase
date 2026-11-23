@@ -1,0 +1,111 @@
+{
+  lib,
+  dockerTools,
+  writeShellScript,
+  writeTextDir,
+  bash,
+  coreutils,
+  cacert,
+  php,
+  frankenphp,
+  app,
+  tag,
+}:
+
+# The application and its runtime, for production: HTTP on port 8080, behind a reverse proxy that
+# terminates TLS. It needs APP_SECRET, and a volume on /data to keep the database and the sessions.
+let
+  user = "1000:1000";
+
+  # The settings of the Symfony performance guide. The code never changes in the image.
+  phpIni = writeTextDir "app.ini" ''
+    expose_php = 0
+    date.timezone = UTC
+    session.use_strict_mode = 1
+    realpath_cache_size = 4096K
+    realpath_cache_ttl = 600
+    opcache.interned_strings_buffer = 32
+    opcache.max_accelerated_files = 32531
+    opcache.memory_consumption = 256
+    opcache.validate_timestamps = 0
+  '';
+
+  entrypoint = writeShellScript "rssbase-entrypoint" ''
+    set -eu
+
+    # The application starts without a secret, and then signs the OAuth state with an empty key.
+    : "''${APP_SECRET:?must be set}"
+
+    # The application reaches them through links, which it cannot create a directory behind.
+    mkdir -p ${lib.concatMapStringsSep " " (dir: "${app.dataDir}/${dir}") app.stateDirs}
+
+    php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --all-or-nothing
+
+    exec "$@"
+  '';
+in
+dockerTools.streamLayeredImage {
+  name = "rssbase";
+  inherit tag;
+
+  # A new volume mounted on /data takes the owner of this directory. /bin/sh opens a shell in the
+  # running container, to reach bin/console.
+  fakeRootCommands = ''
+    mkdir -m 1777 tmp
+    mkdir data bin
+    chown ${user} data
+    ln -s ${lib.getExe bash} bin/sh
+  '';
+
+  config = {
+    User = user;
+    Entrypoint = [ entrypoint ];
+    Cmd = [
+      "frankenphp"
+      "run"
+      "--config"
+      "${../frankenphp/Caddyfile}"
+      "--adapter"
+      "caddyfile"
+    ];
+    WorkingDir = "${app}";
+    Env = [
+      "PATH=${
+        lib.makeBinPath [
+          php
+          frankenphp
+          coreutils
+        ]
+      }:/bin"
+      "SSL_CERT_FILE=${cacert}/etc/ssl/certs/ca-bundle.crt"
+      "HOME=/tmp"
+      "XDG_CONFIG_HOME=/tmp/xdg"
+      "XDG_DATA_HOME=/tmp/xdg"
+      "PHP_INI_SCAN_DIR=${frankenphp}/lib:${phpIni}"
+      "APP_BUILD_DIR=${app}/build"
+      "APP_CACHE_DIR=${app.cacheDir}"
+      "DATABASE_URL=sqlite:///${app.dataDir}/data.db"
+      # Any host, in plain HTTP: the reverse proxy in front holds the names and the certificates.
+      "SERVER_NAME=http://:8080"
+      "SERVER_BIND=0.0.0.0"
+      # The reverse proxy reaches the container through a private network: its X-Forwarded-* headers
+      # tell the application the address of the visitor and that the request came in HTTPS.
+      "SYMFONY_TRUSTED_PROXIES=private_ranges"
+    ];
+    ExposedPorts."8080/tcp" = { };
+    Volumes.${app.dataDir} = { };
+    # Durations in nanoseconds. The admin endpoint of Caddy answers once the server is up.
+    Healthcheck = {
+      Test = [
+        "CMD"
+        "php"
+        "-r"
+        "exit(false === @file_get_contents('http://localhost:2019/metrics') ? 1 : 0);"
+      ];
+      Interval = 30000000000;
+      Timeout = 5000000000;
+      StartPeriod = 60000000000;
+      Retries = 3;
+    };
+  };
+}

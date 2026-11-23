@@ -4,7 +4,7 @@
   inputs.multiverse.url = "github:fzakaria/nixpkgs-multiverse";
 
   outputs =
-    { multiverse, ... }:
+    { self, multiverse, ... }:
     let
       system = "x86_64-linux";
       mv = multiverse.multiverse.${system};
@@ -25,6 +25,12 @@
       symfony-lsp = pkgs.callPackage ./infra/packages/symfony-lsp.nix { };
       flarectl = pkgs.callPackage ./infra/packages/flarectl.nix { };
       docker-image-dev = pkgs.callPackage ./infra/packages/docker-image-dev.nix { inherit frankenphp; };
+      app = pkgs.callPackage ./infra/packages/app.nix { inherit php; };
+      docker-image-prod = pkgs.callPackage ./infra/packages/docker-image-prod.nix {
+        inherit php frankenphp app;
+        # The commit the image is built from, marked "-dirty" when the tree has uncommitted changes.
+        tag = self.shortRev or self.dirtyShortRev or "unversioned";
+      };
 
       shortcuts = pkgs.runCommand "shortcuts" { } ''
         mkdir -p $out/bin
@@ -42,6 +48,8 @@
           symfony-lsp
           flarectl
           docker-image-dev
+          app
+          docker-image-prod
           ;
       };
 
@@ -57,6 +65,7 @@
           pins.nodejs_26
           pkgs.jq
           pkgs.gnumake
+          pkgs.skopeo
           shortcuts
         ];
 
