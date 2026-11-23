@@ -43,18 +43,22 @@ let
     "/importmap.php"
   ];
 
-  # Nix finds a fixed-output derivation by its name and hash alone. Without the lock in the name, a
-  # changed lock would silently reuse the downloads of the previous one instead of failing on the hash.
-  lockId = path: builtins.substring 0 12 (builtins.hashFile "sha256" (root + path));
+  # Nix finds a fixed-output derivation by its name and hash alone. Without its inputs in the name, a
+  # changed one would silently reuse the downloads of the previous one instead of failing on the hash.
+  lockId =
+    paths:
+    builtins.substring 0 12 (
+      builtins.hashString "sha256" (lib.concatMapStrings (path: builtins.hashFile "sha256" (root + path)) paths)
+    );
 
   composerVendor = php.mkComposerVendor {
-    pname = "rssbase-${lockId "/composer.lock"}";
+    pname = "rssbase-${lockId [ "/composer.json" "/composer.lock" ]}";
     version = "0";
     src = only [
       "/composer.json"
       "/composer.lock"
     ];
-    vendorHash = "sha256-Vw/pWzR/UtTJtFgka4HleEoZn7pnoIkfr2P6J4VA1VI=";
+    vendorHash = "sha256-YrjxgEKZMgr/qRkk3SalxEGxdyMGJ0xZovk1fcnX688=";
   };
 
   # With the plugins of Composer: the one of symfony/runtime writes vendor/autoload_runtime.php,
@@ -67,7 +71,7 @@ let
 
   # The JavaScript and CSS packages of importmap.php, which importmap:install downloads from jsDelivr.
   importmapVendor = stdenvNoCC.mkDerivation {
-    name = "rssbase-importmap-vendor-${lockId "/importmap.php"}";
+    name = "rssbase-importmap-vendor-${lockId [ "/importmap.php" ]}";
     inherit src;
 
     # cacert: its hook gives the build the certificate authorities, which Nix hides by default.

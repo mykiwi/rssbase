@@ -86,7 +86,9 @@
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd",
-            "importmap:install": "symfony-cmd"
+            "importmap:install": "symfony-cmd",
+            "composer bump": "script",
+            "make --silent nix-hashes": "script"
         },
         "post-install-cmd": [
             "@auto-scripts"

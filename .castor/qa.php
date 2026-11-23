@@ -25,7 +25,7 @@ function all(): int
 
     // Everything the jobs below need, built once: their own make calls then find nothing to do, and
     // parallel jobs cannot race on the same recipe.
-    \make('stylesheet', 'chromium', 'test-database');
+    \make('stylesheet', 'chromium', 'test-database', 'nix-hashes');
 
     $jobs = [
         'lint' => fail_on_exit_code(lint(...)),

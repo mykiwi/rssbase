@@ -2,7 +2,7 @@
 # castor asks for the named targets its tasks need, with --jobs so that independent ones build in parallel.
 
 .DELETE_ON_ERROR:
-.PHONY: install vendor importmap bundles stylesheet chromium database test-database
+.PHONY: install vendor importmap bundles stylesheet chromium database test-database nix-hashes
 
 install: vendor importmap bundles stylesheet chromium database
 
@@ -13,6 +13,7 @@ stylesheet: var/tailwind/app.built.css
 chromium: var/make/chromium
 database: var/data_dev.db
 test-database: var/data_test.db
+nix-hashes: var/make/nix-hashes
 
 # Without the auto-scripts of composer.json: importmap and bundles are targets of their own, built in
 # parallel, and the cache needs no clearing because Symfony rebuilds the container when vendors change.
@@ -58,4 +59,11 @@ var/data_dev.db: vendor/composer/installed.json $(wildcard src/Migrations/*.php)
 .PRECIOUS: var/data_test.db
 var/data_test.db: vendor/composer/installed.json $(wildcard src/Migrations/*.php)
 	bin/console doctrine:migrations:migrate -n --allow-no-migration --all-or-nothing --env=test
+	touch $@
+
+# The download hashes of infra/packages/app.nix follow the lock files, or the production build stops. A
+# stamp rather than app.nix itself: git dates a file it checks out to the checkout, not to its content.
+var/make/nix-hashes: composer.json composer.lock importmap.php
+	castor prod:hashes
+	mkdir -p $(@D)
 	touch $@
