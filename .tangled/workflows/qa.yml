@@ -17,6 +17,17 @@ substituters:
 
 environment:
   NIX_CONFIG: "experimental-features = nix-command flakes"
+  COMPOSER_CACHE_DIR: /tmp/composer-cache
+
+# The archives composer install downloads. A changed lock restores those of the previous one, so only the
+# new packages are downloaded. The spindle keeps it per workflow file and saves it after a successful run.
+cache:
+  - key: composer
+    hash:
+      - app/composer.lock
+    fallback: true
+    paths:
+      - /tmp/composer-cache
 
 steps:
   - name: QA
