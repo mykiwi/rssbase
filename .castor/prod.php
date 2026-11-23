@@ -4,6 +4,7 @@ namespace prod;
 
 use Castor\Attribute\AsOption;
 use Castor\Attribute\AsTask;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 use function Castor\capture;
 use function Castor\context;
@@ -54,11 +55,12 @@ function deploy(): void
     }
 
     io()->section('Deploying with Dokploy');
-    $api = static fn(string $method, string $route, array $options): array => http_client()
-        ->request($method, "{$dokploy}/api/{$route}", ['headers' => ['x-api-key' => $env['DOKPLOY_API_KEY']], ...$options])
-        ->toArray();
+    $api = static fn(string $method, string $route, array $options): ResponseInterface => http_client()
+        ->request($method, "{$dokploy}/api/{$route}", ['headers' => ['x-api-key' => $env['DOKPLOY_API_KEY']], ...$options]);
     $applicationId = $env['DOKPLOY_APPLICATION_ID'];
 
+    // Dokploy answers these two with a bare "true", not an object. getContent() waits for the answer
+    // and fails on an error status.
     // The registry answers only on the tailnet, without credentials: the VPS pulls from it like any peer.
     $api('POST', 'application.saveDockerProvider', ['json' => [
         'applicationId' => $applicationId,
@@ -66,13 +68,13 @@ function deploy(): void
         'username' => null,
         'password' => null,
         'registryUrl' => null,
-    ]]);
-    $api('POST', 'application.deploy', ['json' => ['applicationId' => $applicationId, 'title' => $image]]);
+    ]])->getContent();
+    $api('POST', 'application.deploy', ['json' => ['applicationId' => $applicationId, 'title' => $image]])->getContent();
 
     // Dokploy queues the deploy: the application goes to "running", then to "done" or "error".
     $started = false;
     for ($deadline = time() + 600; time() < $deadline; sleep(3)) {
-        $status = $api('GET', 'application.one', ['query' => ['applicationId' => $applicationId]])['applicationStatus'] ?? null;
+        $status = $api('GET', 'application.one', ['query' => ['applicationId' => $applicationId]])->toArray()['applicationStatus'] ?? null;
         $started = $started || 'running' === $status;
 
         if ('error' === $status) {
