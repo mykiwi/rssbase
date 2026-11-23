@@ -1,0 +1,18 @@
+# castor qa, in its CI mode: it checks the formatting instead of fixing it, audits the dependencies and
+# checks the download hashes of infra/packages/app.nix.
+when:
+  - event: ["push"]
+    branch: ["**"]
+  - event: ["pull_request"]
+    branch: ["main"]
+
+# A single VM for the workflow, with Nix: the dev shell of the flake gives PHP, castor and the other tools.
+engine: microvm
+image: nixos
+
+environment:
+  NIX_CONFIG: "experimental-features = nix-command flakes"
+
+steps:
+  - name: QA
+    command: nix develop -c castor qa

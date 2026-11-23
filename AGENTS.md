@@ -30,6 +30,11 @@ Run them from the repository root, through the dev shell:
   Docker as `rssbase:<commit>` and `rssbase:latest`. The tag is the short hash of the commit it is built from, followed by `-dirty` when the tree has
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start without `APP_SECRET`,
   and keeps the database, the sessions and the shared cache in `/data`.
+- `nix develop -c castor prod:deploy`: builds the image of the last commit, refusing uncommitted changes, pushes it with skopeo to the registry
+  of the VPS and deploys it with Dokploy, then waits for the result. It reads `RSSBASE_REGISTRY` (the registry host), `DOKPLOY_URL`,
+  `DOKPLOY_APPLICATION_ID` and `DOKPLOY_API_KEY` from the environment only: no host name of the production belongs in this public repository.
+  Both answer only on the tailnet. CI (`.tangled/workflows/`, Spindle) runs `castor qa` on each push, and on `main` joins the tailnet as an
+  ephemeral `tag:ci` node to deploy.
 - `nix develop -c castor mate tools:list`: lists the diagnostic tools of Mate (profiler, logs, container), from any directory of the repository. Usage:
   [`app/mate/AGENT_INSTRUCTIONS.md`](app/mate/AGENT_INSTRUCTIONS.md).
 - `.mcp.json` declares the Playwright MCP server, to drive a browser.

@@ -1,0 +1,42 @@
+# Each commit of main goes to production, after the QA. Workflows of a pipeline run in parallel, with no
+# way to wait for qa.yml: this one runs the QA again before deploying.
+#
+# The registry and Dokploy answer only on the tailnet. The VM joins it as an ephemeral node tagged tag:ci,
+# which the ACL of the tailnet limits to those two ports. Secrets of the repository, which the logs mask:
+# TS_OAUTH_SECRET (OAuth client allowed to create tag:ci keys), RSSBASE_REGISTRY, DOKPLOY_URL,
+# DOKPLOY_APPLICATION_ID and DOKPLOY_API_KEY.
+when:
+  - event: ["push"]
+    branch: ["main"]
+  - event: ["manual"]
+
+engine: microvm
+image: nixos
+
+dependencies:
+  - tailscale
+
+environment:
+  NIX_CONFIG: "experimental-features = nix-command flakes"
+
+steps:
+  - name: QA
+    command: nix develop -c castor qa
+
+  # One step: whether a background process outlives its step is not documented.
+  - name: Deploy
+    command: |
+      set -euo pipefail
+
+      # Steps run unprivileged, without a TUN device: Tailscale runs in userspace and reaches the tailnet
+      # through its local HTTP proxy, which skopeo and the HTTP client of castor take from the environment.
+      tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/tailscaled.sock \
+        --outbound-http-proxy-listen=localhost:1055 > /tmp/tailscaled.log 2>&1 &
+      trap 'tailscale --socket=/tmp/tailscaled.sock logout || true' EXIT
+
+      tailscale --socket=/tmp/tailscaled.sock up \
+        --auth-key="${TS_OAUTH_SECRET}?ephemeral=true&preauthorized=true" \
+        --advertise-tags=tag:ci --hostname=rssbase-ci
+
+      http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 \
+        nix develop -c castor prod:deploy
