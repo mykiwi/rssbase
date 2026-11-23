@@ -67,11 +67,14 @@
           pkgs.gnumake
           pkgs.skopeo
           pkgs.cachix
+          pkgs.tailwindcss_4
           shortcuts
         ];
 
         # castor comes from this flake (ADR-0002): its own check for a newer release could only suggest a self-update.
         env.CASTOR_DISABLE_VERSION_CHECK = "1";
+        # The binary the Tailwind bundle downloads cannot start on NixOS, the image of the CI.
+        env.TAILWIND_BINARY = pkgs.lib.getExe pkgs.tailwindcss_4;
       };
 
       checks.${system} = {
