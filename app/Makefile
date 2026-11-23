@@ -36,16 +36,10 @@ var/tailwind/app.built.css: config/packages/symfonycasts_tailwind.yaml assets/ve
 	bin/console tailwind:build
 	touch $@
 
-# Rewritten only when the version of playwright-php changes: Composer keeps the dates of its archives,
-# so the mtime of the package cannot tell, and Chromium must not be reinstalled for any other package.
-var/make/playwright-php.version: vendor/composer/installed.json
-	mkdir -p $(@D)
-	jq -r '.packages[] | select(.name == "playwright-php/playwright").version' $< > $@.new
-	if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
-
-# Chromium goes to Playwright's own cache, outside the project: this file records the install.
-var/make/chromium: var/make/playwright-php.version
-	vendor/bin/playwright-install chromium
+# Out of the dev shell, which a stale hash in playwright-browsers.json would stop: nix-hashes writes the new one first.
+# The link is a garbage-collector root, and tests/bootstrap.php gives it to Playwright. Its date is the one of the store.
+var/make/chromium: var/make/nix-hashes ../infra/packages/playwright-browsers.json ../infra/packages/playwright-browsers.nix
+	nix build ..#playwright-browsers --out-link var/playwright-browsers
 	touch $@
 
 # SQLite creates the database file on the first connection, so running the migrations creates it.
@@ -63,7 +57,8 @@ var/data_test.db: vendor/composer/installed.json $(wildcard src/Migrations/*.php
 
 # The download hashes of infra/packages/app.nix follow the lock files, or the production build stops. A
 # stamp rather than app.nix itself: git dates a file it checks out to the checkout, not to its content.
-var/make/nix-hashes: composer.json composer.lock importmap.php
+# The installed vendors give the revision of the browser of the e2e suite.
+var/make/nix-hashes: vendor/composer/installed.json importmap.php
 	castor prod:hashes
 	mkdir -p $(@D)
 	touch $@

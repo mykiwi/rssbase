@@ -109,23 +109,31 @@ function image(): array
 /**
  * A changed composer.lock or importmap.php changes what the fixed-output derivations of app.nix
  * download. Their name holds a hash of the lock, so Nix rebuilds them instead of reusing the old
- * downloads, and fails on the pinned hash: the new one is taken from that failure.
+ * downloads, and fails on the pinned hash: the new one is taken from that failure. The browser of
+ * playwright-browsers.nix follows the Playwright that composer.lock installs, the same way.
  */
-#[AsTask(description: 'Writes the download hashes of the lock files to infra/packages/app.nix. In CI, only checks them')]
+#[AsTask(description: 'Writes the download hashes of the lock files to infra/packages/. In CI, only checks them')]
 function hashes(
     #[AsOption(description: 'Fail on a stale hash, without writing it')]
     bool $check = false,
 ): void {
     $check = $check || false !== getenv('CI');
 
-    io()->section('Checking the download hashes of infra/packages/app.nix');
+    io()->section('Checking the download hashes of infra/packages/');
 
     $c = context()->withWorkingDirectory(context()['root_dir'])->withPty(false)->withAllowFailure()->withQuiet();
-    $file = context()['root_dir'] . '/infra/packages/app.nix';
+    $packages = context()['root_dir'] . '/infra/packages';
+
+    playwright_browsers("{$packages}/playwright-browsers.json", $check);
 
     // In this order: the importmap download installs the Composer vendors first.
-    foreach (['composerVendor', 'importmapVendor'] as $derivation) {
-        $process = run(['nix', 'build', ".#app.{$derivation}", '--no-link'], context: $c);
+    $derivations = [
+        'app.composerVendor' => "{$packages}/app.nix",
+        'app.importmapVendor' => "{$packages}/app.nix",
+        'playwright-browsers' => "{$packages}/playwright-browsers.json",
+    ];
+    foreach ($derivations as $derivation => $file) {
+        $process = run(['nix', 'build', ".#{$derivation}", '--no-link'], context: $c);
         if ($process->isSuccessful()) {
             continue;
         }
@@ -147,6 +155,29 @@ function hashes(
         file_put_contents($file, str_replace("\"{$old}\"", "\"{$new}\"", $source));
         io()->note("{$derivation}: {$old} replaced by {$new}");
 
-        run(['nix', 'build', ".#app.{$derivation}", '--no-link'], context: $c->withAllowFailure(false)->withQuiet(false));
+        run(['nix', 'build', ".#{$derivation}", '--no-link'], context: $c->withAllowFailure(false)->withQuiet(false));
     }
+}
+
+/**
+ * Copies to $file the revision of the headless shell that the installed Playwright launches. Its hash
+ * stays: the build of the new revision fails on it, and hashes() takes the new one from that failure.
+ */
+function playwright_browsers(string $file, bool $check): void
+{
+    $installed = context()['root_dir'] . '/app/vendor/playwright-php/playwright/bin/node_modules/playwright-core/browsers.json';
+    $browsers = array_column(json_decode(file_get_contents($installed), true, flags: \JSON_THROW_ON_ERROR)['browsers'], null, 'name');
+    $wanted = array_intersect_key($browsers['chromium-headless-shell'], ['revision' => true, 'browserVersion' => true]);
+
+    $pinned = json_decode(file_get_contents($file), true, flags: \JSON_THROW_ON_ERROR);
+    if (array_intersect_key($pinned, $wanted) == $wanted) {
+        return;
+    }
+
+    if ($check) {
+        throw new \RuntimeException("{$file} pins revision {$pinned['revision']} of the headless shell, the installed Playwright launches {$wanted['revision']}: run castor prod:hashes and commit it.");
+    }
+
+    file_put_contents($file, json_encode([...$pinned, ...$wanted], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES) . "\n");
+    io()->note("playwright-browsers: revision {$pinned['revision']} replaced by {$wanted['revision']}");
 }

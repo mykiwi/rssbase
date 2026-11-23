@@ -24,6 +24,7 @@
       mago = pkgs.callPackage ./infra/packages/mago.nix { };
       symfony-lsp = pkgs.callPackage ./infra/packages/symfony-lsp.nix { };
       flarectl = pkgs.callPackage ./infra/packages/flarectl.nix { };
+      playwright-browsers = pkgs.callPackage ./infra/packages/playwright-browsers.nix { };
       docker-image-dev = pkgs.callPackage ./infra/packages/docker-image-dev.nix { inherit frankenphp; };
       app = pkgs.callPackage ./infra/packages/app.nix { inherit php; };
       docker-image-prod = pkgs.callPackage ./infra/packages/docker-image-prod.nix {
@@ -47,6 +48,7 @@
           mago
           symfony-lsp
           flarectl
+          playwright-browsers
           docker-image-dev
           app
           docker-image-prod
@@ -75,6 +77,9 @@
         env.CASTOR_DISABLE_VERSION_CHECK = "1";
         # The binary the Tailwind bundle downloads cannot start on NixOS, the image of the CI.
         env.TAILWIND_BINARY = pkgs.lib.getExe pkgs.tailwindcss_4;
+        # Playwright checks the libraries of its browser with ldconfig, which NixOS lacks: the Nix build of
+        # infra/packages/playwright-browsers.nix links them.
+        env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
       };
 
       checks.${system} = {
