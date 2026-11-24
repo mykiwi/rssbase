@@ -109,6 +109,16 @@
       "date": "2026-11-24",
       "type": "Livraison",
       "description": "Connexion guidée : suggestions, carte « Est-ce vous ? » avant le départ chez le fournisseur, et en-tête connecté réduit à l'avatar et au menu du compte."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Review",
+      "description": "Seconde passe sur 6b35277..2c108ec : corrections requises ; 0 bloquant, 1 important ([TEST] tests de la carte en concurrence avec la suite e2e sur la même base), 4 mineurs ([ROBUSTESSE] textes du PDS non bornés, [UX] date des posts en UTC, [A11Y] navigation « Ailleurs » connectée, [SECU] continue sans limite face à la règle 21)."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Review",
+      "description": "Seconde passe : prêt à commiter ; 1 important et 2 mineurs corrigés : [TEST] base propre à la suite e2e, [ROBUSTESSE] textes du PDS coupés aux limites du lexique, [UX] date des posts au fuseau du navigateur. Restent ouverts [A11Y] navigation « Ailleurs » connectée et [SECU] continue sans limite."
     }
   ],
   "delivery": {
