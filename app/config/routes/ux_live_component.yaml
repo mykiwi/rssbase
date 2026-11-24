@@ -2,5 +2,12 @@
 live_component:
     resource: '@LiveComponentBundle/config/routes.php'
     prefix: '/_components'
-    # adjust prefix to add localization to your components
-    #prefix: '/{_locale}/_components'
+    # The language is in the subdomain, as for the controllers (config/routes.yaml): a render of a component
+    # keeps the language of the site it comes from.
+    host:
+        fr: 'fr.{domain}'
+        en: '{domain}'
+    requirements:
+        domain: '(?!fr\.).+'
+    defaults:
+        domain: localhost

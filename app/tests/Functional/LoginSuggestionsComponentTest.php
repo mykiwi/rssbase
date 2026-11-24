@@ -102,6 +102,22 @@ final class LoginSuggestionsComponentTest extends WebTestCase
         static::assertSame([], self::directoryRequests());
     }
 
+    /**
+     * The component answers on /_components: its renders must keep the language of the site they come from.
+     */
+    public function testOnTheFrenchSiteTheRendersStayInFrench(): void
+    {
+        $page = $this
+            ->createLiveComponent('LoginForm', ['query' => 'a'])
+            ->setRouteLocale('fr')
+            ->set('query', value: 'zzq')
+            ->render()
+            ->crawler();
+
+        static::assertSame('Se connecter', $page->filter('h1')->text());
+        static::assertSame('Aucun compte trouvé pour « zzq »', $page->filter('[data-test="suggestions-none"]')->text());
+    }
+
     private static function assertFieldWithoutList(Crawler $page): void
     {
         static::assertCount(0, $page->filter('[role="option"]'));

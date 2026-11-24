@@ -24,6 +24,11 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "7/7 étapes livrées, castor qa vert (158 tests, 7 E2E), image de production construite. Écarts : Cid partagé par l'annuaire, la route des avatars et le profil ; Handle::normalizeInput et tryFromInput ; AccountDirectory rend null quand l'annuaire ne répond pas, pour que la règle 9 n'affiche aucun message ; GuidedLogin, LoginSuggestions et le DTO AccountToConfirm sortis du composant et une seule LiveProp au lieu de six, pour les seuils de Mago ; FakeDirectory séparé du faux réseau et test du composant scindé en deux classes, même raison ; NO_AUTO_CACHE_CONTROL sur /avatars, car le pare-feu rend toute réponse privée ; trait ResetsRateLimiters ; titre et introduction dans le composant, qui change de titre sur la carte ; LoginController inchangé, show() passait déjà saisie et erreur ; LoginBrowserTest passe par la carte."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "Correctif trouvé en enregistrant la démo : les rendus du composant sur le site français sortaient en anglais, la route /_components n'avait pas d'hôte par langue. Elle prend maintenant fr.{domain} et {domain} comme les contrôleurs ; castor qa vert (159 tests, 7 E2E)."
     }
   ]
 }
