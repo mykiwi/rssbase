@@ -5,9 +5,11 @@
 {% block main %}
     {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 
-    <twig:LoginForm :query="handle" :error="error" />
+    <twig:LoginForm :query="handle" :error="error" :signedInBefore="signed_in_before" />
 
-    <p class="mt-6 text-sm text-(--px-text-2)">{{ 'login.no_password'|trans }}</p>
+    {% if not signed_in_before %}
+        <p class="mt-6 text-sm text-(--px-text-2)" data-test="no-password">{{ 'login.no_password'|trans }}</p>
+    {% endif %}
 
     <p class="mt-8 text-sm text-(--px-text-2)">
         {{ 'login.no_account'|trans }}

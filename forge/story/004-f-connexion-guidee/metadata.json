@@ -64,6 +64,11 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "À la demande de l'utilisateur : la date des posts de la carte s'écrit en chiffres (« 23/11/26 », « 11/23/26 » en anglais), par un squelette ICU ; le libellé lu par les lecteurs d'écran garde la date longue. Le contrôle des espaces français ignore les squelettes « :: ». castor qa vert (171 tests, 7 E2E)."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "À la demande de l'utilisateur : un navigateur où une connexion a réussi ne voit plus la ligne du mot de passe, ni l'introduction et la ligne « Vous allez autoriser » de la carte (règle 21). Un cookie sans compte, posé à la connexion et gardé à la déconnexion, plutôt que la table account : la carte aurait sinon dit à tout visiteur si un handle utilise RssBase."
     }
   ]
 }

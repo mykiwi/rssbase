@@ -59,6 +59,20 @@ final class LoginConfirmationComponentTest extends WebTestCase
         static::assertCount(0, $page->filter('input[name="handle"]'));
     }
 
+    public function testTheCardSparesItsExplanationsToABrowserThatAlreadySignedIn(): void
+    {
+        $page = $this
+            ->createLiveComponent('LoginForm', ['query' => FakeAtProtoNetwork::ALICE, 'signedInBefore' => true])
+            ->call('continue')
+            ->render()
+            ->crawler();
+
+        static::assertSame('Alice', $page->filter('[data-test="confirmation-name"]')->text());
+        static::assertCount(3, $page->filter('[data-test="confirmation-post"]'));
+        static::assertCount(0, $page->filter('[data-test="confirmation-intro"]'));
+        static::assertCount(0, $page->filter('[data-test="confirmation-provider"]'));
+    }
+
     public function testTheCardOfAnAccountWithoutProfileNorPostsShowsItsHandleAndTheNeutralImageAlone(): void
     {
         $page = $this->createLiveComponent('LoginForm', ['query' => 'bob'])->call('continue')->render()->crawler();

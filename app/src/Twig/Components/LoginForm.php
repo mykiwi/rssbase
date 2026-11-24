@@ -46,6 +46,10 @@ final class LoginForm
     #[LiveProp]
     public bool $returned = false;
 
+    /** A login already succeeded in this browser: the card leaves out what a first visit needs to know. */
+    #[LiveProp]
+    public bool $signedInBefore = false;
+
     public function __construct(
         private readonly LoginSuggestions $suggestions,
         private readonly GuidedLogin $login,

@@ -106,7 +106,10 @@ final class AtProtoAuthenticator extends AbstractAuthenticator
         $target = $this->getTargetPath($request->getSession(), $firewallName);
         $this->removeTargetPath($request->getSession(), $firewallName);
 
-        return new RedirectResponse($target ?? $this->urlGenerator->generate('feeds'));
+        $response = new RedirectResponse($target ?? $this->urlGenerator->generate('feeds'));
+        ReturningVisitor::remember($response);
+
+        return $response;
     }
 
     private static function state(Request $request): State

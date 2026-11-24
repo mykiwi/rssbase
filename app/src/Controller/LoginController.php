@@ -12,6 +12,7 @@ use App\AtProto\OAuth\AuthorizationServerLocator;
 use App\AtProto\OAuth\Exception\OAuthError;
 use App\Security\AuthorizationFlow;
 use App\Security\LoginFailure;
+use App\Security\ReturningVisitor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,13 +22,14 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 final class LoginController extends AbstractController
 {
     #[Route('/login', name: 'login', methods: ['GET'])]
-    public function show(AuthenticationUtils $authenticationUtils): Response
+    public function show(Request $request, AuthenticationUtils $authenticationUtils): Response
     {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('feeds');
         }
 
         return $this->renderForm(
+            $request,
             $authenticationUtils->getLastUsername(),
             $authenticationUtils->getLastAuthenticationError(),
         );
@@ -47,7 +49,7 @@ final class LoginController extends AbstractController
         $input = $request->request->getString('handle');
 
         if (!$this->isCsrfTokenValid('login', $request->request->getString('_csrf_token'))) {
-            return $this->renderForm($input, LoginFailure::failed());
+            return $this->renderForm($request, $input, LoginFailure::failed());
         }
 
         try {
@@ -55,9 +57,9 @@ final class LoginController extends AbstractController
 
             return $flow->start($request, $serverLocator->forPds($identity->pds), $identity);
         } catch (AccountNotFound $exception) {
-            return $this->renderForm($input, LoginFailure::accountNotFound($exception));
+            return $this->renderForm($request, $input, LoginFailure::accountNotFound($exception));
         } catch (OAuthError|ProviderUnreachable $exception) {
-            return $this->renderForm($input, LoginFailure::providerUnreachable($exception));
+            return $this->renderForm($request, $input, LoginFailure::providerUnreachable($exception));
         }
     }
 
@@ -65,6 +67,7 @@ final class LoginController extends AbstractController
      * @param string $typed what the visitor typed, shown again as it was
      */
     private function renderForm(
+        Request $request,
         string $typed,
         ?\Throwable $error,
         int $status = Response::HTTP_UNPROCESSABLE_ENTITY,
@@ -73,6 +76,7 @@ final class LoginController extends AbstractController
             'login/index.html.twig',
             [
                 'handle' => $typed,
+                'signed_in_before' => ReturningVisitor::of($request),
                 'error' => match (true) {
                     null === $error => null,
                     $error instanceof LoginFailure => $error->getMessageKey(),

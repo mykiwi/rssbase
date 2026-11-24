@@ -51,6 +51,7 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/src/Security/GuidedLogin.php` | Résout un handle en compte à confirmer (identité, issuer, nom du fournisseur, profil), puis vérifie la carte au départ et lance l'autorisation. |
 | `app/src/Security/LoginSuggestions.php` | Suggestions sous les limites `login_suggestions` et `login_suggestions_total` ; `null` au-delà. |
 | `app/src/Security/VisitorAddress.php` | La clé d'un visiteur pour les limites : adresse IPv4 entière, IPv6 réduite à son /64. |
+| `app/src/Security/ReturningVisitor.php` | Le cookie `signed_in_before` (valeur `1`, un an, sur le domaine du cookie de session pour les deux langues), posé à chaque connexion réussie et gardé à la déconnexion (règle 21). |
 | `app/templates/avatar/neutral.svg.twig` | L'image neutre que sert la route des avatars quand elle n'a pas de miniature. |
 | `app/templates/components/Site/AtmosphereLink.html.twig` | Le lien vers atmosphereaccount.com avec sa marque, partagé par l'accueil et l'introduction de la connexion. |
 | `app/src/Controller/AvatarController.php` | `GET /avatars/{did}/{cid}` : valide DID et CID, demande `cdn.bsky.app/img/avatar_thumbnail/plain/{did}/{cid}`, n'accepte que les types image, répond avec `nosniff`, une CSP `sandbox` et un cache public d'une semaine ; en cas d'échec ou de limite atteinte, sert l'image neutre sans cache long. |
@@ -62,7 +63,8 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/tests/Functional/AvatarTest.php` | En-têtes, type refusé, DID ou CID invalides, CDN en erreur, limite atteinte. |
 | `app/tests/Functional/LoginSuggestionsComponentTest.php` | Rendu sous 2 caractères, liste, ligne « Continuer avec », sans annuaire, limites par visiteur, par /64 et pour tous, rendus en français. |
 | `app/src/AtProto/Profile/Post.php` | Un post lu sur le PDS : clé de l'enregistrement, texte et date RFC 3339 ; une réponse, un post sans texte ou l'enregistrement d'un autre compte n'en fait pas un. |
-| `app/tests/Functional/LoginConfirmationComponentTest.php` | `continue`, carte, ses trois derniers posts, aucun pour un compte masqué, textes en français. |
+| `app/tests/Functional/LoginConfirmationComponentTest.php` | `continue`, carte, ses trois derniers posts, aucun pour un compte masqué, textes en français, carte sans introduction ni ligne du fournisseur après une connexion. |
+| `app/tests/Functional/ReturningVisitorTest.php` | Après une connexion sur le site français puis une déconnexion, la page anglaise n'a plus la ligne du mot de passe. |
 | `app/tests/Functional/LoginDepartureComponentTest.php` | `confirm`, carte d'un compte parti depuis, fournisseur hors liste, `back`, erreurs. |
 | `app/tests/Fake/FakeDirectory.php` | L'annuaire et le CDN du faux réseau : comptes avec et sans avatar, compte labellisé, lenteur. |
 | `app/tests/ResetsRateLimiters.php` | Vide les compteurs des limiteurs au début d'un test. |
@@ -78,11 +80,12 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/src/AtProto/BoundedHttpClient.php` | Garder la plus courte des deux limites, celle de la requête ou la sienne, pour `timeout` et `max_duration`. |
 | `app/src/AtProto/Profile/AvatarLocator.php` → `ProfileReader.php` | Devient le lecteur du profil : rend un `Profile` (nom affiché, CID), dont l'URL `getBlob` de l'en-tête se déduit comme aujourd'hui. |
 | `app/src/AtProto/Identity/Handle.php` | `normalizeInput()` (le terme cherché) et `tryFromInput()` (le handle de la ligne « Continuer avec »). |
-| `app/src/Security/AtProtoAuthenticator.php` | Garder dans l'utilisateur le CID de l'avatar, lu à la connexion. |
+| `app/src/Security/AtProtoAuthenticator.php` | Garder dans l'utilisateur le CID de l'avatar, lu à la connexion ; poser le cookie de `ReturningVisitor` sur la redirection qui suit la connexion. |
+| `app/src/Controller/LoginController.php` | Passer `signed_in_before` à la page, sur le chemin avec scripts comme sur celui sans scripts. |
 | `app/src/Security/AtProtoUser.php` | Le CID de l'avatar remplace son URL sur le PDS ; `__unserialize()` reprend les sessions ouvertes avant, qui portent encore `avatarUrl`. |
 | `app/templates/components/Site/Header.html.twig` | L'avatar de l'en-tête passe par `/avatars/{did}/{cid}`, la même miniature que la liste et la carte. |
 | `app/src/AtProto/Provider/ProviderCatalog.php` | Ajouter la recherche d'un fournisseur par issuer, pour la ligne « Eurosky (eurosky.social) ». |
-| `app/templates/login/index.html.twig` | Remplacer titre, introduction et formulaire par le composant `LoginForm`, qui change de titre sur la carte ; les liens restent. |
+| `app/templates/login/index.html.twig` | Remplacer titre, introduction et formulaire par le composant `LoginForm`, qui change de titre sur la carte ; les liens restent ; la ligne du mot de passe disparaît pour un navigateur qui s'est déjà connecté. |
 | `app/templates/home/index.html.twig` | Le lien Atmosphere vient du composant `Site:AtmosphereLink`. |
 | `app/config/packages/security.yaml` | Ajouter `^/avatars/` et la route du composant `LoginForm` à l'accès public. |
 | `app/config/routes/ux_live_component.yaml` | Les routes des composants prennent les hôtes par langue des contrôleurs. |
