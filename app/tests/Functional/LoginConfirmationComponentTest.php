@@ -52,13 +52,14 @@ final class LoginConfirmationComponentTest extends WebTestCase
         static::assertCount(0, $page->filter('input[name="handle"]'));
     }
 
-    public function testTheCardOfAnAccountWithoutProfileShowsItsHandleAndTheNeutralImage(): void
+    public function testTheCardOfAnAccountWithoutProfileNorPostsShowsItsHandleAndTheNeutralImageAlone(): void
     {
         $page = $this->createLiveComponent('LoginForm', ['query' => 'bob'])->call('continue')->render()->crawler();
 
         static::assertSame(FakeAtProtoNetwork::BOB, $page->filter('[data-test="confirmation-name"]')->text());
         static::assertCount(0, $page->filter('[data-test="confirmation-handle"]'));
         static::assertCount(1, $page->filter('[data-test="confirmation-avatar-neutral"]'));
+        static::assertCount(0, $page->filter('[data-test="confirmation-posts"]'));
     }
 
     public function testOnTheFrenchSiteTheCardNamesTheProviderToAuthorize(): void

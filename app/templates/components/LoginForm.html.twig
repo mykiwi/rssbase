@@ -131,11 +131,13 @@
             {% if account.posts is not empty %}
                 <section aria-labelledby="confirm-posts" class="self-stretch border-t border-(--px-line) pt-4" data-test="confirmation-posts">
                     <h2 id="confirm-posts" class="text-xs font-medium tracking-wider text-(--px-text-2) uppercase">{{ 'login.confirm.posts'|trans }}</h2>
-                    <ul class="mt-3 flex flex-col gap-3">
+                    <ul class="mt-3 flex flex-col gap-2">
                         {% for post in account.posts %}
-                            <li data-test="confirmation-post">
-                                <time datetime="{{ post.at|date('c') }}" class="text-xs text-(--px-text-2)">{{ 'login.confirm.post_date'|trans({at: post.at}) }}</time>
-                                <p class="mt-1 line-clamp-2 text-sm break-words">{{ post.text }}</p>
+                            {# One line each: the full text is not what makes an account recognizable. #}
+                            <li class="flex min-w-0 items-baseline gap-2 text-sm" data-test="confirmation-post">
+                                <time datetime="{{ post.at|date('c') }}" class="shrink-0 text-xs text-(--px-text-2)">{{ 'login.confirm.post_date'|trans({at: post.at}) }}</time>
+                                <span class="text-(--px-text-2)" aria-hidden="true">·</span>
+                                <p class="min-w-0 truncate">{{ post.text }}</p>
                             </li>
                         {% endfor %}
                     </ul>
