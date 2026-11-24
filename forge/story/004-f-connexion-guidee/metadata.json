@@ -83,7 +83,7 @@
     {
       "date": "2026-11-24",
       "type": "Implémentation",
-      "description": "À la demande de l'utilisateur, hors pitch : connecté, l'en-tête montre l'avatar seul ; le survol, le focus clavier ou le menu ouvert montrent le nom et le handle à sa gauche et « … » à sa droite, dont le menu porte « Se déconnecter » (un <details>, refermé par Échap ou un appui en dehors). Le nom affiché est lu à la connexion avec l'avatar."
+      "description": "À la demande de l'utilisateur, hors pitch : connecté, l'en-tête montre l'avatar seul ; le survol, le focus clavier ou le menu ouvert montrent le nom et le handle à sa gauche et « … » à sa droite, dont le menu porte « Se déconnecter » (un <details>, refermé par Échap ou un appui en dehors). Le nom affiché est lu à la connexion avec l'avatar. Les liens changelog, code source et Bluesky disparaissent de l'en-tête connecté."
     }
   ]
 }
