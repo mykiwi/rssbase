@@ -72,28 +72,28 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 
 ## Critères d'acceptation
 
-- [ ] Taper « myk » propose `mykiwi.dev` avec son avatar et son nom affiché.
-- [ ] Un seul caractère, ou un champ vide, n'ouvre aucune liste.
-- [ ] La liste montre au plus 5 comptes, suivis de la ligne « Continuer avec « … » ».
-- [ ] Taper « mykiwi » sans choisir de suggestion affiche « Continuer avec « mykiwi.bsky.social » », et Continuer mène à l'écran « Est-ce vous ? » de `mykiwi.bsky.social`.
-- [ ] Une saisie que l'annuaire ne connaît pas affiche « Aucun compte trouvé pour « … » » et la ligne « Continuer avec « … » ».
-- [ ] La flèche bas préremplit le champ avec le handle complet de la première suggestion ; Entrée mène alors à l'écran « Est-ce vous ? » de ce compte.
-- [ ] Taper « myk » puis Entrée, sans flèche ni clic, valide `myk.bsky.social`, pas la première suggestion.
-- [ ] Un clic sur une suggestion préremplit le champ avec son handle complet, son avatar et son nom, et ferme la liste sans partir chez le fournisseur.
-- [ ] Échap ferme la liste et laisse le champ tel quel.
-- [ ] Un compte sans avatar s'affiche, dans la liste comme sur l'écran « Est-ce vous ? », avec l'image neutre.
-- [ ] Pendant la recherche et sur l'écran « Est-ce vous ? », le navigateur du visiteur n'envoie aucune requête à Bluesky ni à l'hébergeur d'un avatar.
-- [ ] Quand l'annuaire ne répond pas, aucune liste ni aucun message n'apparaît, et la connexion par handle complet aboutit.
-- [ ] L'écran « Est-ce vous ? » montre l'avatar, le nom, le handle et le fournisseur du compte ; « Oui, continuer » ouvre l'approbation chez ce fournisseur.
-- [ ] Un compte hébergé chez un fournisseur de la liste de RssBase montre son nom et son domaine (« Eurosky (eurosky.social) ») ; un compte hébergé ailleurs, le domaine seul.
-- [ ] « Ce n'est pas moi » ramène à la page de connexion avec la saisie dans le champ et le focus dedans.
-- [ ] Un handle introuvable affiche l'erreur actuelle sur la page de connexion, sans passer par l'écran « Est-ce vous ? ».
-- [ ] Choisir un fournisseur sur l'écran des fournisseurs l'ouvre directement, sans écran « Est-ce vous ? ».
-- [ ] Un compte que son titulaire a demandé à ne pas montrer aux visiteurs non connectés n'apparaît jamais dans la liste.
-- [ ] Sans scripts, la saisie d'un handle complet mène directement chez le fournisseur, comme avant cette feature.
+- [x] Taper « myk » propose `mykiwi.dev` avec son avatar et son nom affiché.
+- [x] Un seul caractère, ou un champ vide, n'ouvre aucune liste.
+- [x] La liste montre au plus 5 comptes, suivis de la ligne « Continuer avec « … » ».
+- [x] Taper « mykiwi » sans choisir de suggestion affiche « Continuer avec « mykiwi.bsky.social » », et Continuer mène à l'écran « Est-ce vous ? » de `mykiwi.bsky.social`.
+- [x] Une saisie que l'annuaire ne connaît pas affiche « Aucun compte trouvé pour « … » » et la ligne « Continuer avec « … » ».
+- [x] La flèche bas préremplit le champ avec le handle complet de la première suggestion ; Entrée mène alors à l'écran « Est-ce vous ? » de ce compte.
+- [x] Taper « myk » puis Entrée, sans flèche ni clic, valide `myk.bsky.social`, pas la première suggestion.
+- [x] Un clic sur une suggestion préremplit le champ avec son handle complet, son avatar et son nom, et ferme la liste sans partir chez le fournisseur.
+- [x] Échap ferme la liste et laisse le champ tel quel.
+- [x] Un compte sans avatar s'affiche, dans la liste comme sur l'écran « Est-ce vous ? », avec l'image neutre.
+- [x] Pendant la recherche et sur l'écran « Est-ce vous ? », le navigateur du visiteur n'envoie aucune requête à Bluesky ni à l'hébergeur d'un avatar.
+- [x] Quand l'annuaire ne répond pas, aucune liste ni aucun message n'apparaît, et la connexion par handle complet aboutit.
+- [x] L'écran « Est-ce vous ? » montre l'avatar, le nom, le handle et le fournisseur du compte ; « Oui, continuer » ouvre l'approbation chez ce fournisseur.
+- [x] Un compte hébergé chez un fournisseur de la liste de RssBase montre son nom et son domaine (« Eurosky (eurosky.social) ») ; un compte hébergé ailleurs, le domaine seul.
+- [x] « Ce n'est pas moi » ramène à la page de connexion avec la saisie dans le champ et le focus dedans.
+- [x] Un handle introuvable affiche l'erreur actuelle sur la page de connexion, sans passer par l'écran « Est-ce vous ? ».
+- [x] Choisir un fournisseur sur l'écran des fournisseurs l'ouvre directement, sans écran « Est-ce vous ? ».
+- [x] Un compte que son titulaire a demandé à ne pas montrer aux visiteurs non connectés n'apparaît jamais dans la liste.
+- [x] Sans scripts, la saisie d'un handle complet mène directement chez le fournisseur, comme avant cette feature.
 - [ ] Après une connexion puis une déconnexion, la page de connexion ne propose ni ne préremplit aucun compte.
-- [ ] La liste se parcourt entièrement au clavier, et un lecteur d'écran annonce le nombre de suggestions et celle qui est parcourue.
-- [ ] Tous les libellés de la liste et de l'écran « Est-ce vous ? » existent en français et en anglais.
+- [x] La liste se parcourt entièrement au clavier, et un lecteur d'écran annonce le nombre de suggestions et celle qui est parcourue.
+- [x] Tous les libellés de la liste et de l'écran « Est-ce vous ? » existent en français et en anglais.
 
 ## Hors scope
 

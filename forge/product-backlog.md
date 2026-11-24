@@ -2,7 +2,7 @@
 
 > Carte des capacités fonctionnelles et backlog priorisé dérivé de `forge/vision.md`.
 
-_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-11-22._
+_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-11-24._
 
 ## Changelog
 
@@ -156,7 +156,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Story `002-f-connexion-atproto` · **livrée**
   - C1.1, C1.4, C1.5, C1.6, C1.7 · P1, P2, P4 · dép. — · Vision : North Star (sans connexion AT Protocol, aucune écriture dans le PDS) / note « Login AT Protocol »
 - [ ] `abonnement-flux` — Permettre à un utilisateur de s'abonner à un flux, de lister ses abonnements et de se désabonner, pour constituer sa liste de lecture dans son propre compte.
-  - Story `003-f-abonnement-flux` · **implémentation en cours**
+  - Story `003-f-abonnement-flux` · **cadrage technique fait**
   - C2.1, C2.3, C2.4 · P5 · dép. `connexion-atproto` · Vision : North Star (abonnements dans le PDS) / problème central / principe 1
 - [ ] `lecture-chronologique` — Permettre à un utilisateur de parcourir et de lire les articles de ses flux par ordre chronologique, pour lire au quotidien dans RssBase.
   - Pas encore cadrée
@@ -171,7 +171,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Pas encore cadrée
   - C2.2 · P3 · dép. `abonnement-flux` · Vision : métrique d'activation
 - [ ] `connexion-guidee` — Permettre à un visiteur de retrouver son compte par suggestions et de le confirmer avant de partir chez son fournisseur, pour se connecter sans erreur de handle.
-  - Pas encore cadrée
+  - Story `004-f-connexion-guidee` · **clôture en cours**
   - C1.2, C1.3 · P1 · dép. `connexion-atproto` · Vision : note « Login AT Protocol »
 - [ ] `creation-compte-fournisseur` — Permettre à un visiteur sans compte de choisir un fournisseur d'hébergement et d'y créer son compte, pour entrer dans RssBase sans connaître AT Protocol.
   - Pas encore cadrée

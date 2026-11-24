@@ -2,7 +2,7 @@
   "version": 3,
   "title": "S'abonner à des flux depuis RssBase et garder ses abonnements dans son compte AT Protocol",
   "created": "2026-11-22",
-  "updated": "2026-11-22",
+  "updated": "2026-11-24",
   "tags": [
     "abonnements",
     "at-protocol",
@@ -25,6 +25,11 @@
       "date": "2026-11-22",
       "type": "Sync",
       "description": "Passe avant implémentation : flarectl (demande utilisateur, DNS du lexicon) réaligné dans le plan, 0 critère coché, pas de report ; backlog, vision et stack.md retouchés."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Sync",
+      "description": "Aucun code livré depuis la passe précédente : rien à réaligner, 0 critère coché, pas de report ; état de la ligne du backlog ramené à cadrage technique fait."
     }
   ]
 }
