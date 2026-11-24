@@ -7,3 +7,5 @@ framework:
             - login
             - provider
             - logout
+            - subscribe
+            - reauthorize

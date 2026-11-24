@@ -352,7 +352,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
      relisent par `com.atproto.repo.getRecord`, et la durée de l'import est mesurée et notée.
    - Commitable seule : oui.
 
-8. [ ] **Page « Mes flux » : abonnement, choix, compte sans écriture, réapprobation**
+8. [x] **Page « Mes flux » : abonnement, choix, compte sans écriture, réapprobation**
    - Objectif : parcours d'abonnement complet par formulaires.
    - Fichiers : `app/src/Controller/FeedsController.php`, `app/templates/feeds/index.html.twig`, `app/templates/feeds/choose.html.twig`,
      traductions, `app/tests/Functional/SubscribeTest.php`, `app/tests/Functional/ReauthorizeTest.php`,

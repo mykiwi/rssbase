@@ -67,7 +67,32 @@ providers.sign_in: Se connecter
 feeds.page_title: "Mes flux\u00A0: {app_name}"
 feeds.title: Mes flux
 feeds.empty.title: Vous ne suivez encore aucun flux
-feeds.empty.text: Les flux que vous suivez s’afficheront ici.
+feeds.empty.text: Saisissez ci-dessus l’adresse d’un site ou d’un flux pour le suivre.
+feeds.empty.text_without_write: Les flux que vous suivez s’afficheront ici.
+feeds.unavailable: Vos flux ne peuvent pas être lus pour l’instant, votre compte ne répond pas. Réessayez dans un moment.
+feeds.list.label: Vos flux
+
+feeds.subscribe.label: Adresse d’un site ou d’un flux
+feeds.subscribe.placeholder: exemple.fr
+feeds.subscribe.submit: S’abonner
+
+feeds.error.unreachable: Cette adresse ne répond pas. Vérifiez-la, puis réessayez.
+feeds.error.no_feed: Cette page n’a aucun flux RSS ou Atom à suivre.
+feeds.error.already_followed: "Ce flux est déjà dans «\u202FMes flux\u202F»."
+feeds.error.pds_unreachable: Votre compte ne répond pas pour l’instant, le flux n’est donc pas enregistré. Réessayez dans un moment.
+feeds.error.write_refused: Votre fournisseur ne permet plus à {app_name} d’enregistrer vos abonnements. Approuvez de nouveau {app_name} pour suivre ce flux.
+feeds.error.provider_unreachable: Votre fournisseur ne répond pas pour l’instant. Réessayez dans un moment.
+
+feeds.choose.page_title: "Choisir un flux\u00A0: {app_name}"
+feeds.choose.title: Choisissez un flux
+feeds.choose.text: '{site} propose plusieurs flux. Choisissez celui que vous voulez suivre.'
+feeds.choose.legend: Flux du site
+feeds.choose.submit: Suivre ce flux
+feeds.choose.back: "Retour à «\u202FMes flux\u202F»"
+
+feeds.no_write.title: '{app_name} ne peut pas enregistrer vos abonnements'
+feeds.no_write.text: Votre fournisseur n’a pas autorisé {app_name} à écrire vos abonnements dans votre compte. Approuvez de nouveau {app_name} pour suivre des flux.
+feeds.no_write.reauthorize: Approuver de nouveau
 
 account.menu: Options du compte
 account.logout: Se déconnecter

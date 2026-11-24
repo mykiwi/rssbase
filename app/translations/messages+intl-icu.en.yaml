@@ -67,7 +67,32 @@ providers.sign_in: Sign in
 feeds.page_title: 'My feeds: {app_name}'
 feeds.title: My feeds
 feeds.empty.title: You don’t follow any feed yet
-feeds.empty.text: The feeds you follow will show here.
+feeds.empty.text: Type the address of a site or of a feed above to follow it.
+feeds.empty.text_without_write: The feeds you follow will show here.
+feeds.unavailable: Your feeds can’t be read right now, as your account doesn’t answer. Try again in a moment.
+feeds.list.label: Your feeds
+
+feeds.subscribe.label: Address of a site or of a feed
+feeds.subscribe.placeholder: example.com
+feeds.subscribe.submit: Subscribe
+
+feeds.error.unreachable: This address doesn’t answer. Check it, then try again.
+feeds.error.no_feed: This page has no RSS or Atom feed to follow.
+feeds.error.already_followed: This feed is already in My feeds.
+feeds.error.pds_unreachable: Your account doesn’t answer right now, so the feed isn’t saved. Try again in a moment.
+feeds.error.write_refused: Your provider no longer lets {app_name} save your subscriptions. Approve {app_name} again to follow this feed.
+feeds.error.provider_unreachable: Your provider can’t be reached right now. Try again in a moment.
+
+feeds.choose.page_title: 'Choose a feed: {app_name}'
+feeds.choose.title: Choose a feed
+feeds.choose.text: '{site} offers several feeds. Choose the one you want to follow.'
+feeds.choose.legend: Feeds of the site
+feeds.choose.submit: Follow this feed
+feeds.choose.back: Back to My feeds
+
+feeds.no_write.title: '{app_name} can’t save your subscriptions'
+feeds.no_write.text: Your provider didn’t allow {app_name} to write your subscriptions in your account. Approve {app_name} again to follow feeds.
+feeds.no_write.reauthorize: Approve again
 
 account.menu: Account options
 account.logout: Sign out

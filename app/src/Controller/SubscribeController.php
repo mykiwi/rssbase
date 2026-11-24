@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\AtProto\Identity\Exception\AccountNotFound;
+use App\AtProto\Identity\Exception\ProviderUnreachable;
+use App\AtProto\Repo\Exception\WriteRefused;
+use App\Feed\Exception\FeedUnreachable;
+use App\Feed\Exception\NoFeedFound;
+use App\Feed\Feed;
+use App\Feed\FeedAddress;
+use App\Feed\FeedLocator;
+use App\Security\AtProtoUser;
+use App\Subscription\Subscriptions;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Translation\TranslatableMessage;
+
+/**
+ * The form of "My feeds" that follows a feed, by its address or by the address of its site, and the choice among the
+ * feeds of a site. Only an account whose provider granted the write sees the form: the others get no further.
+ */
+final class SubscribeController extends AbstractController
+{
+    #[Route('/feeds', name: 'feeds_subscribe', methods: ['POST'])]
+    public function subscribe(
+        Request $request,
+        FeedLocator $locator,
+        Subscriptions $subscriptions,
+        FeedsPage $page,
+    ): Response {
+        $typed = $request->request->getString('address');
+        $this->denyUnlessWriting($request);
+
+        try {
+            $located = $locator->locate($typed);
+        } catch (FeedUnreachable) {
+            return $page->render($typed, error: new TranslatableMessage('feeds.error.unreachable'));
+        } catch (NoFeedFound) {
+            return $page->render($typed, error: new TranslatableMessage('feeds.error.no_feed'));
+        }
+
+        if (null === $located->feed) {
+            return $this->render('feeds/choose.html.twig', [
+                'typed' => trim($typed),
+                'candidates' => $located->candidates,
+            ]);
+        }
+
+        return $this->follow($located->feed, $typed, $subscriptions, $page);
+    }
+
+    /**
+     * The chosen feed is opened again: the form could name any address.
+     */
+    #[Route('/feeds/choose', name: 'feeds_choose', methods: ['POST'])]
+    public function choose(
+        Request $request,
+        FeedLocator $locator,
+        Subscriptions $subscriptions,
+        FeedsPage $page,
+    ): Response {
+        $chosen = $request->request->getString('feed');
+        $this->denyUnlessWriting($request);
+
+        try {
+            $feed = $locator->open(FeedAddress::tryFrom($chosen) ?? throw new NoFeedFound('No feed was chosen.'));
+        } catch (FeedUnreachable) {
+            return $page->render($chosen, error: new TranslatableMessage('feeds.error.unreachable'));
+        } catch (NoFeedFound) {
+            return $page->render($chosen, error: new TranslatableMessage('feeds.error.no_feed'));
+        }
+
+        return $this->follow($feed, $chosen, $subscriptions, $page);
+    }
+
+    private function follow(Feed $feed, string $typed, Subscriptions $subscriptions, FeedsPage $page): Response
+    {
+        try {
+            $followed = $subscriptions->subscribe($feed);
+        } catch (WriteRefused) {
+            return $page->render(
+                $typed,
+                error: new TranslatableMessage('feeds.error.write_refused'),
+                status: Response::HTTP_FORBIDDEN,
+            );
+        } catch (AccountNotFound|ProviderUnreachable) {
+            return $page->render($typed, error: new TranslatableMessage('feeds.error.pds_unreachable'));
+        }
+
+        return $followed
+            ? $this->redirectToRoute('feeds', status: Response::HTTP_SEE_OTHER)
+            : $page->render($typed, error: new TranslatableMessage('feeds.error.already_followed'));
+    }
+
+    private function denyUnlessWriting(Request $request): void
+    {
+        $user = $this->getUser();
+        $token = $request->request->getString('_csrf_token');
+
+        if (!$user instanceof AtProtoUser || !$user->canWrite || !$this->isCsrfTokenValid('subscribe', $token)) {
+            throw $this->createAccessDeniedException();
+        }
+    }
+}
