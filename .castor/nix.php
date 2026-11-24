@@ -34,6 +34,7 @@ function cache(): void
                 'build',
                 '.#app.composerVendor',
                 '.#app.importmapVendor',
+                '.#playwright-browsers',
                 '--no-link',
                 '--print-out-paths',
             ], context: $c)),
