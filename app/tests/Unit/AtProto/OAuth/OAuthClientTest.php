@@ -64,7 +64,6 @@ final class OAuthClientTest extends TestCase
         $tokens = $client->exchangeCode($pushed->pending, self::code($pushed));
         static::assertSame(FakeAtProtoNetwork::ALICE_DID, $tokens->did->value);
         static::assertSame('atproto repo:*', $tokens->scope->value);
-        static::assertTrue($tokens->scope->grantsWrite());
 
         $refreshed = $client->refresh($tokens);
         static::assertNotSame($tokens->refreshToken(), $refreshed->refreshToken());
@@ -103,11 +102,11 @@ final class OAuthClientTest extends TestCase
         static::assertArrayNotHasKey('login_hint', $request);
     }
 
-    public function testAProviderThatDropsTheWritePermissionGrantsTheIdentityOnly(): void
+    public function testTheTokensHoldWhatTheProviderGrantedRatherThanWhatWasRequested(): void
     {
         FakeAuthorizationServer::grantOnly('atproto');
 
-        static::assertFalse($this->signIn()->scope->grantsWrite());
+        static::assertSame('atproto', $this->signIn()->scope->value);
     }
 
     public function testARevokedAccessCannotBeRefreshed(): void

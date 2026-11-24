@@ -18,7 +18,7 @@ final readonly class AtProtoUser implements UserInterface
 {
     /**
      * @param ?Cid $avatar the avatar of the profile, which /avatars relays as the login suggestions do
-     * @param bool $canWrite whether the provider granted the write permission, or only the identity
+     * @param bool $canWrite whether the provider granted every write that RssBase requested, or less
      * @param ?string $displayName the name of the profile, read at login like the avatar
      */
     public function __construct(

@@ -11,6 +11,7 @@ use App\AtProto\Identity\Identity;
 use App\AtProto\Identity\IdentityResolver;
 use App\AtProto\OAuth\AuthorizationServer;
 use App\AtProto\OAuth\AuthorizationServerLocator;
+use App\AtProto\OAuth\ClientIdentity;
 use App\AtProto\OAuth\Exception\OAuthError;
 use App\AtProto\OAuth\OAuthClient;
 use App\AtProto\OAuth\PendingAuthorization;
@@ -33,6 +34,7 @@ final readonly class AuthorizationFlow
 
     public function __construct(
         private OAuthClient $client,
+        private ClientIdentity $clientIdentity,
         private SignedState $signedState,
         private IdentityResolver $identityResolver,
         private AuthorizationServerLocator $serverLocator,
@@ -73,12 +75,12 @@ final readonly class AuthorizationFlow
         PendingAuthorization $pending,
         #[\SensitiveParameter]
         string $code,
-    ): Identity {
+    ): GrantedAccess {
         $tokens = $this->client->exchangeCode($pending, $code);
         $identity = $this->confirmedIdentity($pending, $tokens->did);
         $session->set(self::TOKENS, $tokens);
 
-        return $identity;
+        return new GrantedAccess($identity, $tokens->scope->grantsWritesOf($this->clientIdentity->scope));
     }
 
     public function tokens(SessionInterface $session): ?TokenSet

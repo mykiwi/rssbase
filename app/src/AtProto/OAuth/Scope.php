@@ -16,27 +16,56 @@ final readonly class Scope implements \Stringable
      */
     private const string IDENTITY = 'atproto';
 
+    /**
+     * The access of an app password, which covers the records of every collection.
+     *
+     * @see https://atproto.com/specs/oauth#authorization-scopes
+     */
+    private const string GENERIC = 'transition:generic';
+
     public function __construct(
         public string $value,
     ) {}
 
     public function confirmsIdentity(): bool
     {
-        return \in_array(self::IDENTITY, explode(' ', $this->value), strict: true);
+        return \in_array(self::IDENTITY, $this->permissions(), strict: true);
     }
 
     /**
-     * A provider that does not know the requested permissions grants only the identity of the account.
+     * Whether this grant allows every write the requested scope asks for. A provider may grant less than
+     * requested: the identity alone when it does not know the permissions, or some collections only.
      */
-    public function grantsWrite(): bool
+    public function grantsWritesOf(self $requested): bool
     {
-        return array_any(
-            explode(' ', $this->value),
-            static fn(string $permission): bool => (
-                str_starts_with($permission, 'repo:')
-                || 'transition:generic' === $permission
-            ),
-        );
+        $needed = $requested->repoPermissions();
+        if ([] === $needed) {
+            return false;
+        }
+
+        if (\in_array(self::GENERIC, $this->permissions(), strict: true)) {
+            return true;
+        }
+
+        $granted = $this->repoPermissions();
+
+        return array_all($needed, static fn(RepoPermission $permission): bool => $permission->isCoveredBy($granted));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function permissions(): array
+    {
+        return explode(' ', $this->value);
+    }
+
+    /**
+     * @return list<RepoPermission>
+     */
+    private function repoPermissions(): array
+    {
+        return array_values(array_filter(array_map(RepoPermission::tryFrom(...), $this->permissions())));
     }
 
     public function __toString(): string

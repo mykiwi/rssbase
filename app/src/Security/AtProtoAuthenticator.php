@@ -78,17 +78,23 @@ final class AtProtoAuthenticator extends AbstractAuthenticator
         }
 
         try {
-            $identity = $this->flow->complete($request->getSession(), $pending, $request->query->getString('code'));
+            $access = $this->flow->complete($request->getSession(), $pending, $request->query->getString('code'));
         } catch (OAuthError|ProviderUnreachable $exception) {
             throw LoginFailure::providerUnreachable($exception);
         } catch (AccountNotFound $exception) {
             throw LoginFailure::failed($exception);
         }
 
-        $canWrite = $this->flow->tokens($request->getSession())?->scope->grantsWrite() ?? false;
+        $identity = $access->identity;
         // Read once per login: the avatar and the name live as long as the session.
         $profile = $this->profiles->read($identity);
-        $user = new AtProtoUser($identity->did, $identity->handle, $profile->avatar, $canWrite, $profile->displayName);
+        $user = new AtProtoUser(
+            $identity->did,
+            $identity->handle,
+            $profile->avatar,
+            $access->canWrite,
+            $profile->displayName,
+        );
 
         return new SelfValidatingPassport(new UserBadge($identity->did->value, static fn(): AtProtoUser => $user));
     }
