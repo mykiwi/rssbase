@@ -41,4 +41,9 @@ final readonly class ProviderCatalog
     {
         return array_find($this->providers, static fn(Provider $provider): bool => $provider->id === $id);
     }
+
+    public function findByIssuer(Issuer $issuer): ?Provider
+    {
+        return array_find($this->providers, static fn(Provider $provider): bool => $provider->issuer->equals($issuer));
+    }
 }

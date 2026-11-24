@@ -12,7 +12,7 @@ use App\AtProto\OAuth\Issuer;
 use App\AtProto\OAuth\SignedState;
 use App\AtProto\OAuth\Site;
 use App\AtProto\OAuth\State;
-use App\AtProto\Profile\AvatarLocator;
+use App\AtProto\Profile\ProfileReader;
 use App\Repository\AccountRepository;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,7 +41,7 @@ final class AtProtoAuthenticator extends AbstractAuthenticator
         private readonly AuthorizationFlow $flow,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly AccountRepository $accounts,
-        private readonly AvatarLocator $avatarLocator,
+        private readonly ProfileReader $profiles,
     ) {}
 
     /**
@@ -87,7 +87,12 @@ final class AtProtoAuthenticator extends AbstractAuthenticator
 
         $canWrite = $this->flow->tokens($request->getSession())?->scope->grantsWrite() ?? false;
         // Read once per login: the avatar lives as long as the session.
-        $user = new AtProtoUser($identity->did, $identity->handle, $this->avatarLocator->locate($identity), $canWrite);
+        $user = new AtProtoUser(
+            $identity->did,
+            $identity->handle,
+            $this->profiles->read($identity)->avatarUrl($identity),
+            $canWrite,
+        );
 
         return new SelfValidatingPassport(new UserBadge($identity->did->value, static fn(): AtProtoUser => $user));
     }
