@@ -7,7 +7,7 @@
 
 ## Approche retenue
 
-La page de connexion passe d'un formulaire Twig à un Live Component qui porte le champ, la liste de suggestions et la carte « Est-ce vous ? ». Le composant a deux états. En saisie, le champ alimente une LiveProp `query` modifiable avec un délai de 200 ms ; chaque rendu serveur demande les suggestions à l'annuaire de Bluesky par le client `atproto.client`, ce qui fait de RssBase le relais exigé par la règle 8. Continuer est une action Live qui confie à `GuidedLogin` la résolution du compte (`IdentityResolver`), de son issuer (`AuthorizationServerLocator::issuerOf`) et de son profil (nom affiché, CID de l'avatar, lus sur le PDS) ; le tout tient dans une LiveProp non modifiable, `AccountToConfirm`, et le composant bascule sur la carte. « Oui, continuer » est une action Live : `GuidedLogin::start()` résout à nouveau le DID, refuse si son PDS nomme un autre issuer que la carte, appelle `AuthorizationFlow::start` et renvoie la redirection vers le fournisseur. « Ce n'est pas moi » revient à la saisie.
+La page de connexion passe d'un formulaire Twig à un Live Component qui porte le champ, la liste de suggestions et la carte « Est-ce vous ? ». Le composant a deux états. En saisie, le champ alimente une LiveProp `query` modifiable avec un délai de 200 ms ; chaque rendu serveur demande les suggestions à l'annuaire de Bluesky par le client `atproto.client`, ce qui fait de RssBase le relais exigé par la règle 8. Continuer est une action Live qui confie à `GuidedLogin` la résolution du compte (`IdentityResolver`), de son issuer (`AuthorizationServerLocator::issuerOf`) et de son profil (nom affiché, CID de l'avatar, lus sur le PDS) ; le tout tient dans une LiveProp non modifiable, `AccountToConfirm`, et le composant bascule sur la carte. La carte d'un compte qui s'est déjà connecté, d'après la table `account`, n'a ni introduction, ni posts, ni ligne du fournisseur, et ses posts ne sont pas lus. « Oui, continuer » est une action Live : `ConfirmedDeparture::start()` résout à nouveau le DID, refuse si son PDS nomme un autre issuer que la carte, appelle `AuthorizationFlow::start` et renvoie la redirection vers le fournisseur. « Ce n'est pas moi » revient à la saisie.
 
 La navigation au clavier ne passe pas par le serveur : un contrôleur Stimulus gère la combobox (flèches, Échap, préremplissage du champ, avatar et nom du compte choisi, attributs ARIA, annonce du nombre de suggestions). Le champ est en `data-live-ignore`, pour qu'aucun rendu n'écrase ce que le visiteur ou le contrôleur y a mis ; c'est le contrôleur qui en fait une combobox (rôle et attributs ARIA), car sans scripts aucune liste ne s'ouvre. Sans scripts, le composant rend un formulaire ordinaire dont l'action reste `POST /login` : `LoginController::start` ne change pas et part directement chez le fournisseur (règle 20). Les avatars de la liste et de la carte passent par une route `/avatars/{did}/{cid}` qui construit elle-même l'adresse de la miniature sur le CDN de Bluesky. Les deux relais, rendus du composant et avatars, sont limités par visiteur (une adresse IPv6 comptée par son /64), et les recherches de tous les visiteurs ont un plafond commun.
 
@@ -35,7 +35,7 @@ La navigation au clavier ne passe pas par le serveur : un contrôleur Stimulus g
 
 ## Modèle de données
 
-Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les compteurs du limiteur vivent dans le cache.
+Aucun schéma modifié. Rien n'est persisté : ni requête, ni compte choisi. Les compteurs du limiteur vivent dans le cache. La carte lit la table `account` existante (`AccountRepository::hasSignedIn()`, par l'index unique `uniq_account_did`). Le navigateur reçoit à la connexion le cookie `signed_in_before`, qui ne nomme aucun compte, et l'utilisateur en session garde le nom affiché de son profil.
 
 ## Périmètre
 
@@ -65,6 +65,7 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/tests/Functional/LoginSuggestionsComponentTest.php` | Rendu sous 2 caractères, liste, ligne « Continuer avec », sans annuaire, limites par visiteur, par /64 et pour tous, rendus en français. |
 | `app/src/AtProto/Profile/Post.php` | Un post lu sur le PDS : clé de l'enregistrement, texte et date RFC 3339 ; une réponse, un post sans texte ou l'enregistrement d'un autre compte n'en fait pas un. |
 | `app/tests/Functional/LoginConfirmationComponentTest.php` | `continue`, carte, ses trois derniers posts, aucun pour un compte masqué, textes en français, carte sans introduction, posts ni ligne du fournisseur pour un compte déjà connecté, sans lecture de ses posts ; la table `account` vidée avant chaque test. |
+| `app/tests/Unit/Security/AtProtoUserTest.php` | L'utilisateur revient de la session tel qu'il y est entré ; une session antérieure garde le CID de son avatar et n'a pas de nom. |
 | `app/tests/Functional/ReturningVisitorTest.php` | Après une connexion sur le site français puis une déconnexion, la page anglaise n'a plus la ligne du mot de passe. |
 | `app/tests/Functional/LoginDepartureComponentTest.php` | `confirm`, carte d'un compte parti depuis, fournisseur hors liste, `back`, erreurs. |
 | `app/tests/Fake/FakeDirectory.php` | L'annuaire et le CDN du faux réseau : comptes avec et sans avatar, compte labellisé, lenteur. |
@@ -81,7 +82,7 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/src/AtProto/BoundedHttpClient.php` | Garder la plus courte des deux limites, celle de la requête ou la sienne, pour `timeout` et `max_duration`. |
 | `app/src/AtProto/Profile/AvatarLocator.php` → `ProfileReader.php` | Devient le lecteur du profil : rend un `Profile` (nom affiché, CID), dont l'URL `getBlob` de l'en-tête se déduit comme aujourd'hui. |
 | `app/src/AtProto/Identity/Handle.php` | `normalizeInput()` (le terme cherché) et `tryFromInput()` (le handle de la ligne « Continuer avec »). |
-| `app/src/Security/AtProtoAuthenticator.php` | Garder dans l'utilisateur le CID de l'avatar, lu à la connexion ; poser le cookie de `ReturningVisitor` sur la redirection qui suit la connexion. |
+| `app/src/Security/AtProtoAuthenticator.php` | Garder dans l'utilisateur le CID de l'avatar et le nom affiché, lus à la connexion ; poser le cookie de `ReturningVisitor` sur la redirection qui suit la connexion. |
 | `app/src/Repository/AccountRepository.php` | `hasSignedIn()` : le compte a-t-il une trace de connexion (règle 21) ; `SELECT 1 … LIMIT 1` sur l'index unique `uniq_account_did`. |
 | `app/src/Controller/LoginController.php` | Passer `signed_in_before` à la page, sur le chemin avec scripts comme sur celui sans scripts. |
 | `app/src/Security/AtProtoUser.php` | Le CID de l'avatar remplace son URL sur le PDS, et le nom affiché du profil s'y ajoute ; `__unserialize()` reprend les sessions ouvertes avant, qui portent encore `avatarUrl` et pas de nom. |
@@ -93,10 +94,11 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/config/packages/security.yaml` | Ajouter `^/avatars/` et la route du composant `LoginForm` à l'accès public. |
 | `app/config/routes/ux_live_component.yaml` | Les routes des composants prennent les hôtes par langue des contrôleurs. |
 | `app/config/services.yaml` | Paramètres des adresses de l'annuaire (`https://public.api.bsky.app`) et du CDN (`https://cdn.bsky.app`). |
-| `app/translations/messages+intl-icu.en.yaml`, `app/translations/messages+intl-icu.fr.yaml` | Ligne « Continuer avec », message sans résultat, annonce du nombre de suggestions (pluriel ICU), carte « Est-ce vous ? », introduction « compte Atmosphere » ; en français, espaces insécables avant la ponctuation haute. |
-| `.castor/qa.php`, `.claude/rules/translations.md` | `castor qa:translations` refuse une espace ordinaire avant `; : ! ? » € %` ou après `«` dans les messages français ; la règle l'écrit. |
+| `app/translations/messages+intl-icu.en.yaml`, `app/translations/messages+intl-icu.fr.yaml` | Ligne « Continuer avec », message sans résultat, annonce du nombre de suggestions (pluriel ICU), carte « Est-ce vous ? », introduction « compte Atmosphere », date courte des posts (squelette ICU `ddMMyy`), « Options du compte » ; en français, espaces insécables avant la ponctuation haute. |
+| `.castor/qa.php`, `.claude/rules/translations.md` | `castor qa:translations` refuse une espace ordinaire avant `; : ! ? » € %` ou après `«` dans les messages français, sauf le `::` qui ouvre un squelette ICU ; la règle l'écrit. |
 | `app/tests/Fake/FakeAtProtoNetwork.php`, `app/tests/Fake/FakeProviderRoute.php` | Le faux réseau délègue l'annuaire à `FakeDirectory` ; l'image de l'avatar devient une constante partagée. |
-| `app/tests/E2E/LoginBrowserTest.php`, `app/tests/Functional/LoginTest.php` | Le parcours du navigateur passe par la carte ; la page sans scripts n'a ni rôle combobox, et son introduction nomme Atmosphere. |
+| `app/tests/Functional/AccountDisplayTest.php` | L'en-tête connecté : nom, handle, menu du compte avec le sous-menu des langues et « Se déconnecter », aucun autre lien ; compte sans profil : handle seul. |
+| `app/tests/E2E/LoginBrowserTest.php`, `app/tests/Functional/LoginTest.php` | Le parcours du navigateur passe par la carte, puis par le menu du compte pour changer de langue et se déconnecter ; la page sans scripts n'a ni rôle combobox, et son introduction nomme Atmosphere. |
 | `forge/story/004-f-connexion-guidee/pitch.md` | Réaligné au plan : règle 12 (label `!no-unauthenticated`), règles 13 et 20, critère sans scripts. |
 
 ## Hors scope
@@ -108,9 +110,9 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 
 ## Impacts transverses
 
-- **Cloisonnement des données** : non. Seuls des profils publics sont lus.
+- **Cloisonnement des données** : seuls des profils et des posts publics sont lus. La carte dit à tout visiteur qui tape un handle si ce compte s'est déjà connecté à RssBase (règle 21, arbitrage de l'utilisateur).
 - **Déclinaisons / thèmes** : non.
-- **Traduction / i18n** : nouvelles clés `login.*` dans les deux fichiers ICU ; les rendus Live prennent la langue de l'hôte par leurs routes localisées, comme les contrôleurs.
+- **Traduction / i18n** : nouvelles clés `login.*` et `account.menu` dans les deux fichiers ICU ; les rendus Live prennent la langue de l'hôte par leurs routes localisées, comme les contrôleurs.
 - **API / exposition externe** : deux routes publiques nouvelles, celle du composant et `/avatars/{did}/{cid}`, sur les deux hôtes de langue. Aucune ne relaie une adresse fournie par le visiteur : l'annuaire et le CDN sont des hôtes fixes de la configuration.
 - **Droits d'accès** : `access_control` étendu à ces deux routes ; un utilisateur connecté qui ouvre `/login` reste redirigé (`LoginController::show`).
 - **Emails / notifications** : non.
@@ -126,9 +128,13 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/src/Controller/AvatarController.php` | functional | Miniature servie avec son type, `nosniff`, CSP `sandbox`, cache d'une semaine ; DID ou CID hors syntaxe : 404 sans requête sortante ; type non image ou CDN en erreur : image neutre ; limite `avatars` atteinte : image neutre ; aucune requête vers un autre hôte que le CDN. |
 | `app/src/Twig/Components/LoginForm.php` (`LoginSuggestionsComponentTest`) | functional (`InteractsWithLiveComponents`) | Sous 2 caractères, ni liste ni appel à l'annuaire ; liste et ligne « Continuer avec « … » » (complément `.bsky.social`) ; message sans résultat ; annuaire injoignable : ni liste ni message ; limites par visiteur, par /64 en IPv6 et pour tous : ni liste ni appel ; rendus du site français en français. |
 | `app/src/Twig/Components/LoginForm.php` (`LoginConfirmationComponentTest`) | functional (`InteractsWithLiveComponents`) | `continue` rend la carte avec nom, avatar et « Eurosky (…) », ou le domaine seul hors du catalogue ; sans profil : handle et image neutre ; handle introuvable et fournisseur injoignable : erreurs de la story 002, saisie gardée ; `confirm` redirige vers le serveur d'autorisation du faux réseau ; carte d'un compte parti depuis chez un autre fournisseur : pas de départ, erreur générique ; `back` rend la saisie. |
+| `app/src/Twig/Components/LoginForm.php` (`LoginConfirmationComponentTest`, suite) | functional (`InteractsWithLiveComponents`) | Trois derniers posts, date courte et lien vers bsky.app ; aucun pour un compte masqué ; compte déjà connecté (table `account` vidée avant chaque test) : ni introduction, ni posts, ni ligne du fournisseur, et aucune lecture de posts. |
+| `app/src/Security/ReturningVisitor.php` | functional | Connexion sur le site français, déconnexion, puis page anglaise sans la ligne du mot de passe. |
+| `app/templates/components/Site/Header.html.twig` | functional + E2E | `AccountDisplayTest` : nom, handle, sous-menu des langues et « Se déconnecter » dans un `<details>`, aucun autre lien ; `LoginBrowserTest` : nom révélé au survol, curseur main, changement de langue et déconnexion par le menu. |
+| `app/src/Security/AtProtoUser.php` | unit | Aller-retour par la session avec le nom ; session antérieure sans nom. |
 | `app/tests/E2E/LoginSuggestionsBrowserTest.php` | E2E | « ali » propose Alice avec son avatar ; flèche bas préremplit, Entrée affiche la carte, « Oui, continuer », approbation, « Mes flux » ; Entrée sans flèche valide la saisie telle quelle ; clic préremplit sans partir ; Échap ferme ; « Ce n'est pas moi » rend la saisie et le focus ; `role="combobox"`, `aria-expanded`, `aria-activedescendant` et l'annonce du nombre ; aucune requête du navigateur vers `*.bsky.app` ; aucune erreur de console. |
 | `app/tests/Functional/LoginTest.php`, `LoginFailureTest.php` (existants) | functional | Tests de `POST /login` inchangés : ils couvrent le chemin sans scripts. La page sans scripts n'a pas de rôle combobox et son introduction nomme Atmosphere. |
-| `app/src/AtProto/Profile/ProfileReader.php` | unit | Nom et CID lus sur le PDS, URL `getBlob` de l'en-tête ; CID invalide ; PDS injoignable. |
+| `app/src/AtProto/Profile/ProfileReader.php` | unit | Trois derniers posts, réponses, autres comptes et clés hors syntaxe écartés ; nom et CID lus sur le PDS, URL `getBlob` de l'en-tête ; CID invalide ; PDS injoignable. |
 
 **Hors scope tests** :
 
@@ -188,7 +194,7 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 - [x] Au-delà de la limite `login_suggestions`, le composant rend une liste vide sans appeler l'annuaire ; au-delà de la limite `avatars`, la route sert l'image neutre.
 - [x] Les tests existants de `POST /login` passent sans modification.
 - [x] `castor prod:build` construit l'image après la mise à jour du `vendorHash`.
-- [x] Aucune requête SQL ajoutée : pas d'`EXPLAIN` à produire.
+- [x] Une requête SQL ajoutée, `AccountRepository::hasSignedIn()` : `EXPLAIN QUERY PLAN` sur 20 000 comptes, `SEARCH account USING COVERING INDEX uniq_account_did`.
 
 ## Risques et mitigations
 

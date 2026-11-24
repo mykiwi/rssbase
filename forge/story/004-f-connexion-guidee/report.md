@@ -7,12 +7,14 @@
 
 ## Synthèse
 
-- **Écarts** : 17 — 15 réalignés dans `plan.md` ou `pitch.md`, 2 laissés tels quels (détails d'implémentation).
-- **Critères** : 21 / 22 atteints, cochés dans `pitch.md` ; 7 / 7 critères de sortie cochés dans `plan.md`.
+- **Écarts** : 21 — 19 réalignés dans `plan.md` ou `pitch.md`, 2 laissés tels quels (détails d'implémentation).
+- **Critères** : 24 / 25 atteints, cochés dans `pitch.md` ; 7 / 7 critères de sortie cochés dans `plan.md`.
 - **Non livré** : aucun élément ; un critère d'acceptation reste sans preuve.
-- **Dette** : 5 items, dont 1 critique avant la mise en production.
+- **Dette** : 7 items, dont 1 critique avant la mise en production.
 
 Le découpage du composant a changé pour tenir les seuils de Mago, la review a ajouté la vérification de la carte au départ et une limite par /64 avec un plafond global, et l'enregistrement de la démo a trouvé la perte du français dans les rendus du composant. Reste à vérifier en production la clé du client OAuth, Cloudflare devant l'adresse des visiteurs, et le CDN pour un autre fournisseur.
+
+Après la première clôture, l'utilisateur a demandé une suite de retouches : lien et date courte des posts, explications masquées pour un compte déjà connecté, et une refonte de l'en-tête connecté (avatar seul, menu du compte avec le sous-menu des langues). Elles ont fait lire la table `account` à la carte et poser un cookie sans compte, deux choses que le plan excluait.
 
 ## Écarts avec le plan
 
@@ -31,6 +33,10 @@ Le découpage du composant a changé pour tenir les seuils de Mago, la review a 
 | `LoginController::show()` modifié | Inchangé | `show()` passait déjà saisie et erreur (implémentation) | `plan.md` §Périmètre |
 | `LoginFormComponentTest.php` | `LoginSuggestionsComponentTest.php` et `LoginConfirmationComponentTest.php` | Seuil du nombre de méthodes de Mago (implémentation) | `plan.md` §Périmètre, §Stratégie de test |
 | `symfony.lock` modifié | Inchangé ; `reference.php` et `schema.json` régénérés | Aucune recette pour `symfony/rate-limiter` (non tracée) | `plan.md` §Périmètre |
+| Règle 10 : rien n'est retenu sur l'appareil | Le cookie `signed_in_before`, sans compte, retient qu'une connexion a réussi sur le navigateur ; la ligne du mot de passe en dépend | Demande de l'utilisateur : ne plus montrer les explications à qui s'est déjà connecté ; aucun compte n'est connu avant la saisie | `pitch.md` §Règles métier (règles 10, 22) ; `plan.md` §Modèle de données, §Périmètre |
+| Carte identique pour tout visiteur | La carte d'un compte présent dans la table `account` n'a ni introduction, ni posts, ni ligne du fournisseur | Demande de l'utilisateur, « si cette personne s'est déjà connectée » ; le cookie, d'abord retenu pour ne rien révéler, a cédé la place à la table. La carte dit donc si un compte a utilisé RssBase | `pitch.md` §Règles métier (règle 21) ; `plan.md` §Approche retenue, §Impacts transverses |
+| Aucune requête SQL ajoutée | `AccountRepository::hasSignedIn()`, par l'index unique `uniq_account_did` (`EXPLAIN QUERY PLAN` sur 20 000 comptes) | Conséquence de la règle 21 | `plan.md` §Critères de sortie, §Modèle de données |
+| `GuidedLogin::start()` lance l'autorisation | `ConfirmedDeparture::start()` | `GuidedLogin` lit la table `account` : une sixième dépendance dépassait le seuil de Mago, et le départ n'en partage aucune avec la carte | `plan.md` §Approche retenue, §Périmètre |
 
 ### Non implémenté
 
@@ -48,6 +54,8 @@ Le découpage du composant a changé pour tenir les seuils de Mago, la review a 
 | Trois derniers posts sur la carte, lus sur le PDS (`ProfileReader::latestPosts()`), absents pour un compte au label `!no-unauthenticated` ; introduction qui nomme le domaine du fournisseur ; « autoriser » en français | Demande de l'utilisateur après la review, pour reconnaître son compte d'un coup d'œil | `pitch.md` §Règles métier (règle 14), §Critères d'acceptation ; `plan.md` §Périmètre |
 | Introduction « compte Atmosphere » et composant `Site:AtmosphereLink` | Demande de l'utilisateur pendant la story, aligné sur l'accueil | `plan.md` §Périmètre |
 | Espaces insécables du français et contrôle dans `castor qa:translations` | Demande de l'utilisateur : « mot de passe » suivi d'un « : » renvoyé à la ligne | `plan.md` §Périmètre ; `.claude/rules/translations.md` |
+| Date des posts en chiffres (« 23/11/26 »), lien vers le post sur bsky.app | Demande de l'utilisateur ; la clé vient de l'URI de l'enregistrement, refusé s'il appartient à un autre compte | `pitch.md` §Règles métier (règle 14) ; `plan.md` §Périmètre, §Stratégie de test |
+| En-tête connecté : avatar seul, nom et handle au survol, le compte ouvre un menu (sous-menu « Langue », « Se déconnecter ») ; liens changelog, code source et Bluesky retirés ; nom affiché gardé en session ; contrôleur `disclosure` | Demande de l'utilisateur, hors pitch ; un `<details>` pour que la déconnexion marche sans scripts | `plan.md` §Périmètre, §Stratégie de test |
 
 ## Dette technique identifiée
 
@@ -55,11 +63,15 @@ Le découpage du composant a changé pour tenir les seuils de Mago, la review a 
 2. **Adresse des visiteurs derrière Cloudflare** — `app/src/Security/VisitorAddress.php` — si l'enregistrement de rssbase.io est en mode proxy, `getClientIp()` rend l'adresse du point de présence et un point entier partage une limite : vérifier avec `flarectl dns list --zone rssbase.io`, faire confiance aux plages de Cloudflare au besoin.
 3. **Plafond de 500 recherches par minute sans quota connu** — `app/config/packages/rate_limiter.yaml` — à baisser si l'annuaire répond 429.
 4. **`continue` et `confirm` sans limite de débit** — `app/src/Twig/Components/LoginForm.php` — chaque action résout un handle ou un DID vers des hôtes choisis par le visiteur, comme `POST /login` avant cette story (plan, §Hors scope).
-5. **Critère « rien n'est prérempli après déconnexion » sans test** — `app/tests/E2E/` — un parcours connexion, déconnexion, retour sur `/login`.
+5. **Critère « rien n'est prérempli après déconnexion » sans test** — `app/tests/E2E/` — un parcours connexion, déconnexion, retour sur `/login`. `ReturningVisitorTest` fait ce parcours mais ne vérifie que la ligne du mot de passe.
+6. **Sessions ouvertes avant le nom affiché** — `app/src/Security/AtProtoUser.php` — l'en-tête n'y montre que le handle jusqu'à la prochaine connexion, jusqu'à 90 jours : relire le profil au rafraîchissement du jeton rafraîchirait aussi un nom ou un avatar changé.
+7. **Cookie `signed_in_before` posé sans consentement** — `app/src/Security/ReturningVisitor.php` — il n'est pas strictement nécessaire au service : vérifier s'il relève de l'exemption de consentement des traceurs.
 
 ## Leçons apprises
 
 - **La langue d'une requête vient de sa route, pas du domaine** : `LocaleDomainListener` ne fixe que le domaine ; toute route ajoutée par un bundle (Live Components ici) doit reprendre les hôtes par langue de `config/routes.yaml`, sinon elle répond en anglais sur le site français.
 - **Live signe ses props sans les dater** : une LiveProp non modifiable reste rejouable indéfiniment ; ce qu'elle affirme sur le monde extérieur (ici, l'hébergement d'un compte) se revérifie au moment de s'en servir.
 - **`component.set()` de Live ne se résout qu'à la requête suivante** : l'attendre avant `action()` bloque l'action pour toujours quand le rendu n'est pas demandé.
+- **La base de test garde ses lignes d'un test à l'autre** : d'autres tests connectent Alice, et la table `account` la garde ; un test qui dépend de cette table la vide d'abord, sinon son résultat dépend de l'ordre des tests.
+- **`phpunit` lancé seul ne reconstruit pas la feuille de style** : seule la cible `make stylesheet` (que `castor qa` appelle) la reconstruit ; une classe Tailwind nouvelle manque alors aux tests E2E et aux captures.
 - **Le pare-feu rend toute réponse privée** dès qu'il regarde la session, même sans la démarrer : une réponse publique et cachable doit le dire avec `AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER`.

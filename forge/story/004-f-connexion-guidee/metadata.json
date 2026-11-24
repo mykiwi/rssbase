@@ -99,6 +99,20 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "À la demande de l'utilisateur, hors pitch : le bouton « … » disparaît ; le compte entier (nom, handle, avatar) ouvre le menu, avec un fond et le curseur main au survol. L'avatar s'aligne sur la marge de l'en-tête ; sur un écran tactile, toucher l'avatar ouvre le menu."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Sync",
+      "description": "Seconde clôture après les retouches demandées : 4 écarts et 3 ajouts réalignés dans le plan, 24/25 critères d'acceptation et 7/7 critères de sortie cochés, 2 dettes ouvertes."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Livraison",
+      "description": "Connexion guidée : suggestions, carte « Est-ce vous ? » avant le départ chez le fournisseur, et en-tête connecté réduit à l'avatar et au menu du compte."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-11-24",
+    "release": null
+  }
 }
