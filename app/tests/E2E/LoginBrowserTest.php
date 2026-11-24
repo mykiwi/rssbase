@@ -34,6 +34,7 @@ final class LoginBrowserTest extends PlaywrightTestCase
         $page->getByRole('link', ['name' => 'Start'])->click();
         $page->getByLabel('Handle')->fill(FakeAtProtoNetwork::ALICE);
         $page->getByRole('button', ['name' => 'Continue'])->click();
+        $page->getByRole('button', ['name' => 'Yes, continue'])->click();
 
         $page->waitForURL('https://auth.fake.test/oauth/authorize**');
         $page->getByRole('link', ['name' => 'Approve'])->click();
