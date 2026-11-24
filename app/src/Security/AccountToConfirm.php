@@ -34,9 +34,9 @@ final class AccountToConfirm
     public ?string $avatar = null;
 
     /**
-     * The latest posts of the account, the newest first: their text and their Unix time.
+     * The latest posts of the account, the newest first: their text, their Unix time and their address.
      *
-     * @var list<array{text: string, at: int}>
+     * @var list<array{text: string, at: int, url: string}>
      */
     public array $posts = [];
 

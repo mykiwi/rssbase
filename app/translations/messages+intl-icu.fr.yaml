@@ -31,6 +31,7 @@ login.confirm.intro: Vérifiez le compte avant de partir chez {provider}.
 login.confirm.provider: 'Vous allez autoriser {app_name} chez {provider}'
 login.confirm.posts: Derniers posts
 login.confirm.post_date: '{at, date, medium}'
+login.confirm.post_link: 'Post du {at, date, medium} sur Bluesky (s’ouvre dans un nouvel onglet)'
 login.confirm.yes: Oui, continuer
 login.confirm.no: Ce n’est pas moi
 login.no_password: "{app_name} ne demande jamais votre mot de passe\u00A0: vous l’approuvez sur le site de votre fournisseur."

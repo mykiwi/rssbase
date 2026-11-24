@@ -54,6 +54,11 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "À la demande de l'utilisateur : la carte montre les trois derniers posts du compte, lus sur le PDS, sauf pour un compte masqué aux visiteurs ; Post et Profile décodent leurs enregistrements, seuil de Mago. castor qa vert (171 tests, 7 E2E)."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "À la demande de l'utilisateur : chaque post de la carte tient sur une ligne, date puis texte, et sa date mène au post sur bsky.app dans un nouvel onglet ; la clé vient de l'URI de l'enregistrement, refusé s'il appartient à un autre compte."
     }
   ]
 }

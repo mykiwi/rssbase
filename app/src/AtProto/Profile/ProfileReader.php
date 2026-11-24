@@ -81,7 +81,8 @@ final readonly class ProfileReader
         }
 
         $posts = array_values(array_filter(array_map(static fn(JsonObject $record): ?Post => Post::fromRecord(
-            $record->object('value') ?? new JsonObject([]),
+            $record,
+            $identity->did,
         ), $answer->objects('records'))));
         usort($posts, static fn(Post $a, Post $b): int => $b->createdAt <=> $a->createdAt);
 

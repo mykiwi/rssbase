@@ -61,7 +61,7 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/tests/Unit/AtProto/Directory/AccountDirectoryTest.php` | Filtre du label, limite de 5, handle invalide, annuaire lent, injoignable ou en erreur. |
 | `app/tests/Functional/AvatarTest.php` | En-têtes, type refusé, DID ou CID invalides, CDN en erreur, limite atteinte. |
 | `app/tests/Functional/LoginSuggestionsComponentTest.php` | Rendu sous 2 caractères, liste, ligne « Continuer avec », sans annuaire, limites par visiteur, par /64 et pour tous, rendus en français. |
-| `app/src/AtProto/Profile/Post.php` | Un post lu sur le PDS : texte et date RFC 3339 ; une réponse ou un post sans texte n'en fait pas un. |
+| `app/src/AtProto/Profile/Post.php` | Un post lu sur le PDS : clé de l'enregistrement, texte et date RFC 3339 ; une réponse, un post sans texte ou l'enregistrement d'un autre compte n'en fait pas un. |
 | `app/tests/Functional/LoginConfirmationComponentTest.php` | `continue`, carte, ses trois derniers posts, aucun pour un compte masqué, textes en français. |
 | `app/tests/Functional/LoginDepartureComponentTest.php` | `confirm`, carte d'un compte parti depuis, fournisseur hors liste, `back`, erreurs. |
 | `app/tests/Fake/FakeDirectory.php` | L'annuaire et le CDN du faux réseau : comptes avec et sans avatar, compte labellisé, lenteur. |

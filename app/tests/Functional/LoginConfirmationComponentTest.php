@@ -49,6 +49,13 @@ final class LoginConfirmationComponentTest extends WebTestCase
             ['Reading my feeds on RssBase.', 'Second post.', 'First post.'],
             $page->filter('[data-test="confirmation-post"] p')->each(static fn(Crawler $post): string => $post->text()),
         );
+        $link = $page->filter('[data-test="confirmation-post"] a')->first();
+        static::assertSame(
+            'https://bsky.app/profile/' . FakeAtProtoNetwork::ALICE_DID . '/post/3m6reading222',
+            $link->attr('href'),
+        );
+        static::assertSame('_blank', $link->attr('target'));
+        static::assertSame('Nov 23, 2026', $link->text());
         static::assertCount(0, $page->filter('input[name="handle"]'));
     }
 

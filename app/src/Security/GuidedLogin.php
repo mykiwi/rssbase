@@ -29,6 +29,11 @@ final readonly class GuidedLogin
      */
     private const int POSTS = 3;
 
+    /**
+     * The web app of Bluesky shows any post of the network, from the DID of its account and its key.
+     */
+    private const string POST_URL = 'https://bsky.app/profile/%s/post/%s';
+
     public function __construct(
         private IdentityResolver $identities,
         private AuthorizationServerLocator $servers,
@@ -60,7 +65,11 @@ final readonly class GuidedLogin
         $account->posts = $profile->hiddenFromVisitors
             ? []
             : array_map(
-                static fn(Post $post): array => ['text' => $post->text, 'at' => $post->createdAt->getTimestamp()],
+                static fn(Post $post): array => [
+                    'text' => $post->text,
+                    'at' => $post->createdAt->getTimestamp(),
+                    'url' => \sprintf(self::POST_URL, $identity->did->value, $post->rkey),
+                ],
                 $this->profiles->latestPosts($identity, self::POSTS),
             );
 

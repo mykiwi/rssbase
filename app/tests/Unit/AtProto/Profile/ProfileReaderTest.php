@@ -19,6 +19,7 @@ final class ProfileReaderTest extends TestCase
     private const string RECORD =
         self::PDS
             . '/xrpc/com.atproto.repo.getRecord?repo=did:plc:carol234567abcdefghijklm&collection=app.bsky.actor.profile&rkey=self';
+    private const string POSTS = 'at://did:plc:carol234567abcdefghijklm/app.bsky.feed.post/';
     private const string CID = 'bafkreicarolavatar234567abcdefghijklmnopqrstuvwxyz2345';
 
     private ProfileReader $reader;
@@ -102,15 +103,33 @@ final class ProfileReaderTest extends TestCase
             array_map(static fn(Post $post): string => $post->text, $posts),
         );
         static::assertSame('2026-11-23T09:00:00+00:00', $posts[0]->createdAt->format(\DATE_ATOM));
+        static::assertSame('3m6reading222', $posts[0]->rkey);
     }
 
-    public function testAPostWithoutADateOfAtProtocolIsLeftOut(): void
+    public function testAPostWithoutADateOfAtProtocolOrOfAnotherAccountIsLeftOut(): void
     {
         FakeAtProtoNetwork::publish(self::PDS
         . '/xrpc/com.atproto.repo.listRecords?repo=did:plc:carol234567abcdefghijklm&collection=app.bsky.feed.post&limit=10', [
             'records' => [
-                ['value' => ['text' => 'Tomorrow.', 'createdAt' => 'tomorrow']],
-                ['value' => ['text' => 'Today.', 'createdAt' => '2026-11-24T09:00:00+01:00']],
+                ['uri' => self::POSTS . '3m6tomorrow22', 'value' => ['text' => 'Tomorrow.', 'createdAt' => 'tomorrow']],
+                [
+                    'uri' => 'at://did:plc:other234567abcdefghijklm/app.bsky.feed.post/3m6other2222',
+                    'value' => [
+                        'text' => 'Not Carol.',
+                        'createdAt' => '2026-11-24T10:00:00Z',
+                    ],
+                ],
+                [
+                    'uri' => self::POSTS . '../evil',
+                    'value' => ['text' => 'Evil.', 'createdAt' => '2026-11-24T10:00:00Z'],
+                ],
+                [
+                    'uri' => self::POSTS . '3m6today22222',
+                    'value' => [
+                        'text' => 'Today.',
+                        'createdAt' => '2026-11-24T09:00:00+01:00',
+                    ],
+                ],
             ],
         ]);
 
