@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
+use App\Feed\Exception\FeedTooLarge;
 use App\Feed\Exception\FeedUnreachable;
 use App\Feed\Exception\NoFeedFound;
 use App\Feed\Feed;
@@ -49,10 +50,8 @@ final class SubscribeController extends AbstractController
 
         try {
             $located = $locator->locate($typed);
-        } catch (FeedUnreachable) {
-            return $page->render($typed, error: new TranslatableMessage('feeds.error.unreachable'));
-        } catch (NoFeedFound) {
-            return $page->render($typed, error: new TranslatableMessage('feeds.error.no_feed'));
+        } catch (FeedTooLarge|FeedUnreachable|NoFeedFound $exception) {
+            return $page->render($typed, error: self::lookupError($exception));
         }
 
         if (null === $located->feed) {
@@ -83,13 +82,20 @@ final class SubscribeController extends AbstractController
 
         try {
             $feed = $locator->open(FeedAddress::tryFrom($chosen) ?? throw new NoFeedFound('No feed was chosen.'));
-        } catch (FeedUnreachable) {
-            return $page->render($chosen, error: new TranslatableMessage('feeds.error.unreachable'));
-        } catch (NoFeedFound) {
-            return $page->render($chosen, error: new TranslatableMessage('feeds.error.no_feed'));
+        } catch (FeedTooLarge|FeedUnreachable|NoFeedFound $exception) {
+            return $page->render($chosen, error: self::lookupError($exception));
         }
 
         return $this->follow($feed, $chosen, $subscriptions, $page);
+    }
+
+    private static function lookupError(FeedTooLarge|FeedUnreachable|NoFeedFound $exception): TranslatableMessage
+    {
+        return new TranslatableMessage(match ($exception::class) {
+            FeedTooLarge::class => 'feeds.error.too_large',
+            FeedUnreachable::class => 'feeds.error.unreachable',
+            NoFeedFound::class => 'feeds.error.no_feed',
+        });
     }
 
     private function follow(Feed $feed, string $typed, Subscriptions $subscriptions, FeedsPage $page): Response

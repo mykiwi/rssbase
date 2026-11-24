@@ -70,6 +70,16 @@
       "date": "2026-11-24",
       "type": "Livraison",
       "description": "Abonnement aux flux dans RssBase, enregistré dans le compte AT Protocol, avec import depuis Skyreader."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "8 mineurs de la review corrigés ; CI=1 castor qa vert (341 tests, 14 E2E). Écarts : feedUrl sérialisé par Uri\\WhatWg\\Url pour toute source, la clé change pour un hôte non ASCII ou un chemin à segments '..' (lexicon non publié) ; seules 301 et 308 changent l'adresse retenue, choix de la review pour ne pas figer une adresse temporaire, objet Redirection pour la complexité de FeedLocator (Mago) ; clé Mercure de développement dans .env.dev et non .env, qui masquerait le coffre de production ; demande de nonce sans corps simulée dans FakeOutages, FakeRepository au seuil de méthodes de Mago ; FeedAddressFormTest à part, même seuil ; erreurs de recherche regroupées dans SubscribeController::lookupError, seuil de complexité. Non rejoué : la clé sous docker:up."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Sync",
+      "description": "Passe sur les correctifs des 8 mineurs : 3 écarts ajoutés et réalignés dans le plan et le pitch (règles 4 et 7), 25/28 critères d'acceptation et 7/10 critères de sortie inchangés, dette ramenée de 16 à 9 items ; backlog réconcilié (abonnement-flux livrée, MVP 2/3)."
     }
   ],
   "delivery": {

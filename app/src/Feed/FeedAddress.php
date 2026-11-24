@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Feed;
 
+use Uri\WhatWg\Url;
+
 /**
- * The address of a feed, and the identity of the feed it names: two addresses that differ only by their scheme, the
- * case of their host, a default port, a fragment or the slashes at the end of their path name the same feed. The key
+ * The address of a feed, and the identity of the feed it names. The address is kept as the WHATWG URL Standard
+ * serializes it, so that a typed address and a link found in a page reach one form: its host in ASCII, its path and
+ * query percent-encoded, without dot segments. Two addresses that differ then only by their scheme, a default port, a
+ * fragment or the slashes at the end of their path name the same feed. The key
  * of a subscription record derives from this identity. The lexicon documents both, with test vectors, so that another
  * reader computes the same key.
  *
@@ -33,13 +37,11 @@ final readonly class FeedAddress implements \Stringable
 
     public static function tryFrom(string $value): ?self
     {
-        $parts =
-            \strlen($value) <= self::MAX_LENGTH && 0 === preg_match('/[\s\x00-\x1F\x7F]/', $value)
-                ? parse_url($value)
-                : false;
-        $normalized = \is_array($parts) ? self::normalized($parts + self::NO_PARTS) : null;
+        // The URL Standard would repair what the address checks refuse: it reads "https:///feed" as "https://feed/".
+        $canonical = null === self::normalized($value) ? null : Url::parse($value)?->toAsciiString();
+        $normalized = null === $canonical ? null : self::normalized($canonical);
 
-        return null === $normalized ? null : new self($value, $normalized);
+        return null === $canonical || null === $normalized ? null : new self($canonical, $normalized);
     }
 
     /**
@@ -55,10 +57,20 @@ final readonly class FeedAddress implements \Stringable
         return $this->value;
     }
 
+    private static function normalized(string $value): ?string
+    {
+        $parts =
+            \strlen($value) <= self::MAX_LENGTH && 0 === preg_match('/[\s\x00-\x1F\x7F]/', $value)
+                ? parse_url($value)
+                : false;
+
+        return \is_array($parts) ? self::normalizedParts($parts + self::NO_PARTS) : null;
+    }
+
     /**
      * @param array{scheme: string, host: string, port: ?int, user: ?string, pass: ?string, path: string, query: ?string, fragment?: string} $parts
      */
-    private static function normalized(array $parts): ?string
+    private static function normalizedParts(array $parts): ?string
     {
         $defaultPort = self::DEFAULT_PORTS[strtolower($parts['scheme'])] ?? null;
 

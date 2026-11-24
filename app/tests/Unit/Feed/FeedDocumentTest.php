@@ -55,12 +55,38 @@ final class FeedDocumentTest extends TestCase
         static::assertNull($feed->siteUrl);
     }
 
+    /**
+     * The record would otherwise name the feed itself as its site.
+     */
+    #[TestWith(['<rss version="2.0"><channel><title>A</title></channel></rss>'])]
+    #[TestWith(['<rss version="2.0"><channel><title>A</title><link> </link></channel></rss>'])]
+    #[TestWith(['<feed xmlns="http://www.w3.org/2005/Atom"><title>A</title><link rel="self" href="/f.xml"/></feed>'])]
+    public function testAFeedWithoutALinkToItsSiteHasNoSite(string $content): void
+    {
+        $feed = self::read($content);
+        static::assertNotNull($feed);
+
+        static::assertNull($feed->siteUrl);
+    }
+
     public function testATitleLongerThanTheLexiconAllowsIsCut(): void
     {
         $feed = self::read('<rss><channel><title>' . str_repeat('é', times: 600) . '</title></channel></rss>');
         static::assertNotNull($feed);
 
         static::assertSame(512, grapheme_strlen($feed->title ?? ''));
+    }
+
+    /**
+     * 300 graphemes of 25 bytes each: fewer graphemes than the limit, more bytes. 204 of them fit in 5120 bytes.
+     */
+    public function testATitleLongerInBytesThanTheLexiconAllowsIsCutBetweenGraphemes(): void
+    {
+        $family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{200D}\u{1F466}";
+        $feed = self::read('<rss><channel><title>' . str_repeat($family, times: 300) . '</title></channel></rss>');
+        static::assertNotNull($feed);
+
+        static::assertSame(str_repeat($family, times: 204), $feed->title);
     }
 
     #[TestWith(['<rss><channel><title>Broken</channel>'])]

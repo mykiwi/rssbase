@@ -8,6 +8,7 @@ use App\AtProto\HttpsUrl;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\JsonObject;
 use App\AtProto\Repo\Exception\WriteRefused;
+use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -35,9 +36,16 @@ final readonly class WriteAnswer
     {
         $headers = $response->getHeaders(throw: false);
 
+        try {
+            $body = $response->toArray(throw: false);
+        } catch (DecodingExceptionInterface) {
+            // An answer without a JSON body still says what it means in its status and its headers.
+            $body = [];
+        }
+
         return new self(
             $response->getStatusCode(),
-            new JsonObject($response->toArray(throw: false)),
+            new JsonObject($body),
             $headers['www-authenticate'][0] ?? '',
             $headers['dpop-nonce'][0] ?? $nonce,
         );

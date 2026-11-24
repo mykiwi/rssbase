@@ -37,6 +37,7 @@ final class FeedLocatorTest extends TestCase
 
     #[TestWith(['blog.fake.test/feed.xml'])]
     #[TestWith(["  https://blog.fake.test/feed.xml \n"])]
+    #[TestWith(["\u{00A0}https://blog.fake.test/feed.xml\u{200B}\u{FEFF}"])]
     public function testTheTypedAddressMayLackItsSchemeAndHaveSpaces(string $typed): void
     {
         FakeWeb::rssFeed('https://blog.fake.test/feed.xml', title: 'The Blog');

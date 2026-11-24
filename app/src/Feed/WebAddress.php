@@ -14,12 +14,15 @@ final class WebAddress
     private const int MAX_LENGTH = 2048;
 
     /**
+     * An empty link names no address: resolved, it would name the document itself.
+     *
      * @return ?string an absolute http or https address, or null
      */
     public static function resolve(string $link, FeedAddress $document): ?string
     {
-        $base = Url::parse($document->value);
-        $url = null === $base ? null : Url::parse(trim($link), $base);
+        $link = trim($link);
+        $base = '' === $link ? null : Url::parse($document->value);
+        $url = null === $base ? null : Url::parse($link, $base);
 
         if (null === $url || !\in_array($url->getScheme(), ['http', 'https'], strict: true)) {
             return null;

@@ -82,6 +82,7 @@ feeds.subscribe.submit: Subscribe
 
 feeds.error.unreachable: This address doesn’t answer. Check it, then try again.
 feeds.error.no_feed: This page has no RSS or Atom feed to follow.
+feeds.error.too_large: This feed is too large for {app_name} to read.
 feeds.error.already_followed: This feed is already in My feeds.
 feeds.error.pds_unreachable: Your account doesn’t answer right now, so the feed isn’t saved. Try again in a moment.
 feeds.error.write_refused: Your provider no longer lets {app_name} save your subscriptions. Approve {app_name} again, then try again.

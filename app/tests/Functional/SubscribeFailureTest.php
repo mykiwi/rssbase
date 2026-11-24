@@ -39,6 +39,27 @@ final class SubscribeFailureTest extends WebTestCase
         );
     }
 
+    public function testAFeedLargerThanTheReaderReadsSaysSoInsteadOfNotAnswering(): void
+    {
+        $this->signIn();
+        FakeAtProtoNetwork::publish(
+            'https://big.fake.test/feed.xml',
+            body: '<rss version="2.0"><channel><title>Big</title>'
+            . str_repeat(' ', times: 2 * 1024 * 1024)
+            . '</channel></rss>',
+            contentType: 'application/rss+xml',
+        );
+
+        $this->subscribe('https://big.fake.test/feed.xml');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertInputValueSame('address', expectedValue: 'https://big.fake.test/feed.xml');
+        self::assertSelectorTextSame(
+            '[data-test="subscribe-error"]',
+            text: 'This feed is too large for RssBase to read.',
+        );
+    }
+
     public function testAPageWithoutFeedSaysSoWithAnotherMessage(): void
     {
         $this->signIn();
@@ -118,6 +139,7 @@ final class SubscribeFailureTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="no-write"]', text: 'RssBase can’t save your subscriptions');
         self::assertSelectorExists('[data-test="no-write"] button[data-test="reauthorize"]');
         self::assertSelectorTextSame('[data-test="feed-title"]', text: 'Known');
+        self::assertSelectorNotExists('[data-test="unsubscribe"]');
 
         $this->client->request('POST', uri: '/feeds', parameters: ['address' => 'https://blog.fake.test/feed.xml']);
 

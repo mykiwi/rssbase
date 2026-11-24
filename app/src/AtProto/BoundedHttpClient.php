@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\AtProto;
 
-use Symfony\Component\HttpClient\Exception\TransportException;
+use App\AtProto\Exception\AnswerTooLarge;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 use Symfony\Contracts\HttpClient\ResponseStreamInterface;
@@ -45,7 +45,7 @@ final readonly class BoundedHttpClient implements HttpClientInterface
         $maxBytes = $this->maxBytes;
         $options['on_progress'] = static function (int $downloaded, int $expected) use ($maxBytes): void {
             if (max($downloaded, $expected) > $maxBytes) {
-                throw new TransportException(\sprintf('The answer is larger than %d bytes.', $maxBytes));
+                throw new AnswerTooLarge(\sprintf('The answer is larger than %d bytes.', $maxBytes));
             }
         };
 

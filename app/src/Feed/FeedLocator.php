@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Feed;
 
 use App\AtProto\Deadline;
+use App\AtProto\Exception\AnswerTooLarge;
+use App\Feed\Exception\FeedTooLarge;
 use App\Feed\Exception\FeedUnreachable;
 use App\Feed\Exception\NoFeedFound;
 use Psr\Clock\ClockInterface;
@@ -20,8 +22,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final readonly class FeedLocator
 {
     /**
-     * A feed that moved leaves redirections behind: the address kept is the one at their end. They are followed here,
-     * one request at a time, so that each address passes the guard of the private networks.
+     * The address kept is the one at the end of the permanent redirections, or the one before the first temporary
+     * redirection. They are followed here, one request at a time, so that each address passes the guard of the
+     * private networks.
      */
     private const int MAX_REDIRECTS = 5;
 
@@ -40,32 +43,34 @@ final readonly class FeedLocator
     ) {}
 
     /**
-     * The spaces around the address are ignored, and an address without a scheme gets https.
+     * The spaces around the address are ignored, invisible ones that a copy brings along included, and an address
+     * without a scheme gets https.
      *
+     * @throws FeedTooLarge
      * @throws FeedUnreachable
      * @throws NoFeedFound
      */
     public function locate(string $typed): LocatedFeeds
     {
         $deadline = Deadline::in(self::MAX_DURATION, $this->clock);
-        $typed = trim($typed);
+        $typed = preg_replace('/^[\s\p{Z}\p{Cf}]+|[\s\p{Z}\p{Cf}]+$/u', replacement: '', subject: $typed) ?? $typed;
         $address = FeedAddress::tryFrom(
             1 === preg_match('~^[a-z][a-z0-9+.-]*://~i', $typed) ? $typed : "https://{$typed}",
         );
-        [$final, $content] = $this->fetch(
+        [$kept, $location, $content] = $this->fetch(
             $address ?? throw new FeedUnreachable(\sprintf('"%s" is not an address.', $typed)),
             $deadline,
         );
 
-        $feed = FeedDocument::read($content, $final);
+        $feed = FeedDocument::read($content, $kept, $location);
         if (null !== $feed) {
             return LocatedFeeds::feed($feed);
         }
 
-        $candidates = FeedPage::candidates($content, $final);
+        $candidates = FeedPage::candidates($content, $location);
 
         return match (\count($candidates)) {
-            0 => throw new NoFeedFound(\sprintf('"%s" announces no feed.', $final)),
+            0 => throw new NoFeedFound(\sprintf('"%s" announces no feed.', $location)),
             1 => LocatedFeeds::feed($this->openAnnounced($candidates[0]->address, $deadline)),
             default => LocatedFeeds::candidates($candidates),
         };
@@ -74,6 +79,7 @@ final readonly class FeedLocator
     /**
      * A feed that a page announced is opened before it is followed: the page could name anything.
      *
+     * @throws FeedTooLarge
      * @throws FeedUnreachable
      * @throws NoFeedFound
      */
@@ -85,6 +91,7 @@ final readonly class FeedLocator
     /**
      * The site answers, but not the feed it announces: for the user, the site has no feed to read.
      *
+     * @throws FeedTooLarge
      * @throws NoFeedFound
      */
     private function openAnnounced(FeedAddress $address, Deadline $deadline): Feed
@@ -97,23 +104,34 @@ final readonly class FeedLocator
     }
 
     /**
+     * @throws FeedTooLarge
      * @throws FeedUnreachable
      * @throws NoFeedFound
      */
     private function read(FeedAddress $address, Deadline $deadline): Feed
     {
-        [$final, $content] = $this->fetch($address, $deadline);
+        [$kept, $location, $content] = $this->fetch($address, $deadline);
 
-        return FeedDocument::read($content, $final) ?? throw new NoFeedFound(\sprintf('"%s" is not a feed.', $final));
+        return (
+            FeedDocument::read($content, $kept, $location) ?? throw new NoFeedFound(\sprintf(
+                '"%s" is not a feed.',
+                $location,
+            ))
+        );
     }
 
     /**
-     * @return array{FeedAddress, string} the address at the end of the redirections, and its content
+     * @return array{FeedAddress, FeedAddress, string} the address to keep, the address at the end of the
+     *                                                 redirections, and its content
      *
+     * @throws FeedTooLarge
      * @throws FeedUnreachable
      */
     private function fetch(FeedAddress $address, Deadline $deadline): array
     {
+        $kept = $address;
+        $moved = true;
+
         for ($redirects = 0; $redirects <= self::MAX_REDIRECTS; ++$redirects) {
             $left = $deadline->left();
             if ($left <= 0) {
@@ -129,19 +147,24 @@ final readonly class FeedLocator
                 $location = $response->getHeaders(throw: false)['location'][0] ?? null;
 
                 if (200 === $status) {
-                    return [$address, $response->getContent()];
+                    return [$kept, $address, $response->getContent()];
                 }
             } catch (ExceptionInterface $exception) {
+                if ($exception->getPrevious() instanceof AnswerTooLarge) {
+                    throw new FeedTooLarge(\sprintf('"%s" is too large.', $address), previous: $exception);
+                }
+
                 throw new FeedUnreachable(\sprintf('"%s" does not answer.', $address), previous: $exception);
             }
 
-            $next =
-                $status >= 300 && $status < 400 && null !== $location ? WebAddress::resolve($location, $address) : null;
-            $address = FeedAddress::tryFrom($next ?? '') ?? throw new FeedUnreachable(\sprintf(
+            $redirection = Redirection::of($status, $location, $address) ?? throw new FeedUnreachable(\sprintf(
                 '"%s" answered %d.',
                 $address,
                 $status,
             ));
+            $address = $redirection->to;
+            $moved = $moved && $redirection->permanent;
+            $kept = $moved ? $address : $kept;
         }
 
         throw new FeedUnreachable(\sprintf('"%s" redirects more than %d times.', $address, self::MAX_REDIRECTS));

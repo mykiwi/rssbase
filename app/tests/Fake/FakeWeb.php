@@ -59,9 +59,9 @@ final class FakeWeb
         );
     }
 
-    public static function redirect(string $from, string $to): void
+    public static function redirect(string $from, string $to, int $status = 301): void
     {
-        FakeAtProtoNetwork::publish($from, body: '', status: 301, contentType: 'text/html', headers: [
+        FakeAtProtoNetwork::publish($from, body: '', status: $status, contentType: 'text/html', headers: [
             'location' => $to,
         ]);
     }

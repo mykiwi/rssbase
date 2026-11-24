@@ -11,6 +11,7 @@ use App\AtProto\Repo\RepoClient;
 use App\AtProto\Repo\Write;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
+use App\Tests\Fake\FakeOutages;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeTokens;
 use PHPUnit\Framework\TestCase;
@@ -44,6 +45,19 @@ final class RepoClientWriteTest extends TestCase
         );
         // The first write sends no nonce, and is sent again with the one the PDS gives. The second has it.
         static::assertCount(3, array_keys(FakeAtProtoNetwork::requests(), self::APPLY_WRITES, strict: true));
+    }
+
+    public function testAPdsMayAskForItsNonceWithoutABody(): void
+    {
+        FakeOutages::askForNoncesWithoutBody((string) parse_url(FakeAtProtoNetwork::PDS, \PHP_URL_HOST));
+        $tokens = $this->signIn();
+
+        $this->repo->applyWrites(FakeAtProtoNetwork::pds(), $tokens, [self::create('first')], nonce: null);
+
+        static::assertSame(
+            ['first'],
+            array_keys(FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, self::COLLECTION)),
+        );
     }
 
     public function testTheWritesOfABatchApplyTogether(): void

@@ -82,6 +82,7 @@ feeds.subscribe.submit: S’abonner
 
 feeds.error.unreachable: Cette adresse ne répond pas. Vérifiez-la, puis réessayez.
 feeds.error.no_feed: Cette page n’a aucun flux RSS ou Atom à suivre.
+feeds.error.too_large: Ce flux est trop volumineux pour que {app_name} le lise.
 feeds.error.already_followed: "Ce flux est déjà dans «\u202FMes flux\u202F»."
 feeds.error.pds_unreachable: Votre compte ne répond pas pour l’instant, le flux n’est donc pas enregistré. Réessayez dans un moment.
 feeds.error.write_refused: Votre fournisseur ne permet plus à {app_name} d’enregistrer vos abonnements. Approuvez de nouveau {app_name}, puis réessayez.

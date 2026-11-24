@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Feed;
 
 use App\AtProto\BoundedHttpClient;
+use App\Feed\Exception\FeedTooLarge;
 use App\Feed\Exception\FeedUnreachable;
 use App\Feed\FeedLocator;
 use App\Tests\Fake\FakeAtProtoNetwork;
@@ -37,6 +38,28 @@ final class FeedLocatorRedirectionTest extends TestCase
         );
     }
 
+    #[TestWith([302])]
+    #[TestWith([303])]
+    #[TestWith([307])]
+    public function testATemporaryRedirectionKeepsTheAddressBeforeIt(int $status): void
+    {
+        FakeWeb::redirect('http://old.fake.test/rss', to: 'https://blog.fake.test/rss');
+        FakeWeb::redirect('https://blog.fake.test/rss', to: 'https://cdn.fake.test/signed/rss', status: $status);
+        FakeWeb::redirect('https://cdn.fake.test/signed/rss', to: 'https://cdn.fake.test/rss', status: 308);
+        FakeAtProtoNetwork::publish(
+            'https://cdn.fake.test/rss',
+            body: '<rss version="2.0"><channel><title>A</title><link>/about</link></channel></rss>',
+            contentType: 'application/rss+xml',
+        );
+
+        $feed = $this->locator->locate('http://old.fake.test/rss')->feed;
+        static::assertNotNull($feed);
+
+        static::assertSame('https://blog.fake.test/rss', $feed->address->value);
+        // The links of the document still resolve against the address it came from.
+        static::assertSame('https://cdn.fake.test/about', $feed->siteUrl);
+    }
+
     public function testRedirectionsWithoutEndAreUnreachable(): void
     {
         FakeWeb::redirect('https://loop.fake.test/a', to: 'https://loop.fake.test/b');
@@ -55,6 +78,24 @@ final class FeedLocatorRedirectionTest extends TestCase
         $this->expectException(FeedUnreachable::class);
 
         $this->locator->locate($typed);
+    }
+
+    /**
+     * The address answers: its answer is larger than the client reads, 256 KiB here.
+     */
+    public function testAFeedLargerThanTheClientReadsIsTooLarge(): void
+    {
+        FakeAtProtoNetwork::publish(
+            'https://big.fake.test/feed.xml',
+            body: '<rss version="2.0"><channel><title>Big</title>'
+            . str_repeat(' ', times: 300 * 1024)
+            . '</channel></rss>',
+            contentType: 'application/rss+xml',
+        );
+
+        $this->expectException(FeedTooLarge::class);
+
+        $this->locator->locate('https://big.fake.test/feed.xml');
     }
 
     public function testAnUnreachableHostIsUnreachable(): void

@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\E2E;
 
+use App\Subscription\Import\SkyreaderSelection;
+use App\Subscription\Subscription;
+use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
+use App\Tests\Fake\FakeRepository;
+use App\Tests\Fake\FakeSkyreader;
 use Playwright\Symfony\Test\PlaywrightTestCase;
 
 use function Playwright\Testing\expect;
@@ -58,6 +63,28 @@ final class UnsubscribeBrowserTest extends PlaywrightTestCase
         $page->getByRole('button', ['name' => 'Undo'])->click();
         self::assertTitles($page, ['First']);
         self::assertNoBrowserError($page);
+    }
+
+    /**
+     * RssBase never writes the records of Skyreader: unsubscribing deletes only the copy that the import made.
+     */
+    public function testUnsubscribingFromAnImportedFeedLeavesTheRecordOfSkyreader(): void
+    {
+        FakeSkyreader::follow(['https://imported.fake.test/feed.xml' => null]);
+        $page = $this->signIn();
+        self::assertTitles($page, ['Feed 3m6tid0000001']);
+
+        $page->getByRole('button', ['name' => 'Unsubscribe from Feed 3m6tid0000001'])->click();
+
+        expect($page->locator('[data-test="unsubscribed"]'))->toBeVisible();
+        static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+        static::assertSame(
+            ['https://imported.fake.test/feed.xml'],
+            array_column(
+                FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, SkyreaderSelection::COLLECTION),
+                column_key: 'feedUrl',
+            ),
+        );
     }
 
     public function testAnUnsubscriptionThatThePdsRefusesOffersToApproveAgain(): void

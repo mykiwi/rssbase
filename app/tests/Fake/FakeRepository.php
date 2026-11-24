@@ -117,7 +117,9 @@ final class FakeRepository
         try {
             $grant = new FakeResourceAccess(FakeAuthorizationServer::store())->check($options, $url, self::$nonce);
         } catch (FakeOAuthError $error) {
-            return self::json(
+            $bare = 'use_dpop_nonce' === $error->getMessage() ? FakeOutages::bareNonceDemand($url, self::$nonce) : null;
+
+            return $bare ?? self::json(
                 401,
                 ['error' => $error->getMessage()],
                 [

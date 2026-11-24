@@ -28,7 +28,8 @@ Run them from the repository root, through the dev shell:
   it checks the formatting instead of fixing it and runs `composer audit`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
 - `nix develop -c castor docker:up`: serves `app/` mounted in the development image on `http://localhost:8080`, or the next free port. When the code
   changes, it restarts the workers and reloads the browser, but only `castor start` rebuilds the stylesheet. It runs no worker of Messenger and its
-  Mercure hub has no JWT key: the import of Skyreader does not run there. `castor docker:down` stops it.
+  Mercure hub has no JWT key: the import of Skyreader does not run there. Its messages wait in the database of the workers,
+  with the tokens of their account, until a worker of `castor start` consumes them. `castor docker:down` stops it.
 - `nix develop -c castor prod:build`: builds the production image, the application (`infra/packages/app.nix`) and its runtime, and loads it into
   Docker as `rssbase:<commit>` and `rssbase:latest`. The tag is the short hash of the commit it is built from, followed by `-dirty` when the tree has
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when

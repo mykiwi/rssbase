@@ -27,9 +27,13 @@ final class FeedDocument
     ];
 
     /**
+     * @param FeedAddress  $address  the address of the feed
+     * @param ?FeedAddress $location the address the document came from, when a temporary redirection led there: its
+     *                               links resolve against it
+     *
      * @return ?Feed null when the document is not an RSS 2.0 or Atom 1.0 feed
      */
-    public static function read(string $content, FeedAddress $address): ?Feed
+    public static function read(string $content, FeedAddress $address, ?FeedAddress $location = null): ?Feed
     {
         // The parser refuses an empty document.
         if ('' === $content) {
@@ -53,7 +57,7 @@ final class FeedDocument
                 return new Feed(
                     $address,
                     FeedTitle::of(self::text($xpath, $title)),
-                    WebAddress::resolve(self::text($xpath, $site), $address),
+                    WebAddress::resolve(self::text($xpath, $site), $location ?? $address),
                 );
             }
         }

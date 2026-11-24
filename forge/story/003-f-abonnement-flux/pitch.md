@@ -58,10 +58,10 @@ C'est aussi la première fois que RssBase écrit dans le compte de l'utilisateur
    - si c'est un flux RSS ou Atom, l'abonnement porte sur ce flux ;
    - si c'est une page qui annonce un seul flux, l'abonnement porte sur ce flux, sans étape de plus ;
    - si elle en annonce plusieurs, RssBase les liste avec leur titre et l'utilisateur choisit celui qu'il suit.
-4. Une adresse injoignable donne un message qui le dit, et une adresse du réseau privé est refusée comme injoignable. Une page joignable mais sans flux, ou un flux illisible, donne un autre message. Dans les deux cas, la saisie reste dans le champ.
+4. Une adresse injoignable donne un message qui le dit, et une adresse du réseau privé est refusée comme injoignable. Une page joignable mais sans flux, ou un flux illisible, donne un autre message, et un flux trop volumineux pour être lu un troisième. Dans tous les cas, la saisie reste dans le champ.
 5. Un flux déjà dans « Mes flux » n'est pas ajouté une seconde fois : un message dit qu'il y est déjà.
 6. Le titre retenu est celui que le flux annonce au moment de l'abonnement, et à défaut son adresse.
-7. Deux adresses qui mènent au même flux désignent le même flux : avec ou sans `https`, avec ou sans barre finale, ou par une redirection.
+7. Deux adresses qui mènent au même flux désignent le même flux : avec ou sans `https`, avec ou sans barre finale, avec un nom de domaine écrit en caractères accentués ou dans sa forme ASCII, ou par une redirection permanente. Une redirection temporaire ne change pas l'adresse retenue.
 
 **Où vivent les abonnements**
 

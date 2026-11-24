@@ -14,7 +14,7 @@
             "type": "string",
             "format": "uri",
             "maxLength": 2048,
-            "description": "The address of the RSS or Atom feed, after its redirections."
+            "description": "The address of the RSS or Atom feed, after its permanent redirections, serialized as the URL Standard does."
           },
           "siteUrl": {
             "type": "string",

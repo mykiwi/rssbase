@@ -14,6 +14,7 @@ final class FeedAddressTest extends TestCase
      * The vectors of lexicons/README.md, computed apart from this code.
      */
     #[TestWith(['https://example.com/feed.xml', 'oeplh4fmdjgeugnqnhkdvr247dwrajxg4k5jt6rbyf3egvjho2qq'])]
+    #[TestWith(['https://bücher.example/feed', 'z566a3i77kcu56w3iisvv7qj4d5lbiw3vhsujgrn5r4tkas5sw2q'])]
     #[TestWith(['https://example.com/blog/feed?format=atom', '2lx2qrj2wwsj2umavs2j2s45ablepsixepl2wwrfa2mfy2yijnjq'])]
     public function testTheKeyIsTheOneTheLexiconDocuments(string $address, string $key): void
     {
@@ -47,11 +48,6 @@ final class FeedAddressTest extends TestCase
     public function testTheKeyHasTheSyntaxOfARecordKey(): void
     {
         static::assertMatchesRegularExpression('/^[a-z2-7]{52}$/', self::keyOf('https://example.org/atom'));
-    }
-
-    public function testTheAddressIsKeptAsItWasGiven(): void
-    {
-        static::assertSame('https://Example.com/feed/', (string) FeedAddress::tryFrom('https://Example.com/feed/'));
     }
 
     #[TestWith(['ftp://example.com/feed.xml'])]
