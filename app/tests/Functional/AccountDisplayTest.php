@@ -23,9 +23,11 @@ final class AccountDisplayTest extends WebTestCase
 
         self::assertSelectorTextSame('[data-test="account-name"]', text: 'Alice');
         self::assertSelectorTextSame('[data-test="account-handle"]', text: '@' . FakeAtProtoNetwork::ALICE);
-        // A disclosure of HTML: the menu opens and signs out without JavaScript too.
-        self::assertSelectorExists('[data-test="account"] details > summary[aria-label="Account options"]');
-        self::assertSelectorExists('[data-test="account"] details form button[type="submit"]:contains("Sign out")');
+        // A disclosure of HTML, whose button is the account itself: the menu opens and signs out without JavaScript too.
+        self::assertSelectorTextContains('details[data-test="account"] > summary', text: 'Account options');
+        self::assertSelectorExists('details[data-test="account"] > summary [data-test="account-name"]');
+        self::assertSelectorExists('details[data-test="account"] > summary [data-test="account-avatar"]');
+        self::assertSelectorExists('details[data-test="account"] form button[type="submit"]:contains("Sign out")');
         // Signed in, the header keeps the account alone: its menu holds a submenu of the languages, which names the
         // current one, above the sign-out.
         self::assertSelectorNotExists('header nav > a');

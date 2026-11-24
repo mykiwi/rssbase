@@ -45,7 +45,7 @@ final class LoginBrowserTest extends PlaywrightTestCase
         self::assertTheAvatarIsShown($page);
 
         // The French site shares the session. Its link is in the submenu of the languages, in the menu of the account.
-        $page->locator('[data-test="account"] > details > summary')->click();
+        $page->locator('[data-test="account"] > summary')->click();
         expect($page->getByRole('link', ['name' => 'Français']))->toBeHidden();
         $page->locator('[data-test="account-languages"] > summary')->click();
         $page->getByRole('link', ['name' => 'Français'])->click();
@@ -62,14 +62,15 @@ final class LoginBrowserTest extends PlaywrightTestCase
         $page->goto(self::SITE . '/feeds');
         expect($page->locator('h1'))->toHaveText('My feeds');
 
-        // Only the avatar shows: hovering it shows the name and the handle at its left, and the menu at its right
-        // holds the sign-out.
+        // Only the avatar shows: hovering it shows the name and the handle at its left, and the account is the button
+        // of the menu that holds the sign-out.
         $identity = $page->locator('[data-test="account-identity"]');
         expect($identity)->toHaveCSS('opacity', value: '0');
         expect($page->getByRole('button', ['name' => 'Sign out']))->toBeHidden();
         $page->locator('[data-test="account-avatar"]')->hover();
         expect($identity)->toHaveCSS('opacity', value: '1');
-        $page->locator('[data-test="account"] > details > summary')->click();
+        expect($page->locator('[data-test="account"] > summary'))->toHaveCSS('cursor', value: 'pointer');
+        $page->locator('[data-test="account"] > summary')->click();
         $page->getByRole('button', ['name' => 'Sign out'])->click();
         $page->waitForURL(self::SITE . '/');
         $page->goto(self::SITE . '/feeds');

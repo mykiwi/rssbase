@@ -94,6 +94,11 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "À la demande de l'utilisateur, hors pitch : les langues du menu du compte passent dans un sous-menu « Langue », qui nomme la langue actuelle ; il s'ouvre à gauche du menu, sous sa ligne sur un écran étroit. Échap ferme d'abord le sous-menu."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "À la demande de l'utilisateur, hors pitch : le bouton « … » disparaît ; le compte entier (nom, handle, avatar) ouvre le menu, avec un fond et le curseur main au survol. L'avatar s'aligne sur la marge de l'en-tête ; sur un écran tactile, toucher l'avatar ouvre le menu."
     }
   ]
 }
