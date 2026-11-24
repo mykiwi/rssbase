@@ -51,9 +51,10 @@ final class FakeRepository
     }
 
     /**
-     * From this call of applyWrites, counted from 1, every call fails as a PDS in trouble does.
+     * This call of applyWrites, counted from 1 among the calls that pass the checks of the token, fails as a PDS in
+     * trouble does.
      */
-    public static function failWritesFrom(int $call): void
+    public static function failWrite(int $call): void
     {
         self::$failingWrite = $call;
     }
@@ -110,7 +111,7 @@ final class FakeRepository
         ++self::$writes;
         $records = FakeRepositoryWrites::applied(self::$records, $grant['did'], $writes);
 
-        if (null === $records || null !== self::$failingWrite && self::$writes >= self::$failingWrite) {
+        if (null === $records || self::$writes === self::$failingWrite) {
             return self::json(500, ['error' => 'InternalServerError', 'message' => 'Internal Server Error']);
         }
 

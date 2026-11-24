@@ -9,6 +9,9 @@ messenger:
             retry_strategy:
                 max_retries: 0
 
+    routing:
+        App\Subscription\Import\ImportFromSkyreader: async
+
 when@test:
     messenger:
         transports:

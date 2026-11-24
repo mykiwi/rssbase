@@ -4,14 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\AtProto\Repo;
 
-use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
-use App\AtProto\Identity\Handle;
-use App\AtProto\Identity\Identity;
-use App\AtProto\OAuth\AuthorizationServerLocator;
-use App\AtProto\OAuth\ClientIdentity;
-use App\AtProto\OAuth\OAuthClient;
-use App\AtProto\OAuth\State;
 use App\AtProto\OAuth\TokenSet;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Repo\RepoClient;
@@ -19,9 +12,9 @@ use App\AtProto\Repo\Write;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
 use App\Tests\Fake\FakeRepository;
+use App\Tests\Fake\FakeTokens;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\Routing\RequestContext;
 
 final class RepoClientWriteTest extends TestCase
 {
@@ -30,14 +23,12 @@ final class RepoClientWriteTest extends TestCase
 
     private MockHttpClient $http;
     private RepoClient $repo;
-    private Did $alice;
 
     protected function setUp(): void
     {
         FakeAtProtoNetwork::reset();
         $this->http = new MockHttpClient(new FakeAtProtoNetwork());
         $this->repo = new RepoClient($this->http);
-        $this->alice = Did::fromString(FakeAtProtoNetwork::ALICE_DID);
     }
 
     public function testAWriteAsksForTheNonceOfThePdsOnceThenKeepsIt(): void
@@ -140,24 +131,7 @@ final class RepoClientWriteTest extends TestCase
 
     private function signIn(): TokenSet
     {
-        $context = new RequestContext(host: 'rssbase.example');
-        $client = new OAuthClient(
-            $this->http,
-            new ClientIdentity('', 'atproto repo:io.rssbase.feed.subscription', 'RssBase', $context),
-        );
-        $server = new AuthorizationServerLocator($this->http)->forPds(FakeAtProtoNetwork::pds());
-        $alice = new Identity($this->alice, Handle::fromString(FakeAtProtoNetwork::ALICE), FakeAtProtoNetwork::pds());
-        $pushed = $client->authorize($server, new State('state-1'), $alice);
-        $query = [];
-        parse_str(
-            (string) parse_url(
-                FakeAuthorizationServer::answer($pushed->redirectUrl->value, FakeAtProtoNetwork::ALICE_DID),
-                \PHP_URL_QUERY,
-            ),
-            $query,
-        );
-
-        return $client->exchangeCode($pushed->pending, \is_string($query['code'] ?? null) ? $query['code'] : '');
+        return FakeTokens::ofAlice($this->http);
     }
 
     private static function create(string $key): Write

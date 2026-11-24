@@ -342,7 +342,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
      en local fait tourner FrankenPHP et `messenger:consume`, et démarre avec `SYMFONY_DECRYPTION_SECRET`. `castor start` lance le worker.
    - Commitable seule : oui.
 
-7. [ ] **Import depuis Skyreader**
+7. [x] **Import depuis Skyreader**
    - Objectif : copier les flux Skyreader d'un compte sans abonnement RssBase, en arrière-plan, puis le signaler sur le hub.
    - Fichiers : `app/src/Subscription/Import/*`, `app/src/EventListener/ImportOnLoginListener.php`,
      `app/tests/Unit/Subscription/Import/SkyreaderSelectionTest.php`,
