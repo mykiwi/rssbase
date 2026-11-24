@@ -74,6 +74,11 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "À la demande de l'utilisateur : l'introduction et la ligne « Vous allez autoriser » de la carte dépendent du compte, d'après la table account, plus du navigateur (règle 21) ; la carte dit donc à tout visiteur si un compte s'est déjà connecté, arbitrage de l'utilisateur. La ligne du mot de passe garde le cookie, faute de compte connu avant la saisie (règle 22). EXPLAIN QUERY PLAN sur 20 000 comptes : SEARCH USING COVERING INDEX uniq_account_did."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "À la demande de l'utilisateur : la carte d'un compte déjà connecté n'a plus ses posts, que GuidedLogin ne lit alors pas sur le PDS (règle 21). Le départ chez le fournisseur passe dans ConfirmedDeparture, pour que GuidedLogin, qui lit la table account, reste sous la limite de dépendances de Mago."
     }
   ]
 }

@@ -48,14 +48,15 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/src/AtProto/Cid.php` | Le CID d'un blob, validé avant d'entrer dans une adresse : partagé par l'annuaire, la route des avatars et le profil. |
 | `app/src/AtProto/Profile/Profile.php` | Nom affiché et CID de l'avatar d'un compte, lus sur son PDS. |
 | `app/src/Security/AccountToConfirm.php` | Le compte de la carte, en chaînes simples, seule LiveProp du compte confirmé. |
-| `app/src/Security/GuidedLogin.php` | Résout un handle en compte à confirmer (identité, issuer, nom du fournisseur, profil), puis vérifie la carte au départ et lance l'autorisation. |
+| `app/src/Security/GuidedLogin.php` | Résout un handle en compte à confirmer (identité, issuer, nom du fournisseur, profil, connexion passée d'après la table `account`) ; ne lit pas les posts d'un compte masqué ou déjà connecté. |
+| `app/src/Security/ConfirmedDeparture.php` | Vérifie la carte au départ (le compte est toujours chez le fournisseur qu'elle nomme) et lance l'autorisation ; séparé de `GuidedLogin`, que Mago limite à cinq dépendances. |
 | `app/src/Security/LoginSuggestions.php` | Suggestions sous les limites `login_suggestions` et `login_suggestions_total` ; `null` au-delà. |
 | `app/src/Security/VisitorAddress.php` | La clé d'un visiteur pour les limites : adresse IPv4 entière, IPv6 réduite à son /64. |
 | `app/src/Security/ReturningVisitor.php` | Le cookie `signed_in_before` (valeur `1`, un an, sur le domaine du cookie de session pour les deux langues), posé à chaque connexion réussie et gardé à la déconnexion : seule la ligne du mot de passe en dépend (règle 22). |
 | `app/templates/avatar/neutral.svg.twig` | L'image neutre que sert la route des avatars quand elle n'a pas de miniature. |
 | `app/templates/components/Site/AtmosphereLink.html.twig` | Le lien vers atmosphereaccount.com avec sa marque, partagé par l'accueil et l'introduction de la connexion. |
 | `app/src/Controller/AvatarController.php` | `GET /avatars/{did}/{cid}` : valide DID et CID, demande `cdn.bsky.app/img/avatar_thumbnail/plain/{did}/{cid}`, n'accepte que les types image, répond avec `nosniff`, une CSP `sandbox` et un cache public d'une semaine ; en cas d'échec ou de limite atteinte, sert l'image neutre sans cache long. |
-| `app/src/Twig/Components/LoginForm.php` | Live Component : LiveProp `query`, suggestions, actions `continue`, `confirm` et `back`, compte confirmé dans la LiveProp `account` (avec sa connexion passée, d'après la table `account`), erreurs de connexion de la story 002. |
+| `app/src/Twig/Components/LoginForm.php` | Live Component : LiveProp `query`, suggestions, actions `continue`, `confirm` et `back`, compte confirmé dans la LiveProp `account`, erreurs de connexion de la story 002. |
 | `app/templates/components/LoginForm.html.twig` | Titre et introduction de chaque état, champ, liste, ligne « Continuer avec « … » », carte « Est-ce vous ? », formulaire `POST /login` pour le chemin sans scripts. |
 | `app/assets/controllers/handle_combobox_controller.js` | Rôle combobox et attributs ARIA du champ, flèches, Échap, clic, préremplissage, avatar et nom dans le champ, `aria-activedescendant`, envoi de la valeur du champ avec Continuer, focus au retour de « Ce n'est pas moi ». |
 | `app/config/packages/rate_limiter.yaml` | Limiteurs `login_suggestions` (60 par minute), `login_suggestions_total` (500 par minute pour tous) et `avatars` (300 par minute), fenêtre glissante. |
@@ -63,7 +64,7 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/tests/Functional/AvatarTest.php` | En-têtes, type refusé, DID ou CID invalides, CDN en erreur, limite atteinte. |
 | `app/tests/Functional/LoginSuggestionsComponentTest.php` | Rendu sous 2 caractères, liste, ligne « Continuer avec », sans annuaire, limites par visiteur, par /64 et pour tous, rendus en français. |
 | `app/src/AtProto/Profile/Post.php` | Un post lu sur le PDS : clé de l'enregistrement, texte et date RFC 3339 ; une réponse, un post sans texte ou l'enregistrement d'un autre compte n'en fait pas un. |
-| `app/tests/Functional/LoginConfirmationComponentTest.php` | `continue`, carte, ses trois derniers posts, aucun pour un compte masqué, textes en français, carte sans introduction ni ligne du fournisseur pour un compte déjà connecté ; la table `account` vidée avant chaque test. |
+| `app/tests/Functional/LoginConfirmationComponentTest.php` | `continue`, carte, ses trois derniers posts, aucun pour un compte masqué, textes en français, carte sans introduction, posts ni ligne du fournisseur pour un compte déjà connecté, sans lecture de ses posts ; la table `account` vidée avant chaque test. |
 | `app/tests/Functional/ReturningVisitorTest.php` | Après une connexion sur le site français puis une déconnexion, la page anglaise n'a plus la ligne du mot de passe. |
 | `app/tests/Functional/LoginDepartureComponentTest.php` | `confirm`, carte d'un compte parti depuis, fournisseur hors liste, `back`, erreurs. |
 | `app/tests/Fake/FakeDirectory.php` | L'annuaire et le CDN du faux réseau : comptes avec et sans avatar, compte labellisé, lenteur. |

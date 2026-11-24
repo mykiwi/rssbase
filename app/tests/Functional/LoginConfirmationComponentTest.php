@@ -86,7 +86,14 @@ final class LoginConfirmationComponentTest extends WebTestCase
             ->crawler();
 
         static::assertSame('Alice', $page->filter('[data-test="confirmation-name"]')->text());
-        static::assertCount(3, $page->filter('[data-test="confirmation-post"]'));
+        static::assertCount(0, $page->filter('[data-test="confirmation-posts"]'));
+        static::assertSame(
+            [],
+            array_filter(FakeAtProtoNetwork::requests(), static fn(string $request): bool => str_contains(
+                $request,
+                'com.atproto.repo.listRecords',
+            )),
+        );
         static::assertCount(0, $page->filter('[data-test="confirmation-intro"]'));
         static::assertCount(0, $page->filter('[data-test="confirmation-provider"]'));
     }

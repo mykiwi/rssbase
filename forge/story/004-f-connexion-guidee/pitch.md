@@ -72,7 +72,7 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 
 **Après une première connexion**
 
-21. L'écran « Est-ce vous ? » d'un compte qui s'est déjà connecté à RssBase, depuis n'importe quel navigateur, n'a plus son introduction « Vérifiez le compte… » ni la ligne « Vous allez autoriser … » : il garde le compte, ses posts et les deux boutons. Tout visiteur qui tape le handle d'un compte voit donc si ce compte s'est déjà connecté à RssBase.
+21. L'écran « Est-ce vous ? » d'un compte qui s'est déjà connecté à RssBase, depuis n'importe quel navigateur, n'a plus son introduction « Vérifiez le compte… », ses posts ni la ligne « Vous allez autoriser … » : il garde l'avatar, le nom, le handle et les deux boutons. Tout visiteur qui tape le handle d'un compte voit donc si ce compte s'est déjà connecté à RssBase.
 22. La page de connexion s'affiche avant qu'un handle soit tapé : elle ne dit plus que RssBase ne demande jamais le mot de passe une fois qu'une connexion a réussi sur ce navigateur. Le navigateur s'en souvient un an après la dernière connexion, même après une déconnexion, et pour les deux langues du site. Un autre navigateur, ou un navigateur dont les cookies ont été effacés, revoit cette ligne.
 
 ## Critères d'acceptation
@@ -90,7 +90,7 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 - [x] Pendant la recherche et sur l'écran « Est-ce vous ? », le navigateur du visiteur n'envoie aucune requête à Bluesky ni à l'hébergeur d'un avatar.
 - [x] Quand l'annuaire ne répond pas, aucune liste ni aucun message n'apparaît, et la connexion par handle complet aboutit.
 - [x] L'écran « Est-ce vous ? » montre l'avatar, le nom, le handle et le fournisseur du compte ; « Oui, continuer » ouvre l'approbation chez ce fournisseur.
-- [x] La carte montre les trois derniers posts du compte, sans les réponses, sauf pour un compte masqué aux visiteurs non connectés.
+- [x] La carte montre les trois derniers posts du compte, sans les réponses, sauf pour un compte masqué aux visiteurs non connectés ou un compte déjà connecté.
 - [x] Un compte hébergé chez un fournisseur de la liste de RssBase montre son nom et son domaine (« Eurosky (eurosky.social) ») ; un compte hébergé ailleurs, le domaine seul.
 - [x] « Ce n'est pas moi » ramène à la page de connexion avec la saisie dans le champ et le focus dedans.
 - [x] Un handle introuvable affiche l'erreur actuelle sur la page de connexion, sans passer par l'écran « Est-ce vous ? ».
@@ -98,7 +98,7 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 - [x] Un compte que son titulaire a demandé à ne pas montrer aux visiteurs non connectés n'apparaît jamais dans la liste.
 - [x] Sans scripts, la saisie d'un handle complet mène directement chez le fournisseur, comme avant cette feature.
 - [ ] Après une connexion puis une déconnexion, la page de connexion ne propose ni ne préremplit aucun compte.
-- [x] La carte d'un compte qui s'est déjà connecté n'a ni son introduction ni la ligne « Vous allez autoriser … », quel que soit le navigateur.
+- [x] La carte d'un compte qui s'est déjà connecté n'a ni son introduction, ni ses posts, ni la ligne « Vous allez autoriser … », quel que soit le navigateur.
 - [x] Après une connexion sur le site français puis une déconnexion, la page de connexion anglaise ne dit plus que RssBase ne demande pas le mot de passe.
 - [x] La liste se parcourt entièrement au clavier, et un lecteur d'écran annonce le nombre de suggestions et celle qui est parcourue.
 - [x] Tous les libellés de la liste et de l'écran « Est-ce vous ? » existent en français et en anglais.

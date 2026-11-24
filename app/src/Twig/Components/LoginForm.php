@@ -6,13 +6,12 @@ namespace App\Twig\Components;
 
 use App\AtProto\Directory\AccountDirectory;
 use App\AtProto\Directory\Suggestion;
-use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Identity\Handle;
 use App\AtProto\OAuth\Exception\OAuthError;
-use App\Repository\AccountRepository;
 use App\Security\AccountToConfirm;
+use App\Security\ConfirmedDeparture;
 use App\Security\GuidedLogin;
 use App\Security\LoginFailure;
 use App\Security\LoginSuggestions;
@@ -51,7 +50,7 @@ final class LoginForm
     public function __construct(
         private readonly LoginSuggestions $suggestions,
         private readonly GuidedLogin $login,
-        private readonly AccountRepository $accounts,
+        private readonly ConfirmedDeparture $departure,
     ) {}
 
     /**
@@ -93,9 +92,7 @@ final class LoginForm
         $this->error = null;
 
         try {
-            $account = $this->login->find($this->query);
-            $account->signedInBefore = $this->accounts->hasSignedIn(Did::fromString($account->did));
-            $this->account = $account;
+            $this->account = $this->login->find($this->query);
             $this->returned = false;
         } catch (AccountNotFound) {
             $this->error = LoginFailure::accountNotFound()->getMessageKey();
@@ -112,7 +109,7 @@ final class LoginForm
         }
 
         try {
-            return $this->login->start($request, $this->account);
+            return $this->departure->start($request, $this->account);
         } catch (AccountNotFound|OAuthError|ProviderUnreachable $failure) {
             $this->back();
             $this->error = ($failure instanceof AccountNotFound
