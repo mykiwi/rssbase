@@ -38,6 +38,8 @@ final class LoginTest extends WebTestCase
         );
         self::assertSelectorExists('main p a[href="https://atmosphereaccount.com/"][target="_blank"]');
         self::assertSelectorExists('input[name="handle"]');
+        // Only JavaScript opens the list of suggestions: before it runs, the field is a plain text field.
+        self::assertSelectorNotExists('input[name="handle"][role], input[name="handle"][aria-controls]');
         self::assertSelectorNotExists('input[type="password"]');
     }
 

@@ -24,6 +24,18 @@ export default class extends Controller {
         this.component?.off('render:finished', this.refresh);
     }
 
+    /**
+     * The field becomes a combobox only here: without JavaScript, no list ever opens under it.
+     *
+     * @param {HTMLInputElement} input
+     */
+    inputTargetConnected(input) {
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-expanded', 'false');
+        input.setAttribute('aria-controls', 'handle-suggestions');
+    }
+
     type() {
         this.forget();
         this.active = -1;
