@@ -112,43 +112,43 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 
 ## Ordre d'exécution
 
-1. [ ] **Limiteur de débit**
+1. [x] **Limiteur de débit**
    - Objectif : `symfony/rate-limiter` installé, limiteurs `login_suggestions` et `avatars` déclarés.
    - Fichiers : `app/composer.json`, `app/composer.lock`, `app/symfony.lock`, `app/config/packages/rate_limiter.yaml`, `infra/packages/app.nix`.
    - Vérification : `bin/console debug:config rate_limiter` ; `castor prod:build` met à jour le `vendorHash`.
    - Commitable seule : oui.
 
-2. [ ] **Annuaire et limite de temps courte**
+2. [x] **Annuaire et limite de temps courte**
    - Objectif : une requête rend au plus 5 suggestions filtrées, ou une liste vide.
    - Fichiers : `AccountDirectory.php`, `Suggestion.php`, `BoundedHttpClient.php`, `services.yaml`, `FakeAtProtoNetwork.php`, tests unitaires.
    - Vérification : `castor qa:phpunit` sur les tests unitaires de l'annuaire et du client borné.
    - Commitable seule : oui.
 
-3. [ ] **Relais des avatars**
+3. [x] **Relais des avatars**
    - Objectif : `/avatars/{did}/{cid}` sert la miniature ou l'image neutre, sous limite de débit.
    - Fichiers : `AvatarController.php`, `security.yaml`, `FakeAtProtoNetwork.php`, `AvatarTest.php`.
    - Vérification : `AvatarTest` vert ; `bin/console debug:router` montre la route sur les deux hôtes.
    - Commitable seule : oui.
 
-4. [ ] **Profil et nom du fournisseur**
+4. [x] **Profil et nom du fournisseur**
    - Objectif : nom affiché et CID d'un compte lus sur son PDS, fournisseur retrouvé par issuer ; avatar de l'en-tête inchangé.
    - Fichiers : `AvatarLocator.php`, `Profile.php`, `AtProtoAuthenticator.php`, `ProviderCatalog.php`, tests de `AvatarLocatorTest.php` adaptés.
    - Vérification : `AvatarLocatorTest`, `AccountDisplayTest` et `LoginBrowserTest` verts.
    - Commitable seule : oui.
 
-5. [ ] **Composant `LoginForm` et carte « Est-ce vous ? »**
+5. [x] **Composant `LoginForm` et carte « Est-ce vous ? »**
    - Objectif : saisie, liste, carte et actions rendues côté serveur ; chemin sans scripts inchangé.
    - Fichiers : `LoginForm.php`, `LoginForm.html.twig`, `login/index.html.twig`, `LoginController.php`, `security.yaml`, traductions, `LoginFormComponentTest.php`.
    - Vérification : `LoginFormComponentTest`, `LoginTest` et `LoginFailureTest` verts ; `castor qa` (traductions comprises).
    - Commitable seule : oui.
 
-6. [ ] **Combobox au clavier**
+6. [x] **Combobox au clavier**
    - Objectif : flèches, Échap, clic, préremplissage, avatar dans le champ, ARIA et annonce.
    - Fichiers : `handle_combobox_controller.js`, `LoginForm.html.twig`, traductions.
    - Vérification : parcours à la main sur `http://rssbase.localhost:8000/login` avec `castor start`.
    - Commitable seule : oui.
 
-7. [ ] **Test de bout en bout et QA finale**
+7. [x] **Test de bout en bout et QA finale**
    - Objectif : les critères d'acceptation du pitch vérifiés dans un navigateur.
    - Fichiers : `LoginSuggestionsBrowserTest.php`, `FakeAtProtoNetwork.php`.
    - Vérification : `nix develop -c castor qa` vert.

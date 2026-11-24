@@ -19,6 +19,11 @@
       "date": "2026-11-24",
       "type": "Planification",
       "description": "Plan rédigé : Live Component et combobox Stimulus, compte confirmé en LiveProps, relais /avatars vers le CDN, symfony/rate-limiter. Pitch réaligné : label !no-unauthenticated exclu, rien de nouveau sans scripts."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "7/7 étapes livrées, castor qa vert (158 tests, 7 E2E), image de production construite. Écarts : Cid partagé par l'annuaire, la route des avatars et le profil ; Handle::normalizeInput et tryFromInput ; AccountDirectory rend null quand l'annuaire ne répond pas, pour que la règle 9 n'affiche aucun message ; GuidedLogin, LoginSuggestions et le DTO AccountToConfirm sortis du composant et une seule LiveProp au lieu de six, pour les seuils de Mago ; FakeDirectory séparé du faux réseau et test du composant scindé en deux classes, même raison ; NO_AUTO_CACHE_CONTROL sur /avatars, car le pare-feu rend toute réponse privée ; trait ResetsRateLimiters ; titre et introduction dans le composant, qui change de titre sur la carte ; LoginController inchangé, show() passait déjà saisie et erreur ; LoginBrowserTest passe par la carte."
     }
   ]
 }
