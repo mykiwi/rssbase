@@ -21,6 +21,15 @@ login.intro: Utilisez votre compte AT Protocol, chez Bluesky ou un autre fournis
 login.handle.label: Handle
 login.handle.placeholder: vous.bsky.social
 login.submit: Continuer
+login.suggestions.label: Comptes suggérés
+login.suggestions.count: '{count, plural, =0 {Aucune suggestion} one {# suggestion} other {# suggestions}}'
+login.suggestions.none: 'Aucun compte trouvé pour « {query} »'
+login.suggestions.continue_with: 'Continuer avec « {handle} »'
+login.confirm.title: Est-ce vous ?
+login.confirm.intro: Vérifiez le compte avant de partir chez votre fournisseur.
+login.confirm.provider: 'Vous allez approuver {app_name} chez {provider}'
+login.confirm.yes: Oui, continuer
+login.confirm.no: Ce n’est pas moi
 login.no_password: '{app_name} ne demande jamais votre mot de passe : vous l’approuvez sur le site de votre fournisseur.'
 login.error.account_not_found: Aucun compte n’a ce handle. Vérifiez son orthographe, puis réessayez.
 login.error.provider_unreachable: Votre fournisseur est injoignable pour le moment. Réessayez dans un instant.

@@ -25,6 +25,8 @@ security:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
         - { path: ^/providers(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/avatars/, roles: PUBLIC_ACCESS }
+        # The renders and the actions of the login field, as App\Twig\Components\LoginForm.
+        - { path: ^/_components/LoginForm(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/oauth/callback$, roles: PUBLIC_ACCESS }
         - { path: ^/oauth-client-metadata\.json$, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }

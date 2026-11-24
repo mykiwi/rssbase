@@ -1,0 +1,141 @@
+{% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
+{%
+    set neutral_avatar = '<circle cx="16" cy="12.5" r="5.5"/><path d="M6 27.5c1.6-5 5.5-7.5 10-7.5s8.4 2.5 10 7.5a14 14 0 0 1-20 0Z"/>'
+%}
+{% set suggestions = computed.suggestions %}
+{% set term = this.term %}
+{% set typed_handle = this.typedHandle %}
+
+<div {{ attributes.defaults(stimulus_controller('handle-combobox', {returned: returned})) }}>
+    {% if account is null %}
+        <h1 class="text-3xl font-semibold tracking-tight">{{ 'login.title'|trans }}</h1>
+        <p class="mt-3 text-(--px-text-2)">{{ 'login.intro'|trans }}</p>
+
+        {# Without JavaScript, the form posts to the login of the story 002, which leaves for the provider at once. #}
+        <form method="post" action="{{ path('login_start') }}" class="mt-8 flex flex-col" novalidate data-action="handle-combobox#submit">
+            <label for="handle" class="text-sm font-medium">{{ 'login.handle.label'|trans }}</label>
+            <div class="relative mt-2">
+                {# The field is the visitor's: no render of the component writes into it. #}
+                <input
+                    type="text"
+                    id="handle"
+                    name="handle"
+                    value="{{ query }}"
+                    placeholder="{{ 'login.handle.placeholder'|trans }}"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    autocorrect="off"
+                    spellcheck="false"
+                    required
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="handle-suggestions"
+                    {% if error %}aria-invalid="true" aria-describedby="handle-error"{% endif %}
+                    data-live-ignore
+                    data-model="debounce(200)|query"
+                    data-handle-combobox-target="input"
+                    data-action="input->handle-combobox#type keydown->handle-combobox#navigate focus->handle-combobox#open blur->handle-combobox#close"
+                    class="h-12 w-full border border-(--px-line) bg-(--px-panel) px-4 text-(--px-text) placeholder:text-(--px-text-2) aria-invalid:border-(--px-error) data-chosen:pr-36 data-chosen:pl-12 {{ focus }}"
+                >
+                {# The account the visitor chose, in the field: its avatar on the left, its name on the right. #}
+                <span data-handle-combobox-target="chosen" hidden class="pointer-events-none absolute inset-y-0 left-0 right-0 items-center justify-between px-2.5 [&:not([hidden])]:flex" aria-hidden="true">
+                    <img data-handle-combobox-target="chosenAvatar" src="" alt="" width="28" height="28" class="size-7 rounded-full bg-(--px-surface) object-cover">
+                    <span data-handle-combobox-target="chosenName" class="max-w-32 truncate pr-1.5 text-[0.8125rem] text-(--px-text-2)"></span>
+                </span>
+
+                <div data-handle-combobox-target="panel" hidden class="absolute top-full right-0 left-0 z-10 mt-2 border border-(--px-line) bg-(--px-panel)">
+                    {% if suggestions is not null and suggestions is empty %}
+                        <p class="px-4 py-3 text-[0.8125rem] text-(--px-text-2)" data-test="suggestions-none">{{ 'login.suggestions.none'|trans({query: term}) }}</p>
+                    {% endif %}
+                    <ul id="handle-suggestions" role="listbox" aria-label="{{ 'login.suggestions.label'|trans }}" data-test="suggestions">
+                        {% for suggestion in suggestions ?? [] %}
+                            <li
+                                id="handle-option-{{ loop.index }}"
+                                role="option"
+                                aria-selected="false"
+                                data-handle="{{ suggestion.handle.value }}"
+                                data-name="{{ suggestion.displayName ?? '' }}"
+                                data-avatar="{{ suggestion.avatar ? path('avatar', {did: suggestion.did.value, cid: suggestion.avatar.value}) : '' }}"
+                                data-handle-combobox-target="option"
+                                data-action="mousedown->handle-combobox#choose:prevent"
+                                data-test="suggestion"
+                                class="flex h-14 cursor-pointer items-center gap-3 px-4 aria-selected:bg-(--px-surface) hover:bg-(--px-surface)"
+                            >
+                                {% if suggestion.avatar %}
+                                    <img src="{{ path('avatar', {did: suggestion.did.value, cid: suggestion.avatar.value}) }}" alt="" width="32" height="32" loading="lazy" class="size-8 shrink-0 rounded-full bg-(--px-surface) object-cover" data-test="suggestion-avatar">
+                                {% else %}
+                                    <svg viewBox="0 0 32 32" class="size-8 shrink-0 rounded-full bg-(--px-surface) fill-(--px-text-2)" aria-hidden="true" data-test="suggestion-avatar-neutral">{{ neutral_avatar|raw }}</svg>
+                                {% endif %}
+                                {% set highlighted %}
+                                    {%- if term and suggestion.handle.value starts with term -%}
+                                        <strong class="font-semibold text-(--px-brand)">{{ term }}</strong>{{ suggestion.handle.value|slice(term|length) }}
+                                    {%- else -%}
+                                        {{ suggestion.handle.value }}
+                                    {%- endif -%}
+                                {% endset %}
+                                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    {% if suggestion.displayName %}
+                                        <span class="truncate text-sm font-medium" data-test="suggestion-name">{{ suggestion.displayName }}</span>
+                                        <span class="truncate text-[0.8125rem] text-(--px-text-2)" data-test="suggestion-handle">{{ highlighted }}</span>
+                                    {% else %}
+                                        <span class="truncate text-sm font-medium" data-test="suggestion-handle">{{ highlighted }}</span>
+                                    {% endif %}
+                                </span>
+                            </li>
+                        {% endfor %}
+                        {% if suggestions is not null and typed_handle %}
+                            <li
+                                id="handle-option-typed"
+                                role="option"
+                                aria-selected="false"
+                                data-handle="{{ typed_handle }}"
+                                data-name=""
+                                data-avatar=""
+                                data-handle-combobox-target="option"
+                                data-action="mousedown->handle-combobox#choose:prevent"
+                                data-test="suggestion-typed"
+                                class="flex h-12 cursor-pointer items-center gap-3 border-t border-(--px-line) px-4 text-[0.8125rem] text-(--px-text-2) aria-selected:bg-(--px-surface) aria-selected:text-(--px-text) hover:bg-(--px-surface)"
+                            >
+                                <svg viewBox="0 0 24 24" class="mx-2 size-4 shrink-0 fill-none stroke-current stroke-2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                {{ 'login.suggestions.continue_with'|trans({handle: typed_handle}) }}
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+            <p role="status" class="sr-only" data-test="suggestions-count">
+                {%- if suggestions is not null %}{{ 'login.suggestions.count'|trans({count: suggestions|length}) }}{% endif -%}
+            </p>
+            {% if error %}
+                <p id="handle-error" role="alert" class="mt-2 text-sm text-(--px-error)">{{ error|trans }}</p>
+            {% endif %}
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('login') }}" data-controller="csrf-protection">
+
+            <button type="submit" class="mt-6 h-12 bg-(--px-brand) px-8 font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) active:scale-[0.98] {{ focus }}">{{ 'login.submit'|trans }}</button>
+        </form>
+    {% else %}
+        <h1 class="text-3xl font-semibold tracking-tight">{{ 'login.confirm.title'|trans }}</h1>
+        <p class="mt-3 text-(--px-text-2)">{{ 'login.confirm.intro'|trans }}</p>
+
+        <section aria-labelledby="confirm-account" class="mt-8 flex flex-col items-center gap-4 border border-(--px-brand) bg-(--px-panel) px-6 py-8" data-test="confirmation">
+            {% if account.avatar %}
+                <img src="{{ path('avatar', {did: account.did, cid: account.avatar}) }}" alt="" width="80" height="80" class="size-20 rounded-full bg-(--px-surface) object-cover" data-test="confirmation-avatar">
+            {% else %}
+                <svg viewBox="0 0 32 32" class="size-20 rounded-full bg-(--px-surface) fill-(--px-text-2)" aria-hidden="true" data-test="confirmation-avatar-neutral">{{ neutral_avatar|raw }}</svg>
+            {% endif %}
+            <div class="flex min-w-0 max-w-full flex-col items-center gap-1 text-center">
+                <span id="confirm-account" class="max-w-full truncate text-xl font-semibold" data-test="confirmation-name">{{ account.displayName ?? account.handle }}</span>
+                {% if account.displayName %}
+                    <span class="max-w-full truncate text-sm text-(--px-text-2)" data-test="confirmation-handle">@{{ account.handle }}</span>
+                {% endif %}
+            </div>
+            <p class="self-stretch border-t border-(--px-line) pt-4 text-center text-[0.8125rem] text-(--px-text-2)" data-test="confirmation-provider">{{ 'login.confirm.provider'|trans({provider: account.provider, app_name: app_name}) }}</p>
+        </section>
+
+        <div class="mt-6 flex flex-col gap-3">
+            <button type="button" data-action="live#action" data-live-action-param="confirm" class="h-12 bg-(--px-brand) px-8 font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) active:scale-[0.98] {{ focus }}">{{ 'login.confirm.yes'|trans }}</button>
+            <button type="button" data-action="live#action" data-live-action-param="back" class="h-12 border border-(--px-line) px-8 text-(--px-text) transition-colors hover:border-(--px-brand) {{ focus }}">{{ 'login.confirm.no'|trans }}</button>
+        </div>
+    {% endif %}
+</div>
