@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\AtProto;
 
 use App\AtProto\BoundedHttpClient;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
@@ -55,6 +56,34 @@ final class BoundedHttpClientTest extends TestCase
 
         static::assertSame(5.0, $timeout);
         static::assertSame(10.0, $maxDuration);
+    }
+
+    /**
+     * @param array<string, mixed> $requested
+     */
+    #[TestWith([['timeout' => 1.5, 'max_duration' => 1.5], 1.5, 1.5])]
+    #[TestWith([['timeout' => 60.0, 'max_duration' => 60], 5.0, 10.0])]
+    #[TestWith([['timeout' => 0, 'max_duration' => -1.0], 5.0, 10.0])]
+    public function testARequestMayShortenTheTimeLimitsNeverLengthenThem(
+        array $requested,
+        float $timeout,
+        float $maxDuration,
+    ): void {
+        $options = [];
+        $transport = new MockHttpClient(static function (string $method, string $url, array $sent) use (
+            &$options,
+        ): MockResponse {
+            $options = $sent;
+
+            return new MockResponse();
+        });
+
+        new BoundedHttpClient($transport)
+            ->request('GET', url: 'https://pds.fake.test/', options: $requested)
+            ->getStatusCode();
+
+        static::assertSame($timeout, $options['timeout'] ?? null);
+        static::assertSame($maxDuration, $options['max_duration'] ?? null);
     }
 
     public function testARedirectionIsNotFollowedUnlessTheRequestAllowsSome(): void

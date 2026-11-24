@@ -14,7 +14,8 @@ use Symfony\Contracts\HttpClient\ResponseStreamInterface;
  * The addresses come from what visitors type.
  *
  * The limits are set on each request, not in the configuration of the client: NoPrivateNetworkHttpClient
- * replaces the configured options with its own defaults, and follows redirections itself.
+ * replaces the configured options with its own defaults, and follows redirections itself. A request may
+ * ask for shorter time limits, never for longer ones.
  */
 final readonly class BoundedHttpClient implements HttpClientInterface
 {
@@ -39,8 +40,8 @@ final readonly class BoundedHttpClient implements HttpClientInterface
         // The documents of the network are read where they are, unless the specification of one allows
         // it to move: a request then says how far it follows.
         $options['max_redirects'] ??= 0;
-        $options['timeout'] = self::IDLE_TIMEOUT;
-        $options['max_duration'] = self::MAX_DURATION;
+        $options['timeout'] = self::shorter($options['timeout'] ?? null, self::IDLE_TIMEOUT);
+        $options['max_duration'] = self::shorter($options['max_duration'] ?? null, self::MAX_DURATION);
         $options['on_progress'] = static function (int $downloaded, int $expected): void {
             if (max($downloaded, $expected) > self::MAX_BYTES) {
                 throw new TransportException(\sprintf('The answer is larger than %d bytes.', self::MAX_BYTES));
@@ -48,6 +49,18 @@ final readonly class BoundedHttpClient implements HttpClientInterface
         };
 
         return $this->client->request($method, $url, $options);
+    }
+
+    /**
+     * Zero or less would mean no limit at all to HttpClient.
+     */
+    private static function shorter(mixed $requested, float $limit): float
+    {
+        if (!\is_int($requested) && !\is_float($requested) || $requested <= 0) {
+            return $limit;
+        }
+
+        return min((float) $requested, $limit);
     }
 
     #[\Override]
