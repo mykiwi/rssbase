@@ -58,6 +58,14 @@ final class LoginBrowserTest extends PlaywrightTestCase
         $page->goto(self::SITE . '/feeds');
         expect($page->locator('h1'))->toHaveText('My feeds');
 
+        // Only the avatar shows: hovering it shows the name and the handle at its left, and the menu at its right
+        // holds the sign-out.
+        $identity = $page->locator('[data-test="account-identity"]');
+        expect($identity)->toHaveCSS('opacity', value: '0');
+        expect($page->getByRole('button', ['name' => 'Sign out']))->toBeHidden();
+        $page->locator('[data-test="account-avatar"]')->hover();
+        expect($identity)->toHaveCSS('opacity', value: '1');
+        $page->locator('[data-test="account"] summary')->click();
         $page->getByRole('button', ['name' => 'Sign out'])->click();
         $page->waitForURL(self::SITE . '/');
         $page->goto(self::SITE . '/feeds');

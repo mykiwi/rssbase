@@ -68,4 +68,5 @@ feeds.title: Mes flux
 feeds.empty.title: Vous ne suivez encore aucun flux
 feeds.empty.text: Les flux que vous suivez s’afficheront ici.
 
+account.menu: Options du compte
 account.logout: Se déconnecter

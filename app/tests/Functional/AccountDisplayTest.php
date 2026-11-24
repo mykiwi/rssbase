@@ -16,13 +16,16 @@ final class AccountDisplayTest extends WebTestCase
         FakeAtProtoNetwork::reset();
     }
 
-    public function testMyFeedsShowsTheAvatarRelayedByRssBaseTheHandleAndTheSignOut(): void
+    public function testMyFeedsShowsTheAvatarRelayedByRssBaseTheNameTheHandleAndAMenuToSignOut(): void
     {
         $client = static::createClient();
         self::answer($client, self::submitHandle($client, FakeAtProtoNetwork::ALICE), FakeAtProtoNetwork::ALICE_DID);
 
+        self::assertSelectorTextSame('[data-test="account-name"]', text: 'Alice');
         self::assertSelectorTextSame('[data-test="account-handle"]', text: '@' . FakeAtProtoNetwork::ALICE);
-        self::assertSelectorExists('[data-test="account"] button[type="submit"]:contains("Sign out")');
+        // A disclosure of HTML: the menu opens and signs out without JavaScript too.
+        self::assertSelectorExists('[data-test="account"] details > summary[aria-label="Account options"]');
+        self::assertSelectorExists('[data-test="account"] details form button[type="submit"]:contains("Sign out")');
         // The thumbnail of the login suggestions: the browser never reaches the PDS nor Bluesky.
         static::assertSame(
             '/avatars/' . FakeAtProtoNetwork::ALICE_DID . '/' . FakeAtProtoNetwork::ALICE_AVATAR_CID,
@@ -30,12 +33,14 @@ final class AccountDisplayTest extends WebTestCase
         );
     }
 
-    public function testAnAccountWithoutProfileShowsANeutralImage(): void
+    public function testAnAccountWithoutProfileShowsANeutralImageAndItsHandleAlone(): void
     {
         $client = static::createClient();
         self::answer($client, self::submitHandle($client, FakeAtProtoNetwork::BOB), FakeAtProtoNetwork::BOB_DID);
 
         self::assertSelectorExists('[data-test="account-avatar-neutral"]');
         self::assertSelectorNotExists('[data-test="account-avatar"]');
+        self::assertSelectorNotExists('[data-test="account-name"]');
+        self::assertSelectorTextSame('[data-test="account-handle"]', text: '@' . FakeAtProtoNetwork::BOB);
     }
 }

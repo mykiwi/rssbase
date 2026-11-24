@@ -84,18 +84,38 @@
             </a>
         {% endfor %}
         {% if app.user %}
-            <div data-test="account" class="ml-1 flex min-w-0 items-center gap-2 border-l border-(--px-line) pl-2 sm:ml-2 sm:pl-3">
-                {# The handle next to it names the account: the image is decorative. #}
+            {# Only the avatar shows. Hovering it, focusing the menu with the keyboard or opening the menu shows the name
+               of the account at its left and the menu button at its right. A touch screen has no hover: its menu button
+               always shows. #}
+            {%
+                set revealed = 'group-hover/account:opacity-100 group-focus-within/account:opacity-100 group-has-[details[open]]/account:opacity-100'
+            %}
+            <div data-test="account" class="group/account ml-1 flex min-w-0 items-center border-l border-(--px-line) pl-2 sm:ml-2 sm:pl-3">
+                <div data-test="account-identity" class="flex max-w-0 min-w-0 flex-col items-end overflow-hidden text-right opacity-0 transition-[max-width,opacity] duration-200 motion-reduce:transition-none group-hover/account:max-w-48 group-focus-within/account:max-w-48 group-has-[details[open]]/account:max-w-48 {{ revealed }}">
+                    {% if app.user.displayName %}
+                        <span data-test="account-name" class="max-w-full truncate pr-2 text-sm font-medium whitespace-nowrap" title="{{ app.user.displayName }}">{{ app.user.displayName }}</span>
+                    {% endif %}
+                    <span data-test="account-handle" class="max-w-full truncate pr-2 whitespace-nowrap {{ app.user.displayName ? 'text-xs text-(--px-text-2)' : 'text-sm' }}" title="@{{ app.user.handle }}">@{{ app.user.handle }}</span>
+                </div>
+                {# The name and the handle next to it name the account: the image is decorative. #}
                 {% if app.user.avatar %}
                     <img src="{{ path('avatar', {did: app.user.did.value, cid: app.user.avatar.value}) }}" alt="" width="32" height="32" data-test="account-avatar" class="size-8 shrink-0 rounded-full bg-(--px-surface) object-cover">
                 {% else %}
                     <svg viewBox="0 0 32 32" data-test="account-avatar-neutral" class="size-8 shrink-0 rounded-full bg-(--px-surface) fill-(--px-text-2)" aria-hidden="true"><circle cx="16" cy="12.5" r="5.5"/><path d="M6 27.5c1.6-5 5.5-7.5 10-7.5s8.4 2.5 10 7.5a14 14 0 0 1-20 0Z"/></svg>
                 {% endif %}
-                <span data-test="account-handle" class="max-w-24 truncate text-sm sm:max-w-40" title="@{{ app.user.handle }}">@{{ app.user.handle }}</span>
-                <form method="post" action="{{ logout_path() }}">
-                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
-                    <button type="submit" class="h-11 px-2 text-sm whitespace-nowrap sm:px-3 text-(--px-text-2) transition-colors hover:text-(--px-brand) {{ focus }}">{{ 'account.logout'|trans }}</button>
-                </form>
+                {# A disclosure of HTML, so that signing out works without JavaScript; the controller closes it on Escape
+                   and on a press outside of it, as the language menu. #}
+                <details data-controller="disclosure" class="relative">
+                    <summary aria-label="{{ 'account.menu'|trans }}" class="flex size-11 cursor-pointer list-none items-center justify-center text-(--px-text-2) opacity-0 transition duration-150 hover:text-(--px-brand) pointer-coarse:opacity-100 in-open:bg-(--px-surface) in-open:text-(--px-text) [&::-webkit-details-marker]:hidden {{ revealed }} {{ focus }}">
+                        <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>
+                    </summary>
+                    <div class="absolute top-full right-0 z-10 mt-1 border border-(--px-line) bg-(--px-panel) py-1">
+                        <form method="post" action="{{ logout_path() }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
+                            <button type="submit" class="flex h-11 w-full items-center px-4 text-sm whitespace-nowrap transition-colors hover:bg-(--px-surface) hover:text-(--px-brand) {{ focus }}">{{ 'account.logout'|trans }}</button>
+                        </form>
+                    </div>
+                </details>
             </div>
         {% endif %}
     </nav>

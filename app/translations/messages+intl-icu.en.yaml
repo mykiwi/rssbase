@@ -68,4 +68,5 @@ feeds.title: My feeds
 feeds.empty.title: You don’t follow any feed yet
 feeds.empty.text: The feeds you follow will show here.
 
+account.menu: Account options
 account.logout: Sign out

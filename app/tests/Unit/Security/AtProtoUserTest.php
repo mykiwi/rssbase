@@ -25,6 +25,7 @@ final class AtProtoUserTest extends TestCase
             Handle::fromString(FakeAtProtoNetwork::ALICE),
             Cid::tryFrom(FakeAtProtoNetwork::ALICE_AVATAR_CID),
             canWrite: true,
+            displayName: 'Alice',
         );
 
         static::assertEquals($user, self::unserializeUser(serialize($user)));
@@ -55,6 +56,8 @@ final class AtProtoUserTest extends TestCase
         static::assertSame(FakeAtProtoNetwork::ALICE_DID, $user->did->value);
         static::assertSame(FakeAtProtoNetwork::ALICE_AVATAR_CID, $user->avatar?->value);
         static::assertTrue($user->canWrite);
+        // Read from the profile at the next login.
+        static::assertNull($user->displayName);
     }
 
     private static function unserializeUser(string $serialized): AtProtoUser

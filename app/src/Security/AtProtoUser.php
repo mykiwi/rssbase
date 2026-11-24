@@ -19,12 +19,14 @@ final readonly class AtProtoUser implements UserInterface
     /**
      * @param ?Cid $avatar the avatar of the profile, which /avatars relays as the login suggestions do
      * @param bool $canWrite whether the provider granted the write permission, or only the identity
+     * @param ?string $displayName the name of the profile, read at login like the avatar
      */
     public function __construct(
         public Did $did,
         public Handle $handle,
         public ?Cid $avatar = null,
         public bool $canWrite = false,
+        public ?string $displayName = null,
     ) {}
 
     public function getRoles(): array
@@ -43,7 +45,8 @@ final readonly class AtProtoUser implements UserInterface
     /**
      * A session lasts up to 90 days without a visit. Those opened before 2026-11-24 hold "avatarUrl", the address
      * of the avatar on the PDS, which a readonly class cannot take as a property: without this method, they would
-     * fail on every request. The CID comes from that address.
+     * fail on every request. The CID comes from that address. They hold no display name either: the header shows the
+     * handle alone until the next login.
      *
      * @param array<array-key, mixed> $data
      */
@@ -54,6 +57,7 @@ final readonly class AtProtoUser implements UserInterface
             self::required($data['handle'] ?? null, Handle::class),
             self::avatarOf($data['avatar'] ?? null, $data['avatarUrl'] ?? null),
             true === ($data['canWrite'] ?? false),
+            \is_string($data['displayName'] ?? null) ? $data['displayName'] : null,
         );
     }
 

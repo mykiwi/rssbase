@@ -79,6 +79,11 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "À la demande de l'utilisateur : la carte d'un compte déjà connecté n'a plus ses posts, que GuidedLogin ne lit alors pas sur le PDS (règle 21). Le départ chez le fournisseur passe dans ConfirmedDeparture, pour que GuidedLogin, qui lit la table account, reste sous la limite de dépendances de Mago."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "À la demande de l'utilisateur, hors pitch : connecté, l'en-tête montre l'avatar seul ; le survol, le focus clavier ou le menu ouvert montrent le nom et le handle à sa gauche et « … » à sa droite, dont le menu porte « Se déconnecter » (un <details>, refermé par Échap ou un appui en dehors). Le nom affiché est lu à la connexion avec l'avatar."
     }
   ]
 }
