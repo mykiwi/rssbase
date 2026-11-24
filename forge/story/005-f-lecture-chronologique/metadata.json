@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "title": "Lire les articles de ses flux par ordre chronologique dans RssBase",
+  "created": "2026-11-24",
+  "updated": "2026-11-25",
+  "tags": [
+    "lecture",
+    "crawler",
+    "mvp"
+  ],
+  "backlog": "lecture-chronologique",
+  "changelog": [
+    {
+      "date": "2026-11-24",
+      "type": "Création",
+      "description": "Pitch rédigé : « Articles » façon Miniflux, gestion sur « Abonnements », relecture horaire et Actualiser, page d'article avec article complet partagé, images relayées ; réglage privé par flux sorti en story à part."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Planification",
+      "description": "Plan technique en 13 étapes : worker unique à quatre files, table compte ↔ flux, corps d'articles en fichiers SQLite par flux, relais d'images signé, article complet par le worker ; pitch corrigé (règles 8, 23, 25 à 28, 30, 35)."
+    }
+  ]
+}
