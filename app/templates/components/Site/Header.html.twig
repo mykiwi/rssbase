@@ -39,6 +39,8 @@
 <header class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
     <a href="{{ path('home') }}" data-pixel-field-target="calm" class="inline-flex h-11 items-center font-semibold {{ focus }}"><span class="text-(--px-brand)">Rss</span>Base</a>
     <nav aria-label="{{ 'nav.elsewhere'|trans }}" data-pixel-field-target="calm" class="relative -mr-3 flex items-center">
+        {# Signed in, the languages are in the menu of the account. #}
+        {% if not app.user %}
         <div data-controller="language-menu">
             <button type="button" data-language-menu-target="button" data-action="language-menu#toggle" aria-expanded="false" aria-controls="language-menu" class="group relative flex size-11 items-center justify-center text-(--px-text-2) transition-colors hover:text-(--px-brand) aria-expanded:bg-(--px-surface) aria-expanded:text-(--px-text) {{ focus }}">
                 <svg viewBox="0 0 24 24" class="size-5 fill-none stroke-current stroke-2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
@@ -73,7 +75,8 @@
                 <p data-language-menu-target="empty" hidden class="px-4 py-3 text-sm text-(--px-text-2)">{{ 'nav.language_none'|trans }}</p>
             </div>
         </div>
-        {# Signed in, the header keeps the language menu and the account alone. #}
+        {% endif %}
+        {# Signed in, the header keeps the account alone. #}
         {% for link in app.user ? [] : links %}
             <a href="{{ link.url }}" class="group relative flex size-11 items-center justify-center text-(--px-text-2) transition-colors hover:text-(--px-brand) {{ focus }}">
                 <svg viewBox="0 0 24 24" class="size-5 {{ link.outlined ? 'fill-none stroke-current stroke-2' : 'fill-current' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ link.icon|raw }}</svg>
@@ -90,7 +93,7 @@
             {%
                 set revealed = 'group-hover/account:opacity-100 group-focus-within/account:opacity-100 group-has-[details[open]]/account:opacity-100'
             %}
-            <div data-test="account" class="group/account ml-1 flex min-w-0 items-center border-l border-(--px-line) pl-2 sm:ml-2 sm:pl-3">
+            <div data-test="account" class="group/account flex min-w-0 items-center">
                 <div data-test="account-identity" class="flex max-w-0 min-w-0 flex-col items-end overflow-hidden text-right opacity-0 transition-[max-width,opacity] duration-200 motion-reduce:transition-none group-hover/account:max-w-48 group-focus-within/account:max-w-48 group-has-[details[open]]/account:max-w-48 {{ revealed }}">
                     {% if app.user.displayName %}
                         <span data-test="account-name" class="max-w-full truncate pr-2 text-sm font-medium whitespace-nowrap" title="{{ app.user.displayName }}">{{ app.user.displayName }}</span>
@@ -109,8 +112,20 @@
                     <summary aria-label="{{ 'account.menu'|trans }}" class="flex size-11 cursor-pointer list-none items-center justify-center text-(--px-text-2) opacity-0 transition duration-150 hover:text-(--px-brand) pointer-coarse:opacity-100 in-open:bg-(--px-surface) in-open:text-(--px-text) [&::-webkit-details-marker]:hidden {{ revealed }} {{ focus }}">
                         <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>
                     </summary>
-                    <div class="absolute top-full right-0 z-10 mt-1 border border-(--px-line) bg-(--px-panel) py-1">
-                        <form method="post" action="{{ logout_path() }}">
+                    <div class="absolute top-full right-0 z-10 mt-1 w-56 border border-(--px-line) bg-(--px-panel) py-1">
+                        <p class="px-4 pt-2 pb-1.5 text-xs text-(--px-text-2)">{{ 'nav.language'|trans }}</p>
+                        <ul>
+                            {% for locale, language in languages %}
+                                {% set current = locale == app.locale %}
+                                <li>
+                                    <a href="{{ path(route, current ? route_params : route_params|merge({_locale: locale})) }}" lang="{{ locale }}" {% if current %}aria-current="true"{% else %}hreflang="{{ locale }}"{% endif %} class="flex h-11 items-center gap-3 px-4 text-sm transition-colors hover:bg-(--px-surface) {{ current ? 'text-(--px-brand)' : 'hover:text-(--px-brand)' }} {{ focus }}">
+                                        <span aria-hidden="true">{{ language.flag }}</span>
+                                        {{ language.name }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <form method="post" action="{{ logout_path() }}" class="mt-1 border-t border-(--px-line) pt-1">
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
                             <button type="submit" class="flex h-11 w-full items-center px-4 text-sm whitespace-nowrap transition-colors hover:bg-(--px-surface) hover:text-(--px-brand) {{ focus }}">{{ 'account.logout'|trans }}</button>
                         </form>

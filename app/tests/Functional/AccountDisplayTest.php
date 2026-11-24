@@ -26,9 +26,11 @@ final class AccountDisplayTest extends WebTestCase
         // A disclosure of HTML: the menu opens and signs out without JavaScript too.
         self::assertSelectorExists('[data-test="account"] details > summary[aria-label="Account options"]');
         self::assertSelectorExists('[data-test="account"] details form button[type="submit"]:contains("Sign out")');
-        // Signed in, the header keeps the language menu and the account: no link to the changelog, the source or Bluesky.
+        // Signed in, the header keeps the account alone: its menu holds the languages, above the sign-out.
         self::assertSelectorNotExists('header nav > a');
-        self::assertSelectorExists('header nav [data-controller="language-menu"]');
+        self::assertSelectorNotExists('header [data-controller="language-menu"]');
+        self::assertSelectorTextContains('[data-test="account"] details a[aria-current="true"]', text: 'English');
+        self::assertSelectorTextContains('[data-test="account"] details a[hreflang="fr"]', text: 'Français');
         // The thumbnail of the login suggestions: the browser never reaches the PDS nor Bluesky.
         static::assertSame(
             '/avatars/' . FakeAtProtoNetwork::ALICE_DID . '/' . FakeAtProtoNetwork::ALICE_AVATAR_CID,
