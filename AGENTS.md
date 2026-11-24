@@ -20,17 +20,20 @@ Tailwind through AssetMapper. Details: [`forge/stack.md`](forge/stack.md).
 Run them from the repository root, through the dev shell:
 
 - `nix develop -c castor install`: installs the application.
-- `nix develop -c castor start`: serves it in the foreground on `http://localhost:8000`, or the next free port. When the code changes, it restarts the workers,
-  rebuilds the stylesheet and reloads the browser. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
+- `nix develop -c castor start`: serves it in the foreground on `http://localhost:8000`, or the next free port, with the worker of Messenger
+  (`messenger:consume async`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
+  rebuilds the stylesheet and reloads the browser, but not the worker of Messenger: restart `castor start` after a change of its code. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
   it checks the formatting instead of fixing it and runs `composer audit`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
 - `nix develop -c castor docker:up`: serves `app/` mounted in the development image on `http://localhost:8080`, or the next free port. When the code
-  changes, it restarts the workers and reloads the browser, but only `castor start` rebuilds the stylesheet. `castor docker:down` stops it.
+  changes, it restarts the workers and reloads the browser, but only `castor start` rebuilds the stylesheet. It runs no worker of Messenger and its
+  Mercure hub has no JWT key: the import of Skyreader does not run there. `castor docker:down` stops it.
 - `nix develop -c castor prod:build`: builds the production image, the application (`infra/packages/app.nix`) and its runtime, and loads it into
   Docker as `rssbase:<commit>` and `rssbase:latest`. The tag is the short hash of the commit it is built from, followed by `-dirty` when the tree has
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
   `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the database, the sessions and the shared cache in `/data`.
+  Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
 - `nix develop -c castor prod:deploy`: builds the image of the last commit, refusing uncommitted changes, pushes it with skopeo to the registry
   of the VPS and deploys it with Dokploy, then waits for the result. It reads `RSSBASE_REGISTRY` (the registry host), `DOKPLOY_URL`,
   `DOKPLOY_APPLICATION_ID` and `DOKPLOY_API_KEY` from the environment, or else from `.env`, which Git ignores and `.env.dist` gives the shape of:
@@ -44,6 +47,9 @@ Run them from the repository root, through the dev shell:
   After a change of `flake.nix`, `flake.lock`, `infra/packages/` or the lock files of `app/`, the CI of `main` fills the cache too, pushing each path
   as soon as the QA has built it, but that run compiles first: running the task before pushing spares it. Spindle stops a workflow after
   15 minutes, a limit of its operator that no workflow file can change.
+- `nix develop -c castor lexicon:publish`: publishes the schemas of `lexicons/` as `com.atproto.lexicon.schema` records in the AT Protocol account of
+  RssBase, read like the settings of `prod:deploy` (`RSSBASE_LEXICON_HANDLE`, `RSSBASE_LEXICON_APP_PASSWORD`), and prints the DNS record
+  `_lexicon.feed.rssbase.io` that names that account, to create with flarectl.
 - `nix develop -c castor mate tools:list`: lists the diagnostic tools of Mate (profiler, logs, container), from any directory of the repository. Usage:
   [`app/mate/AGENT_INSTRUCTIONS.md`](app/mate/AGENT_INSTRUCTIONS.md).
 - `.mcp.json` declares the Playwright MCP server, to drive a browser.
@@ -58,13 +64,21 @@ Run them from the repository root, through the dev shell:
   `php -r 'echo base64_encode(require "config/secrets/prod/prod.decrypt.private.php");'`. A real environment variable wins over the vault.
 - The OAuth tokens and the DPoP key live in the PHP session, in `app/var/sessions/<environment>`. The `account` table is only a trace of the logins:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
-- The tests never reach the network: `app/tests/Fake/FakeAtProtoNetwork.php` answers for DNS, DID documents, the PDS and the authorization server.
+- RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`). Every write goes through
+  `com.atproto.repo.applyWrites`, with a DPoP proof bound to the access token and the nonce of the PDS, which the session keeps apart from the one of
+  the authorization server (`App\Security\PdsNonce`).
+- The tests never reach the network: `app/tests/Fake/FakeAtProtoNetwork.php` answers for DNS, DID documents, the PDS (its repositories too) and the
+  authorization server, and publishes the fake sites and feeds of `FakeWeb`. The tests run Messenger with `sync://` and keep the updates of
+  Mercure in `FakeHub`; the browser tests subscribe to `FakeMercureStream`.
 
 ## Domain rules
 
 - No captive data: user data belongs in the PDS or an AT Protocol space. The local database is allowed only as temporary storage with an export and a
   planned migration.
-- The lexicon is a public, versioned contract. Breaking changes need a new version, never a silent edit.
+- The lexicon is a public, versioned contract. Breaking changes need a new version, never a silent edit. Its schemas and their documentation, with
+  the identity of a feed and the key of its record, are in `lexicons/`.
+- At the login of an account that has no subscription in RssBase, the worker of Messenger copies its RSS and Atom subscriptions of Skyreader, then
+  publishes the end of the import on the Mercure hub, for the page of the account (`App\Subscription\Import`).
 - Subscriptions are public by default and can be switched to private per feed. Read state and favorites are private, stored in spaces.
 - Read state is one cursor per feed (date of the last seen article), not a flag per article.
 - Feeds display chronologically. No ranking algorithm.
