@@ -360,7 +360,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
    - Vérification : tests fonctionnels verts, `bin/console lint:twig`, `lint:translations`.
    - Commitable seule : oui.
 
-9. [ ] **Live Component, « Annuler » et fin de l'import**
+9. [x] **Live Component, « Annuler » et fin de l'import**
    - Objectif : retirer une ligne et la rétablir sans rechargement, et remplir la liste à la fin de l'import.
    - Fichiers : `app/src/Twig/Components/FeedList.php`, `app/templates/components/FeedList.html.twig`,
      `app/assets/controllers/dismiss_controller.js`, `app/assets/controllers/import_listener_controller.js`, traductions,

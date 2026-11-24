@@ -71,6 +71,10 @@ feeds.empty.text: Type the address of a site or of a feed above to follow it.
 feeds.empty.text_without_write: The feeds you follow will show here.
 feeds.unavailable: Your feeds can’t be read right now, as your account doesn’t answer. Try again in a moment.
 feeds.list.label: Your feeds
+feeds.unsubscribe.submit: Unsubscribe
+feeds.unsubscribe.label: Unsubscribe from {title}
+feeds.unsubscribed: Unsubscribed from {title}
+feeds.undo: Undo
 
 feeds.subscribe.label: Address of a site or of a feed
 feeds.subscribe.placeholder: example.com
@@ -82,6 +86,7 @@ feeds.error.already_followed: This feed is already in My feeds.
 feeds.error.pds_unreachable: Your account doesn’t answer right now, so the feed isn’t saved. Try again in a moment.
 feeds.error.write_refused: Your provider no longer lets {app_name} save your subscriptions. Approve {app_name} again to follow this feed.
 feeds.error.provider_unreachable: Your provider can’t be reached right now. Try again in a moment.
+feeds.error.not_changed: Your account doesn’t answer right now, so nothing changed. Try again in a moment.
 
 feeds.choose.page_title: 'Choose a feed: {app_name}'
 feeds.choose.title: Choose a feed

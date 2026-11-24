@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\AtProto\JsonObject;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
@@ -88,6 +89,57 @@ final class ImportOnLoginTest extends WebTestCase
         $this->signIn();
 
         static::assertCount(1, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+    }
+
+    public function testMyFeedsListensForTheEndOfTheImportThatTheLoginStarted(): void
+    {
+        $this->signIn();
+
+        $list = $this->client->getCrawler()->filter('[data-test="feeds"]');
+        $topic = 'urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID;
+        static::assertSame('import-listener live', $list->attr('data-controller'));
+        static::assertSame(
+            '/.well-known/mercure?match=' . rawurlencode($topic),
+            $list->attr('data-import-listener-url-value'),
+        );
+        // The cookie that lets the page subscribe: on the host of the site, for the topic of the account alone.
+        $cookie = array_find(
+            $this->client->getResponse()->headers->getCookies(),
+            static fn($cookie): bool => 'mercure_access_token' === $cookie->getName(),
+        );
+        static::assertNotNull($cookie);
+        static::assertSame('/.well-known/mercure', $cookie->getPath());
+        static::assertNull($cookie->getDomain());
+        static::assertTrue($cookie->isSecure());
+        static::assertTrue($cookie->isHttpOnly());
+        static::assertSame('strict', $cookie->getSameSite());
+        $payload = base64_decode(
+            strtr(explode('.', (string) $cookie->getValue())[1] ?? '', from: '-_', to: '+/'),
+            strict: true,
+        );
+        static::assertIsString($payload);
+        $claims = JsonObject::fromJson($payload);
+        $grant = $claims->objects('authorization_details')[0] ?? new JsonObject([]);
+        static::assertSame(['subscribe'], $grant->strings('actions'));
+        static::assertSame(
+            [$topic],
+            array_map(static fn(JsonObject $matcher): ?string => $matcher->string('match'), $grant->objects('topics')),
+        );
+        static::assertLessThanOrEqual(120, ($claims->int('exp') ?? 0) - time());
+    }
+
+    public function testMyFeedsDoesNotListenWithoutAnImport(): void
+    {
+        FakeAuthorizationServer::grantOnly('atproto');
+
+        $this->signIn();
+
+        static::assertSame('live', $this->client->getCrawler()->filter('[data-test="feeds"]')->attr('data-controller'));
+        static::assertNull($this->client->getCookieJar()->get(
+            'mercure_access_token',
+            path: '/.well-known/mercure',
+            domain: 'localhost',
+        ));
     }
 
     private function signIn(): void

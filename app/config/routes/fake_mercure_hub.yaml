@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../vendor/symfony/routing/Loader/schema/routing.schema.json
+when@test:
+    # FrankenPHP serves the hub, and the tests in a browser have only the kernel: App\Tests\Fake\FakeMercureStream
+    # sends the updates of the fake hub to the pages that listen.
+    fake_mercure_hub:
+        path: /.well-known/mercure
+        controller: App\Tests\Fake\FakeMercureStream
+        methods: [GET]

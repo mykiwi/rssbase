@@ -1,7 +1,29 @@
 {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 {% set subscriptions = this.subscriptions %}
+{% set listener = {} %}
+{% if importTopic %}
+    {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
+    {% set listener = stimulus_controller('import-listener', {
+        url: mercure(importTopic, {subscribe: importTopic, additionalClaims: {exp: this.importTokenExpiry}}),
+    }) %}
+{% endif %}
 
-<div {{ attributes.defaults({class: 'mt-10'}) }} data-test="feeds">
+<div {{ attributes.defaults(listener).defaults({class: 'mt-10'}) }} data-test="feeds">
+    {# Always there, so that a screen reader reads the message that comes in it. #}
+    <div role="status" aria-live="polite">
+        {% if removed %}
+            <div data-controller="dismiss" class="mb-4 flex min-h-14 items-center justify-between gap-3 border border-(--px-line) bg-(--px-panel) px-4 py-2" data-test="unsubscribed">
+                <span class="min-w-0 truncate text-sm">{{ 'feeds.unsubscribed'|trans({title: removed.displayTitle}) }}</span>
+                <button type="button" data-action="live#action" data-live-action-param="restore" class="inline-flex min-h-11 shrink-0 items-center px-3 font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="undo">{{ 'feeds.undo'|trans }}</button>
+                <button type="button" hidden data-dismiss-target="forget" data-action="live#action" data-live-action-param="forget"></button>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if error %}
+        <p role="alert" class="mb-4 text-sm text-(--px-error)" data-test="feeds-error">{{ error|trans }}</p>
+    {% endif %}
+
     {% if subscriptions is null %}
         <p role="status" class="border border-(--px-line) bg-(--px-panel) px-6 py-4 text-sm text-(--px-text-2)" data-test="feeds-unavailable">{{ 'feeds.unavailable'|trans }}</p>
     {% elseif subscriptions is empty %}
@@ -18,11 +40,22 @@
     {% else %}
         <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'feeds.list.label'|trans }}" data-test="feed-list">
             {% for subscription in subscriptions %}
-                <li class="flex min-h-16 items-center gap-3 py-3" data-test="feed" data-feed="{{ subscription.feed.value }}">
+                <li class="flex min-h-16 items-center gap-3 py-3" data-test="feed" data-feed="{{ subscription.feed.value }}" id="feed-{{ subscription.key }}">
                     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span class="truncate font-medium" data-test="feed-title">{{ subscription.displayTitle }}</span>
                         <a href="{{ subscription.link }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 max-w-full items-center truncate text-sm text-(--px-text-2) underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-link">{{ subscription.link|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
                     </div>
+                    {% if this.canWrite %}
+                        <button
+                            type="button"
+                            data-action="live#action"
+                            data-live-action-param="unsubscribe"
+                            data-live-key-param="{{ subscription.key }}"
+                            aria-label="{{ 'feeds.unsubscribe.label'|trans({title: subscription.displayTitle}) }}"
+                            class="inline-flex min-h-11 shrink-0 items-center border border-(--px-line) px-3 text-sm text-(--px-text-2) transition-colors hover:border-(--px-brand) hover:text-(--px-text) {{ focus }}"
+                            data-test="unsubscribe"
+                        >{{ 'feeds.unsubscribe.submit'|trans }}</button>
+                    {% endif %}
                 </li>
             {% endfor %}
         </ul>
