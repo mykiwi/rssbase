@@ -1,0 +1,100 @@
+# The whole CI in one workflow: the QA on every push and pull request, then the deploy for main. One
+# workflow, not one per job: the workflows of a pipeline run in parallel, with no way for one to wait for
+# another. Only the steps of a workflow run in order, and a failed step stops the ones after it.
+#
+# Secrets of the repository, which the logs mask and the pull requests of forks do not get:
+# CACHIX_AUTH_TOKEN (allowed to write to the Cachix cache), TS_OAUTH_SECRET (OAuth client allowed to create
+# tag:ci keys), RSSBASE_REGISTRY, DOKPLOY_URL, DOKPLOY_APPLICATION_ID and DOKPLOY_API_KEY.
+when:
+  - event: ["push"]
+    branch: ["**"]
+  - event: ["pull_request"]
+    branch: ["main"]
+  - event: ["manual"]
+
+# A single VM for the workflow, with Nix: the dev shell of the flake gives PHP, castor and the other tools.
+engine: microvm
+image: nixos
+
+# What the steps need outside the dev shell: cachix watches it being built, tailscale reaches the tailnet.
+dependencies:
+  - cachix
+  - tailscale
+
+# The project's own builds of PHP and FrankenPHP, which Cachix holds. Without them, each run compiles both
+# for 8 minutes. Not through the substituters key: the read proxy of the spindle refuses the nar names of
+# Cachix, which are UUIDs and not Nix hashes, so Nix would find the paths there and then compile them
+# anyway. The step user is trusted by the Nix daemon and adds it directly.
+environment:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+    extra-substituters = https://rssbase.cachix.org
+    extra-trusted-public-keys = rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc=
+  COMPOSER_CACHE_DIR: /tmp/composer-cache
+
+# The archives composer install downloads. A changed lock restores those of the previous one, so only the
+# new packages are downloaded. The spindle keeps it per workflow file and saves it after a successful run.
+cache:
+  - key: composer
+    hash:
+      - app/composer.lock
+    fallback: true
+    paths:
+      - /tmp/composer-cache
+  # The cache of Nix in the home of the step user, where the inputs of flake.lock are unpacked: 25 s
+  # for nixpkgs alone on each run without it.
+  - key: nix
+    hash:
+      - flake.lock
+    fallback: true
+    paths:
+      - /workspace/.cache/nix
+
+steps:
+  # castor qa, in its CI mode: it checks the formatting instead of fixing it, audits the dependencies and
+  # checks the download hashes of infra/packages/.
+  - name: QA
+    command: |
+      set -euo pipefail
+
+      # For main, or a run started by hand, cachix pushes to the cache each store path the QA builds, as soon
+      # as it is built. After a change of the flake, PHP and FrankenPHP compile for about 9 minutes, and the
+      # spindle stops a workflow at 15: a stopped run still leaves its finished builds to the next one.
+      # The other runs only read the cache.
+      case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
+        push:refs/heads/main | manual:*)
+          : "${CACHIX_AUTH_TOKEN:?add it to the secrets of the repository}"
+          exec cachix watch-exec rssbase -- nix develop -c castor qa
+          ;;
+      esac
+
+      nix develop -c castor qa
+
+  # One step: whether a background process outlives its step is not documented.
+  - name: Deploy
+    command: |
+      set -euo pipefail
+
+      # Each commit of main goes to production, and so does the commit of a run started by hand.
+      case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
+        push:refs/heads/main | manual:*) ;;
+        *)
+          echo "Not main: nothing to deploy."
+          exit 0
+          ;;
+      esac
+
+      # The registry and Dokploy answer only on the tailnet. The VM joins it as an ephemeral node tagged
+      # tag:ci, which the ACL of the tailnet limits to those two ports. Steps run unprivileged, without a
+      # TUN device: Tailscale runs in userspace and reaches the tailnet through its local HTTP proxy, which
+      # skopeo and the HTTP client of castor take from the environment.
+      tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/tailscaled.sock \
+        --outbound-http-proxy-listen=localhost:1055 > /tmp/tailscaled.log 2>&1 &
+      trap 'tailscale --socket=/tmp/tailscaled.sock logout || true' EXIT
+
+      tailscale --socket=/tmp/tailscaled.sock up \
+        --auth-key="${TS_OAUTH_SECRET}?ephemeral=true&preauthorized=true" \
+        --advertise-tags=tag:ci --hostname=rssbase-ci
+
+      http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 \
+        nix develop -c castor prod:deploy
