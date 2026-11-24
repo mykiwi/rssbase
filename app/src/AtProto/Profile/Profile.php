@@ -19,6 +19,13 @@ final readonly class Profile
      */
     public const string HIDDEN_FROM_VISITORS = '!no-unauthenticated';
 
+    /**
+     * Graphemes: the limit of the lexicon, which a PDS does not have to enforce. The name stays in the session.
+     *
+     * @see https://github.com/bluesky-social/atproto/blob/main/lexicons/app/bsky/actor/profile.json
+     */
+    private const int MAX_DISPLAY_NAME = 64;
+
     public function __construct(
         public ?string $displayName = null,
         public ?Cid $avatar = null,
@@ -27,7 +34,11 @@ final readonly class Profile
 
     public static function fromRecord(JsonObject $value): self
     {
-        $displayName = trim($value->string('displayName') ?? '');
+        $displayName = (string) grapheme_substr(
+            trim($value->string('displayName') ?? ''),
+            offset: 0,
+            length: self::MAX_DISPLAY_NAME,
+        );
         $avatar = $value->object('avatar')?->object('ref')?->string('$link');
 
         return new self(

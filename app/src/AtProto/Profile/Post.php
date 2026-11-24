@@ -10,6 +10,14 @@ use App\AtProto\JsonObject;
 final readonly class Post
 {
     /**
+     * Graphemes: the limit of the lexicon, which a PDS does not have to enforce. The text goes into the props of the
+     * card, sent again with each request of the component.
+     *
+     * @see https://github.com/bluesky-social/atproto/blob/main/lexicons/app/bsky/feed/post.json
+     */
+    private const int MAX_TEXT = 300;
+
+    /**
      * @param string $rkey the key of the record in the repository of the account
      */
     public function __construct(
@@ -27,7 +35,7 @@ final readonly class Post
     {
         $value = $record->object('value') ?? new JsonObject([]);
         $rkey = self::rkeyOf($record->string('uri') ?? '', $did);
-        $text = trim($value->string('text') ?? '');
+        $text = (string) grapheme_substr(trim($value->string('text') ?? ''), offset: 0, length: self::MAX_TEXT);
         $createdAt = self::createdAt($value->string('createdAt') ?? '');
 
         if (null === $rkey || '' === $text || null === $createdAt || null !== $value->object('reply')) {

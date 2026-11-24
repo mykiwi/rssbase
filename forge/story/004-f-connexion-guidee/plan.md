@@ -46,7 +46,7 @@ Aucun schéma modifié. Rien n'est persisté : ni requête, ni compte choisi. Le
 | `app/src/AtProto/Directory/AccountDirectory.php` | Appelle `app.bsky.actor.searchActorsTypeahead` (`limit=10`, 1,5 s) et garde les 5 premiers comptes ; rend `null` quand l'annuaire ne répond pas, pour que la page n'affiche alors aucun message. |
 | `app/src/AtProto/Directory/Suggestion.php` | Un compte suggéré (DID, handle, nom affiché, CID de l'avatar ou rien), construit depuis la réponse de l'annuaire, qui écarte le label `!no-unauthenticated`, les handles et les DID invalides. |
 | `app/src/AtProto/Cid.php` | Le CID d'un blob, validé avant d'entrer dans une adresse : partagé par l'annuaire, la route des avatars et le profil. |
-| `app/src/AtProto/Profile/Profile.php` | Nom affiché et CID de l'avatar d'un compte, lus sur son PDS. |
+| `app/src/AtProto/Profile/Profile.php` | Nom affiché et CID de l'avatar d'un compte, lus sur son PDS ; le nom coupé à 64 graphèmes, la limite du lexique. |
 | `app/src/Security/AccountToConfirm.php` | Le compte de la carte, en chaînes simples, seule LiveProp du compte confirmé. |
 | `app/src/Security/GuidedLogin.php` | Résout un handle en compte à confirmer (identité, issuer, nom du fournisseur, profil, connexion passée d'après la table `account`) ; ne lit pas les posts d'un compte masqué ou déjà connecté. |
 | `app/src/Security/ConfirmedDeparture.php` | Vérifie la carte au départ (le compte est toujours chez le fournisseur qu'elle nomme) et lance l'autorisation ; séparé de `GuidedLogin`, que Mago limite à cinq dépendances. |
@@ -63,7 +63,7 @@ Aucun schéma modifié. Rien n'est persisté : ni requête, ni compte choisi. Le
 | `app/tests/Unit/AtProto/Directory/AccountDirectoryTest.php` | Filtre du label, limite de 5, handle invalide, annuaire lent, injoignable ou en erreur. |
 | `app/tests/Functional/AvatarTest.php` | En-têtes, type refusé, DID ou CID invalides, CDN en erreur, limite atteinte. |
 | `app/tests/Functional/LoginSuggestionsComponentTest.php` | Rendu sous 2 caractères, liste, ligne « Continuer avec », sans annuaire, limites par visiteur, par /64 et pour tous, rendus en français. |
-| `app/src/AtProto/Profile/Post.php` | Un post lu sur le PDS : clé de l'enregistrement, texte et date RFC 3339 ; une réponse, un post sans texte ou l'enregistrement d'un autre compte n'en fait pas un. |
+| `app/src/AtProto/Profile/Post.php` | Un post lu sur le PDS : clé de l'enregistrement, texte coupé à 300 graphèmes (la limite du lexique) et date RFC 3339 ; une réponse, un post sans texte ou l'enregistrement d'un autre compte n'en fait pas un. |
 | `app/tests/Functional/LoginConfirmationComponentTest.php` | `continue`, carte, ses trois derniers posts, aucun pour un compte masqué, textes en français, carte sans introduction, posts ni ligne du fournisseur pour un compte déjà connecté, sans lecture de ses posts ; la table `account` vidée avant chaque test. |
 | `app/tests/Unit/Security/AtProtoUserTest.php` | L'utilisateur revient de la session tel qu'il y est entré ; une session antérieure garde le CID de son avatar et n'a pas de nom. |
 | `app/tests/Functional/ReturningVisitorTest.php` | Après une connexion sur le site français puis une déconnexion, la page anglaise n'a plus la ligne du mot de passe. |
@@ -135,7 +135,7 @@ Aucun schéma modifié. Rien n'est persisté : ni requête, ni compte choisi. Le
 | `app/src/Security/AtProtoUser.php` | unit | Aller-retour par la session avec le nom ; session antérieure sans nom. |
 | `app/tests/E2E/LoginSuggestionsBrowserTest.php` | E2E | « ali » propose Alice avec son avatar ; flèche bas préremplit, Entrée affiche la carte, « Oui, continuer », approbation, « Mes flux » ; Entrée sans flèche valide la saisie telle quelle ; clic préremplit sans partir ; Échap ferme ; « Ce n'est pas moi » rend la saisie et le focus ; `role="combobox"`, `aria-expanded`, `aria-activedescendant` et l'annonce du nombre ; aucune requête du navigateur vers `*.bsky.app` ; aucune erreur de console. |
 | `app/tests/Functional/LoginTest.php`, `LoginFailureTest.php` (existants) | functional | Tests de `POST /login` inchangés : ils couvrent le chemin sans scripts. La page sans scripts n'a pas de rôle combobox et son introduction nomme Atmosphere. |
-| `app/src/AtProto/Profile/ProfileReader.php` | unit | Trois derniers posts, réponses, autres comptes et clés hors syntaxe écartés ; nom et CID lus sur le PDS, URL `getBlob` de l'en-tête ; CID invalide ; PDS injoignable. |
+| `app/src/AtProto/Profile/ProfileReader.php` | unit | Trois derniers posts, réponses, autres comptes et clés hors syntaxe écartés ; texte et nom coupés aux limites du lexique ; nom et CID lus sur le PDS, URL `getBlob` de l'en-tête ; CID invalide ; PDS injoignable. |
 
 **Hors scope tests** :
 

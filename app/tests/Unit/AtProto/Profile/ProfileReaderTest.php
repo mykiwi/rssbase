@@ -139,6 +139,31 @@ final class ProfileReaderTest extends TestCase
         );
     }
 
+    /**
+     * A PDS may hold records longer than the lexicon of Bluesky allows: they go into the props of the card and the
+     * session, cut to its limits, in graphemes.
+     *
+     * @see https://github.com/bluesky-social/atproto/blob/main/lexicons/app/bsky/feed/post.json
+     * @see https://github.com/bluesky-social/atproto/blob/main/lexicons/app/bsky/actor/profile.json
+     */
+    public function testTextsLongerThanTheLexiconAllowsAreCutToItsLimits(): void
+    {
+        FakeAtProtoNetwork::publish(self::RECORD, ['value' => ['displayName' => str_repeat('👩‍💻', times: 100)]]);
+        FakeAtProtoNetwork::publish(self::PDS
+        . '/xrpc/com.atproto.repo.listRecords?repo=did:plc:carol234567abcdefghijklm&collection=app.bsky.feed.post&limit=10', [
+            'records' => [[
+                'uri' => self::POSTS . '3m6long222222',
+                'value' => ['text' => str_repeat('é', times: 5000), 'createdAt' => '2026-11-24T10:00:00Z'],
+            ]],
+        ]);
+
+        static::assertSame(str_repeat('👩‍💻', times: 64), $this->reader->read($this->carol)->displayName);
+        static::assertSame(
+            str_repeat('é', times: 300),
+            $this->reader->latestPosts($this->carol, count: 3)[0]->text ?? null,
+        );
+    }
+
     public function testAnUnreachablePdsGivesNeitherNameNorAvatar(): void
     {
         FakeAtProtoNetwork::makeUnreachable('pds.fake.test');
