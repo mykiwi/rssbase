@@ -8,6 +8,7 @@ use App\AtProto\Cid;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
 use App\AtProto\JsonObject;
+use App\AtProto\Profile\Profile;
 
 /**
  * An account that the directory offers for what a visitor typed. Its handle is the one the directory
@@ -15,11 +16,6 @@ use App\AtProto\JsonObject;
  */
 final readonly class Suggestion
 {
-    /**
-     * The label an account sets to stay hidden from visitors who are not signed in.
-     */
-    private const string HIDDEN_FROM_VISITORS = '!no-unauthenticated';
-
     public function __construct(
         public Did $did,
         public Handle $handle,
@@ -49,7 +45,7 @@ final readonly class Suggestion
     private static function isHidden(JsonObject $actor): bool
     {
         foreach ($actor->objects('labels') as $label) {
-            if (self::HIDDEN_FROM_VISITORS === $label->string('val')) {
+            if (Profile::HIDDEN_FROM_VISITORS === $label->string('val')) {
                 return true;
             }
         }

@@ -7,7 +7,7 @@
 
 ## Synthèse
 
-- **Écarts** : 16 — 14 réalignés dans `plan.md`, 2 laissés tels quels (détails d'implémentation).
+- **Écarts** : 17 — 15 réalignés dans `plan.md` ou `pitch.md`, 2 laissés tels quels (détails d'implémentation).
 - **Critères** : 21 / 22 atteints, cochés dans `pitch.md` ; 7 / 7 critères de sortie cochés dans `plan.md`.
 - **Non livré** : aucun élément ; un critère d'acceptation reste sans preuve.
 - **Dette** : 5 items, dont 1 critique avant la mise en production.
@@ -45,6 +45,7 @@ Le découpage du composant a changé pour tenir les seuils de Mago, la review a 
 | `Cid`, `Handle::normalizeInput()` et `tryFromInput()` | Validation et normalisation partagées par l'annuaire, la route des avatars et le profil (implémentation) | `plan.md` §Périmètre |
 | `FakeDirectory`, trait `ResetsRateLimiters`, `templates/avatar/neutral.svg.twig` | Seuils de Mago sur le faux réseau ; compteurs du limiteur gardés d'un test à l'autre ; image de repli de la route | `plan.md` §Périmètre |
 | `NO_AUTO_CACHE_CONTROL_HEADER` sur `/avatars` | Le pare-feu rend toute réponse privée, y compris celles qui ne dépendent pas du visiteur (implémentation) | — |
+| Trois derniers posts sur la carte, lus sur le PDS (`ProfileReader::latestPosts()`), absents pour un compte au label `!no-unauthenticated` ; introduction qui nomme le domaine du fournisseur ; « autoriser » en français | Demande de l'utilisateur après la review, pour reconnaître son compte d'un coup d'œil | `pitch.md` §Règles métier (règle 14), §Critères d'acceptation ; `plan.md` §Périmètre |
 | Introduction « compte Atmosphere » et composant `Site:AtmosphereLink` | Demande de l'utilisateur pendant la story, aligné sur l'accueil | `plan.md` §Périmètre |
 | Espaces insécables du français et contrôle dans `castor qa:translations` | Demande de l'utilisateur : « mot de passe » suivi d'un « : » renvoyé à la ligne | `plan.md` §Périmètre ; `.claude/rules/translations.md` |
 

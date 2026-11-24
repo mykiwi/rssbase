@@ -59,7 +59,7 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 **Écran « Est-ce vous ? »**
 
 13. L'écran s'affiche à chaque Continuer de la page de connexion, que le handle vienne d'une suggestion ou de la saisie. Il s'affiche sur la même page, à la place du champ, sans changer d'adresse.
-14. Il montre l'avatar, le nom affiché et le handle du compte trouvé, et une ligne « Vous allez approuver RssBase chez … » qui nomme le fournisseur où l'approbation aura lieu : son nom suivi de son domaine quand il figure dans la liste des fournisseurs de RssBase (« Eurosky (eurosky.social) »), son domaine seul sinon.
+14. Il montre l'avatar, le nom affiché et le handle du compte trouvé, ses trois derniers posts (sans les réponses ni les posts sans texte, avec leur date), et une ligne « Vous allez autoriser RssBase chez … » qui nomme le fournisseur où l'autorisation aura lieu : son nom suivi de son domaine quand il figure dans la liste des fournisseurs de RssBase (« Eurosky (eurosky.social) »), son domaine seul sinon. Son introduction nomme le domaine du fournisseur : « Vérifiez le compte avant de partir chez eurosky.social ». Un compte dont le titulaire a demandé à ne pas être montré aux visiteurs non connectés n'a pas de posts sur la carte.
 15. Si le profil du compte ne peut pas être lu, l'écran s'affiche quand même, avec le handle, l'image neutre et le fournisseur.
 16. « Oui, continuer » envoie chez le fournisseur, comme le faisait Continuer jusqu'ici. La suite (approbation, retour, échecs) suit les règles de la story 002.
 17. « Ce n'est pas moi » ramène à la page de connexion avec la saisie gardée dans le champ et le focus dedans.
@@ -85,6 +85,7 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 - [x] Pendant la recherche et sur l'écran « Est-ce vous ? », le navigateur du visiteur n'envoie aucune requête à Bluesky ni à l'hébergeur d'un avatar.
 - [x] Quand l'annuaire ne répond pas, aucune liste ni aucun message n'apparaît, et la connexion par handle complet aboutit.
 - [x] L'écran « Est-ce vous ? » montre l'avatar, le nom, le handle et le fournisseur du compte ; « Oui, continuer » ouvre l'approbation chez ce fournisseur.
+- [x] La carte montre les trois derniers posts du compte, sans les réponses, sauf pour un compte masqué aux visiteurs non connectés.
 - [x] Un compte hébergé chez un fournisseur de la liste de RssBase montre son nom et son domaine (« Eurosky (eurosky.social) ») ; un compte hébergé ailleurs, le domaine seul.
 - [x] « Ce n'est pas moi » ramène à la page de connexion avec la saisie dans le champ et le focus dedans.
 - [x] Un handle introuvable affiche l'erreur actuelle sur la page de connexion, sans passer par l'écran « Est-ce vous ? ».

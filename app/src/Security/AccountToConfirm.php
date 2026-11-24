@@ -34,6 +34,13 @@ final class AccountToConfirm
     public ?string $avatar = null;
 
     /**
+     * The latest posts of the account, the newest first: their text and their Unix time.
+     *
+     * @var list<array{text: string, at: int}>
+     */
+    public array $posts = [];
+
+    /**
      * @return ?Identity null when a value is not what it was when the handle was resolved
      */
     public function asIdentity(): ?Identity

@@ -49,6 +49,11 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "Après la livraison, à la demande de l'utilisateur : l'avatar de l'en-tête passe par /avatars, la miniature de la liste ; AtProtoUser garde le CID, avec __unserialize() pour les sessions ouvertes avant. Champ en autocomplete=off une fois le script chargé. castor qa vert (166 tests, 7 E2E)."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "À la demande de l'utilisateur : la carte montre les trois derniers posts du compte, lus sur le PDS, sauf pour un compte masqué aux visiteurs ; Post et Profile décodent leurs enregistrements, seuil de Mago. castor qa vert (171 tests, 7 E2E)."
     }
   ]
 }

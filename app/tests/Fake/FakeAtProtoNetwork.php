@@ -85,6 +85,31 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
                 ],
             ],
         ]);
+        // Newest first, as a PDS lists them: a reply and a post without text, which the card leaves out.
+        self::publish(self::PDS
+        . '/xrpc/com.atproto.repo.listRecords?repo='
+        . self::ALICE_DID
+        . '&collection=app.bsky.feed.post&limit=10', [
+            'records' => array_map(static fn(array $post): array => ['value' => [
+                '$type' => 'app.bsky.feed.post',
+                ...$post,
+            ]], [
+                [
+                    'text' => 'A reply.',
+                    'createdAt' => '2026-11-24T08:00:00.000Z',
+                    'reply' => ['root' => [], 'parent' => []],
+                ],
+                ['text' => 'Reading my feeds on RssBase.', 'createdAt' => '2026-11-23T09:00:00.000Z'],
+                [
+                    'text' => '',
+                    'createdAt' => '2026-11-22T12:00:00.000Z',
+                    'embed' => ['$type' => 'app.bsky.embed.images'],
+                ],
+                ['text' => 'Second post.', 'createdAt' => '2026-11-22T09:00:00.000Z'],
+                ['text' => 'First post.', 'createdAt' => '2026-11-20T09:00:00Z'],
+                ['text' => 'Hello.', 'createdAt' => '2026-11-19T09:00:00.000Z'],
+            ]),
+        ]);
         self::addAccount(self::BOB, self::BOB_DID, resolution: 'well-known');
         self::addAccount(self::CAROL, self::CAROL_DID);
     }

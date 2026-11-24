@@ -12,6 +12,7 @@ use App\AtProto\Identity\IdentityResolver;
 use App\AtProto\OAuth\AuthorizationServerLocator;
 use App\AtProto\OAuth\Exception\OAuthError;
 use App\AtProto\OAuth\Issuer;
+use App\AtProto\Profile\Post;
 use App\AtProto\Profile\ProfileReader;
 use App\AtProto\Provider\ProviderCatalog;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -23,6 +24,11 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class GuidedLogin
 {
+    /**
+     * Enough for the visitor to recognize the account, few enough for the card.
+     */
+    private const int POSTS = 3;
+
     public function __construct(
         private IdentityResolver $identities,
         private AuthorizationServerLocator $servers,
@@ -50,6 +56,13 @@ final readonly class GuidedLogin
         $account->provider = $this->providerName($issuer, $account->providerDomain);
         $account->displayName = $profile->displayName;
         $account->avatar = $profile->avatar?->value;
+        // An account hidden from the visitors who are not signed in shows who it is, not what it wrote.
+        $account->posts = $profile->hiddenFromVisitors
+            ? []
+            : array_map(
+                static fn(Post $post): array => ['text' => $post->text, 'at' => $post->createdAt->getTimestamp()],
+                $this->profiles->latestPosts($identity, self::POSTS),
+            );
 
         return $account;
     }

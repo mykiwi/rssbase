@@ -7,6 +7,7 @@ namespace App\Tests\Unit\AtProto\Profile;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
 use App\AtProto\Identity\Identity;
+use App\AtProto\Profile\Post;
 use App\AtProto\Profile\ProfileReader;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use PHPUnit\Framework\TestCase;
@@ -70,6 +71,55 @@ final class ProfileReaderTest extends TestCase
         static::assertNull($this->reader->read($this->carol)->avatar);
     }
 
+    public function testAProfileHiddenFromVisitorsSaysSo(): void
+    {
+        FakeAtProtoNetwork::publish(self::RECORD, [
+            'value' => [
+                '$type' => 'app.bsky.actor.profile',
+                'labels' => [
+                    '$type' => 'com.atproto.label.defs#selfLabels',
+                    'values' => [['val' => '!no-unauthenticated']],
+                ],
+            ],
+        ]);
+
+        static::assertTrue($this->reader->read($this->carol)->hiddenFromVisitors);
+    }
+
+    public function testTheLatestPostsComeNewestFirstWithoutRepliesNorPostsWithoutText(): void
+    {
+        $posts = $this->reader->latestPosts(
+            new Identity(
+                Did::fromString(FakeAtProtoNetwork::ALICE_DID),
+                Handle::fromString(FakeAtProtoNetwork::ALICE),
+                FakeAtProtoNetwork::pds(),
+            ),
+            count: 3,
+        );
+
+        static::assertSame(
+            ['Reading my feeds on RssBase.', 'Second post.', 'First post.'],
+            array_map(static fn(Post $post): string => $post->text, $posts),
+        );
+        static::assertSame('2026-11-23T09:00:00+00:00', $posts[0]->createdAt->format(\DATE_ATOM));
+    }
+
+    public function testAPostWithoutADateOfAtProtocolIsLeftOut(): void
+    {
+        FakeAtProtoNetwork::publish(self::PDS
+        . '/xrpc/com.atproto.repo.listRecords?repo=did:plc:carol234567abcdefghijklm&collection=app.bsky.feed.post&limit=10', [
+            'records' => [
+                ['value' => ['text' => 'Tomorrow.', 'createdAt' => 'tomorrow']],
+                ['value' => ['text' => 'Today.', 'createdAt' => '2026-11-24T09:00:00+01:00']],
+            ],
+        ]);
+
+        static::assertSame(
+            ['Today.'],
+            array_map(static fn(Post $post): string => $post->text, $this->reader->latestPosts($this->carol, count: 3)),
+        );
+    }
+
     public function testAnUnreachablePdsGivesNeitherNameNorAvatar(): void
     {
         FakeAtProtoNetwork::makeUnreachable('pds.fake.test');
@@ -78,5 +128,6 @@ final class ProfileReaderTest extends TestCase
 
         static::assertNull($profile->displayName);
         static::assertNull($profile->avatar);
+        static::assertSame([], $this->reader->latestPosts($this->carol, count: 3));
     }
 }
