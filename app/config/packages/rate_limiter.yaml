@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../schema.json
+# Per visitor IP address. Both relay requests to Bluesky, which limits the address of RssBase: without
+# these limits, one visitor could cut the suggestions of everyone.
+rate_limiter:
+    limiters:
+        # One search for each render of the login field.
+        login_suggestions:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+        # Up to 5 thumbnails for each search, cached by the browser for a week.
+        avatars:
+            policy: sliding_window
+            limit: 300
+            interval: '1 minute'
