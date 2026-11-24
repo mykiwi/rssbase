@@ -44,8 +44,12 @@ final class LoginBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="account-handle"]'))->toHaveText('@' . FakeAtProtoNetwork::ALICE);
         self::assertTheAvatarIsShown($page);
 
-        // The French site shares the session.
-        $page->goto(self::FRENCH_SITE . '/feeds');
+        // The French site shares the session. Its link is in the submenu of the languages, in the menu of the account.
+        $page->locator('[data-test="account"] > details > summary')->click();
+        expect($page->getByRole('link', ['name' => 'Français']))->toBeHidden();
+        $page->locator('[data-test="account-languages"] > summary')->click();
+        $page->getByRole('link', ['name' => 'Français'])->click();
+        $page->waitForURL(self::FRENCH_SITE . '/feeds');
         expect($page->locator('h1'))->toHaveText('Mes flux');
 
         // A browser that closes forgets its session cookies, and keeps the others.
@@ -65,7 +69,7 @@ final class LoginBrowserTest extends PlaywrightTestCase
         expect($page->getByRole('button', ['name' => 'Sign out']))->toBeHidden();
         $page->locator('[data-test="account-avatar"]')->hover();
         expect($identity)->toHaveCSS('opacity', value: '1');
-        $page->locator('[data-test="account"] summary')->click();
+        $page->locator('[data-test="account"] > details > summary')->click();
         $page->getByRole('button', ['name' => 'Sign out'])->click();
         $page->waitForURL(self::SITE . '/');
         $page->goto(self::SITE . '/feeds');

@@ -2,7 +2,8 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * Closes a <details> on Escape, giving the focus back to its summary, and on a press outside of it. The element
- * opens and closes by itself without JavaScript: the controller only adds what a menu is expected to do.
+ * opens and closes by itself without JavaScript: the controller only adds what a menu is expected to do. A
+ * <details> inside it is a submenu: Escape closes it first, and closing the menu closes it too.
  */
 export default class extends Controller {
     connect() {
@@ -12,10 +13,12 @@ export default class extends Controller {
             }
         };
         this.closeOnEscape = (event) => {
-            if ('Escape' === event.key) {
-                this.element.open = false;
-                this.element.querySelector('summary').focus();
+            if ('Escape' !== event.key || this.element.querySelector('details[open]')) {
+                return;
             }
+
+            this.element.open = false;
+            this.element.querySelector('summary').focus();
         };
         this.listen = () => {
             if (this.element.open) {
@@ -23,6 +26,9 @@ export default class extends Controller {
                 document.addEventListener('keydown', this.closeOnEscape);
             } else {
                 this.forget();
+                for (const submenu of this.element.querySelectorAll('details[open]')) {
+                    submenu.open = false;
+                }
             }
         };
         this.element.addEventListener('toggle', this.listen);

@@ -113,18 +113,26 @@
                         <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>
                     </summary>
                     <div class="absolute top-full right-0 z-10 mt-1 w-56 border border-(--px-line) bg-(--px-panel) py-1">
-                        <p class="px-4 pt-2 pb-1.5 text-xs text-(--px-text-2)">{{ 'nav.language'|trans }}</p>
-                        <ul>
-                            {% for locale, language in languages %}
-                                {% set current = locale == app.locale %}
-                                <li>
-                                    <a href="{{ path(route, current ? route_params : route_params|merge({_locale: locale})) }}" lang="{{ locale }}" {% if current %}aria-current="true"{% else %}hreflang="{{ locale }}"{% endif %} class="flex h-11 items-center gap-3 px-4 text-sm transition-colors hover:bg-(--px-surface) {{ current ? 'text-(--px-brand)' : 'hover:text-(--px-brand)' }} {{ focus }}">
-                                        <span aria-hidden="true">{{ language.flag }}</span>
-                                        {{ language.name }}
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        </ul>
+                        {# A submenu: at the left of the menu on a wide screen, under its line on a narrow one, whose left has
+                           no room for it. #}
+                        <details data-controller="disclosure" data-test="account-languages" class="group/language sm:relative">
+                            <summary class="flex h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm transition-colors hover:bg-(--px-surface) group-open/language:bg-(--px-surface) [&::-webkit-details-marker]:hidden {{ focus }}">
+                                <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-none stroke-current stroke-2 text-(--px-text-2) transition-transform motion-reduce:transition-none group-open/language:rotate-180 sm:rotate-90 sm:group-open/language:rotate-90" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                {{ 'nav.language'|trans }}
+                                <span class="ml-auto text-(--px-text-2)">{{ languages[app.locale].name }}</span>
+                            </summary>
+                            <ul class="sm:absolute sm:-top-1 sm:right-full sm:mr-1 sm:w-48 sm:border sm:border-(--px-line) sm:bg-(--px-panel) sm:py-1">
+                                {% for locale, language in languages %}
+                                    {% set current = locale == app.locale %}
+                                    <li>
+                                        <a href="{{ path(route, current ? route_params : route_params|merge({_locale: locale})) }}" lang="{{ locale }}" {% if current %}aria-current="true"{% else %}hreflang="{{ locale }}"{% endif %} class="flex h-11 items-center gap-3 pr-4 pl-10 text-sm transition-colors hover:bg-(--px-surface) sm:pl-4 {{ current ? 'text-(--px-brand)' : 'hover:text-(--px-brand)' }} {{ focus }}">
+                                            <span aria-hidden="true">{{ language.flag }}</span>
+                                            {{ language.name }}
+                                        </a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </details>
                         <form method="post" action="{{ logout_path() }}" class="mt-1 border-t border-(--px-line) pt-1">
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
                             <button type="submit" class="flex h-11 w-full items-center px-4 text-sm whitespace-nowrap transition-colors hover:bg-(--px-surface) hover:text-(--px-brand) {{ focus }}">{{ 'account.logout'|trans }}</button>
