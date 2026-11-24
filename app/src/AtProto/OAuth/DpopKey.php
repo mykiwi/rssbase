@@ -46,6 +46,27 @@ final readonly class DpopKey
     }
 
     /**
+     * Signs a proof for a request to a resource server, such as a PDS: it is bound to the access token ("ath"),
+     * and carries the nonce of that server, which is not the nonce of the authorization server.
+     *
+     * @see https://datatracker.ietf.org/doc/html/rfc9449#section-7
+     */
+    public function resourceProof(
+        string $method,
+        HttpsUrl $url,
+        #[\SensitiveParameter]
+        string $accessToken,
+        ?string $nonce,
+    ): string {
+        return new DpopProofFactory(JWK::createFromJson($this->jwk))->createProof(
+            $method,
+            $url->value,
+            $accessToken,
+            $nonce,
+        );
+    }
+
+    /**
      * Keeps the private key out of dumps, the profiler included.
      *
      * @return array<string, mixed>

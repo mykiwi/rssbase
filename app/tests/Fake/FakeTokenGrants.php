@@ -28,8 +28,16 @@ final readonly class FakeTokenGrants
             default => throw new FakeOAuthError('unsupported_grant_type'),
         };
 
+        $accessToken = 'at-' . bin2hex(random_bytes(8));
+        $this->store->accessTokens[$accessToken] = [
+            'did' => $grant['did'],
+            'scope' => $grant['scope'],
+            'jkt' => $grant['jkt'],
+            'expires_at' => time() + $this->store->accessTokenLifetime,
+        ];
+
         return [
-            'access_token' => 'at-' . bin2hex(random_bytes(8)),
+            'access_token' => $accessToken,
             'token_type' => 'DPoP',
             'expires_in' => $this->store->accessTokenLifetime,
             'refresh_token' => $this->store->issueRefreshToken($grant),

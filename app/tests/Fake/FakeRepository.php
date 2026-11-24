@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Fake;
+
+use App\AtProto\JsonObject;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+/**
+ * The repositories of the fake PDS: listRecords and getRecord for anyone, applyWrites for the holder of an access
+ * token, with a DPoP proof bound to it and the nonce of the PDS. A batch of writes applies in full or not at all,
+ * and a creation on an existing key fails it, as in the reference PDS. Its state is static, like the rest of the
+ * fake network.
+ */
+final class FakeRepository
+{
+    private const string XRPC = FakeAtProtoNetwork::PDS . '/xrpc/com.atproto.repo.';
+
+    /** @var array<string, array<string, array<string, array<array-key, mixed>>>> the records by DID, collection and key */
+    private static array $records = [];
+
+    private static string $nonce = '';
+
+    private static int $writes = 0;
+
+    private static ?int $failingWrite = null;
+
+    public static function reset(): void
+    {
+        self::$records = [];
+        self::$nonce = 'pds-nonce-' . bin2hex(random_bytes(4));
+        self::$writes = 0;
+        self::$failingWrite = null;
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     */
+    public static function put(string $did, string $collection, string $key, array $value): void
+    {
+        self::$records[$did][$collection][$key] = $value;
+    }
+
+    /**
+     * @return array<string, array<array-key, mixed>> the records of the collection by key
+     */
+    public static function records(string $did, string $collection): array
+    {
+        return self::$records[$did][$collection] ?? [];
+    }
+
+    /**
+     * From this call of applyWrites, counted from 1, every call fails as a PDS in trouble does.
+     */
+    public static function failWritesFrom(int $call): void
+    {
+        self::$failingWrite = $call;
+    }
+
+    public static function handles(string $url): bool
+    {
+        return str_starts_with($url, self::XRPC);
+    }
+
+    /**
+     * @param array<string, mixed> $options the options of the HTTP request, as the mock client gives them
+     */
+    public static function handle(string $method, string $url, array $options): MockResponse
+    {
+        $query = [];
+        parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
+        $query = new JsonObject($query);
+
+        $reads = new FakeRepositoryReads(self::$records);
+
+        return match ($method . ' ' . (string) parse_url($url, \PHP_URL_PATH)) {
+            'GET /xrpc/com.atproto.repo.listRecords' => self::json(...$reads->list($query)),
+            'GET /xrpc/com.atproto.repo.getRecord' => self::json(...$reads->get($query)),
+            'POST /xrpc/com.atproto.repo.applyWrites' => self::apply($url, $options),
+            default => self::json(501, ['error' => 'MethodNotImplemented']),
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private static function apply(string $url, array $options): MockResponse
+    {
+        try {
+            $grant = new FakeResourceAccess(FakeAuthorizationServer::store())->check($options, $url, self::$nonce);
+        } catch (FakeOAuthError $error) {
+            return self::json(
+                401,
+                ['error' => $error->getMessage()],
+                [
+                    'www-authenticate' => \sprintf('DPoP error="%s"', $error->getMessage()),
+                ],
+            );
+        }
+
+        $body = JsonObject::fromJson(\is_string($options['body'] ?? null) ? $options['body'] : '');
+        $writes = $body->objects('writes');
+        $refusal = new FakeRepositoryWrites($grant)->refusal($body, $writes);
+
+        if (null !== $refusal) {
+            return self::json($refusal[0], ['error' => $refusal[1]]);
+        }
+
+        ++self::$writes;
+        $records = FakeRepositoryWrites::applied(self::$records, $grant['did'], $writes);
+
+        if (null === $records || null !== self::$failingWrite && self::$writes >= self::$failingWrite) {
+            return self::json(500, ['error' => 'InternalServerError', 'message' => 'Internal Server Error']);
+        }
+
+        self::$records = $records;
+
+        return self::json(200, ['commit' => ['cid' => 'bafyfakecommit', 'rev' => 'fakerev' . self::$writes]]);
+    }
+
+    /**
+     * Every answer of the PDS carries its nonce.
+     *
+     * @param array<string, mixed>  $body
+     * @param array<string, string> $headers
+     */
+    private static function json(int $status, array $body, array $headers = []): MockResponse
+    {
+        return new MockResponse(json_encode($body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES), [
+            'http_code' => $status,
+            'response_headers' => ['content-type' => 'application/json', 'dpop-nonce' => self::$nonce, ...$headers],
+        ]);
+    }
+}

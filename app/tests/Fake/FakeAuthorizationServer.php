@@ -124,7 +124,10 @@ final class FakeAuthorizationServer
         return new FakeOAuthEndpoints(self::store())->handle($url, $options);
     }
 
-    private static function store(): FakeOAuthStore
+    /**
+     * The state the resource servers of the fake network check the access tokens against.
+     */
+    public static function store(): FakeOAuthStore
     {
         return self::$store ??= new FakeOAuthStore();
     }

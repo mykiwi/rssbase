@@ -18,4 +18,19 @@ final class FakeField
     {
         return $fields->string($name) ?? '';
     }
+
+    /**
+     * @param array<string, mixed> $options the options of an HTTP request, as the mock client gives them
+     *
+     * @return ?string the value of the header, without its name
+     */
+    public static function header(array $options, string $name): ?string
+    {
+        $headers = new JsonObject(
+            \is_array($options['normalized_headers'] ?? null) ? $options['normalized_headers'] : [],
+        );
+        $line = $headers->strings(strtolower($name))[0] ?? '';
+
+        return '' === $line ? null : trim(substr($line, offset: \strlen($name) + 1));
+    }
 }

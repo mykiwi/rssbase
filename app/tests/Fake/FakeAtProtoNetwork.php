@@ -41,23 +41,17 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
     private static array $documents = [];
 
     /** @var list<string> */
-    private static array $unreachableHosts = [];
-
-    /** @var array<string, array{int, string}> the status and the error a host answers every request with */
-    private static array $refusals = [];
-
-    /** @var list<string> */
     private static array $requests = [];
 
     public static function reset(): void
     {
         self::$dns = [];
         self::$documents = [];
-        self::$unreachableHosts = [];
-        self::$refusals = [];
+        FakeOutages::reset();
         self::$requests = [];
         FakeAuthorizationServer::reset();
         FakeDirectory::reset();
+        FakeRepository::reset();
 
         self::publish(self::PDS . '/.well-known/oauth-protected-resource', [
             'resource' => self::PDS,
@@ -174,7 +168,7 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
 
     public static function makeUnreachable(string $host): void
     {
-        self::$unreachableHosts[] = $host;
+        FakeOutages::makeUnreachable($host);
     }
 
     /**
@@ -183,7 +177,7 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
      */
     public static function refuseRequestsTo(string $host, int $status, string $error): void
     {
-        self::$refusals[$host] = [$status, $error];
+        FakeOutages::refuseRequestsTo($host, $status, $error);
     }
 
     /**
@@ -201,16 +195,9 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
     {
         self::$requests[] = "{$method} {$url}";
 
-        if (\in_array(parse_url($url, \PHP_URL_HOST), self::$unreachableHosts, strict: true)) {
-            return new MockResponse(info: ['error' => 'Connection refused.']);
-        }
-
-        $refusal = self::$refusals[(string) parse_url($url, \PHP_URL_HOST)] ?? null;
-        if (null !== $refusal) {
-            return new MockResponse(json_encode(['error' => $refusal[1]], \JSON_THROW_ON_ERROR), [
-                'http_code' => $refusal[0],
-                'response_headers' => ['content-type' => 'application/json', 'dpop-nonce' => 'nonce-of-a-busy-server'],
-            ]);
+        $outage = FakeOutages::answer($url);
+        if (null !== $outage) {
+            return $outage;
         }
 
         if (FakeDirectory::answers($url)) {
@@ -228,6 +215,11 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
                 'http_code' => $document['status'],
                 'response_headers' => $document['headers'],
             ]);
+        }
+
+        // The documents published above answer first: the profile and the posts of Alice.
+        if (FakeRepository::handles($url)) {
+            return FakeRepository::handle($method, $url, $options);
         }
 
         return new MockResponse('{"error":"NotFound"}', [

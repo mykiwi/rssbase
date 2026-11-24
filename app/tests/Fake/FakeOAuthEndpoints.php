@@ -26,7 +26,11 @@ final readonly class FakeOAuthEndpoints
         $body = new JsonObject($body);
 
         try {
-            $jkt = new FakeDpopVerifier($this->store)->checkProof(self::dpopHeader($options), $url);
+            $jkt = new FakeDpopVerifier($this->store)->checkProof(
+                FakeField::header($options, name: 'DPoP'),
+                $url,
+                $this->store->nonce,
+            );
             new FakeClientVerifier($this->store)->checkClient($body);
 
             return match ($url) {
@@ -63,19 +67,6 @@ final readonly class FakeOAuthEndpoints
         $request = array_filter([...$body->all(), 'jkt' => $jkt], \is_string(...));
 
         return ['request_uri' => $this->store->push($request), 'expires_in' => 300];
-    }
-
-    /**
-     * @param array<string, mixed> $options
-     */
-    private static function dpopHeader(array $options): ?string
-    {
-        $headers = new JsonObject(
-            \is_array($options['normalized_headers'] ?? null) ? $options['normalized_headers'] : [],
-        );
-        $line = $headers->strings('dpop')[0] ?? '';
-
-        return '' === $line ? null : trim(substr($line, offset: \strlen('DPoP:')));
     }
 
     /**

@@ -308,7 +308,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
      `FeedAddress` verts.
    - Commitable seule : oui.
 
-3. [ ] **Client du dépôt, nonce et PDS en session**
+3. [x] **Client du dépôt, nonce et PDS en session**
    - Objectif : lire et écrire des records dans le PDS de l'utilisateur par `listRecords` et `applyWrites`.
    - Fichiers : `app/src/AtProto/Repo/*`, `app/src/AtProto/OAuth/DpopKey.php`, `app/src/Security/PdsNonce.php`,
      `app/src/Security/AtProtoUser.php`, `app/src/Security/AtProtoAuthenticator.php`, `app/src/Subscription/AccountPds.php`,

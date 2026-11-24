@@ -19,6 +19,9 @@ final class FakeOAuthStore
     /** @var array<string, array<array-key, mixed>> the public key of each confidential client */
     public array $clientKeys = [];
 
+    /** @var array<string, array{did: string, scope: string, jkt: string, expires_at: int}> */
+    public array $accessTokens = [];
+
     /** @var array<string, array<array-key, string>> */
     private array $requests = [];
 

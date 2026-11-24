@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Fake;
 
 use App\AtProto\JsonObject;
+use App\AtProto\OAuth\Base64Url;
 use Jose\Component\Core\JWK;
 
 /**
@@ -17,12 +18,20 @@ final readonly class FakeDpopVerifier
     ) {}
 
     /**
+     * @param string  $nonce       the nonce that the server gave: the authorization server and the PDS give their own
+     * @param ?string $accessToken the token that a request to a resource server carries, which the proof must name
+     *
      * @return string the thumbprint of the key that signed the proof
      *
      * @throws FakeOAuthError
      */
-    public function checkProof(?string $proof, string $url): string
-    {
+    public function checkProof(
+        ?string $proof,
+        string $url,
+        string $nonce,
+        #[\SensitiveParameter]
+        ?string $accessToken = null,
+    ): string {
         $jws = FakeJwt::parse($proof ?? '') ?? throw new FakeOAuthError('invalid_dpop_proof');
         $header = new JsonObject($jws->getSignature(0)->getProtectedHeader());
         $publicKey = $header->object('jwk') ?? new JsonObject([]);
@@ -34,6 +43,8 @@ final readonly class FakeDpopVerifier
             'POST' === $claims->string('htm'),
             $url === $claims->string('htu'),
             abs(time() - ($claims->int('iat') ?? 0)) < 60,
+            null === $accessToken
+                || Base64Url::encode(hash('sha256', $accessToken, binary: true)) === $claims->string('ath'),
         ];
 
         if (\in_array(false, $checks, strict: true)) {
@@ -45,7 +56,7 @@ final readonly class FakeDpopVerifier
             throw new FakeOAuthError('invalid_dpop_proof');
         }
 
-        if ($claims->string('nonce') !== $this->store->nonce) {
+        if ($claims->string('nonce') !== $nonce) {
             throw new FakeOAuthError('use_dpop_nonce');
         }
 
