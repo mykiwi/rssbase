@@ -119,6 +119,11 @@
       "date": "2026-11-24",
       "type": "Review",
       "description": "Seconde passe : prêt à commiter ; 1 important et 2 mineurs corrigés : [TEST] base propre à la suite e2e, [ROBUSTESSE] textes du PDS coupés aux limites du lexique, [UX] date des posts au fuseau du navigateur. Restent ouverts [A11Y] navigation « Ailleurs » connectée et [SECU] continue sans limite."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Sync",
+      "description": "Après la seconde review : 1 ajout réaligné (base e2e, textes coupés, dates au fuseau du navigateur), 2 dettes ouvertes reprises de la review, dette n° 1 mise à jour (coffre des secrets) ; backlog : connexion-guidee livrée, V2 1/6 ; stack éditée."
     }
   ],
   "delivery": {

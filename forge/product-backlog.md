@@ -162,7 +162,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Pas encore cadrée
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
 
-### V2 — Court terme post-lancement · `0/6 livrées`
+### V2 — Court terme post-lancement · `1/6 livrées`
 
 - [ ] `curseur-lecture` — Permettre à un utilisateur de distinguer les articles parus depuis sa dernière lecture et de marquer un flux comme vu, pour reprendre là où il s'est arrêté.
   - Pas encore cadrée
@@ -170,8 +170,8 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [ ] `import-opml` — Permettre à un utilisateur d'importer un fichier OPML, pour reprendre d'un coup les abonnements de son ancien lecteur.
   - Pas encore cadrée
   - C2.2 · P3 · dép. `abonnement-flux` · Vision : métrique d'activation
-- [ ] `connexion-guidee` — Permettre à un visiteur de retrouver son compte par suggestions et de le confirmer avant de partir chez son fournisseur, pour se connecter sans erreur de handle.
-  - Story `004-f-connexion-guidee` · **clôture en cours**
+- [x] `connexion-guidee` — Permettre à un visiteur de retrouver son compte par suggestions et de le confirmer avant de partir chez son fournisseur, pour se connecter sans erreur de handle.
+  - Story `004-f-connexion-guidee` · **livrée**
   - C1.2, C1.3 · P1 · dép. `connexion-atproto` · Vision : note « Login AT Protocol »
 - [ ] `creation-compte-fournisseur` — Permettre à un visiteur sans compte de choisir un fournisseur d'hébergement et d'y créer son compte, pour entrer dans RssBase sans connaître AT Protocol.
   - Pas encore cadrée
@@ -199,7 +199,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 ### Capacités par horizon
 
 - **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7 · planifiées : C2.1, C2.3, C2.4, C3.1, C3.2, C3.3
-- **V2** — livrées : — · planifiées : C1.2, C1.3, C1.4, C2.2, C2.5, C3.4, C3.5, C4.1, C4.2, C4.3
+- **V2** — livrées : C1.2, C1.3 · planifiées : C1.4, C2.2, C2.5, C3.4, C3.5, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
 ### Capacités non couvertes (à challenger)
@@ -208,7 +208,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 
 ### Parcours supportés
 
-- **P1** : partiellement supporté en MVP (C1.2 et C1.3 reportées en V2 : connexion par le seul champ handle).
+- **P1** : supporté en MVP par le seul champ handle ; suggestions et confirmation du compte (C1.2, C1.3) livrées en V2 par `connexion-guidee` — **livré**.
 - **P2** : supporté en MVP (C1.4 portée par `connexion-atproto`).
 - **P3** : partiellement supporté en MVP (C2.2 reportée en V2 : les flux s'ajoutent un par un).
 - **P4** : partiellement supporté en MVP (C3.4, C3.5 et C4.1 reportées en V2 : lecture sans état de lecture ni favoris).
