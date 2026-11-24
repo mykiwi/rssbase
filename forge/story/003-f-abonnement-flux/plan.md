@@ -288,7 +288,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
 
 ## Ordre d'exécution
 
-1. [ ] **Permission restreinte et essai réel**
+1. [x] **Permission restreinte et essai réel**
    - Objectif : savoir si un vrai fournisseur accorde `repo:io.rssbase.feed.subscription` avant de construire le reste.
    - Fichiers : `app/config/services.yaml`, `app/src/AtProto/OAuth/Scope.php`, `app/src/AtProto/OAuth/RepoPermission.php`,
      `app/src/Security/GrantedAccess.php`, `app/src/Security/AuthorizationFlow.php`, `app/src/Security/AtProtoAuthenticator.php`,
@@ -424,4 +424,5 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
   ne renvoie que `atproto`. Options : (a) le compte est traité comme sans écriture (pitch, règle 30), (b) demander `transition:generic` à la
   place, ou en plus, pour les serveurs qui ne listent que les scopes de transition. Recommandé : (a) si au moins Bluesky l'accorde, (b) si
   aucun des quatre fournisseurs ne l'accorde. Avec (b), l'écriture redevient l'accès à tout le compte, et la règle 29 du pitch est à
-  reprendre.
+  reprendre. → tranché : (a). Le 2026-11-24, Eurosky a accordé `atproto repo:io.rssbase.feed.subscription` à un vrai compte
+  en client de boucle locale. Bluesky, Blacksky et NPMX ne sont pas essayés.
