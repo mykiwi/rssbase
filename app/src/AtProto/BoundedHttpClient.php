@@ -20,18 +20,18 @@ use Symfony\Contracts\HttpClient\ResponseStreamInterface;
 final readonly class BoundedHttpClient implements HttpClientInterface
 {
     /**
-     * DID documents, server metadata, profile records and token answers are a few kilobytes.
-     */
-    private const int MAX_BYTES = 256 * 1024;
-
-    /**
      * Seconds without receiving anything, then seconds for the whole request.
      */
     private const float IDLE_TIMEOUT = 5.0;
     private const float MAX_DURATION = 10.0;
 
+    /**
+     * @param int $maxBytes the largest answer read: DID documents, server metadata, profile records and token
+     *                      answers are a few kilobytes
+     */
     public function __construct(
         private HttpClientInterface $client,
+        private int $maxBytes = 256 * 1024,
     ) {}
 
     #[\Override]
@@ -42,9 +42,10 @@ final readonly class BoundedHttpClient implements HttpClientInterface
         $options['max_redirects'] ??= 0;
         $options['timeout'] = self::shorter($options['timeout'] ?? null, self::IDLE_TIMEOUT);
         $options['max_duration'] = self::shorter($options['max_duration'] ?? null, self::MAX_DURATION);
-        $options['on_progress'] = static function (int $downloaded, int $expected): void {
-            if (max($downloaded, $expected) > self::MAX_BYTES) {
-                throw new TransportException(\sprintf('The answer is larger than %d bytes.', self::MAX_BYTES));
+        $maxBytes = $this->maxBytes;
+        $options['on_progress'] = static function (int $downloaded, int $expected) use ($maxBytes): void {
+            if (max($downloaded, $expected) > $maxBytes) {
+                throw new TransportException(\sprintf('The answer is larger than %d bytes.', $maxBytes));
             }
         };
 
@@ -72,6 +73,6 @@ final readonly class BoundedHttpClient implements HttpClientInterface
     #[\Override]
     public function withOptions(array $options): static
     {
-        return new self($this->client->withOptions($options));
+        return new self($this->client->withOptions($options), $this->maxBytes);
     }
 }

@@ -317,7 +317,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
      `io.rssbase.feed.subscription`. Relever la réponse du PDS à une création sur une clé existante, et la reproduire dans `FakeRepository`.
    - Commitable seule : oui.
 
-4. [ ] **Lecture des flux**
+4. [x] **Lecture des flux**
    - Objectif : ouvrir une adresse saisie et en tirer un flux ou des candidats.
    - Fichiers : `app/src/AtProto/BoundedHttpClient.php`, `app/config/services.yaml`, `app/config/packages/http_client.yaml`,
      `app/src/Feed/*`, `app/tests/Fake/FakeWeb.php`, `app/tests/Unit/Feed/*`, `app/tests/Unit/AtProto/BoundedHttpClientTest.php`.

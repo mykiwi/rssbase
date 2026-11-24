@@ -48,6 +48,18 @@ services:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
         arguments: ['@atproto.http_client']
 
+    # The client of App\Feed\: the address of a feed or of a site is what a user typed. A feed holds articles,
+    # and is larger than the documents of the network.
+    feed.client:
+        class: App\AtProto\BoundedHttpClient
+        arguments:
+            $client: '@feed.public_network_client'
+            $maxBytes: 2097152
+
+    feed.public_network_client:
+        class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+        arguments: ['@feed.http_client']
+
 when@test:
     parameters:
         # Every provider leads to the fake authorization server, which the test suite answers for.
@@ -68,4 +80,5 @@ when@test:
         # NoPrivateNetworkHttpClient resolves each host through DNS before sending anything: the tests
         # call the fake network directly.
         atproto.public_network_client: '@atproto.http_client'
+        feed.public_network_client: '@feed.http_client'
         App\AtProto\Identity\DnsTxtRecords: '@App\Tests\Fake\FakeAtProtoNetwork'

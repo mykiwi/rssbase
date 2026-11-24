@@ -8,6 +8,12 @@ http_client:
             scope: '^https://'
             headers:
                 User-Agent: '%app.name%'
+        # The feeds and the sites that users type the address of, in http or https. App\Feed\FeedLocator follows
+        # their redirections itself.
+        feed.http_client:
+            scope: '^https?://'
+            headers:
+                User-Agent: '%app.name%'
 
 when@test:
     http_client:
@@ -15,4 +21,8 @@ when@test:
             atproto.http_client:
                 scope: '^https://'
                 # The test suite never reaches the network: the fake answers for every AT Protocol server.
+                mock_response_factory: App\Tests\Fake\FakeAtProtoNetwork
+            feed.http_client:
+                scope: '^https?://'
+                # And for every site.
                 mock_response_factory: App\Tests\Fake\FakeAtProtoNetwork
