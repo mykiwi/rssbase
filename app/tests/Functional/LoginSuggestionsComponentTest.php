@@ -90,13 +90,25 @@ final class LoginSuggestionsComponentTest extends WebTestCase
         self::assertFieldWithoutList($this->createLiveComponent('LoginForm', ['query' => 'ali'])->render()->crawler());
     }
 
-    public function testPastTheLimitOfAnAddressTheFieldHasNoListAndAsksNothing(): void
-    {
-        $component = $this->createLiveComponent('LoginForm', ['query' => 'a']);
+    /**
+     * An IPv6 client holds a whole /64: the limit of an address covers its /64. Past the ceiling of all the
+     * visitors, nobody gets suggestions, so that Bluesky never limits the address of RssBase.
+     */
+    #[TestWith(['login_suggestions', '127.0.0.1', '127.0.0.1', 60])]
+    #[TestWith(['login_suggestions', '2001:db8::', '2001:db8::2', 60])]
+    #[TestWith(['login_suggestions_total', 'all', '127.0.0.1', 500])]
+    public function testPastALimitTheFieldHasNoListAndAsksNothing(
+        string $limiter,
+        string $key,
+        string $address,
+        int $requests,
+    ): void {
+        $client = static::createClient(server: ['REMOTE_ADDR' => $address]);
+        $component = $this->createLiveComponent('LoginForm', ['query' => 'a'], $client);
         $component->render();
-        $limiter = static::getContainer()->get('limiter.login_suggestions');
-        static::assertInstanceOf(RateLimiterFactoryInterface::class, $limiter);
-        $limiter->create('127.0.0.1')->consume(60);
+        $factory = static::getContainer()->get("limiter.{$limiter}");
+        static::assertInstanceOf(RateLimiterFactoryInterface::class, $factory);
+        $factory->create($key)->consume($requests);
 
         self::assertFieldWithoutList($component->set('query', value: 'ali')->render()->crawler());
         static::assertSame([], self::directoryRequests());

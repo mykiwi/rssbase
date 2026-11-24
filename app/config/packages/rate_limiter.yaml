@@ -1,12 +1,19 @@
 # yaml-language-server: $schema=../schema.json
-# Per visitor IP address. Both relay requests to Bluesky, which limits the address of RssBase: without
-# these limits, one visitor could cut the suggestions of everyone.
+# Per visitor (App\Security\VisitorAddress: an IPv6 address counts by its /64). Both relay requests to
+# Bluesky, which limits the address of RssBase: without these limits, one visitor could cut the suggestions
+# of everyone.
 rate_limiter:
     limiters:
         # One search for each render of the login field.
         login_suggestions:
             policy: sliding_window
             limit: 60
+            interval: '1 minute'
+        # All the visitors together, so that Bluesky never limits the address of RssBase. No quota of its
+        # public directory was found: the ceiling is a guess, to lower if Bluesky answers 429.
+        login_suggestions_total:
+            policy: sliding_window
+            limit: 500
             interval: '1 minute'
         # Up to 5 thumbnails for each search, cached by the browser for a week.
         avatars:

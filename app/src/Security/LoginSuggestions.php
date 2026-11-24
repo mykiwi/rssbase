@@ -12,15 +12,22 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
- * The accounts suggested under the login field, within the limit of each visitor: past it, the field
- * works as it did before suggestions, and nothing says why.
+ * The accounts suggested under the login field, within the limit of each visitor and of all of them: past
+ * one, the field works as it did before suggestions, and nothing says why.
  */
 final readonly class LoginSuggestions
 {
+    /**
+     * The key of the limit that all the visitors share.
+     */
+    private const string EVERYONE = 'all';
+
     public function __construct(
         private AccountDirectory $directory,
         #[Target('login_suggestions')]
-        private RateLimiterFactoryInterface $limiter,
+        private RateLimiterFactoryInterface $visitorLimiter,
+        #[Target('login_suggestions_total')]
+        private RateLimiterFactoryInterface $totalLimiter,
         private RequestStack $requests,
     ) {}
 
@@ -33,9 +40,12 @@ final readonly class LoginSuggestions
             return [];
         }
 
-        $address = $this->requests->getMainRequest()?->getClientIp() ?? '';
+        $visitor = VisitorAddress::of($this->requests->getMainRequest());
 
-        if (!$this->limiter->create($address)->consume()->isAccepted()) {
+        if (
+            !$this->visitorLimiter->create($visitor)->consume()->isAccepted()
+            || !$this->totalLimiter->create(self::EVERYONE)->consume()->isAccepted()
+        ) {
             return null;
         }
 

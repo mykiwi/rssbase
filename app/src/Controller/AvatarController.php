@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\AtProto\Cid;
 use App\AtProto\Identity\Did;
+use App\Security\VisitorAddress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -70,7 +71,7 @@ final class AvatarController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        if (!$this->limiter->create($request->getClientIp() ?? '')->consume()->isAccepted()) {
+        if (!$this->limiter->create(VisitorAddress::of($request))->consume()->isAccepted()) {
             return $this->neutral();
         }
 
