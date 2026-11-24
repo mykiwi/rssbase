@@ -12,7 +12,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Finds the accounts whose handle or name starts with what a visitor typed, in the directory of Bluesky:
- * the only index of the whole network. The suggestions help, nothing depends on them: any failure gives none.
+ * the only index of the whole network. The suggestions help, nothing depends on them: a failure gives none.
  *
  * @see https://docs.bsky.app/docs/api/app-bsky-actor-search-actors-typeahead
  */
@@ -40,9 +40,9 @@ final readonly class AccountDirectory
     ) {}
 
     /**
-     * @return list<Suggestion> at most 5, in the order of the directory
+     * @return ?list<Suggestion> at most 5, in the order of the directory, or null when it did not answer
      */
-    public function search(string $input): array
+    public function search(string $input): ?array
     {
         $term = Handle::normalizeInput($input);
 
@@ -60,9 +60,13 @@ final readonly class AccountDirectory
                     'max_duration' => self::MAX_DURATION,
                 ],
             );
-            $answer = 200 === $response->getStatusCode() ? new JsonObject($response->toArray()) : new JsonObject([]);
+            if (200 !== $response->getStatusCode()) {
+                return null;
+            }
+
+            $answer = new JsonObject($response->toArray());
         } catch (ExceptionInterface) {
-            return [];
+            return null;
         }
 
         $suggestions = array_values(array_filter(array_map(Suggestion::fromActor(...), $answer->objects('actors'))));

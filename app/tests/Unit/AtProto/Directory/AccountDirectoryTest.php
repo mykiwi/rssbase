@@ -30,7 +30,7 @@ final class AccountDirectoryTest extends TestCase
     #[TestWith(['  @ALI '])]
     public function testAnAccountIsFoundByTheStartOfItsHandleWithItsNameAndAvatar(string $input): void
     {
-        $suggestions = $this->directory->search($input);
+        $suggestions = $this->directory->search($input) ?? [];
 
         static::assertCount(1, $suggestions);
         static::assertSame(FakeAtProtoNetwork::ALICE, $suggestions[0]->handle->value);
@@ -41,7 +41,7 @@ final class AccountDirectoryTest extends TestCase
 
     public function testAnAccountWithoutNameOrAvatarIsSuggestedWithItsHandleAlone(): void
     {
-        $suggestions = $this->directory->search('bob');
+        $suggestions = $this->directory->search('bob') ?? [];
 
         static::assertSame([FakeAtProtoNetwork::BOB], self::handles($suggestions));
         static::assertNull($suggestions[0]->displayName);
@@ -84,7 +84,7 @@ final class AccountDirectoryTest extends TestCase
             avatar: '../../did:plc:other/bafkreiother',
         );
 
-        $suggestions = $this->directory->search('dave');
+        $suggestions = $this->directory->search('dave') ?? [];
 
         static::assertCount(1, $suggestions);
         static::assertNull($suggestions[0]->avatar);
@@ -112,17 +112,19 @@ final class AccountDirectoryTest extends TestCase
         };
 
         $start = microtime(true);
-        static::assertSame([], $this->directory->search('ali'));
+        static::assertNull($this->directory->search('ali'));
         static::assertLessThan(3.0, microtime(true) - $start);
     }
 
     /**
-     * @param list<Suggestion> $suggestions
+     * @param ?list<Suggestion> $suggestions
      *
      * @return list<string>
      */
-    private static function handles(array $suggestions): array
+    private static function handles(?array $suggestions): array
     {
+        static::assertNotNull($suggestions);
+
         return array_map(static fn(Suggestion $suggestion): string => $suggestion->handle->value, $suggestions);
     }
 }
