@@ -33,6 +33,8 @@
       pdo_sqlite
       session
       simplexml
+      # The Symfony vault encrypts and decrypts its secrets with it.
+      sodium
       tokenizer
       xmlwriter
     ]
