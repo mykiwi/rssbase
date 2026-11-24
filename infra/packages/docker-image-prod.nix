@@ -56,11 +56,12 @@ let
     export MERCURE_PUBLISHER_JWT_KEY
     export MERCURE_SUBSCRIBER_JWT_KEY="$MERCURE_PUBLISHER_JWT_KEY"
 
-    # The worker of Messenger, which imports the subscriptions of Skyreader. It stops after an hour, as a
-    # long-running PHP process should, and after an error: the loop starts it again.
+    # The worker of Messenger, which imports the subscriptions of Skyreader and reads the feeds. It takes a message of a
+    # transport only when the ones before it are empty: an import passes before the readings. It stops after an hour,
+    # as a long-running PHP process should, and after an error: the loop starts it again.
     (
       while :; do
-        php bin/console messenger:consume async --time-limit=3600 --no-interaction || sleep 5
+        php bin/console messenger:consume async feeds_now feeds --time-limit=3600 --no-interaction || sleep 5
       done
     ) &
 

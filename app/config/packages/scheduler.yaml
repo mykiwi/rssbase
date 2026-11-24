@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../schema.json
+scheduler:
+    # A scheduled message goes to the transport that config/packages/messenger.yaml routes its class to.
+    use_messenger_routing: true

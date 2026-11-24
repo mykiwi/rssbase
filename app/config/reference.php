@@ -272,6 +272,30 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         unwrap_exceptions?: bool|Param, // Whether the application gets the exception of the failing handler instead of a HandlerFailedException when it dispatches a message. // Default: false
  *     }>,
  * }
+ * @psalm-type HtmlSanitizerConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     sanitizers?: array<string, array{ // Default: []
+ *         default_action?: "drop"|"block"|"allow"|Param, // Defines how the sanitizer must behave by default.
+ *         allow_safe_elements?: bool|Param, // Allows "safe" elements and attributes. // Default: false
+ *         allow_static_elements?: bool|Param, // Allows all static elements and attributes from the W3C Sanitizer API standard. // Default: false
+ *         allow_elements?: array<string, mixed>,
+ *         block_elements?: Param|string|list<string|Param>,
+ *         drop_elements?: Param|string|list<string|Param>,
+ *         allow_attributes?: array<string, mixed>,
+ *         drop_attributes?: array<string, mixed>,
+ *         force_attributes?: array<string, array<string, string|Param>>,
+ *         force_https_urls?: bool|Param, // Transforms URLs using the HTTP scheme to use the HTTPS scheme instead. // Default: false
+ *         allowed_link_schemes?: Param|string|list<string|Param>,
+ *         allowed_link_hosts?: Param|null|string|list<string|Param>,
+ *         allow_relative_links?: bool|Param, // Allows relative URLs to be used in links href attributes. // Default: false
+ *         allowed_media_schemes?: Param|string|list<string|Param>,
+ *         allowed_media_hosts?: Param|null|string|list<string|Param>,
+ *         allow_relative_medias?: bool|Param, // Allows relative URLs to be used in media source attributes (img, audio, video, ...). // Default: false
+ *         with_attribute_sanitizers?: Param|string|list<string|Param>,
+ *         without_attribute_sanitizers?: Param|string|list<string|Param>,
+ *         max_input_length?: int|Param, // The maximum length allowed for the sanitized input. // Default: 0
+ *     }>,
+ * }
  * @psalm-type TypeInfoConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     aliases?: array<string, scalar|Param|null>,
@@ -288,6 +312,25 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * @psalm-type PropertyInfoConfig = bool|array{ // Property info configuration
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     with_constructor_extractor?: bool|Param, // Registers the constructor extractor. // Default: true
+ * }
+ * @psalm-type UidConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     default_uuid_version?: 7|6|4|1|Param, // Default: 7
+ *     name_based_uuid_version?: 5|3|Param, // Default: 5
+ *     name_based_uuid_namespace?: scalar|Param|null,
+ *     time_based_uuid_version?: 7|6|1|Param, // Default: 7
+ *     time_based_uuid_node?: scalar|Param|null,
+ *     uuid47_secret?: scalar|Param|null, // A high-entropy secret used by the "uuid47_transformer" service. Defaults to the "kernel.secret" parameter; the service is not registered when neither is defined. // Default: null
+ * }
+ * @psalm-type SchedulerConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     use_messenger_routing?: bool|Param|null, // Whether scheduled messages are routed to the Messenger senders configured for their class, as any other dispatched message is. A class with no sender configured still runs in the scheduler worker, and a "transports" option set on a task still wins. // Default: null
+ *     schedules?: array<string, array{ // Default: []
+ *         stateful?: bool|Param, // Whether the schedule keeps its state in the "cache.scheduler" pool and, when locks are enabled, runs in only one worker at a time. // Default: false
+ *         cache_pool?: scalar|Param|null, // The cache pool that stores the state of the schedule, so that a restarted worker resumes where the previous one stopped. // Default: null
+ *         lock_factory?: scalar|Param|null, // The service ID of the lock factory used to run the schedule in only one worker at a time. // Default: null
+ *         process_only_last_missed_run?: bool|Param, // Whether a task that missed several runs runs only once instead of once per missed run. // Default: false
+ *     }>,
  * }
  * @psalm-type AssetMapperConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
@@ -538,13 +581,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     lock?: mixed,
  *     semaphore?: mixed,
  *     messenger?: MessengerConfig,
- *     scheduler?: mixed,
+ *     scheduler?: SchedulerConfig,
  *     http_client?: HttpClientConfig,
  *     mailer?: mixed,
  *     notifier?: mixed,
  *     rate_limiter?: RateLimiterConfig,
- *     uid?: mixed,
- *     html_sanitizer?: mixed,
+ *     uid?: UidConfig,
+ *     html_sanitizer?: HtmlSanitizerConfig,
  *     webhook?: mixed,
  *     remote_event?: mixed,
  *     json_streamer?: mixed,
@@ -1784,9 +1827,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     translation?: TranslationConfig,
  *     web_link?: WebLinkConfig,
  *     messenger?: MessengerConfig,
+ *     html_sanitizer?: HtmlSanitizerConfig,
  *     type_info?: TypeInfoConfig,
  *     property_access?: PropertyAccessConfig,
  *     property_info?: PropertyInfoConfig,
+ *     uid?: UidConfig,
+ *     scheduler?: SchedulerConfig,
  *     asset_mapper?: AssetMapperConfig,
  *     rate_limiter?: RateLimiterConfig,
  *     http_client?: HttpClientConfig,
@@ -1812,9 +1858,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         translation?: TranslationConfig,
  *         web_link?: WebLinkConfig,
  *         messenger?: MessengerConfig,
+ *         html_sanitizer?: HtmlSanitizerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
+ *         uid?: UidConfig,
+ *         scheduler?: SchedulerConfig,
  *         asset_mapper?: AssetMapperConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
@@ -1843,9 +1892,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         translation?: TranslationConfig,
  *         web_link?: WebLinkConfig,
  *         messenger?: MessengerConfig,
+ *         html_sanitizer?: HtmlSanitizerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
+ *         uid?: UidConfig,
+ *         scheduler?: SchedulerConfig,
  *         asset_mapper?: AssetMapperConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
@@ -1872,9 +1924,12 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         translation?: TranslationConfig,
  *         web_link?: WebLinkConfig,
  *         messenger?: MessengerConfig,
+ *         html_sanitizer?: HtmlSanitizerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
+ *         uid?: UidConfig,
+ *         scheduler?: SchedulerConfig,
  *         asset_mapper?: AssetMapperConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,

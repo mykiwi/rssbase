@@ -39,7 +39,7 @@ function start(): void
             '-c',
             // A background job of a non-interactive shell ignores CTRL+C: the trap stops the watcher
             // and the worker of Messenger once FrankenPHP exits, through CTRL+C, "castor stop" or a crash.
-            'bin/console tailwind:build --watch & watcher=$!; bin/console messenger:consume async & worker=$!; '
+            'bin/console tailwind:build --watch & watcher=$!; bin/console messenger:consume async feeds_now feeds & worker=$!; '
             . 'trap "kill $watcher $worker" EXIT; frankenphp run "$@"',
             'start',
             '--config',

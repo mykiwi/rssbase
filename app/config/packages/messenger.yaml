@@ -1,4 +1,6 @@
 # yaml-language-server: $schema=../schema.json
+# One worker consumes the transports in the order "async feeds_now scheduler_default feeds" (castor.php and the image of
+# production): it takes a message of a transport only when the ones before it are empty.
 messenger:
     transports:
         # The import of the subscriptions of Skyreader (App\Subscription\Import). Its message holds the tokens of the
@@ -8,6 +10,20 @@ messenger:
             dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
             retry_strategy:
                 max_retries: 0
+        # The readings of a feed that a reader waits for. A failure ends a reading: the feed keeps its next one.
+        feeds_now:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: feeds_now
+            retry_strategy:
+                max_retries: 0
+        # The hourly readings of the feeds.
+        feeds:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: feeds
+            retry_strategy:
+                max_retries: 0
 
     routing:
         App\Subscription\Import\ImportFromSkyreader: async
@@ -15,5 +31,7 @@ messenger:
 when@test:
     messenger:
         transports:
-            # The import happens in the request of the login: the tests check it without a worker.
+            # The messages are handled in the request that sends them: the tests check them without a worker.
             async: 'sync://'
+            feeds_now: 'sync://'
+            feeds: 'sync://'
