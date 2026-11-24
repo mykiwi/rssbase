@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Subscription;
+
+use App\AtProto\Identity\Did;
+use App\AtProto\Identity\Exception\AccountNotFound;
+use App\AtProto\Identity\Exception\ProviderUnreachable;
+use App\Feed\Refresh\Readings;
+use App\Repository\AccountFeedRepository;
+use App\Repository\AccountRepository;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The feeds that an account follows, read in its repository: RssBase keeps an index of them, which the lists of
+ * articles join, and reads them while the account comes back. A feed that was never read, or not for a while, is
+ * read at once, and the account hears when the reading ends.
+ */
+final readonly class FollowedFeeds
+{
+    /**
+     * Seconds without a reading after which a feed is late: its readers came back after the 30 days without one.
+     */
+    private const int LATE = 7200;
+
+    public function __construct(
+        private Subscriptions $subscriptions,
+        private AccountFeedRepository $index,
+        private AccountRepository $accounts,
+        private Readings $readings,
+        private ClockInterface $clock,
+    ) {}
+
+    /**
+     * @return ?list<Subscription> the subscriptions of the account, or null when its PDS does not answer: the index
+     *                             then stays as the last visit left it
+     */
+    public function of(Did $did): ?array
+    {
+        $now = $this->clock->now();
+        $this->accounts->recordVisit($did, $now);
+
+        try {
+            $subscriptions = $this->subscriptions->of($did);
+        } catch (AccountNotFound|ProviderUnreachable) {
+            return null;
+        }
+
+        $this->index->follow($did, $subscriptions, $now);
+        $this->readings->now(
+            $this->index->findUnreadSince($did, $now->modify(\sprintf('-%d seconds', self::LATE))),
+            $did,
+        );
+
+        return $subscriptions;
+    }
+}

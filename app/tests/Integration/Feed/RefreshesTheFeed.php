@@ -11,6 +11,7 @@ use App\Feed\Refresh\RefreshFeed;
 use App\Feed\Refresh\RefreshFeedHandler;
 use App\Repository\FeedRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\GetsServices;
 use App\Tests\Integration\ResetsTheReading;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -26,6 +27,7 @@ use Symfony\Component\Uid\Uuid;
 trait RefreshesTheFeed
 {
     use ClockSensitiveTrait;
+    use GetsServices;
     use ResetsTheReading;
 
     private const string FEED = 'https://blog.fake.test/feed.xml';
@@ -98,19 +100,5 @@ trait RefreshesTheFeed
         $root = self::getContainer()->getParameter('kernel.project_dir');
 
         return (\is_string($root) ? $root : throw new \LogicException()) . '/var/articles_test';
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $class
-     *
-     * @return T
-     */
-    private static function service(string $class): object
-    {
-        $service = self::getContainer()->get($class);
-
-        return $service instanceof $class ? $service : throw new \LogicException("No service {$class}.");
     }
 }

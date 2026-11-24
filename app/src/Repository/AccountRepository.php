@@ -8,6 +8,7 @@ use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
 use App\Entity\Account;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -47,5 +48,24 @@ final class AccountRepository extends ServiceEntityRepository
                     SQL,
                 ['did' => $did->value, 'handle' => $handle->value],
             );
+    }
+
+    /**
+     * The account opened its articles, a feed or its subscriptions: its feeds are read while it comes back. The date
+     * is written once an hour at most.
+     */
+    public function recordVisit(Did $did, \DateTimeImmutable $now): void
+    {
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(<<<'SQL'
+                UPDATE account SET last_seen_at = :now
+                WHERE did = :did AND (last_seen_at IS NULL OR last_seen_at <= :hour_ago)
+                SQL, [
+                'now' => $now,
+                'did' => $did->value,
+                'hour_ago' => $now->modify('-1 hour'),
+            ], ['now' => Types::DATETIME_IMMUTABLE, 'hour_ago' => Types::DATETIME_IMMUTABLE]);
     }
 }

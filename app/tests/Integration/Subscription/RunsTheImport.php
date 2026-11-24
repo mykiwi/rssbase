@@ -6,18 +6,23 @@ namespace App\Tests\Integration\Subscription;
 
 use App\AtProto\Repo\RepoClient;
 use App\Feed\FeedAddress;
+use App\Subscription\FollowedFeeds;
 use App\Subscription\Import\ImportFromSkyreader;
 use App\Subscription\Import\ImportFromSkyreaderHandler;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeTokens;
 use Psr\Log\NullLogger;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
 use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Mercure\Update;
 
 /**
- * The import of Alice, run by its handler against the fake network, with a hub that keeps what it publishes.
+ * The import of Alice, run by its handler against the fake network, with a hub that keeps what it publishes. The
+ * readings of the imported feeds announce their end on the hub of the container.
+ *
+ * @require-extends KernelTestCase
  */
 trait RunsTheImport
 {
@@ -50,7 +55,10 @@ trait RunsTheImport
             },
         );
 
-        return new ImportFromSkyreaderHandler(new RepoClient($this->http), $hub, new NullLogger());
+        $followedFeeds = self::getContainer()->get(FollowedFeeds::class);
+        static::assertInstanceOf(FollowedFeeds::class, $followedFeeds);
+
+        return new ImportFromSkyreaderHandler(new RepoClient($this->http), $followedFeeds, $hub, new NullLogger());
     }
 
     private static function keyOf(string $address): string

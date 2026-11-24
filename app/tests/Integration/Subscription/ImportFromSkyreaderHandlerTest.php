@@ -4,19 +4,27 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Subscription;
 
+use App\AtProto\Identity\Did;
+use App\AtProto\Identity\Handle;
 use App\AtProto\Repo\RepoClient;
+use App\Repository\AccountRepository;
 use App\Subscription\Import\ImportFromSkyreader;
 use App\Subscription\Import\SkyreaderSelection;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
+use App\Tests\Fake\FakeHub;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSkyreader;
 use App\Tests\Fake\FakeTokens;
-use PHPUnit\Framework\TestCase;
+use App\Tests\Fake\FakeWeb;
+use App\Tests\Integration\ResetsTheReading;
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-final class ImportFromSkyreaderHandlerTest extends TestCase
+final class ImportFromSkyreaderHandlerTest extends KernelTestCase
 {
+    use ResetsTheReading;
     use RunsTheImport;
 
     public function testTheRssFeedsOfSkyreaderAreCopiedIntoTheCollectionOfRssBase(): void
@@ -104,5 +112,27 @@ final class ImportFromSkyreaderHandlerTest extends TestCase
         static::assertCount(1, $this->updates);
         static::assertSame(['urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID], $this->updates[0]->getTopics());
         static::assertTrue($this->updates[0]->isPrivate());
+    }
+
+    public function testTheImportedFeedsAreReadAndThePageHearsOfEachReading(): void
+    {
+        FakeSkyreader::follow(['https://a.example/feed' => null]);
+        FakeWeb::feed('https://a.example/feed', title: 'A', items: [['guid' => '1', 'title' => 'Imported']]);
+        $connection = self::getContainer()->get(Connection::class);
+        static::assertInstanceOf(Connection::class, $connection);
+        $root = self::getContainer()->getParameter('kernel.project_dir');
+        self::resetTheReading($connection, (\is_string($root) ? $root : '') . '/var/articles_test');
+        // The login recorded the account before it started the import.
+        $accounts = self::getContainer()->get(AccountRepository::class);
+        static::assertInstanceOf(AccountRepository::class, $accounts);
+        $accounts->recordLogin(
+            Did::fromString(FakeAtProtoNetwork::ALICE_DID),
+            Handle::fromString(FakeAtProtoNetwork::ALICE),
+        );
+
+        $this->import();
+
+        static::assertSame(['Imported'], $connection->fetchFirstColumn('SELECT title FROM article'));
+        static::assertCount(1, FakeHub::updates());
     }
 }

@@ -9,12 +9,12 @@ use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSkyreader;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * An import that fails after a first batch: it is complete or it does not happen, whatever the PDS answered.
  */
-final class ImportTakeBackTest extends TestCase
+final class ImportTakeBackTest extends KernelTestCase
 {
     use RunsTheImport;
 

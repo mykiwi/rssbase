@@ -10,6 +10,7 @@ use App\AtProto\Repo\Record;
 use App\AtProto\Repo\RecordDatetime;
 use App\AtProto\Repo\RepoClient;
 use App\AtProto\Repo\Write;
+use App\Subscription\FollowedFeeds;
 use App\Subscription\Subscription;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mercure\Exception\RuntimeException as MercureUnreachable;
@@ -21,7 +22,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Copies the RSS and Atom subscriptions of Skyreader into the collection of RssBase, when the account has none there
  * yet. The import is complete or does not happen: a partial import would leave the account with subscriptions, and
  * its next login would not import the rest. A failure is silent: the next login tries again. Whatever happens, the
- * page of the account hears that the import ended.
+ * feeds of the account are read, and the page of the account hears that the import ended.
  *
  * The import cannot stop a worker that is killed between two batches: those already written stay, and the account
  * keeps a partial import. Two imports of one account never run at the same time, as one worker consumes the queue in
@@ -33,6 +34,7 @@ final readonly class ImportFromSkyreaderHandler
 {
     public function __construct(
         private RepoClient $repo,
+        private FollowedFeeds $followedFeeds,
         private HubInterface $hub,
         private LoggerInterface $logger,
     ) {}
@@ -47,6 +49,9 @@ final readonly class ImportFromSkyreaderHandler
                 'exception' => $exception,
             ]);
         }
+
+        // The imported feeds are read at once, and their articles reach the page of the account as each reading ends.
+        $this->followedFeeds->of($import->tokens->did);
 
         try {
             $this->hub->publish(new Update(PendingImport::topicOf($import->tokens->did), data: '{}', private: true));

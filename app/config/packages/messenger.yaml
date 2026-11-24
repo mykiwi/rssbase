@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../schema.json
 # One worker consumes the transports in the order "async feeds_now scheduler_default feeds" (castor.php and the image of
-# production): it takes a message of a transport only when the ones before it are empty.
+# production): it takes a message of a transport only when the ones before it are empty. scheduler_default is the beat
+# of App\Feed\Refresh\FeedSchedule, which puts the hourly readings in feeds.
 messenger:
     transports:
         # The import of the subscriptions of Skyreader (App\Subscription\Import). Its message holds the tokens of the

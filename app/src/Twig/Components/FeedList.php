@@ -8,6 +8,7 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\Security\AtProtoUser;
+use App\Subscription\FollowedFeeds;
 use App\Subscription\Import\PendingImport;
 use App\Subscription\RemovedFeed;
 use App\Subscription\Subscription;
@@ -23,7 +24,8 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * The feeds of the signed-in account, read in its repository at each render: "Unsubscribe" removes a line, and
+ * The feeds of the signed-in account, read in its repository at each render, which also brings the index of its
+ * feeds up to date (App\Subscription\FollowedFeeds): "Unsubscribe" removes a line, and
  * "Undo" puts it back at its place. After a login that started an import, the list listens for its end on the
  * Mercure hub and reads itself again.
  */
@@ -55,6 +57,7 @@ final class FeedList
 
     public function __construct(
         private readonly Subscriptions $subscriptions,
+        private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
         private readonly RequestStack $requests,
         private readonly ClockInterface $clock,
@@ -78,11 +81,7 @@ final class FeedList
     {
         $user = $this->security->getUser();
 
-        try {
-            return $user instanceof AtProtoUser ? $this->subscriptions->of($user->did) : [];
-        } catch (AccountNotFound|ProviderUnreachable) {
-            return null;
-        }
+        return $user instanceof AtProtoUser ? $this->followedFeeds->of($user->did) : [];
     }
 
     public function canWrite(): bool

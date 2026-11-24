@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\Feed;
 use App\Feed\FeedAddress;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -51,5 +52,41 @@ final class FeedRepository extends ServiceEntityRepository
     {
         $this->getEntityManager()->persist($feed);
         $this->getEntityManager()->flush();
+    }
+
+    /**
+     * Takes the feeds whose reading is due and that an account came back to read since this date. Their next reading
+     * moves an hour ahead: the next beats do not take them again, and a reading that never ends is tried again later.
+     *
+     * @return list<string> the keys of the feeds taken
+     */
+    public function takeDue(\DateTimeImmutable $now, \DateTimeImmutable $readerSince, int $limit): array
+    {
+        $connection = $this->getEntityManager()->getConnection();
+
+        /** @var list<string> */
+        return $connection->transactional(static function () use ($connection, $now, $readerSince, $limit): array {
+            $due = $connection->fetchAllKeyValue(<<<'SQL'
+                SELECT feed_id, record_key FROM feed
+                WHERE next_fetch_at <= :now AND EXISTS (
+                    SELECT 1 FROM account_feed JOIN account ON account.account_id = account_feed.account_id
+                    WHERE account_feed.feed_id = feed.feed_id AND account.last_seen_at >= :reader_since
+                )
+                ORDER BY next_fetch_at
+                LIMIT :limit
+                SQL, [
+                'now' => $now,
+                'reader_since' => $readerSince,
+                'limit' => $limit,
+            ], ['now' => Types::DATETIME_IMMUTABLE, 'reader_since' => Types::DATETIME_IMMUTABLE, 'limit' => Types::INTEGER]);
+
+            $connection->executeStatement(
+                'UPDATE feed SET next_fetch_at = :next WHERE feed_id IN (:ids)',
+                ['next' => $now->modify(\sprintf('+%d seconds', Feed::INTERVAL)), 'ids' => array_keys($due)],
+                ['next' => Types::DATETIME_IMMUTABLE, 'ids' => ArrayParameterType::INTEGER],
+            );
+
+            return array_values($due);
+        });
     }
 }
