@@ -43,13 +43,27 @@ final readonly class Handle implements \Stringable
      */
     public static function fromInput(string $input): self
     {
-        $handle = strtolower(ltrim(trim($input), characters: '@'));
+        return self::fromString(self::completedInput($input));
+    }
 
-        if ('' !== $handle && !str_contains($handle, '.')) {
-            $handle .= self::DEFAULT_SUFFIX;
-        }
+    public static function tryFromInput(string $input): ?self
+    {
+        return self::tryFrom(self::completedInput($input));
+    }
 
-        return self::fromString($handle);
+    /**
+     * What a visitor typed, without "@", surrounding spaces or capitals, and not yet completed with a domain.
+     */
+    public static function normalizeInput(string $input): string
+    {
+        return strtolower(ltrim(trim($input), characters: '@'));
+    }
+
+    private static function completedInput(string $input): string
+    {
+        $handle = self::normalizeInput($input);
+
+        return '' !== $handle && !str_contains($handle, '.') ? $handle . self::DEFAULT_SUFFIX : $handle;
     }
 
     public static function tryFrom(string $value): ?self

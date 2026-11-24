@@ -17,6 +17,9 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
 {
     public const string PDS = 'https://pds.fake.test';
 
+    /** A PNG of 1×1 pixel, in the colors of the brand, base64-encoded. */
+    public const string AVATAR_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/39mPQAJSAOYYwvM8AAAAABJRU5ErkJggg==';
+
     /** Resolved through its DNS record. */
     public const string ALICE = 'alice.fake.test';
     public const string ALICE_DID = 'did:plc:alice234567abcdefghijklm';
@@ -54,6 +57,7 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
         self::$refusals = [];
         self::$requests = [];
         FakeAuthorizationServer::reset();
+        FakeDirectory::reset();
 
         self::publish(self::PDS . '/.well-known/oauth-protected-resource', [
             'resource' => self::PDS,
@@ -178,6 +182,10 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
                 'http_code' => $refusal[0],
                 'response_headers' => ['content-type' => 'application/json', 'dpop-nonce' => 'nonce-of-a-busy-server'],
             ]);
+        }
+
+        if (FakeDirectory::answers($url)) {
+            return FakeDirectory::search($url);
         }
 
         if ('POST' === $method && str_starts_with($url, FakeAuthorizationServer::ISSUER . '/')) {

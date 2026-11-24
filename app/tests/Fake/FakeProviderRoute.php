@@ -13,9 +13,6 @@ use Playwright\Network\RouteInterface;
  */
 final class FakeProviderRoute
 {
-    /** A PNG of 1×1 pixel, in the colors of the brand. */
-    private const string AVATAR = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/39mPQAJSAOYYwvM8AAAAABJRU5ErkJggg==';
-
     public function __invoke(RouteInterface $route): void
     {
         $request = $route->request();
@@ -71,7 +68,7 @@ final class FakeProviderRoute
                 'content-security-policy' => "default-src 'none'; sandbox",
                 'x-content-type-options' => 'nosniff',
             ],
-            'body' => self::AVATAR,
+            'body' => FakeAtProtoNetwork::AVATAR_PNG,
             'isBase64' => true,
         ];
     }

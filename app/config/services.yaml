@@ -17,6 +17,10 @@ parameters:
         - { id: bluesky, name: Bluesky, issuer: 'https://bsky.social', region: us, label: popular }
         - { id: blacksky, name: Blacksky, issuer: 'https://blacksky.app', region: us }
         - { id: npmx, name: NPMX, issuer: 'https://npmx.social', region: eu }
+    # The directory of Bluesky, which suggests accounts on the login page, and its CDN, which serves
+    # their thumbnails. RssBase relays both: the browser of a visitor never reaches them.
+    app.atproto.directory_url: 'https://public.api.bsky.app'
+    app.atproto.avatar_cdn_url: 'https://cdn.bsky.app'
     app.atproto.providers_directory_url: 'https://atmosphereaccount.com/hosts'
     app.atproto.self_hosting_url: 'https://atproto.com/guides/self-hosting'
 
