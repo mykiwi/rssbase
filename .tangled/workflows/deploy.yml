@@ -16,12 +16,12 @@ image: nixos
 dependencies:
   - tailscale
 
-# As in qa.yml: the project's own builds of PHP and FrankenPHP.
-substituters:
-  https://rssbase.cachix.org: "rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc="
-
+# Cachix as in qa.yml, for the project's own builds of PHP and FrankenPHP.
 environment:
-  NIX_CONFIG: "experimental-features = nix-command flakes"
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+    extra-substituters = https://rssbase.cachix.org
+    extra-trusted-public-keys = rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc=
   COMPOSER_CACHE_DIR: /tmp/composer-cache
 
 # The archives composer install downloads. A changed lock restores those of the previous one, so only the

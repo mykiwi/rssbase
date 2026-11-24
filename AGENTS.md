@@ -38,9 +38,9 @@ Run them from the repository root, through the dev shell:
   Both answer only on the tailnet. CI (`.tangled/workflows/`, Spindle) runs `castor qa` on each push, and on `main` joins the tailnet as an
   ephemeral `tag:ci` node to deploy.
 - `nix develop -c castor nix:cache`: pushes the dev shell and the Composer and importmap downloads of `infra/packages/app.nix` to the Cachix cache named
-  by `CACHIX_CACHE`, with the write token `CACHIX_AUTH_TOKEN`, both read like the settings of `prod:deploy`. CI takes from it (`substituters` in
-  `.tangled/workflows/`) the project's builds of PHP and FrankenPHP, instead of compiling them for 8 minutes, and the downloads that the hash check
-  of `castor qa` builds, instead of a minute of downloading. After a change of `flake.nix`, `flake.lock`, `infra/packages/` or the lock files of `app/`, the
+  by `CACHIX_CACHE`, with the write token `CACHIX_AUTH_TOKEN`, both read like the settings of `prod:deploy`. CI takes from it (`NIX_CONFIG` in
+  `.tangled/workflows/`, not their `substituters` key, whose proxy refuses the nar names of Cachix) the project's builds of PHP and FrankenPHP,
+  instead of compiling them for 8 minutes, and the downloads that the hash check of `castor qa` builds, instead of a minute of downloading. After a change of `flake.nix`, `flake.lock`, `infra/packages/` or the lock files of `app/`, the
   `cachix.yml` workflow fills the cache too, on `main` only, but the QA and the deploy of that same push run beside it and compile: running the task before
   pushing spares them. Spindle stops a workflow after 15 minutes, a limit of its operator that no workflow file can change.
 - `nix develop -c castor mate tools:list`: lists the diagnostic tools of Mate (profiler, logs, container), from any directory of the repository. Usage:
