@@ -2,7 +2,7 @@
 # castor asks for the named targets its tasks need, with --jobs so that independent ones build in parallel.
 
 .DELETE_ON_ERROR:
-.PHONY: install vendor importmap bundles stylesheet chromium database test-database nix-hashes
+.PHONY: install vendor importmap bundles stylesheet chromium database test-database e2e-database nix-hashes
 
 install: vendor importmap bundles stylesheet chromium database
 
@@ -13,6 +13,7 @@ stylesheet: var/tailwind/app.built.css
 chromium: var/make/chromium
 database: var/data_dev.db
 test-database: var/data_test.db
+e2e-database: var/data_e2e.db
 nix-hashes: var/make/nix-hashes
 
 # Without the auto-scripts of composer.json: importmap and bundles are targets of their own, built in
@@ -61,6 +62,13 @@ var/data_dev.db: vendor/composer/installed.json $(wildcard src/Migrations/*.php)
 .PRECIOUS: var/data_test.db
 var/data_test.db: vendor/composer/installed.json $(wildcard src/Migrations/*.php)
 	bin/console doctrine:migrations:migrate -n --allow-no-migration --all-or-nothing --env=test
+	touch $@
+
+# The database of the e2e suite, apart from the one of the default suite: castor qa runs both at the same time,
+# and a test of one would see the logins of the other. castor qa:e2e gives the suite the same DATABASE_URL.
+.PRECIOUS: var/data_e2e.db
+var/data_e2e.db: vendor/composer/installed.json $(wildcard src/Migrations/*.php)
+	DATABASE_URL='sqlite:///%kernel.project_dir%/$@' bin/console doctrine:migrations:migrate -n --allow-no-migration --all-or-nothing --env=test
 	touch $@
 
 # The download hashes of infra/packages/app.nix follow the lock files, or the production build stops. A

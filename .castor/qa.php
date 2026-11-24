@@ -26,7 +26,7 @@ function all(): int
 
     // Everything the jobs below need, built once: their own make calls then find nothing to do, and
     // parallel jobs cannot race on the same recipe.
-    \make('stylesheet', 'chromium', 'test-database', 'nix-hashes');
+    \make('stylesheet', 'chromium', 'test-database', 'e2e-database', 'nix-hashes');
 
     $jobs = [
         'lint' => fail_on_exit_code(lint(...)),
@@ -201,9 +201,13 @@ function e2e(#[AsRawTokens] array $rawTokens = []): int
 {
     io()->section('Running the browser tests...');
 
-    \make('stylesheet', 'chromium', 'test-database');
+    \make('stylesheet', 'chromium', 'e2e-database');
 
-    return exit_code(['bin/phpunit', '--testsuite', 'e2e', ...$rawTokens]);
+    // Its own database, which app/Makefile migrates: castor qa runs this suite at the same time as the default one.
+    return exit_code(
+        ['bin/phpunit', '--testsuite', 'e2e', ...$rawTokens],
+        context()->withEnvironment(['DATABASE_URL' => 'sqlite:///%kernel.project_dir%/var/data_e2e.db']),
+    );
 }
 
 #[AsTask(description: 'Audits the Composer dependencies for security advisories')]
