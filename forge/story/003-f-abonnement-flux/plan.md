@@ -300,7 +300,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
      l'étape 2.
    - Commitable seule : oui.
 
-2. [ ] **Lexicon et documentation**
+2. [x] **Lexicon et documentation**
    - Objectif : figer le contrat avant de l'écrire dans un compte.
    - Fichiers : `lexicons/io/rssbase/feed/subscription.json`, `lexicons/README.md`, `app/src/Feed/FeedAddress.php`,
      `app/tests/Unit/Feed/FeedAddressTest.php`.

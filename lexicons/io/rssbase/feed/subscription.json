@@ -1,0 +1,40 @@
+{
+  "lexicon": 1,
+  "id": "io.rssbase.feed.subscription",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A feed that the account follows. The key of the record is derived from the address of the feed, so that one feed has one record: see the documentation of the identity of a feed.",
+      "key": "any",
+      "record": {
+        "type": "object",
+        "required": ["feedUrl", "createdAt"],
+        "properties": {
+          "feedUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "The address of the RSS or Atom feed, after its redirections."
+          },
+          "siteUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "The address of the website that the feed announces."
+          },
+          "title": {
+            "type": "string",
+            "maxGraphemes": 512,
+            "maxLength": 5120,
+            "description": "The title of the feed when the account subscribed to it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the account subscribed to the feed. Lists of subscriptions are ordered by this date."
+          }
+        }
+      }
+    }
+  }
+}
