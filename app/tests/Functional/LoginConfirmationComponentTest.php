@@ -15,6 +15,10 @@ final class LoginConfirmationComponentTest extends WebTestCase
     use InteractsWithLiveComponents;
     use ResetsRateLimiters;
 
+    /** A provider that the catalog of RssBase does not list. */
+    private const string OTHER_PDS = 'https://pds.other.test';
+    private const string OTHER_ISSUER = 'https://auth.other.test';
+
     private const string ALICE_AVATAR =
         '/avatars/' . FakeAtProtoNetwork::ALICE_DID . '/' . FakeAtProtoNetwork::ALICE_AVATAR_CID;
 
@@ -79,6 +83,38 @@ final class LoginConfirmationComponentTest extends WebTestCase
         static::assertCount(0, $page->filter('[data-test="confirmation"]'));
     }
 
+    public function testAProviderOutsideTheCatalogIsNamedByItsDomain(): void
+    {
+        self::hostOutsideTheCatalog('dave.fake.test', did: 'did:plc:dave234567abcdefghijklmn');
+
+        $page = $this
+            ->createLiveComponent('LoginForm', ['query' => 'dave.fake.test'])
+            ->call('continue')
+            ->render()
+            ->crawler();
+
+        static::assertSame(
+            'You are going to approve RssBase at auth.other.test',
+            $page->filter('[data-test="confirmation-provider"]')->text(),
+        );
+    }
+
+    /**
+     * Live signs the props of the card, without an expiry: a card kept from before the account moved must
+     * not send it to the authorization server it has left.
+     */
+    public function testACardWhoseAccountHasMovedSinceDoesNotLeave(): void
+    {
+        $component = $this->createLiveComponent('LoginForm', ['query' => FakeAtProtoNetwork::ALICE])->call('continue');
+        self::hostOutsideTheCatalog(FakeAtProtoNetwork::ALICE, did: FakeAtProtoNetwork::ALICE_DID);
+
+        $page = $component->call('confirm')->render()->crawler();
+
+        static::assertSame(200, $component->response()->getStatusCode());
+        static::assertSame('The sign-in didn’t complete. Try again.', $page->filter('#handle-error')->text());
+        static::assertSame(FakeAtProtoNetwork::ALICE, $page->filter('input[name="handle"]')->attr('value'));
+    }
+
     #[TestWith(['nobody.fake.test', null, 'No account has this handle. Check how it’s spelled, then try again.'])]
     #[TestWith([
         FakeAtProtoNetwork::ALICE,
@@ -99,5 +135,14 @@ final class LoginConfirmationComponentTest extends WebTestCase
         static::assertSame($message, $page->filter('#handle-error')->text());
         static::assertSame($query, $page->filter('input[name="handle"]')->attr('value'));
         static::assertCount(0, $page->filter('[data-test="confirmation"]'));
+    }
+
+    private static function hostOutsideTheCatalog(string $handle, string $did): void
+    {
+        FakeAtProtoNetwork::publish(self::OTHER_PDS . '/.well-known/oauth-protected-resource', [
+            'resource' => self::OTHER_PDS,
+            'authorization_servers' => [self::OTHER_ISSUER],
+        ]);
+        FakeAtProtoNetwork::addAccount($handle, $did, pds: self::OTHER_PDS);
     }
 }

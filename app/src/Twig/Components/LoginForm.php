@@ -15,7 +15,7 @@ use App\Security\GuidedLogin;
 use App\Security\LoginFailure;
 use App\Security\LoginSuggestions;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -49,7 +49,6 @@ final class LoginForm
     public function __construct(
         private readonly LoginSuggestions $suggestions,
         private readonly GuidedLogin $login,
-        private readonly RequestStack $requests,
     ) {}
 
     /**
@@ -101,19 +100,19 @@ final class LoginForm
     }
 
     #[LiveAction]
-    public function confirm(): ?RedirectResponse
+    public function confirm(Request $request): ?RedirectResponse
     {
-        $request = $this->requests->getMainRequest();
-
-        if (null === $request || null === $this->account) {
+        if (null === $this->account) {
             return null;
         }
 
         try {
             return $this->login->start($request, $this->account);
-        } catch (AccountNotFound|OAuthError|ProviderUnreachable) {
+        } catch (AccountNotFound|OAuthError|ProviderUnreachable $failure) {
             $this->back();
-            $this->error = LoginFailure::providerUnreachable()->getMessageKey();
+            $this->error = ($failure instanceof AccountNotFound
+                ? LoginFailure::failed()
+                : LoginFailure::providerUnreachable())->getMessageKey();
 
             return null;
         }
