@@ -21,7 +21,7 @@ final class Version20261121221813 extends AbstractMigration
     {
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql(
-            'CREATE TABLE account (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, did VARCHAR(2048) NOT NULL, handle VARCHAR(253) NOT NULL, last_login_at DATETIME NOT NULL)',
+            'CREATE TABLE account (account_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, did VARCHAR(2048) NOT NULL, handle VARCHAR(253) NOT NULL, last_login_at DATETIME NOT NULL)',
         );
         $this->addSql('CREATE UNIQUE INDEX uniq_account_did ON account (did)');
     }

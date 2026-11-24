@@ -9,16 +9,19 @@ use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeWeb;
+use App\Tests\ResetsRateLimiters;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class SubscribeTest extends WebTestCase
 {
+    use ResetsRateLimiters;
     use SubscribesThroughTheForm;
 
     protected function setUp(): void
     {
         FakeAtProtoNetwork::reset();
+        self::resetRateLimiters();
         $this->client = static::createClient();
         $this->signIn();
         $this->client->followRedirects();

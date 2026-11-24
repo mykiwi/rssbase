@@ -26,12 +26,19 @@ final class FakeRepository
 
     private static ?int $failingWrite = null;
 
+    private static ?int $lostAnswer = null;
+
+    /** @var array<int, \Closure(): void> what another client changes just before a call of applyWrites */
+    private static array $changes = [];
+
     public static function reset(): void
     {
         self::$records = [];
         self::$nonce = 'pds-nonce-' . bin2hex(random_bytes(4));
         self::$writes = 0;
         self::$failingWrite = null;
+        self::$lostAnswer = null;
+        self::$changes = [];
     }
 
     /**
@@ -57,6 +64,25 @@ final class FakeRepository
     public static function failWrite(int $call): void
     {
         self::$failingWrite = $call;
+    }
+
+    /**
+     * This call of applyWrites, counted as failWrite() counts, applies its writes, but its answer never comes back, as
+     * when the connection drops after the commit.
+     */
+    public static function loseAnswerOf(int $call): void
+    {
+        self::$lostAnswer = $call;
+    }
+
+    /**
+     * Another client changes the repository just before this call of applyWrites, counted as failWrite() counts.
+     *
+     * @param \Closure(): void $change
+     */
+    public static function beforeWrite(int $call, \Closure $change): void
+    {
+        self::$changes[$call] = $change;
     }
 
     public static function handles(string $url): bool
@@ -109,6 +135,7 @@ final class FakeRepository
         }
 
         ++self::$writes;
+        (self::$changes[self::$writes] ?? static function (): void {})();
         $records = FakeRepositoryWrites::applied(self::$records, $grant['did'], $writes);
 
         if (null === $records || self::$writes === self::$failingWrite) {
@@ -116,6 +143,10 @@ final class FakeRepository
         }
 
         self::$records = $records;
+
+        if (self::$writes === self::$lostAnswer) {
+            return new MockResponse(info: ['error' => 'Connection reset by peer.']);
+        }
 
         return self::json(200, ['commit' => ['cid' => 'bafyfakecommit', 'rev' => 'fakerev' . self::$writes]]);
     }

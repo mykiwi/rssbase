@@ -47,4 +47,12 @@ final class RemovedFeed
     {
         return $this->title ?? $this->feedUrl;
     }
+
+    /**
+     * The key of the record, which names the line of the feed in the page.
+     */
+    public function key(): string
+    {
+        return FeedAddress::tryFrom($this->feedUrl)?->recordKey() ?? '';
+    }
 }

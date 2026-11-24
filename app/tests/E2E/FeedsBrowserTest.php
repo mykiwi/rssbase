@@ -6,27 +6,16 @@ namespace App\Tests\E2E;
 
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
-use App\Tests\Fake\FakeProviderRoute;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSkyreader;
 use App\Tests\Fake\FakeWeb;
-use Playwright\Page\PageInterface;
 use Playwright\Symfony\Test\PlaywrightTestCase;
 
 use function Playwright\Testing\expect;
 
 final class FeedsBrowserTest extends PlaywrightTestCase
 {
-    /** Browsers refuse a cookie for "localhost": the languages share a session on a domain of two labels. */
-    private const string SITE = 'http://rssbase.localhost';
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        FakeAtProtoNetwork::reset();
-        // 127.0.0.1 receives the callback of the loopback client.
-        static::getPlaywrightClient()->setInterceptedHosts(['rssbase.localhost', '127.0.0.1']);
-    }
+    use BrowsesMyFeeds;
 
     public function testAUserSubscribesUnsubscribesAndPutsTheFeedBackAtItsPlace(): void
     {
@@ -51,27 +40,9 @@ final class FeedsBrowserTest extends PlaywrightTestCase
 
         self::assertTitles($page, ['Second', 'First']);
         expect($page->locator('[data-test="unsubscribed"]'))->toHaveCount(0);
+        // The button that had the focus left with the message: the focus is back in the line.
+        expect($page->getByRole('button', ['name' => 'Unsubscribe from Second']))->toBeFocused();
         static::assertCount(2, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
-        self::assertNoBrowserError($page);
-    }
-
-    public function testTheTimeToUndoEndsAfterADelayOnceTheMessageIsLeft(): void
-    {
-        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, key: 'first', value: [
-            'feedUrl' => 'https://first.fake.test/feed.xml',
-            'title' => 'First',
-            'createdAt' => '2026-11-01T10:00:00.000Z',
-        ]);
-        $page = $this->signIn();
-
-        $page->getByRole('button', ['name' => 'Unsubscribe from First'])->click();
-        $message = $page->locator('[data-test="unsubscribed"]');
-        expect($message)->toBeVisible();
-        // The delay waits while the focus is on the message.
-        $page->locator('h1')->click();
-
-        expect($message)->withTimeout(15_000)->toHaveCount(0);
-        expect($page->locator('[data-test="feeds-empty"]'))->toBeVisible();
         self::assertNoBrowserError($page);
     }
 
@@ -88,48 +59,24 @@ final class FeedsBrowserTest extends PlaywrightTestCase
         self::assertNoBrowserError($page);
     }
 
-    private function signIn(): PageInterface
+    public function testThePageReadsTheListOnceWhenItsSubscriptionOpensAgain(): void
     {
-        $page = $this->getPage();
-        $page->context()->route('https://*.fake.test/**', new FakeProviderRoute());
-        $page->goto(self::SITE . '/login');
-        $page->getByLabel('Handle')->fill(FakeAtProtoNetwork::ALICE);
-        $page->getByRole('button', ['name' => 'Continue'])->click();
-        $page->getByRole('button', ['name' => 'Yes, continue'])->click();
-        $page->waitForURL('https://auth.fake.test/oauth/authorize**');
-        $page->getByRole('link', ['name' => 'Approve'])->click();
-        $page->waitForURL(self::SITE . '/feeds');
+        $page = $this->signIn();
 
-        return $page;
-    }
-
-    private static function subscribe(PageInterface $page, string $address): void
-    {
-        $page->getByLabel('Address of a site or of a feed')->fill($address);
-        $page->getByRole('button', ['name' => 'Subscribe', 'exact' => true])->click();
-        $page->waitForURL(self::SITE . '/feeds');
-    }
-
-    /**
-     * @param list<string> $titles
-     */
-    private static function assertTitles(PageInterface $page, array $titles): void
-    {
-        $lines = $page->locator('[data-test="feed-title"]');
-        expect($lines)->toHaveCount(\count($titles));
-
-        foreach ($titles as $position => $title) {
-            expect($lines->nth($position))->toHaveText($title);
+        // The stream of the fake hub ends at once, and the browser opens it again, as before the expiry of a token.
+        foreach (range(start: 1, end: 3) as $opening) {
+            $page->waitForRequest('**/.well-known/mercure**');
         }
-    }
 
-    private static function assertNoBrowserError(PageInterface $page): void
-    {
-        $consoleErrors = array_filter(
-            $page->consoleMessages(),
-            static fn($message): bool => 'error' === $message->type(),
-        );
-        static::assertSame([], array_map(static fn($message): string => $message->text(), $consoleErrors));
-        static::assertSame([], $page->pageErrors());
+        // The render of the page, then the one of the first opening, for an import that ended before it.
+        static::assertCount(2, array_filter(
+            FakeAtProtoNetwork::requests(),
+            static fn(string $request): bool => (
+                str_contains($request, 'com.atproto.repo.listRecords')
+                && str_contains($request, 'collection=' . Subscription::COLLECTION)
+                && str_contains($request, 'limit=100')
+            ),
+        ));
+        self::assertNoBrowserError($page);
     }
 }

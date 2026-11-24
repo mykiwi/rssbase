@@ -52,7 +52,7 @@ final class FeedsController extends AbstractController
 
             return $flow->start($request, $serverLocator->forPds($identity->pds), $identity);
         } catch (AccountNotFound|OAuthError|ProviderUnreachable) {
-            return $page->render(error: new TranslatableMessage('feeds.error.provider_unreachable'));
+            return $page->render(error: new TranslatableMessage('feeds.error.provider_unreachable'), askApproval: true);
         }
     }
 }

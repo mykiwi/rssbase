@@ -32,7 +32,7 @@ Run them from the repository root, through the dev shell:
 - `nix develop -c castor prod:build`: builds the production image, the application (`infra/packages/app.nix`) and its runtime, and loads it into
   Docker as `rssbase:<commit>` and `rssbase:latest`. The tag is the short hash of the commit it is built from, followed by `-dirty` when the tree has
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
-  `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the database, the sessions and the shared cache in `/data`.
+  `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the sessions and the shared cache in `/data`.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
 - `nix develop -c castor prod:deploy`: builds the image of the last commit, refusing uncommitted changes, pushes it with skopeo to the registry
   of the VPS and deploys it with Dokploy, then waits for the result. It reads `RSSBASE_REGISTRY` (the registry host), `DOKPLOY_URL`,
@@ -62,6 +62,8 @@ Run them from the repository root, through the dev shell:
   `app/config/secrets/prod/`, with `APP_SECRET`. Replace it with `bin/console app:atproto:generate-client-key | bin/console secrets:set ATPROTO_CLIENT_PRIVATE_JWK - --env=prod`.
   The decryption key of the vault, `prod.decrypt.private.php`, stays out of Git: production receives it as `SYMFONY_DECRYPTION_SECRET`, the output of
   `php -r 'echo base64_encode(require "config/secrets/prod/prod.decrypt.private.php");'`. A real environment variable wins over the vault.
+- The dashboard of the workers of Messenger (zenstruck/messenger-monitor-bundle), on `/admin/messenger`, is for the accounts whose DID
+  `ADMIN_DIDS` lists, separated by commas, in `app/.env` (`App\Security\AdminVoter`). The tests list Bob instead (`app/.env.test`).
 - The OAuth tokens and the DPoP key live in the PHP session, in `app/var/sessions/<environment>`. The `account` table is only a trace of the logins:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
 - RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`). Every write goes through
@@ -87,6 +89,9 @@ Run them from the repository root, through the dev shell:
 
 - The agent shell has no PHP, Composer or castor: they exist only in the dev shell. Entering it takes a few seconds, so chain related commands in
   one `nix develop -c bash -c '...'`.
+- The queue of Messenger and the history of its workers live in their own database, `WORKERS_DATABASE_URL` (`app/var/data_workers_<environment>.db`),
+  apart from the tables of the application, with their own migrations in `app/src/Worker/Migrations`. Every migration command for it
+  names its entity manager and its configuration: `bin/console doctrine:migrations:diff --em=workers --configuration=config/migrations/workers.yaml`.
 - PHP is a build of the project with only the extensions the application needs. Add a missing one in `infra/packages/php.nix`: the next `nix develop`
   compiles PHP and FrankenPHP again.
 - Symfony 8.2 is in beta: `app/composer.json` keeps `minimum-stability: beta` until the stable release.

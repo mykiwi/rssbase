@@ -9,16 +9,17 @@
 
 Aucune donnée d'abonnement ne vit dans la base de RssBase. « Mes flux » relit à chaque rendu une seule collection publique du PDS de
 l'utilisateur, `io.rssbase.feed.subscription`, par `com.atproto.repo.listRecords` anonyme, 100 records par page, curseurs suivis jusqu'au
-bout. La liste est dédoublonnée par clé et classée par `createdAt` décroissant. Toutes les écritures passent par
+bout. La liste est dédoublonnée par l'adresse normalisée de `feedUrl` et classée par `createdAt` décroissant. Toutes les écritures passent par
 `com.atproto.repo.applyWrites` : une création pour s'abonner ou « Annuler », une suppression pour se désabonner, des lots pour l'import et
 son annulation. Le client du dépôt signe chaque écriture d'une preuve DPoP liée au jeton d'accès (`ath`), avec le nonce propre au PDS,
-distinct de celui du serveur d'autorisation et gardé en session. Il relance une fois sur `use_dpop_nonce`.
+distinct de celui du serveur d'autorisation et gardé en session. Il relance une fois sur `use_dpop_nonce`. Après un échec
+d'écriture, le record est relu par `com.atproto.repo.getRecord` : un second appareil a pu faire le même changement.
 
 L'identité d'un flux est un contrat du lexicon. L'adresse retenue est celle obtenue après les redirections. Sa forme normalisée ignore le
 schéma, met l'hôte en minuscules, retire le port par défaut, le fragment et la barre finale du chemin, et garde la requête telle quelle. La
-clé de record (type `any`) est le SHA-256 de cette forme, en base32 minuscule sans remplissage, soit 52 caractères. Un doublon concurrent
+clé de record (type `any`) est le SHA-256 de cette forme en base32 minuscule sans remplissage, soit 52 caractères. Un doublon concurrent
 échoue donc à l'écriture, et « Annuler » recrée le même record avec son `createdAt` d'origine. Les lecteurs n'ont pas à se fier à la clé :
-RssBase dédoublonne à la lecture.
+RssBase dédoublonne à la lecture. Une adresse avec identifiants est refusée : le record est public.
 
 L'import de Skyreader est asynchrone. À chaque connexion où le fournisseur accorde l'écriture, un écouteur de `LoginSuccessEvent` envoie un
 message Messenger qui porte le DID, le PDS et le `TokenSet` de la session, et marque l'import en attente dans la session. Un worker
@@ -26,21 +27,27 @@ message Messenger qui porte le DID, le PDS et le `TokenSet` de la session, et ma
 1. il vérifie que la collection RssBase est vide (`listRecords`, `limit=1`) ;
 2. il lit `app.skyreader.feed.subscription` en entier, en anonyme ;
 3. il garde les entrées sans `sourceType` ou en `rss`, et les dédoublonne par la clé de `FeedAddress` ;
-4. il écrit les abonnements par lots de 200, la limite d'un `applyWrites` dans le PDS de référence. Si un lot échoue, il supprime les lots
-   déjà écrits ;
+4. il écrit les abonnements par lots de 200, la limite d'un `applyWrites` dans le PDS de référence. Si un lot échoue, il relit la
+   collection : un import complet reste, sinon les records de l'import, reconnus à leur clé et à leur date, sont supprimés, lot sans
+   réponse compris ;
 5. quel que soit le résultat, il publie « import terminé » sur le hub Mercure de FrankenPHP, en mise à jour privée sur le topic du DID.
 
 Le gestionnaire journalise ses erreurs sans les relancer. Il n'y a ni nouvel essai ni transport d'échec, et le message est supprimé à la
 consommation. « Mes flux » pose le cookie d'autorisation Mercure tant que la session marque un import en attente. Un contrôleur Stimulus
-s'abonne alors au topic, et le Live Component de la liste se relit à l'ouverture de l'abonnement puis à l'événement.
+s'abonne alors au topic, et le Live Component de la liste se relit à la première ouverture de l'abonnement puis à l'événement. Le
+jeton d'abonné expire avec la fenêtre que la connexion ouvre (120 s), quel que soit le rendu qui pose le cookie.
 
 S'abonner suit le modèle de la connexion : un formulaire POST classique avec jeton CSRF, une réponse 422 qui garde la saisie en cas d'échec,
 et une page de choix quand un site annonce plusieurs flux. Le flux choisi est rouvert avant d'être enregistré. Les adresses saisies passent
 par un client HTTP à part (`feed.client`). Il reprend le montage de `atproto.client` (`BoundedHttpClient` devant
-`NoPrivateNetworkHttpClient`), avec des limites propres aux flux : 2 Mio, 5 redirections, 5 s d'inactivité et 10 s au total, http et https.
+`NoPrivateNetworkHttpClient`), avec des limites propres aux flux : 2 Mio, 5 s d'inactivité et 10 s par requête, http et https.
+`FeedLocator` suit lui-même jusqu'à 5 redirections, chacune repassant par la garde des réseaux privés, et une recherche entière tient
+en 15 s : chaque requête reçoit le temps restant (`App\AtProto\Deadline`). Un compte ouvre au plus 30 adresses par minute
+(`feed_lookups`).
 La lecture d'un flux se limite à RSS 2.0 et Atom 1.0 par l'extension `dom`, sans bibliothèque : titre, lien du site, et découverte par
 `<link rel="alternate">` dans une page HTML. L'import, lui, n'ouvre aucun flux (pitch, règle 14). La liste, « Se désabonner » et « Annuler »
-sont un Live Component. Le flux retiré est une LiveProp non modifiable, que la somme de contrôle du composant protège.
+sont un Live Component. Le flux retiré est une LiveProp non modifiable, que la somme de contrôle du composant protège. Le délai
+d'« Annuler » attend tant que le pointeur ou le focus est sur le message, et le focus revient à la ligne rétablie.
 
 La permission demandée devient `atproto repo:io.rssbase.feed.subscription`. `Scope::grantsWritesOf()` compare l'accord du fournisseur au
 scope demandé. `repo:*` et `transition:generic` le couvrent toujours, ce qui garde l'écriture des comptes connectés avant cette story. Les
@@ -61,7 +68,7 @@ crée à la main, et l'enregistrement DNS par flarectl.
 - **`#[AsMessageHandler]`** : le gestionnaire de l'import, seul consommateur du message.
 - **Mercure** (hub intégré à FrankenPHP, `symfony/mercure-bundle`) : prévient la page de la fin de l'import sans interrogation répétée. La
   mise à jour est privée, et le cookie d'autorisation est posé par le bundle au rendu de « Mes flux ». Le transport `local` du hub n'a pas
-  d'historique : la page relit la liste à l'ouverture de l'abonnement, pour ne pas manquer un import plus rapide qu'elle.
+  d'historique : la page relit la liste à la première ouverture de l'abonnement, pour ne pas manquer un import plus rapide qu'elle.
 - **Live Component** (`#[AsLiveComponent]`, `#[LiveAction]`, `#[LiveProp]`) : retire la ligne et propose « Annuler » sans rechargement, et
   se relit à la fin de l'import. Les routes `/_components` sont déjà localisées par hôte (`config/routes/ux_live_component.yaml`).
 - **Contrôleurs Stimulus** : `dismiss` retire le message d'annulation après le délai, sur le modèle de
@@ -77,6 +84,9 @@ crée à la main, et l'enregistrement DNS par flarectl.
 - **Coffre des secrets** : `MERCURE_JWT_SECRET` y rejoint `APP_SECRET`. L'entrypoint de l'image le révèle pour Caddy, et
   `SYMFONY_DECRYPTION_SECRET` reste la seule variable secrète de la production.
 - **Tâche castor** : la publication du lexicon, à côté de `.castor/qa.php` et `.castor/prod.php`.
+- **Limitation de débit** (`symfony/rate-limiter`) : `feed_lookups`, fenêtre glissante de 30 recherches par minute et par DID, sur
+  l'abonnement et le choix.
+- **Pool de cache** `cache.account_pds` : l'adresse du PDS lue dans le document DID, gardée une heure.
 
 ### Alternatives écartées
 
@@ -109,27 +119,29 @@ celle du transport de Messenger.
 |---|---|---|---|
 | `feedUrl` | `string`, format `uri` | non | adresse du flux après redirections, 2048 caractères au plus |
 | `siteUrl` | `string`, format `uri` | oui | lien du site annoncé par le flux ou par Skyreader, 2048 au plus |
-| `title` | `string` | oui | titre annoncé à l'abonnement, ou titre Skyreader à l'import, 512 au plus |
+| `title` | `string` | oui | titre annoncé à l'abonnement, ou titre Skyreader à l'import, 512 graphèmes au plus (5 120 octets dans le schéma) |
 | `createdAt` | `string`, format `datetime` | non | date d'abonnement, gardée par « Annuler » et reprise de Skyreader à l'import |
 
 Les noms des champs sont ceux de Skyreader, pour qu'un lecteur qui lit l'un lise l'autre. Le record est public, comme tout record du dépôt,
 jusqu'à `bascule-public-prive`. Un changement cassant donne une nouvelle NSID (principe 2). L'ajout d'un champ optionnel n'en est pas un.
 
 À l'import, une entrée Skyreader sans `feedUrl` utilisable est ignorée. Un `createdAt` illisible, que Skyreader exige pourtant, prend la date
-de l'import. Le titre est `customTitle`, puis `title`, puis `feedUrl`, coupé à 512 caractères.
+de l'import. Le titre est `customTitle`, puis `title`, puis `feedUrl`, coupé à 512 graphèmes.
 
 ### Nouvelle table `messenger_messages`
 
 Créée par une migration générée (`make:migration`), au schéma du transport Doctrine de Messenger. Elle porte les messages d'import le temps
 de leur consommation, `TokenSet` compris. Sans nouvel essai ni transport d'échec, un message traité est supprimé, réussi ou non. Ses requêtes
 sont celles du transport : `EXPLAIN QUERY PLAN` de sa lecture (`queue_name`, `available_at`, `delivered_at`) avec des lignes représentatives,
-conformément à l'`AGENTS.md`.
+conformément à l'`AGENTS.md`. Relevé sur SQLite avec le SQL du transport et 20 000 messages : la lecture fait `SEARCH m USING INDEX
+IDX_75EA56E0FB7336F0E3BD61CE16BA31DBBF396750 (queue_name=? AND available_at<?)`, sans tri ; la remise et la suppression à
+l'acquittement passent par la clé primaire, le comptage par l'index, couvrant.
 
 ### Modification de l'utilisateur en session (`AtProtoUser`)
 
-`app/src/Security/AtProtoUser.php` : ajout de `?Pds $pds`, renseigné à la connexion depuis `Identity`. Une session ouverte avant cette story
-ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse à `null`. L'adresse est alors retrouvée depuis le DID
-(`IdentityResolver::resolveDid()`) et mise en cache dans `cache.app` par DID.
+Aucune : un sixième paramètre du constructeur dépasse le seuil de Mago. L'adresse du PDS est lue dans le document DID par
+`App\Subscription\AccountPds` pour toutes les sessions, et gardée une heure dans le pool `cache.account_pds`. Une session ouverte avant
+cette story se relit donc sans changement.
 
 ### Nouvelles clés de session
 
@@ -149,56 +161,78 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
 | `app/src/AtProto/OAuth/RepoPermission.php` | Une permission `repo` d'un scope : collections, actions, encodage, accord découpé (livré, `26ccc34`). |
 | `app/src/Security/GrantedAccess.php` | L'identité et le droit d'écriture que rend `AuthorizationFlow::complete()` (livré, `26ccc34`). |
 | `app/src/Security/PdsNonce.php` | Le nonce DPoP du PDS, gardé en session. |
-| `app/src/AtProto/Repo/RepoClient.php` | `listRecords` anonyme et paginé, `applyWrites` authentifié (DPoP avec `ath`, nonce passé et rendu, relance sur `use_dpop_nonce`). |
+| `app/src/AtProto/Repo/RepoClient.php` | `listRecords` anonyme et paginé en 20 s au plus, `getRecord`, `applyWrites` authentifié (DPoP avec `ath`, nonce passé et rendu, relance sur `use_dpop_nonce`). |
+| `app/src/AtProto/Repo/WriteAnswer.php` | La réponse du PDS à une écriture : statut, nonce, demande de nonce, refus. |
+| `app/src/AtProto/Repo/RecordDatetime.php` | Lecture stricte et écriture des dates RFC 3339 des records. |
+| `app/src/AtProto/Deadline.php` | L'échéance d'une opération de plusieurs requêtes : le temps restant de chacune. |
 | `app/src/AtProto/Repo/Record.php` | Un record lu : clé, valeur (`JsonObject`). |
 | `app/src/AtProto/Repo/Write.php` | Une opération d'`applyWrites` : création (collection, clé, valeur) ou suppression (collection, clé). |
 | `app/src/AtProto/Repo/Exception/WriteRefused.php` | Le PDS refuse l'écriture (401 hors nonce, 403) : le compte est traité comme sans droit d'écriture. |
 | `app/src/Feed/FeedAddress.php` | Objet valeur : adresse d'un flux, forme normalisée, clé de record. |
+| `app/src/Feed/Base32.php` | Base32 minuscule sans remplissage, pour la clé. |
+| `app/src/Feed/Feed.php` | Un flux lu : adresse après redirections, titre, site. |
+| `app/src/Feed/FeedCandidate.php` | Un flux qu'une page annonce, avec son titre. |
+| `app/src/Feed/FeedPage.php` | La découverte par `<link rel="alternate">` dans une page HTML. |
+| `app/src/Feed/FeedTitle.php` | Le titre tel que le lexicon le garde : une ligne, 512 graphèmes. |
+| `app/src/Feed/WebAddress.php` | Les liens d'un document résolus contre son adresse, comme un navigateur. |
 | `app/src/Feed/FeedDocument.php` | Lit un flux RSS 2.0 ou Atom 1.0 : titre, lien du site. Refuse un document illisible. |
 | `app/src/Feed/FeedLocator.php` | Ouvre une adresse saisie : flux direct, page à un flux, page à plusieurs flux, page sans flux, injoignable. |
 | `app/src/Feed/LocatedFeeds.php` | Résultat de la découverte : un flux prêt, ou des candidats avec leur titre. |
 | `app/src/Feed/Exception/FeedUnreachable.php` | Adresse injoignable, réseau privé compris. |
 | `app/src/Feed/Exception/NoFeedFound.php` | Page sans flux, ou flux illisible. |
 | `app/src/Subscription/Subscription.php` | Une ligne de « Mes flux » : flux, titre, site, date. |
-| `app/src/Subscription/SubscriptionList.php` | Les records lus : dédoublonnage par clé, ordre par date décroissante. |
+| `app/src/Subscription/SubscriptionList.php` | Les records lus : dédoublonnage par adresse normalisée, ordre par date décroissante. |
+| `app/src/Subscription/RemovedFeed.php` | Le flux retiré, en LiveProp signée, que « Annuler » réécrit. |
 | `app/src/Subscription/Subscriptions.php` | Lire la liste, s'abonner, se désabonner, annuler. |
 | `app/src/Subscription/AccountPds.php` | L'adresse du PDS de l'utilisateur : celle de la session, ou celle du DID pour une session plus ancienne, en cache. |
 | `app/src/Subscription/Import/SkyreaderSelection.php` | Des records Skyreader aux abonnements à écrire : filtre `sourceType`, dédoublonnage par clé, titre, site, date. |
 | `app/src/Subscription/Import/ImportFromSkyreader.php` | Le message : DID, PDS, `TokenSet`. |
-| `app/src/Subscription/Import/ImportFromSkyreaderHandler.php` | Vérifie le compte vide, lit Skyreader, écrit par lots de 200 avec annulation, publie la fin de l'import. Journalise ses erreurs. |
+| `app/src/Subscription/Import/ImportFromSkyreaderHandler.php` | Vérifie le compte vide, lit Skyreader, écrit par lots de 200, relit la collection après un lot en échec pour garder un import complet ou reprendre un partiel, publie la fin de l'import. Journalise ses erreurs. |
 | `app/src/Subscription/Import/PendingImport.php` | L'import en attente dans la session, et le topic Mercure du DID. |
 | `app/src/EventListener/ImportOnLoginListener.php` | Sur `LoginSuccessEvent`, avec `canWrite` : envoie le message et marque l'import en attente. |
-| `app/src/Twig/Components/FeedList.php` | Live Component : liste, « Se désabonner », « Annuler », relecture à la fin de l'import. |
+| `app/src/Controller/SubscribeController.php` | POST d'abonnement et POST de choix, limités par `feed_lookups`. |
+| `app/src/Controller/FeedsPage.php` | Le rendu de « Mes flux », repris par les formulaires en échec. |
+| `app/src/Twig/Components/FeedList.php` | Live Component : liste, « Se désabonner », « Annuler », relecture à la fin de l'import, réapprobation après un refus d'écriture. |
 | `app/templates/components/FeedList.html.twig` | Rendu de la liste, du message d'annulation et de l'état vide. |
 | `app/templates/feeds/choose.html.twig` | Choix entre plusieurs flux d'un site. |
+| `app/templates/feeds/_reauthorize.html.twig` | Le formulaire « Approuver de nouveau », de la page et de la liste. |
 | `app/assets/controllers/dismiss_controller.js` | Retire le message d'annulation après le délai. |
 | `app/assets/controllers/import_listener_controller.js` | S'abonne au topic de l'import, demande le rendu du composant à l'ouverture et à l'événement, puis se désabonne. |
 | `app/config/packages/messenger.yaml` | Transport `async` (Doctrine) sans nouvel essai ni transport d'échec, `sync://` en test, routage du message. |
 | `app/config/packages/mercure.yaml` | Hub, URL publique, secret JWT (recette du bundle, ajustée). |
-| `app/src/Migrations/Version*.php` (nom donné par la génération) | Table `messenger_messages`, générée. |
-| `app/tests/Fake/FakeRepository.php` | Dépôts du faux PDS : `listRecords` paginé, `applyWrites` atomique (refus d'une clé existante), DPoP vérifiée avec `ath` et nonce. |
+| `app/src/Migrations/Version20261124173530.php` | Table `messenger_messages`, générée. |
+| `app/config/routes/fake_mercure_hub.yaml` | En test, `/.well-known/mercure` servi par `FakeMercureStream`. |
+| `app/tests/Fake/FakeRepository.php` | Dépôts du faux PDS : `listRecords` paginé, `applyWrites` atomique (refus d'une clé existante), DPoP vérifiée avec `ath` et nonce, écriture en échec, réponse perdue, écriture d'un autre client. |
+| `app/tests/Fake/FakeRepositoryReads.php`, `FakeRepositoryWrites.php`, `FakeResourceAccess.php`, `FakeOutages.php`, `FakeField.php`, `FakeTokens.php`, `FakeSkyreader.php` | Le faux PDS découpé pour les seuils de Mago : lectures, contrôles d'écriture, jeton et preuve, pannes, champs, jetons d'Alice, records Skyreader. |
+| `app/tests/Fake/FakeHub.php` | Le hub Mercure des tests, qui garde les mises à jour. |
+| `app/tests/Fake/FakeMercureStream.php` | Le flux du hub dans les tests navigateur : cookie et sujet exigés, rien de rejoué. |
 | `app/tests/Fake/FakeWeb.php` | Faux sites et faux flux : RSS, Atom, page à un ou plusieurs flux, page sans flux, redirections. |
 | `app/tests/Unit/AtProto/OAuth/ScopeTest.php` | Accord couvrant ou non le scope demandé (livré, `26ccc34`, à adapter à une collection). |
 | `app/tests/Unit/Feed/FeedAddressTest.php` | Normalisation et clé. |
 | `app/tests/Unit/Feed/FeedDocumentTest.php` | RSS, Atom, sans titre, illisible, entités externes refusées. |
-| `app/tests/Unit/Feed/FeedLocatorTest.php` | Les cinq issues de la découverte, liens relatifs, redirections, réseau privé. |
+| `app/tests/Unit/Feed/FeedLocatorTest.php`, `FeedLocatorRedirectionTest.php`, `FeedLocatorDeadlineTest.php` | Les cinq issues de la découverte, liens relatifs ; redirections, réseau privé ; durée d'une recherche. |
 | `app/tests/Unit/Subscription/SubscriptionListTest.php` | Dédoublonnage, ordre. |
 | `app/tests/Unit/Subscription/Import/SkyreaderSelectionTest.php` | Filtre, dédoublonnage, titre, site, date, entrées inutilisables. |
-| `app/tests/Unit/AtProto/Repo/RepoClientTest.php` | `ath`, relance sur `use_dpop_nonce`, nonce rendu, pagination, 401 et 403 en `WriteRefused`, 5xx injoignable. |
-| `app/tests/Integration/Subscription/ImportFromSkyreaderHandlerTest.php` | Lots de 200, annulation, compte non vide, jeton expiré, publication dans tous les cas. |
+| `app/tests/Unit/AtProto/Repo/RepoClientReadTest.php`, `RepoClientWriteTest.php` | Pagination, durée d'une liste, lecture d'un record ; `ath`, relance sur `use_dpop_nonce`, nonce rendu, 401 et 403 en `WriteRefused`, 5xx injoignable. |
+| `app/tests/Integration/Subscription/ImportFromSkyreaderHandlerTest.php`, `ImportTakeBackTest.php`, `RunsTheImport.php` | Lots de 200, compte non vide, jeton refusé, publication dans tous les cas ; reprise après un lot en échec ou sans réponse, import complet gardé, abonnement à la main gardé. |
 | `app/tests/Functional/WritePermissionTest.php` | Droit d'écriture accordé ou non à la connexion (livré, `26ccc34`, à adapter à une collection). |
-| `app/tests/Functional/SubscribeTest.php` | Abonnement par le formulaire et la page de choix, échecs, doublon, compte sans écriture, PDS injoignable. |
+| `app/tests/Functional/SubscribeTest.php`, `SubscribeFailureTest.php`, `SubscribeLimitTest.php`, `SubscribesThroughTheForm.php` | Abonnement par le formulaire et la page de choix ; échecs, doublon, compte sans écriture, PDS injoignable, refus d'écriture ; limite de débit. |
 | `app/tests/Functional/ReauthorizeTest.php` | Réapprobation : départ chez le fournisseur, retour sur « Mes flux » avec l'écriture, import fait. |
 | `app/tests/Functional/ImportOnLoginTest.php` | Connexion qui importe, compte non nouveau, sans écriture, échec puis import à la connexion suivante, cookie Mercure. |
-| `app/tests/E2E/FeedsBrowserTest.php` | Abonnement, désabonnement et « Annuler » dans un vrai navigateur, liste remplie après une connexion qui importe. |
+| `app/tests/Functional/ImportListeningTest.php` | Fenêtre d'écoute : expiration du jeton fixée par la connexion, fin de l'écoute. |
+| `app/tests/E2E/FeedsBrowserTest.php`, `UnsubscribeBrowserTest.php`, `BrowsesMyFeeds.php` | Abonnement, désabonnement et « Annuler » dans un vrai navigateur, liste remplie après une connexion qui importe, une relecture par ouverture du flux ; délai d'« Annuler » au clavier, second désabonnement, réapprobation dans la liste. |
 
 ### Fichiers à modifier
 
 | Fichier | Modification |
 |---|---|
-| `app/composer.json`, `app/composer.lock`, `app/symfony.lock` | `symfony/messenger`, `symfony/doctrine-messenger`, `symfony/mercure-bundle`, et leurs recettes. |
+| `app/composer.json`, `app/composer.lock`, `app/symfony.lock` | `symfony/messenger`, `symfony/doctrine-messenger`, `symfony/mercure-bundle`, et leurs recettes ; `twig/html-extra` 3.31.1 pour les avis de sécurité du jour. |
 | `app/config/bundles.php`, `app/config/reference.php`, `app/config/schema.json` | Bundle Mercure enregistré, références régénérées. |
-| `app/.env` | `MESSENGER_TRANSPORT_DSN`, `MERCURE_URL`, `MERCURE_PUBLIC_URL`, `MERCURE_JWT_SECRET` (valeur de développement, sans secret). |
+| `app/.env` | `MESSENGER_TRANSPORT_DSN`, `MERCURE_URL`, `MERCURE_JWT_SECRET` vide (`castor start` le tire à chaque démarrage). |
+| `app/.env.test` | `MERCURE_JWT_SECRET` des tests. |
+| `app/config/packages/cache.yaml` | Pool `cache.account_pds` d'une heure, en mémoire dans les tests. |
+| `app/config/packages/csrf_protection.yaml` | Jetons sans état `subscribe` et `reauthorize`. |
+| `app/config/packages/rate_limiter.yaml` | Limiteur `feed_lookups`. |
 | `app/config/secrets/prod/` | `MERCURE_JWT_SECRET` dans le coffre de production. |
 | `app/config/services.yaml` | `app.atproto.scope` à `atproto repo:io.rssbase.feed.subscription` (deux collections dans `26ccc34`). Services `feed.client` et `feed.public_network_client`. `BoundedHttpClient` reçoit ses limites en arguments. En test, `feed.public_network_client` pointe sur le faux réseau. |
 | `app/config/packages/http_client.yaml` | Client scopé `feed.http_client` (`^https?://`), et sa réponse simulée en test. |
@@ -206,21 +240,22 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
 | `app/src/AtProto/OAuth/Scope.php` | `grantsWritesOf()` compare l'accord au scope demandé (livré, `26ccc34`). |
 | `app/src/AtProto/OAuth/DpopKey.php` | Preuve avec jeton d'accès (`ath`), et nonce passé par l'appelant pour un serveur de ressources. |
 | `app/src/Security/AuthorizationFlow.php` | `complete()` rend un `GrantedAccess` (livré, `26ccc34`). |
-| `app/src/Security/AtProtoUser.php` | Ajout de `?Pds $pds`, repris par `__unserialize()`. |
-| `app/src/Security/AtProtoAuthenticator.php` | Lit `GrantedAccess` (livré, `26ccc34`), passe le PDS de l'identité à l'utilisateur. |
-| `app/src/Controller/FeedsController.php` | Page « Mes flux » (formulaire, composant, cookie Mercure si un import est en attente), POST d'abonnement, POST de choix, POST de réapprobation. |
+| `app/src/Security/AtProtoUser.php` | Commentaire de `canWrite` : l'écriture de tout ce que RssBase demande. |
+| `app/src/Security/AtProtoAuthenticator.php` | Lit `GrantedAccess` (livré, `26ccc34`). |
+| `app/src/Controller/FeedsController.php` | Page « Mes flux » par `FeedsPage`, POST de réapprobation. |
 | `app/templates/feeds/index.html.twig` | Formulaire en tête, message du compte sans écriture et bouton de réapprobation, message de liste indisponible, composant, abonnement à l'import. |
 | `app/translations/messages+intl-icu.fr.yaml` | Libellés `feeds.*` : formulaire, choix, échecs, doublon, désabonnement, annulation, sans écriture, indisponible, état vide. |
 | `app/translations/messages+intl-icu.en.yaml` | Les mêmes en anglais. |
 | `app/tests/Fake/FakeAtProtoNetwork.php` | Délègue les requêtes du dépôt à `FakeRepository` et celles du web à `FakeWeb`, remet les deux à zéro. |
+| `app/tests/Fake/FakeAuthorizationServer.php`, `FakeOAuthStore.php`, `FakeTokenGrants.php`, `FakeOAuthEndpoints.php`, `FakeDpopVerifier.php`, `FakeJwt.php` | Jetons d'accès gardés pour le faux PDS, preuve DPoP avec `ath` et nonce propre à chaque serveur, expiration d'un JWT. |
 | `app/tests/Functional/ClientMetadataTest.php` | Scope attendu restreint (livré à deux collections, à réduire). |
-| `app/tests/Functional/AccountDisplayTest.php` | « Mes flux » vide affiche désormais le formulaire. |
 | `app/tests/Unit/AtProto/OAuth/OAuthClientTest.php` | Vérifie le scope accordé plutôt que `grantsWrite()` (livré, `26ccc34`). |
 | `infra/frankenphp/Caddyfile` | Hub Mercure avec JWT publieur et abonné, importé en développement (avec `anonymous` pour le rechargement à chaud) et en production. |
 | `infra/packages/docker-image-prod.nix` | L'entrypoint révèle `MERCURE_JWT_SECRET` pour Caddy et lance une boucle `messenger:consume` en arrière-plan avant FrankenPHP. `MERCURE_URL` vise le hub local. |
 | `infra/packages/app.nix` | `vendorHash` réécrit par `castor prod:build` après le changement de `composer.lock`. |
 | `castor.php` | `start` lance `messenger:consume` à côté du watcher Tailwind, arrêté avec lui. |
 | `AGENTS.md` | Le lexicon (`lexicons/`) et sa publication, le worker de Messenger, le hub Mercure et son secret, le nonce DPoP du PDS en session. |
+| `.env.dist` | `RSSBASE_LEXICON_HANDLE` et `RSSBASE_LEXICON_APP_PASSWORD` de `castor lexicon:publish`. |
 | `forge/stack.md` | Messenger, Mercure, records écrits dans le PDS, client des flux. Passe de `/forge:sync`, pas de l'implémentation. |
 
 ## Hors scope
@@ -264,21 +299,22 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
 | `app/src/AtProto/OAuth/Scope.php` | unit | Écriture accordée pour la collection demandée, `repo:*`, `repo?collection=*` et `transition:generic`. Refusée pour l'identité seule, une autre collection, des actions retirées ou une permission invalide. |
 | `app/src/Feed/FeedAddress.php` | unit | `http`/`https`, casse de l'hôte, port par défaut, fragment, barre finale, requête gardée, clé stable de 52 caractères dans le jeu autorisé. |
 | `app/src/Feed/FeedDocument.php` | unit | Titre et lien en RSS 2.0 et Atom 1.0, flux sans titre, XML illisible, document qui n'est pas un flux, entité externe ignorée. |
-| `app/src/Feed/FeedLocator.php` | unit | Flux direct, page à un flux, page à plusieurs flux avec titres, page sans flux, injoignable, lien relatif résolu, adresse finale après redirection, `127.0.0.1` refusé par le vrai `NoPrivateNetworkHttpClient`. |
+| `app/src/Feed/FeedLocator.php` | unit | Flux direct, page à un flux, page à plusieurs flux avec titres, page sans flux, injoignable, lien relatif résolu, adresse finale après redirection, `127.0.0.1` refusé par le vrai `NoPrivateNetworkHttpClient`, redirections arrêtées au bout des 15 s d'une recherche, temps restant passé au flux qu'une page annonce. |
 | `app/src/Subscription/SubscriptionList.php` | unit | Deux records d'un même flux en une ligne, ordre décroissant, titre absent remplacé par l'adresse. |
 | `app/src/Subscription/Import/SkyreaderSelection.php` | unit | Entrées non RSS écartées, doublons d'adresse en un abonnement, titre `customTitle` puis `title` puis adresse, `createdAt` gardé ou remplacé par la date de l'import, entrée sans `feedUrl` ignorée. |
-| `app/src/AtProto/Repo/RepoClient.php` | unit | Claim `ath`, relance unique sur `use_dpop_nonce`, nonce rendu à l'appelant, pagination jusqu'au dernier curseur, 401 et 403 en `WriteRefused`, 5xx et délai en injoignable. |
-| `app/src/Subscription/Import/ImportFromSkyreaderHandler.php` | integration | 201 flux en deux lots, échec du second lot qui supprime le premier, compte non vide qui n'écrit rien, jeton refusé, publication sur le hub de test dans chaque cas. |
+| `app/src/AtProto/Repo/RepoClient.php` | unit | Claim `ath`, relance unique sur `use_dpop_nonce`, nonce rendu à l'appelant, pagination jusqu'au dernier curseur, liste arrêtée au bout de 20 s, 401 et 403 en `WriteRefused`, 5xx et délai en injoignable. |
+| `app/src/Subscription/Import/ImportFromSkyreaderHandler.php` | integration | 201 flux en deux lots, échec du second lot qui supprime le premier, lot écrit sans réponse repris avec les autres, import complet gardé quand la dernière réponse se perd, abonnement fait à la main gardé, compte non vide qui n'écrit rien, jeton refusé, publication sur le hub de test dans chaque cas. |
 | `app/src/EventListener/ImportOnLoginListener.php` | functional | En `sync://` : connexion qui importe dans le faux dépôt et liste les flux, compte non nouveau, compte sans écriture, échec puis import à la connexion suivante, cookie Mercure posé par « Mes flux » après une connexion. |
-| `app/src/Controller/FeedsController.php` | functional | Abonnement RSS, Atom, par site, page de choix, saisie sans schéma et avec espaces, injoignable, sans flux, réseau privé, doublon, doublon en `http`, compte sans écriture (pas de formulaire, 403 sur le POST), PDS injoignable, record écrit lu dans le faux dépôt. |
+| `app/src/Controller/SubscribeController.php` | functional | Abonnement RSS, Atom, par site, page de choix, saisie sans schéma et avec espaces, injoignable, sans flux, doublon, doublon en `http`, compte sans écriture (pas de formulaire, 403 sur le POST), écriture refusée (bloc de réapprobation), PDS injoignable, record écrit lu dans le faux dépôt, 429 sans requête au site au-delà de la limite, choix compté dans la limite. Le réseau privé se vérifie en unit sur `FeedLocator`. |
 | `app/src/Controller/FeedsController.php` (réapprobation) | functional | POST avec CSRF, départ chez le faux fournisseur avec le handle, retour sur « Mes flux » avec l'écriture accordée et l'import fait. |
-| `app/src/Twig/Components/FeedList.php` | E2E | Désabonnement (record supprimé), « Annuler » qui rétablit la ligne à sa place, message retiré après le délai, liste remplie après une connexion qui importe. |
-| `app/src/Security/AtProtoUser.php` | functional | Une session sérialisée sans PDS se relit, et le PDS est retrouvé par le DID. |
+| `app/src/Twig/Components/FeedList.php` | functional + E2E | Désabonnement (record supprimé), « Annuler » qui rétablit la ligne à sa place et rend le focus à sa ligne, délai suspendu sous le focus puis message retiré, au clavier seul, second désabonnement avec son propre message, réapprobation après un désabonnement refusé, liste remplie après une connexion qui importe, une seule relecture quand le flux se rouvre, jeton qui expire avec la fenêtre de la connexion et fin de l'écoute (functional). |
+| `app/src/Subscription/AccountPds.php` | functional | Le PDS lu dans le document DID, par toutes les requêtes qui lisent ou écrivent le dépôt (aucun test propre : la session ne change pas de forme). |
 
 **Hors scope tests** :
 
-- Le chemin navigateur de Mercure (abonnement, événement, rendu) : la suite `e2e` passe par le noyau de test, pas par FrankenPHP, et n'a pas
-  de hub. Il se vérifie à la main à l'étape 9 sur `castor start`.
+- Le hub de FrankenPHP : la suite `e2e` passe par le noyau de test, qui sert un faux flux (`FakeMercureStream`, cookie et sujet exigés,
+  rien de rejoué). L'événement de fin d'import n'y arrive jamais, faute de concurrence dans le noyau : le hub réel se vérifie à la main à
+  l'étape 9 sur `castor start`.
 - La boucle du worker dans l'image : vérifiée à la main à l'étape 6, en lançant l'image construite.
 - La publication du lexicon (`.castor/lexicon.php`) : elle écrit dans un vrai compte, et se vérifie à la main en résolvant le schéma publié.
 - L'accord de la permission restreinte par un vrai fournisseur : vérifié à la main à l'étape 1, aucun faux ne prouve le comportement d'un
@@ -385,36 +421,37 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
 
 ## Critères de sortie
 
-- [ ] Le scope demandé ne nomme que `io.rssbase.feed.subscription`, et un vrai fournisseur l'accorde (ou la question ouverte est tranchée).
+- [x] Le scope demandé ne nomme que `io.rssbase.feed.subscription`, et un vrai fournisseur l'accorde (ou la question ouverte est tranchée).
 - [ ] Un abonnement créé avec un vrai compte, et un flux importé de Skyreader, se relisent par `com.atproto.repo.getRecord` sans passer par
   RssBase.
 - [ ] Le schéma de `io.rssbase.feed.subscription` se résout par `_lexicon.feed.rssbase.io`.
-- [ ] Aucune donnée d'abonnement dans SQLite. La seule table ajoutée est `messenger_messages`, vide une fois les messages consommés, et
+- [x] Aucune donnée d'abonnement dans SQLite. La seule table ajoutée est `messenger_messages`, vide une fois les messages consommés, et
   l'`EXPLAIN QUERY PLAN` de sa lecture est consigné.
 - [ ] Un import de plus de 200 flux écrit en plusieurs lots, et l'échec d'un lot ne laisse aucun record importé.
-- [ ] Les tests ne quittent jamais la machine : faux PDS, faux sites et hub de test pour chaque adresse.
-- [ ] Une session ouverte avant cette story reste connectée et voit « Mes flux ».
-- [ ] L'image de production démarre FrankenPHP et le worker avec la seule variable `SYMFONY_DECRYPTION_SECRET`.
-- [ ] Suite de tests du projet verte (`default` et `e2e`), sans nouvelle régression.
-- [ ] `CI=1 nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, `composer audit`.
+- [x] Les tests ne quittent jamais la machine : faux PDS, faux sites et hub de test pour chaque adresse.
+- [x] Une session ouverte avant cette story reste connectée et voit « Mes flux ».
+- [x] L'image de production démarre FrankenPHP et le worker avec la seule variable `SYMFONY_DECRYPTION_SECRET`.
+- [x] Suite de tests du projet verte (`default` et `e2e`), sans nouvelle régression.
+- [x] `CI=1 nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, `composer audit`.
 
 ## Risques et mitigations
 
 | Risque | Probabilité | Mitigation |
 |---|---|---|
 | Un vrai fournisseur n'accorde pas `repo:io.rssbase.feed.subscription` | moyenne | Étape 1 avant tout le reste. La question ouverte prépare les deux issues. |
-| Worker non supervisé : arrêté sans SIGTERM à l'arrêt du conteneur, ou tombé | moyenne | La boucle de l'entrypoint le relance. Un message interrompu revient après le délai de redélivrance du transport. Son jeton a peut-être expiré : échec silencieux, import à la connexion suivante. |
+| Worker non supervisé : arrêté sans SIGTERM à l'arrêt du conteneur, ou tombé | moyenne | La boucle de l'entrypoint le relance. Un message interrompu revient après le délai de redélivrance du transport. Son jeton a peut-être expiré : échec silencieux, import à la connexion suivante. Un worker tué entre deux lots laisse les lots déjà écrits : l'import reste partiel. |
 | Jetons au repos dans `messenger_messages` | faible | Même volume et même exposition que les fichiers de session. Pas de nouvel essai ni de transport d'échec : le message est supprimé à la consommation. |
 | Jeton d'accès expiré avant la consommation | faible | Le worker ne rafraîchit pas (le refresh token est à usage unique et appartient à la session). Échec silencieux, import à la connexion suivante (pitch, règle 15). |
-| Événement Mercure perdu, l'import finissant avant l'abonnement (transport `local` sans historique) | moyenne | La page relit la liste à l'ouverture de l'abonnement, puis à l'événement. |
+| Événement Mercure perdu, l'import finissant avant l'abonnement (transport `local` sans historique) | moyenne | La page relit la liste à la première ouverture de l'abonnement, puis à l'événement. Un événement publié pendant une réouverture du flux reste perdu. |
 | SQLite partagé entre les requêtes web et le worker | faible | Écritures courtes du transport, délai d'attente du verrou de SQLite. À observer à l'étape 6. |
 | Échec d'un lot puis échec de l'annulation | faible | L'import partiel reste et le compte n'est plus nouveau. Le cas est journalisé avec le DID. |
+| Lot abandonné par le client au bout de 10 s, que le PDS écrit après la relecture | faible | Non couvert : la relecture ne le voit pas, et le lot reste. Deux workers défont aussi l'import l'un de l'autre : un seul consomme la file. |
 | Réponse d'une création sur une clé existante inconnue | moyenne | Relevée sur un vrai PDS à l'étape 3 et reproduite dans `FakeRepository`. |
 | Limite de débit du PDS sur les écritures (3 points par création dans le PDS de référence) | faible | Un import par compte et par connexion. Un refus du PDS est un échec silencieux comme un autre. |
-| Adresse saisie utilisée pour atteindre le réseau interne (SSRF) | moyenne | `NoPrivateNetworkHttpClient` à chaque saut de redirection, testé en unitaire avec le vrai client. Le flux choisi sur la page de choix est rouvert, jamais cru sur parole. L'import n'ouvre aucune adresse. |
+| Adresse saisie utilisée pour atteindre le réseau interne (SSRF) | moyenne | `NoPrivateNetworkHttpClient` à chaque saut de redirection, testé en unitaire avec le vrai client. Le flux choisi sur la page de choix est rouvert, jamais cru sur parole. L'import n'ouvre aucune adresse. Une recherche tient en 15 s, et un compte ouvre 30 adresses par minute au plus. |
 | XML hostile (entités externes, document énorme) | faible | Plafond de 2 Mio, lecture `dom` sans réseau ni entités externes, testée. |
 | Nonce DPoP du PDS confondu avec celui du serveur d'autorisation | moyenne | Deux nonces séparés en session, et relance sur `use_dpop_nonce` testée contre le faux PDS, qui exige le sien. |
-| Session ancienne sans PDS qui casse à la désérialisation | moyenne | `__unserialize()` et repli sur le DID, testés avec une session sérialisée avant le changement. |
+| Session ancienne sans PDS qui casse à la désérialisation | moyenne | Sans objet : `AtProtoUser` ne change pas de forme, le PDS vient du document DID. |
 | Worker de développement qui garde l'ancien code après une modification | faible | Il est relancé avec `castor start`. Le code de l'import se teste en `sync://`. |
 | Contrat du lexicon figé trop tôt | faible | Champs alignés sur Skyreader, tous optionnels sauf `feedUrl` et `createdAt`. Un ajout optionnel reste compatible. |
 

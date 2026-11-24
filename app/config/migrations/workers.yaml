@@ -1,0 +1,5 @@
+# The migrations of the database of the workers (WORKERS_DATABASE_URL), apart from those of the application, which
+# config/packages/doctrine_migrations.yaml configures. The paths are relative to this file. Every command names both:
+#   bin/console doctrine:migrations:migrate --em=workers --configuration=config/migrations/workers.yaml
+migrations_paths:
+    'App\Worker\Migrations': '../../src/Worker/Migrations'

@@ -15,17 +15,25 @@ use App\Feed\FeedLocator;
 use App\Security\AtProtoUser;
 use App\Subscription\Subscriptions;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The form of "My feeds" that follows a feed, by its address or by the address of its site, and the choice among the
- * feeds of a site. Only an account whose provider granted the write sees the form: the others get no further.
+ * feeds of a site. Only an account whose provider granted the write sees the form: the others get no further. Each
+ * address that the form names is opened: the lookups of an account are limited (config/packages/rate_limiter.yaml).
  */
 final class SubscribeController extends AbstractController
 {
+    public function __construct(
+        #[Target('feed_lookups')]
+        private readonly RateLimiterFactoryInterface $lookups,
+    ) {}
+
     #[Route('/feeds', name: 'feeds_subscribe', methods: ['POST'])]
     public function subscribe(
         Request $request,
@@ -34,7 +42,10 @@ final class SubscribeController extends AbstractController
         FeedsPage $page,
     ): Response {
         $typed = $request->request->getString('address');
-        $this->denyUnlessWriting($request);
+
+        if (!$this->mayLookUp($request)) {
+            return self::tooManyLookups($page, $typed);
+        }
 
         try {
             $located = $locator->locate($typed);
@@ -65,7 +76,10 @@ final class SubscribeController extends AbstractController
         FeedsPage $page,
     ): Response {
         $chosen = $request->request->getString('feed');
-        $this->denyUnlessWriting($request);
+
+        if (!$this->mayLookUp($request)) {
+            return self::tooManyLookups($page, $chosen);
+        }
 
         try {
             $feed = $locator->open(FeedAddress::tryFrom($chosen) ?? throw new NoFeedFound('No feed was chosen.'));
@@ -87,6 +101,7 @@ final class SubscribeController extends AbstractController
                 $typed,
                 error: new TranslatableMessage('feeds.error.write_refused'),
                 status: Response::HTTP_FORBIDDEN,
+                askApproval: true,
             );
         } catch (AccountNotFound|ProviderUnreachable) {
             return $page->render($typed, error: new TranslatableMessage('feeds.error.pds_unreachable'));
@@ -97,7 +112,10 @@ final class SubscribeController extends AbstractController
             : $page->render($typed, error: new TranslatableMessage('feeds.error.already_followed'));
     }
 
-    private function denyUnlessWriting(Request $request): void
+    /**
+     * @return bool false when the account looked up too many addresses: it waits, and no site is opened
+     */
+    private function mayLookUp(Request $request): bool
     {
         $user = $this->getUser();
         $token = $request->request->getString('_csrf_token');
@@ -105,5 +123,16 @@ final class SubscribeController extends AbstractController
         if (!$user instanceof AtProtoUser || !$user->canWrite || !$this->isCsrfTokenValid('subscribe', $token)) {
             throw $this->createAccessDeniedException();
         }
+
+        return $this->lookups->create($user->did->value)->consume()->isAccepted();
+    }
+
+    private static function tooManyLookups(FeedsPage $page, string $typed): Response
+    {
+        return $page->render(
+            $typed,
+            error: new TranslatableMessage('feeds.error.too_many_lookups'),
+            status: Response::HTTP_TOO_MANY_REQUESTS,
+        );
     }
 }

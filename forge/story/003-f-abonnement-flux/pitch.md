@@ -103,34 +103,34 @@ C'est aussi la première fois que RssBase écrit dans le compte de l'utilisateur
 
 ## Critères d'acceptation
 
-- [ ] Saisir l'adresse d'un flux RSS ajoute ce flux en tête de « Mes flux », avec son titre.
-- [ ] Saisir l'adresse d'un flux Atom l'ajoute de la même façon.
-- [ ] Saisir l'adresse d'un site qui annonce un seul flux abonne à ce flux, sans étape de plus.
-- [ ] Saisir l'adresse d'un site qui annonce plusieurs flux les liste avec leur titre, et seul le flux choisi est ajouté.
-- [ ] Une adresse saisie sans `https://` et entourée d'espaces abonne au même flux que l'adresse complète.
-- [ ] Une adresse injoignable ramène au formulaire avec la saisie conservée et un message qui dit que l'adresse est injoignable.
-- [ ] Une page sans flux ramène au formulaire avec la saisie conservée et un message distinct de celui de l'adresse injoignable.
-- [ ] Une adresse du réseau privé est refusée avec le message de l'adresse injoignable.
-- [ ] S'abonner à un flux déjà suivi affiche un message qui le dit, et la liste reste inchangée.
-- [ ] S'abonner à l'adresse en `http` d'un flux déjà suivi en `https` affiche le message du flux déjà suivi.
+- [x] Saisir l'adresse d'un flux RSS ajoute ce flux en tête de « Mes flux », avec son titre.
+- [x] Saisir l'adresse d'un flux Atom l'ajoute de la même façon.
+- [x] Saisir l'adresse d'un site qui annonce un seul flux abonne à ce flux, sans étape de plus.
+- [x] Saisir l'adresse d'un site qui annonce plusieurs flux les liste avec leur titre, et seul le flux choisi est ajouté.
+- [x] Une adresse saisie sans `https://` et entourée d'espaces abonne au même flux que l'adresse complète.
+- [x] Une adresse injoignable ramène au formulaire avec la saisie conservée et un message qui dit que l'adresse est injoignable.
+- [x] Une page sans flux ramène au formulaire avec la saisie conservée et un message distinct de celui de l'adresse injoignable.
+- [x] Une adresse du réseau privé est refusée avec le message de l'adresse injoignable.
+- [x] S'abonner à un flux déjà suivi affiche un message qui le dit, et la liste reste inchangée.
+- [x] S'abonner à l'adresse en `http` d'un flux déjà suivi en `https` affiche le message du flux déjà suivi.
 - [ ] Un abonnement créé dans RssBase se lit dans le compte AT Protocol de l'utilisateur avec un outil tiers, sans passer par RssBase.
 - [ ] Un abonnement créé dans RssBase apparaît sur un second appareil connecté au même compte, et après une déconnexion puis une reconnexion.
 - [ ] À la connexion d'un compte sans abonnement RssBase, ses abonnements Skyreader à des flux RSS ou Atom apparaissent dans « Mes flux » sans recharger la page, avec leur titre Skyreader et dans l'ordre de leurs dates d'abonnement Skyreader ; une entrée Skyreader qui n'est pas un flux RSS ou Atom n'apparaît pas.
-- [ ] Après l'import, les flux importés se lisent dans le compte de l'utilisateur au format de RssBase, et ses abonnements Skyreader y sont toujours, inchangés.
-- [ ] Un flux enregistré deux fois dans Skyreader n'apparaît qu'une fois après l'import.
-- [ ] La connexion d'un compte qui a déjà au moins un abonnement RssBase n'ajoute aucun flux de Skyreader.
-- [ ] Quand l'import échoue, la connexion aboutit quand même sur « Mes flux », et l'import a lieu à la connexion suivante.
-- [ ] Un compte sans droit d'écriture n'importe rien de Skyreader ; après sa réapprobation, ses flux Skyreader apparaissent dans « Mes flux ».
-- [ ] Les flux sont classés du plus récemment ajouté au plus ancien.
-- [ ] Le lien d'une ligne ouvre le site du flux.
-- [ ] Se désabonner d'un flux le retire de la liste et du compte de l'utilisateur ; il n'y est plus à la visite suivante.
-- [ ] Se désabonner d'un flux importé laisse son abonnement Skyreader dans le compte.
-- [ ] « Annuler » après un désabonnement rétablit le flux à la même place dans la liste.
-- [ ] Sans aucun flux, « Mes flux » affiche un état vide qui invite à s'abonner.
-- [ ] À la connexion, le fournisseur demande l'approbation de l'écriture des seuls abonnements RssBase, et non de tout le compte.
-- [ ] Un compte sans droit d'écriture voit sa liste sans formulaire ni désabonnement, avec un message et un bouton qui le renvoie chez son fournisseur, puis sur « Mes flux ».
-- [ ] Le format des abonnements de RssBase est documenté publiquement.
-- [ ] Tous les écrans et messages de cette feature existent en français et en anglais.
+- [x] Après l'import, les flux importés se lisent dans le compte de l'utilisateur au format de RssBase, et ses abonnements Skyreader y sont toujours, inchangés.
+- [x] Un flux enregistré deux fois dans Skyreader n'apparaît qu'une fois après l'import.
+- [x] La connexion d'un compte qui a déjà au moins un abonnement RssBase n'ajoute aucun flux de Skyreader.
+- [x] Quand l'import échoue, la connexion aboutit quand même sur « Mes flux », et l'import a lieu à la connexion suivante.
+- [x] Un compte sans droit d'écriture n'importe rien de Skyreader ; après sa réapprobation, ses flux Skyreader apparaissent dans « Mes flux ».
+- [x] Les flux sont classés du plus récemment ajouté au plus ancien.
+- [x] Le lien d'une ligne ouvre le site du flux.
+- [x] Se désabonner d'un flux le retire de la liste et du compte de l'utilisateur ; il n'y est plus à la visite suivante.
+- [x] Se désabonner d'un flux importé laisse son abonnement Skyreader dans le compte.
+- [x] « Annuler » après un désabonnement rétablit le flux à la même place dans la liste.
+- [x] Sans aucun flux, « Mes flux » affiche un état vide qui invite à s'abonner.
+- [x] À la connexion, le fournisseur demande l'approbation de l'écriture des seuls abonnements RssBase, et non de tout le compte.
+- [x] Un compte sans droit d'écriture voit sa liste sans formulaire ni désabonnement, avec un message et un bouton qui le renvoie chez son fournisseur, puis sur « Mes flux ».
+- [x] Le format des abonnements de RssBase est documenté publiquement.
+- [x] Tous les écrans et messages de cette feature existent en français et en anglais.
 
 ## Hors scope
 

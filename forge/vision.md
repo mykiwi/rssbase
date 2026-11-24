@@ -15,6 +15,7 @@ _Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot str
 | 2026-11-22 | Éditer | Notes pour les features à venir | Pointeur « Login AT Protocol » annoté de la story qui le porte, sync post-livraison de la story 002-f-connexion-atproto |
 | 2026-11-24 | Éditer | Notes pour les features à venir | Pointeur « Login AT Protocol » annoté de la seconde story qui le porte, sync post-livraison de la story 004-f-connexion-guidee |
 | 2026-11-22 | Éditer | Notes pour les features à venir | Pointeur « Lexicon des abonnements » annoté de la story qui le porte, sync post-livraison de la story 003-f-abonnement-flux |
+| 2026-11-24 | Éditer | Hypothèses critiques | Statut de H2 : aucun lexicon communautaire adopté, relevé au cadrage, sync post-livraison de la story 003-f-abonnement-flux |
 
 ## Le problème
 
@@ -94,7 +95,7 @@ L'ancien lecteur est rouvert pour lire au quotidien.
 | # | Hypothèse | Comment l'invalider | Statut |
 |---|-----------|---------------------|--------|
 | 1 | Les spaces AT Protocol (données privées) sont disponibles et utilisables depuis PHP dans le délai de la V1 | Vérifier l'état de la spec et des implémentations PDS/SDK avant le premier plan technique. Plan B acté : stockage local temporaire, puis migration | À tester |
-| 2 | Un lexicon communautaire pour les flux RSS existe et peut être réutilisé | Rechercher les lexicons existants pendant le cadrage technique ; s'aligner dessus plutôt qu'en inventer un | À tester |
+| 2 | Un lexicon communautaire pour les flux RSS existe et peut être réutilisé | Rechercher les lexicons existants pendant le cadrage technique ; s'aligner dessus plutôt qu'en inventer un | Invalidée au cadrage de la story 003 : aucun format commun adopté, Skyreader et Glean publient chacun le leur. RssBase publie `io.rssbase.feed.subscription`, aux noms de champs de Skyreader, et copie les abonnements Skyreader à la première connexion |
 | 3 | Le « social » du second temps apporte une valeur réelle. Contenu non défini ; recommandation : parcourir et suivre les abonnements publics des comptes suivis | Définir le contenu après la V1, puis le prototyper | À tester |
 | 4 | L'état de lecture se réduit à un curseur par flux : la date du dernier article vu, au lieu d'un marqueur par article. Une écriture par flux lu garde le volume d'écritures dans le PDS ou le space négligeable. Contrepartie : impossible de garder un article plus ancien en non-lu, les favoris couvrent ce besoin | Pendant la V1, noter chaque fois qu'un article plus ancien que le curseur aurait dû rester non-lu ; si ça arrive régulièrement, revoir le modèle | À tester |
 

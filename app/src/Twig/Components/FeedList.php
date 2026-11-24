@@ -12,6 +12,7 @@ use App\Subscription\Import\PendingImport;
 use App\Subscription\RemovedFeed;
 use App\Subscription\Subscription;
 use App\Subscription\Subscriptions;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -31,6 +32,8 @@ final class FeedList
 {
     use DefaultActionTrait;
 
+    private const string WRITE_REFUSED = 'feeds.error.write_refused';
+
     /** The feed just unsubscribed from, which "Undo" writes again: Live signs the props it does not write. */
     #[LiveProp]
     public ?RemovedFeed $removed = null;
@@ -43,18 +46,28 @@ final class FeedList
     #[LiveProp]
     public ?string $importTopic = null;
 
+    /**
+     * When the page stops listening, as a Unix timestamp: the end of the window of the import. Each render sets the
+     * cookie of the hub again, and its token keeps this expiry.
+     */
+    #[LiveProp]
+    public ?int $importEndsAt = null;
+
     public function __construct(
         private readonly Subscriptions $subscriptions,
         private readonly Security $security,
         private readonly RequestStack $requests,
+        private readonly ClockInterface $clock,
     ) {}
 
     public function mount(): void
     {
         $user = $this->security->getUser();
+        $endsAt = PendingImport::endOf($this->requests->getSession(), $this->clock->now()->getTimestamp());
 
-        if ($user instanceof AtProtoUser && PendingImport::isPending($this->requests->getSession(), time())) {
+        if ($user instanceof AtProtoUser && null !== $endsAt) {
             $this->importTopic = PendingImport::topicOf($user->did);
+            $this->importEndsAt = $endsAt;
         }
     }
 
@@ -80,11 +93,24 @@ final class FeedList
     }
 
     /**
-     * The subscriber token of the page expires with the window of the import.
+     * The PDS refused the last action: the list offers to approve RssBase again, as "My feeds" does.
      */
-    public function getImportTokenExpiry(): \DateTimeImmutable
+    public function isWriteRefused(): bool
     {
-        return new \DateTimeImmutable(\sprintf('+%d seconds', PendingImport::WINDOW));
+        return self::WRITE_REFUSED === $this->error;
+    }
+
+    /**
+     * @return ?\DateTimeImmutable when the subscriber token of the page expires, at the end of the window of the
+     *                             import, or null when the page does not listen
+     */
+    public function getImportTokenExpiry(): ?\DateTimeImmutable
+    {
+        $endsAt = $this->importEndsAt ?? 0;
+
+        return null === $this->importTopic || $endsAt <= $this->clock->now()->getTimestamp()
+            ? null
+            : new \DateTimeImmutable()->setTimestamp($endsAt);
     }
 
     #[LiveAction]
@@ -96,17 +122,11 @@ final class FeedList
             static fn(Subscription $subscription): bool => $subscription->key() === $key,
         );
 
-        if (null === $subscription) {
-            return;
-        }
-
-        try {
-            $this->subscriptions->unsubscribe($subscription);
-            $this->removed = RemovedFeed::of($subscription);
-        } catch (WriteRefused) {
-            $this->error = new TranslatableMessage('feeds.error.write_refused')->getMessage();
-        } catch (AccountNotFound|ProviderUnreachable) {
-            $this->error = new TranslatableMessage('feeds.error.not_changed')->getMessage();
+        if (null !== $subscription) {
+            $this->write(function () use ($subscription): void {
+                $this->subscriptions->unsubscribe($subscription);
+                $this->removed = RemovedFeed::of($subscription);
+            });
         }
     }
 
@@ -116,17 +136,11 @@ final class FeedList
         $this->error = null;
         $subscription = $this->removed?->subscription();
 
-        if (null === $subscription || !$this->canWrite()) {
-            return;
-        }
-
-        try {
-            $this->subscriptions->restore($subscription);
-            $this->removed = null;
-        } catch (WriteRefused) {
-            $this->error = new TranslatableMessage('feeds.error.write_refused')->getMessage();
-        } catch (AccountNotFound|ProviderUnreachable) {
-            $this->error = new TranslatableMessage('feeds.error.not_changed')->getMessage();
+        if (null !== $subscription && $this->canWrite()) {
+            $this->write(function () use ($subscription): void {
+                $this->subscriptions->restore($subscription);
+                $this->removed = null;
+            });
         }
     }
 
@@ -137,5 +151,19 @@ final class FeedList
     public function forget(): void
     {
         $this->removed = null;
+    }
+
+    /**
+     * @param \Closure(): void $change a write in the repository, which throws when the PDS does not apply it
+     */
+    private function write(\Closure $change): void
+    {
+        try {
+            $change();
+        } catch (WriteRefused) {
+            $this->error = new TranslatableMessage(self::WRITE_REFUSED)->getMessage();
+        } catch (AccountNotFound|ProviderUnreachable) {
+            $this->error = new TranslatableMessage('feeds.error.not_changed')->getMessage();
+        }
     }
 }

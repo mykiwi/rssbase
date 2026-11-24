@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../schema.json
-# Per visitor (App\Security\VisitorAddress: an IPv6 address counts by its /64). Both relay requests to
-# Bluesky, which limits the address of RssBase: without these limits, one visitor could cut the suggestions
-# of everyone.
+# Per visitor (App\Security\VisitorAddress: an IPv6 address counts by its /64), unless said otherwise. The
+# suggestions and the avatars relay requests to Bluesky, which limits the address of RssBase: without these
+# limits, one visitor could cut the suggestions of everyone.
 rate_limiter:
     limiters:
         # One search for each render of the login field.
@@ -19,4 +19,10 @@ rate_limiter:
         avatars:
             policy: sliding_window
             limit: 300
+            interval: '1 minute'
+        # Per account (its DID), not per visitor: the addresses that an account looks up to subscribe, which
+        # App\Feed\FeedLocator opens, a few requests each, wherever the address leads.
+        feed_lookups:
+            policy: sliding_window
+            limit: 30
             interval: '1 minute'

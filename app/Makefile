@@ -11,8 +11,8 @@ importmap: assets/vendor/installed.php
 bundles: var/make/bundles
 stylesheet: var/tailwind/app.built.css
 chromium: var/make/chromium
-database: var/data_dev.db
-test-database: var/data_test.db
+database: var/data_dev.db var/data_workers_dev.db
+test-database: var/data_test.db var/data_workers_test.db
 e2e-database: var/data_e2e.db
 nix-hashes: var/make/nix-hashes
 
@@ -56,6 +56,14 @@ var/make/chromium: var/make/nix-hashes ../infra/packages/playwright-browsers.jso
 .PRECIOUS: var/data_dev.db
 var/data_dev.db: vendor/composer/installed.json $(wildcard src/Migrations/*.php)
 	bin/console doctrine:migrations:migrate -n --allow-no-migration --all-or-nothing
+	touch $@
+
+# The database of the workers: the queue of Messenger and the history of its dashboard, apart from the tables of the
+# application, with migrations of their own.
+.PRECIOUS: var/data_workers_dev.db var/data_workers_test.db
+var/data_workers_%.db: vendor/composer/installed.json config/migrations/workers.yaml $(wildcard src/Worker/Migrations/*.php)
+	bin/console doctrine:migrations:migrate -n --allow-no-migration --all-or-nothing --env=$* \
+		--em=workers --configuration=config/migrations/workers.yaml
 	touch $@
 
 # The database of the test suites, migrated like the others: the tests check the schema the migrations build.

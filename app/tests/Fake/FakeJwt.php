@@ -31,6 +31,21 @@ final class FakeJwt
         return JsonObject::fromJson($jws->getPayload() ?? '');
     }
 
+    /**
+     * @return ?float the "exp" claim of a token, a NumericDate, which may have a fraction (RFC 7519, section 2)
+     */
+    public static function expiry(#[\SensitiveParameter] string $compact): ?float
+    {
+        return self::numericDate(
+            JsonObject::fromJson(self::parse($compact)?->getPayload() ?? '')->all()['exp'] ?? null,
+        );
+    }
+
+    private static function numericDate(mixed $value): ?float
+    {
+        return \is_int($value) || \is_float($value) ? (float) $value : null;
+    }
+
     public static function verify(JWS $jws, JWK $key): bool
     {
         try {

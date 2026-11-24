@@ -22,7 +22,7 @@ class Account
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column]
+    #[ORM\Column(name: 'account_id')]
     private ?int $id = null;
 
     /**

@@ -10576,6 +10576,60 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "zenstruck_messenger_monitor": {
+                "$ref": "#/$defs/types/object_null",
+                "properties": {
+                    "storage": {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "auto_stamp": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Whether to add a MonitorStamp when dispatching messages to a transport."
+                            },
+                            "exclude": {
+                                "$ref": "#/$defs/types/array_null",
+                                "items": {
+                                    "$ref": "#/$defs/types/scalar"
+                                },
+                                "description": "Message classes to disable monitoring for (can be abstract/interface)"
+                            },
+                            "orm": {
+                                "$ref": "#/$defs/types/object_null",
+                                "properties": {
+                                    "entity_class": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "description": "Your Doctrine entity class that extends \"Zenstruck\\Messenger\\Monitor\\History\\Model\\ProcessedMessage\""
+                                    }
+                                },
+                                "additionalProperties": false
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "cache": {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "pool": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "cache.app",
+                                "description": "Cache pool to use for worker cache."
+                            },
+                            "expired_worker_ttl": {
+                                "$ref": "#/$defs/types/integer",
+                                "default": 3600,
+                                "description": "How long to keep expired workers in cache (in seconds)."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "pool": "cache.app",
+                            "expired_worker_ttl": 3600
+                        }
+                    }
+                },
+                "additionalProperties": false
             }
         }
     },
@@ -10649,6 +10703,9 @@
         },
         "web_link": {
             "$ref": "#/$defs/nodes/web_link"
+        },
+        "zenstruck_messenger_monitor": {
+            "$ref": "#/$defs/nodes/zenstruck_messenger_monitor"
         },
         "when@dev": {
             "$ref": "#/$defs/types/object_null",
@@ -10730,6 +10787,9 @@
                 },
                 "web_profiler": {
                     "$ref": "#/$defs/nodes/web_profiler"
+                },
+                "zenstruck_messenger_monitor": {
+                    "$ref": "#/$defs/nodes/zenstruck_messenger_monitor"
                 }
             },
             "additionalProperties": false
@@ -10817,6 +10877,9 @@
                 },
                 "web_profiler": {
                     "$ref": "#/$defs/nodes/web_profiler"
+                },
+                "zenstruck_messenger_monitor": {
+                    "$ref": "#/$defs/nodes/zenstruck_messenger_monitor"
                 }
             },
             "additionalProperties": false
@@ -10894,6 +10957,9 @@
                 },
                 "web_link": {
                     "$ref": "#/$defs/nodes/web_link"
+                },
+                "zenstruck_messenger_monitor": {
+                    "$ref": "#/$defs/nodes/zenstruck_messenger_monitor"
                 }
             }
         }

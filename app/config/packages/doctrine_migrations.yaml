@@ -1,5 +1,6 @@
+# The migrations of the application. Those of the database of the workers have their own configuration
+# (config/migrations/workers.yaml): each finds its migrations by their path, not among the services.
 doctrine_migrations:
-    enable_service_migrations: true
     migrations_paths:
         'App\Migrations': '%kernel.project_dir%/src/Migrations'
     enable_profiler: false

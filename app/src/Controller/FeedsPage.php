@@ -18,16 +18,23 @@ final readonly class FeedsPage
     ) {}
 
     /**
-     * @param string               $typed what the user typed, shown again as it was
-     * @param ?TranslatableMessage $error the message that says why nothing changed
+     * @param string               $typed       what the user typed, shown again as it was
+     * @param ?TranslatableMessage $error       the message that says why nothing changed
+     * @param bool                 $askApproval whether the page offers to approve RssBase again, as for an account
+     *                                          without the write: the PDS refused a write, or the approval failed
      */
     public function render(
         string $typed = '',
         ?TranslatableMessage $error = null,
         int $status = Response::HTTP_UNPROCESSABLE_ENTITY,
+        bool $askApproval = false,
     ): Response {
         return new Response(
-            $this->twig->render('feeds/index.html.twig', ['address' => $typed, 'error' => $error]),
+            $this->twig->render('feeds/index.html.twig', [
+                'address' => $typed,
+                'error' => $error,
+                'ask_approval' => $askApproval,
+            ]),
             null === $error ? Response::HTTP_OK : $status,
         );
     }

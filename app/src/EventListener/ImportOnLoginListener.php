@@ -11,6 +11,7 @@ use App\Security\AuthorizationFlow;
 use App\Subscription\AccountPds;
 use App\Subscription\Import\ImportFromSkyreader;
 use App\Subscription\Import\PendingImport;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Messenger\Exception\ExceptionInterface as MessengerException;
@@ -28,6 +29,7 @@ final readonly class ImportOnLoginListener
         private AccountPds $accountPds,
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private ClockInterface $clock,
     ) {}
 
     #[AsEventListener]
@@ -43,7 +45,7 @@ final readonly class ImportOnLoginListener
 
         try {
             $this->bus->dispatch(new ImportFromSkyreader($this->accountPds->of($tokens->did), $tokens));
-            PendingImport::start($session, time());
+            PendingImport::start($session, $this->clock->now()->getTimestamp());
         } catch (AccountNotFound|ProviderUnreachable|MessengerException $exception) {
             $this->logger->warning('The import of the subscriptions of Skyreader did not start.', [
                 'did' => $tokens->did->value,

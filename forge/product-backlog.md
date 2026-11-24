@@ -13,6 +13,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-11-21 | Création | — | Backlog initial dérivé de la vision |
 | 2026-11-21 | Éditer | Justifications vision, notes | North Star de la vision reformulée : abonnements et favoris dans le PDS via AT Protocol, état de lecture non obligatoire ; audience ouverte à tout compte AT Protocol |
 | 2026-11-22 | Éditer | `connexion-atproto`, note `creation-compte-fournisseur` | La ligne couvre aussi le choix d'un fournisseur pour qui n'a pas de compte (C1.4, P2), livré avec la connexion ; liste des fournisseurs et fournisseur mis en avant tranchés au cadrage, sync post-livraison de la story 002-f-connexion-atproto |
+| 2026-11-24 | Enrichir | C2.6, `abonnement-flux`, P3 | Copie des abonnements Skyreader à la première connexion d'un compte sans abonnement RssBase, cadrée et livrée par la story, sync post-livraison de la story 003-f-abonnement-flux |
 
 ## Domaines fonctionnels
 
@@ -45,6 +46,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - **C2.3** — Un utilisateur peut consulter la liste de ses abonnements.
 - **C2.4** — Un utilisateur peut se désabonner d'un flux.
 - **C2.5** — Un utilisateur peut basculer un abonnement entre public et privé.
+- **C2.6** — Un utilisateur qui arrive de Skyreader retrouve ses abonnements Skyreader dans RssBase dès sa première connexion, sans rien ressaisir.
 
 ### D3 — Lecture
 
@@ -85,9 +87,9 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 
 ### P3 — Reprise depuis un autre lecteur
 
-- **Acteur** : utilisateur qui quitte FreshRSS ou Miniflux.
+- **Acteur** : utilisateur qui quitte FreshRSS ou Miniflux, ou qui arrive de Skyreader.
 - **Déclencheur** : première session après la connexion.
-- **Étapes** : C2.2 → C2.3 → C3.1 → C3.2.
+- **Étapes** : C2.2 ou C2.6 → C2.3 → C3.1 → C3.2.
 - **État final** : les abonnements sont repris et leurs articles s'affichent.
 - **Fréquence** : une fois.
 
@@ -155,9 +157,9 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [x] `connexion-atproto` — Permettre à un visiteur de se connecter par son handle, ou de créer son compte chez un fournisseur proposé, de rester connecté et de se déconnecter, pour accéder à l'espace réservé sans confier son mot de passe à RssBase.
   - Story `002-f-connexion-atproto` · **livrée**
   - C1.1, C1.4, C1.5, C1.6, C1.7 · P1, P2, P4 · dép. — · Vision : North Star (sans connexion AT Protocol, aucune écriture dans le PDS) / note « Login AT Protocol »
-- [ ] `abonnement-flux` — Permettre à un utilisateur de s'abonner à un flux, de lister ses abonnements et de se désabonner, pour constituer sa liste de lecture dans son propre compte.
-  - Story `003-f-abonnement-flux` · **cadrage technique fait**
-  - C2.1, C2.3, C2.4 · P5 · dép. `connexion-atproto` · Vision : North Star (abonnements dans le PDS) / problème central / principe 1
+- [ ] `abonnement-flux` — Permettre à un utilisateur de s'abonner à un flux, de lister ses abonnements et de se désabonner, et retrouver ceux de Skyreader à sa première connexion, pour constituer sa liste de lecture dans son propre compte.
+  - Story `003-f-abonnement-flux` · **clôture en cours**
+  - C2.1, C2.3, C2.4, C2.6 · P3, P5 · dép. `connexion-atproto` · Vision : North Star (abonnements dans le PDS) / problème central / principe 1
 - [ ] `lecture-chronologique` — Permettre à un utilisateur de parcourir et de lire les articles de ses flux par ordre chronologique, pour lire au quotidien dans RssBase.
   - Pas encore cadrée
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
@@ -198,7 +200,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 
 ### Capacités par horizon
 
-- **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7 · planifiées : C2.1, C2.3, C2.4, C3.1, C3.2, C3.3
+- **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7 · planifiées : C2.1, C2.3, C2.4, C2.6, C3.1, C3.2, C3.3
 - **V2** — livrées : C1.2, C1.3 · planifiées : C1.4, C2.2, C2.5, C3.4, C3.5, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
@@ -210,7 +212,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 
 - **P1** : supporté en MVP par le seul champ handle ; suggestions et confirmation du compte (C1.2, C1.3) livrées en V2 par `connexion-guidee` — **livré**.
 - **P2** : supporté en MVP (C1.4 portée par `connexion-atproto`).
-- **P3** : partiellement supporté en MVP (C2.2 reportée en V2 : les flux s'ajoutent un par un).
+- **P3** : partiellement supporté en MVP (C2.6 reprend les abonnements de Skyreader ; C2.2 reportée en V2 : depuis un autre lecteur, les flux s'ajoutent un par un).
 - **P4** : partiellement supporté en MVP (C3.4, C3.5 et C4.1 reportées en V2 : lecture sans état de lecture ni favoris).
 - **P5** : partiellement supporté en MVP (C2.5 reportée en V2 : tous les abonnements sont publics).
 - **P6** : non supporté avant la V3.

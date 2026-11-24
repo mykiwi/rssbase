@@ -50,6 +50,30 @@
       "date": "2026-11-24",
       "type": "Review",
       "description": "Corrections requises ; 0 bloquant, 5 importants ([ROBUSTESSE] import partiel définitif, [SECU] recherche de flux de deux minutes, [BUG] écoute du hub sans fin, [A11Y] délai d'Annuler sous le focus, [PLAN] réapprobation sans bouton), 9 mineurs."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Review",
+      "description": "Seconde passe sur le même code, sans correctif : corrections requises ; 0 bloquant, 5 importants confirmés par exécution ou dans le source des dépendances, 8 mineurs (2 ajoutés : [BUG] siteUrl d'un flux sans lien, [ROBUSTESSE] redirection temporaire retenue ; 2 écartés comme spéculatifs, 1 fusionné)."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Review",
+      "description": "Prêt à commiter ; 5 importants corrigés : [ROBUSTESSE] import relu puis gardé ou repris après un lot en échec, [SECU] échéance par recherche et par liste, 30 recherches par minute et par compte, [BUG] écoute du hub bornée à la fenêtre de la connexion, [A11Y] délai d'Annuler et focus, [PLAN] réapprobation après un refus d'écriture ; 8 mineurs restent."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Sync",
+      "description": "19 écarts, 17 réalignés dans le plan ; 25/28 critères d'acceptation et 7/10 critères de sortie cochés ; 16 dettes ouvertes, dont 3 défauts d'une relecture interrompue ; backlog, vision et stack.md retouchés."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Livraison",
+      "description": "Abonnement aux flux dans RssBase, enregistré dans le compte AT Protocol, avec import depuis Skyreader."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-11-24",
+    "release": null
+  }
 }

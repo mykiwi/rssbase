@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\AtProto\Repo;
 
+use App\AtProto\Deadline;
 use App\AtProto\HttpsUrl;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
@@ -11,6 +12,8 @@ use App\AtProto\Identity\Pds;
 use App\AtProto\JsonObject;
 use App\AtProto\OAuth\TokenSet;
 use App\AtProto\Repo\Exception\WriteRefused;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -35,6 +38,12 @@ final readonly class RepoClient
     private const int MAX_PAGES = 100;
 
     /**
+     * Seconds for all the pages of a list: the PDS is the server that an account names, and "My feeds" reads the list
+     * at each render.
+     */
+    private const float MAX_LISTING_DURATION = 20.0;
+
+    /**
      * The most that applyWrites accepts in the reference PDS ("Too many writes. Max: 200").
      */
     public const int MAX_WRITES = 200;
@@ -42,6 +51,7 @@ final readonly class RepoClient
     public function __construct(
         #[Autowire(service: 'atproto.client')]
         private HttpClientInterface $client,
+        private ClockInterface $clock = new NativeClock(),
     ) {}
 
     /**
@@ -54,9 +64,20 @@ final readonly class RepoClient
         $records = [];
         $cursor = null;
         $pages = 0;
+        $deadline = Deadline::in(self::MAX_LISTING_DURATION, $this->clock);
 
         do {
-            $page = $this->listPage($pds, $did, $collection, ['limit' => self::PAGE_SIZE, 'cursor' => $cursor]);
+            $left = $deadline->left();
+            if ($left <= 0) {
+                throw new ProviderUnreachable(\sprintf(
+                    '"%s" took more than %d seconds to list "%s".',
+                    $pds,
+                    self::MAX_LISTING_DURATION,
+                    $collection,
+                ));
+            }
+
+            $page = $this->listPage($pds, $did, $collection, ['limit' => self::PAGE_SIZE, 'cursor' => $cursor], $left);
             $listed = $page->objects('records');
             foreach ($listed as $answer) {
                 $record = Record::fromAnswer($answer, $did, $collection);
@@ -134,26 +155,37 @@ final readonly class RepoClient
      *
      * @throws ProviderUnreachable
      */
-    private function listPage(Pds $pds, Did $did, string $collection, array $query): JsonObject
-    {
+    private function listPage(
+        Pds $pds,
+        Did $did,
+        string $collection,
+        array $query,
+        ?float $maxDuration = null,
+    ): JsonObject {
         $url = $pds->url('/xrpc/com.atproto.repo.listRecords');
-        [$status, $answer] = $this->get($url, ['repo' => $did->value, 'collection' => $collection, ...$query]);
+        [$status, $answer] = $this->get(
+            $url,
+            ['repo' => $did->value, 'collection' => $collection, ...$query],
+            $maxDuration,
+        );
 
         return 200 === $status ? $answer : throw new ProviderUnreachable(\sprintf('"%s" answered %d.', $url, $status));
     }
 
     /**
      * @param array<string, int|string|null> $query
+     * @param ?float                         $maxDuration the seconds that the request may take, below the limit of the client
      *
      * @return array{int, JsonObject}
      *
      * @throws ProviderUnreachable
      */
-    private function get(HttpsUrl $url, array $query): array
+    private function get(HttpsUrl $url, array $query, ?float $maxDuration = null): array
     {
         try {
             $response = $this->client->request('GET', $url->value, [
                 'query' => array_filter($query, static fn(int|string|null $value): bool => null !== $value),
+                ...(null === $maxDuration ? [] : ['max_duration' => $maxDuration]),
             ]);
 
             return [$response->getStatusCode(), new JsonObject($response->toArray(throw: false))];

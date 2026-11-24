@@ -25,11 +25,16 @@ final class PendingImport
         $session->set(self::STARTED_AT, $now);
     }
 
-    public static function isPending(SessionInterface $session, int $now): bool
+    /**
+     * @return ?int when the window of the import that the login started ends, as a Unix timestamp, or null once it
+     *              has ended
+     */
+    public static function endOf(SessionInterface $session, int $now): ?int
     {
         $startedAt = self::timestamp($session->get(self::STARTED_AT));
+        $endsAt = null === $startedAt ? null : $startedAt + self::WINDOW;
 
-        return null !== $startedAt && ($now - $startedAt) < self::WINDOW;
+        return null !== $endsAt && $now < $endsAt ? $endsAt : null;
     }
 
     public static function topicOf(Did $did): string

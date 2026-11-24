@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Feed;
 
+use App\AtProto\Deadline;
 use App\Feed\Exception\FeedUnreachable;
 use App\Feed\Exception\NoFeedFound;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -22,11 +25,18 @@ final readonly class FeedLocator
      */
     private const int MAX_REDIRECTS = 5;
 
+    /**
+     * Seconds for a whole search, its redirections and the feed that a page announces included: the time limit of the
+     * client counts for each request, and a slow site would otherwise hold a worker of FrankenPHP for minutes.
+     */
+    private const float MAX_DURATION = 15.0;
+
     private const string ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/html;q=0.8';
 
     public function __construct(
         #[Autowire(service: 'feed.client')]
         private HttpClientInterface $client,
+        private ClockInterface $clock = new NativeClock(),
     ) {}
 
     /**
@@ -37,12 +47,14 @@ final readonly class FeedLocator
      */
     public function locate(string $typed): LocatedFeeds
     {
+        $deadline = Deadline::in(self::MAX_DURATION, $this->clock);
         $typed = trim($typed);
         $address = FeedAddress::tryFrom(
             1 === preg_match('~^[a-z][a-z0-9+.-]*://~i', $typed) ? $typed : "https://{$typed}",
         );
         [$final, $content] = $this->fetch(
             $address ?? throw new FeedUnreachable(\sprintf('"%s" is not an address.', $typed)),
+            $deadline,
         );
 
         $feed = FeedDocument::read($content, $final);
@@ -54,7 +66,7 @@ final readonly class FeedLocator
 
         return match (\count($candidates)) {
             0 => throw new NoFeedFound(\sprintf('"%s" announces no feed.', $final)),
-            1 => LocatedFeeds::feed($this->openAnnounced($candidates[0]->address)),
+            1 => LocatedFeeds::feed($this->openAnnounced($candidates[0]->address, $deadline)),
             default => LocatedFeeds::candidates($candidates),
         };
     }
@@ -67,9 +79,7 @@ final readonly class FeedLocator
      */
     public function open(FeedAddress $address): Feed
     {
-        [$final, $content] = $this->fetch($address);
-
-        return FeedDocument::read($content, $final) ?? throw new NoFeedFound(\sprintf('"%s" is not a feed.', $final));
+        return $this->read($address, Deadline::in(self::MAX_DURATION, $this->clock));
     }
 
     /**
@@ -77,13 +87,24 @@ final readonly class FeedLocator
      *
      * @throws NoFeedFound
      */
-    private function openAnnounced(FeedAddress $address): Feed
+    private function openAnnounced(FeedAddress $address, Deadline $deadline): Feed
     {
         try {
-            return $this->open($address);
+            return $this->read($address, $deadline);
         } catch (FeedUnreachable $exception) {
             throw new NoFeedFound(\sprintf('The announced feed "%s" does not answer.', $address), previous: $exception);
         }
+    }
+
+    /**
+     * @throws FeedUnreachable
+     * @throws NoFeedFound
+     */
+    private function read(FeedAddress $address, Deadline $deadline): Feed
+    {
+        [$final, $content] = $this->fetch($address, $deadline);
+
+        return FeedDocument::read($content, $final) ?? throw new NoFeedFound(\sprintf('"%s" is not a feed.', $final));
     }
 
     /**
@@ -91,11 +112,19 @@ final readonly class FeedLocator
      *
      * @throws FeedUnreachable
      */
-    private function fetch(FeedAddress $address): array
+    private function fetch(FeedAddress $address, Deadline $deadline): array
     {
         for ($redirects = 0; $redirects <= self::MAX_REDIRECTS; ++$redirects) {
+            $left = $deadline->left();
+            if ($left <= 0) {
+                throw new FeedUnreachable(\sprintf('"%s" took more than %d seconds.', $address, self::MAX_DURATION));
+            }
+
             try {
-                $response = $this->client->request('GET', $address->value, ['headers' => ['Accept' => self::ACCEPT]]);
+                $response = $this->client->request('GET', $address->value, [
+                    'headers' => ['Accept' => self::ACCEPT],
+                    'max_duration' => $left,
+                ]);
                 $status = $response->getStatusCode();
                 $location = $response->getHeaders(throw: false)['location'][0] ?? null;
 

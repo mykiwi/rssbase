@@ -1,10 +1,11 @@
 {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 {% set subscriptions = this.subscriptions %}
 {% set listener = {} %}
-{% if importTopic %}
+{% set import_token_expiry = this.importTokenExpiry %}
+{% if import_token_expiry %}
     {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
     {% set listener = stimulus_controller('import-listener', {
-        url: mercure(importTopic, {subscribe: importTopic, additionalClaims: {exp: this.importTokenExpiry}}),
+        url: mercure(importTopic, {subscribe: importTopic, additionalClaims: {exp: import_token_expiry}}),
     }) %}
 {% endif %}
 
@@ -12,9 +13,10 @@
     {# Always there, so that a screen reader reads the message that comes in it. #}
     <div role="status" aria-live="polite">
         {% if removed %}
-            <div data-controller="dismiss" class="mb-4 flex min-h-14 items-center justify-between gap-3 border border-(--px-line) bg-(--px-panel) px-4 py-2" data-test="unsubscribed">
+            {# One message per unsubscription: a new id makes a new element, whose controller starts its own delay. #}
+            <div id="unsubscribed-{{ removed.key }}" data-controller="dismiss" data-dismiss-after-undo-value="unsubscribe-{{ removed.key }}" class="mb-4 flex min-h-14 items-center justify-between gap-3 border border-(--px-line) bg-(--px-panel) px-4 py-2" data-test="unsubscribed">
                 <span class="min-w-0 truncate text-sm">{{ 'feeds.unsubscribed'|trans({title: removed.displayTitle}) }}</span>
-                <button type="button" data-action="live#action" data-live-action-param="restore" class="inline-flex min-h-11 shrink-0 items-center px-3 font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="undo">{{ 'feeds.undo'|trans }}</button>
+                <button type="button" data-dismiss-target="undo" data-action="dismiss#undo live#action" data-live-action-param="restore" class="inline-flex min-h-11 shrink-0 items-center px-3 font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="undo">{{ 'feeds.undo'|trans }}</button>
                 <button type="button" hidden data-dismiss-target="forget" data-action="live#action" data-live-action-param="forget"></button>
             </div>
         {% endif %}
@@ -22,6 +24,9 @@
 
     {% if error %}
         <p role="alert" class="mb-4 text-sm text-(--px-error)" data-test="feeds-error">{{ error|trans }}</p>
+    {% endif %}
+    {% if this.writeRefused %}
+        {{ include('feeds/_reauthorize.html.twig', {class: 'mb-4'}) }}
     {% endif %}
 
     {% if subscriptions is null %}
@@ -48,6 +53,7 @@
                     {% if this.canWrite %}
                         <button
                             type="button"
+                            id="unsubscribe-{{ subscription.key }}"
                             data-action="live#action"
                             data-live-action-param="unsubscribe"
                             data-live-key-param="{{ subscription.key }}"

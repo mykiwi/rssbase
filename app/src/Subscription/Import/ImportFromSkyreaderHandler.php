@@ -6,6 +6,8 @@ namespace App\Subscription\Import;
 
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
+use App\AtProto\Repo\Record;
+use App\AtProto\Repo\RecordDatetime;
 use App\AtProto\Repo\RepoClient;
 use App\AtProto\Repo\Write;
 use App\Subscription\Subscription;
@@ -17,10 +19,14 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Copies the RSS and Atom subscriptions of Skyreader into the collection of RssBase, when the account has none there
- * yet. The import is complete or does not happen: the first batch that fails takes back the batches already written,
- * as a partial import would leave the account with subscriptions, and its next login would not import the rest. A
- * failure is silent: the next login tries again. Whatever happens, the page of the account hears that the import
- * ended.
+ * yet. The import is complete or does not happen: a partial import would leave the account with subscriptions, and
+ * its next login would not import the rest. A failure is silent: the next login tries again. Whatever happens, the
+ * page of the account hears that the import ended.
+ *
+ * The import cannot stop a worker that is killed between two batches: those already written stay, and the account
+ * keeps a partial import. Two imports of one account never run at the same time, as one worker consumes the queue in
+ * order: the second one finds the subscriptions of the first. Two workers would let one take back what the other is
+ * writing.
  */
 #[AsMessageHandler]
 final readonly class ImportFromSkyreaderHandler
@@ -66,46 +72,71 @@ final readonly class ImportFromSkyreaderHandler
             new \DateTimeImmutable(),
         );
         $nonce = null;
-        $written = [];
 
         foreach (array_chunk($subscriptions, RepoClient::MAX_WRITES) as $batch) {
             try {
                 $nonce = $this->repo->applyWrites($import->pds, $import->tokens, self::creations($batch), $nonce);
             } catch (ProviderUnreachable|WriteRefused $exception) {
-                $this->takeBack($import, $written, $nonce);
-
-                throw $exception;
-            }
-
-            $written[] = $batch;
-        }
-    }
-
-    /**
-     * @param list<non-empty-list<Subscription>> $written
-     */
-    private function takeBack(ImportFromSkyreader $import, array $written, ?string $nonce): void
-    {
-        foreach ($written as $batch) {
-            try {
-                $nonce = $this->repo->applyWrites(
-                    $import->pds,
-                    $import->tokens,
-                    array_map(static fn(Subscription $subscription): Write => Write::delete(
-                        Subscription::COLLECTION,
-                        $subscription->key(),
-                    ), $batch),
-                    $nonce,
-                );
-            } catch (ProviderUnreachable|WriteRefused $exception) {
-                $this->logger->error('An import of Skyreader stays partial: its next login will not import the rest.', [
-                    'did' => $import->tokens->did->value,
-                    'exception' => $exception,
-                ]);
+                if (!$this->isComplete($import, $subscriptions, $nonce)) {
+                    throw $exception;
+                }
 
                 return;
             }
         }
+    }
+
+    /**
+     * After a failed batch, what the import wrote is read again: a batch may be written although its answer was lost.
+     * A complete import stays, a partial one is taken back. A record of the import has its key and its date: a
+     * subscription made by hand in the meantime is not taken back.
+     *
+     * @param list<Subscription> $subscriptions
+     */
+    private function isComplete(ImportFromSkyreader $import, array $subscriptions, ?string $nonce): bool
+    {
+        $dates = [];
+        foreach ($subscriptions as $subscription) {
+            $dates[$subscription->key()] = RecordDatetime::write($subscription->createdAt);
+        }
+
+        try {
+            $written = array_values(array_filter(
+                $this->repo->listRecords($import->pds, $import->tokens->did, Subscription::COLLECTION),
+                static fn(Record $record): bool => (
+                    \array_key_exists($record->key, $dates)
+                    && $dates[$record->key] === $record->value->string('createdAt')
+                ),
+            ));
+
+            if (\count($written) === \count($subscriptions)) {
+                return true;
+            }
+
+            foreach (array_chunk($written, RepoClient::MAX_WRITES) as $batch) {
+                $nonce = $this->repo->applyWrites($import->pds, $import->tokens, self::deletions($batch), $nonce);
+            }
+        } catch (ProviderUnreachable|WriteRefused $exception) {
+            $this->logger->error('An import of Skyreader stays partial: its next login will not import the rest.', [
+                'did' => $import->tokens->did->value,
+                'exception' => $exception,
+            ]);
+        }
+
+        return false;
+    }
+
+    /**
+     * @param non-empty-list<Record> $batch
+     *
+     * @return non-empty-list<Write>
+     */
+    private static function deletions(array $batch): array
+    {
+        return array_map(static fn(Record $record): Write => Write::delete(
+            Subscription::COLLECTION,
+            $record->key,
+        ), $batch);
     }
 
     /**

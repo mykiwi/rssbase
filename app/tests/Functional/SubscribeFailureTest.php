@@ -9,16 +9,19 @@ use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeWeb;
+use App\Tests\ResetsRateLimiters;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class SubscribeFailureTest extends WebTestCase
 {
+    use ResetsRateLimiters;
     use SubscribesThroughTheForm;
 
     protected function setUp(): void
     {
         FakeAtProtoNetwork::reset();
+        self::resetRateLimiters();
         $this->client = static::createClient();
     }
 
@@ -96,7 +99,9 @@ final class SubscribeFailureTest extends WebTestCase
         $this->subscribe('https://blog.fake.test/feed.xml');
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSelectorTextContains('[data-test="subscribe-error"]', text: 'Approve RssBase again');
+        self::assertSelectorNotExists('form[data-test="subscribe"]');
+        self::assertSelectorExists('[data-test="no-write"] button[data-test="reauthorize"]');
+        self::assertSelectorTextContains('[data-test="reauthorize-error"]', text: 'Approve RssBase again');
     }
 
     public function testAnAccountWithoutTheWritePermissionSeesItsFeedsWithoutTheForm(): void

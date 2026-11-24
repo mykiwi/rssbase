@@ -84,7 +84,8 @@ feeds.error.unreachable: Cette adresse ne répond pas. Vérifiez-la, puis réess
 feeds.error.no_feed: Cette page n’a aucun flux RSS ou Atom à suivre.
 feeds.error.already_followed: "Ce flux est déjà dans «\u202FMes flux\u202F»."
 feeds.error.pds_unreachable: Votre compte ne répond pas pour l’instant, le flux n’est donc pas enregistré. Réessayez dans un moment.
-feeds.error.write_refused: Votre fournisseur ne permet plus à {app_name} d’enregistrer vos abonnements. Approuvez de nouveau {app_name} pour suivre ce flux.
+feeds.error.write_refused: Votre fournisseur ne permet plus à {app_name} d’enregistrer vos abonnements. Approuvez de nouveau {app_name}, puis réessayez.
+feeds.error.too_many_lookups: Vous avez cherché beaucoup d’adresses en peu de temps. Attendez une minute, puis réessayez.
 feeds.error.provider_unreachable: Votre fournisseur ne répond pas pour l’instant. Réessayez dans un moment.
 feeds.error.not_changed: Votre compte ne répond pas pour l’instant, rien n’a changé. Réessayez dans un moment.
 
