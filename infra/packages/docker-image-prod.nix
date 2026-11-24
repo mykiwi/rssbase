@@ -13,7 +13,8 @@
 }:
 
 # The application and its runtime, for production: HTTP on port 8080, behind a reverse proxy that
-# terminates TLS. It needs APP_SECRET, and a volume on /data to keep the database and the sessions.
+# terminates TLS. It needs SYMFONY_DECRYPTION_SECRET, the key of the vault of app/config/secrets/prod
+# that holds its secrets, and a volume on /data to keep the database and the sessions.
 let
   user = "1000:1000";
 
@@ -33,8 +34,14 @@ let
   entrypoint = writeShellScript "rssbase-entrypoint" ''
     set -eu
 
-    # The application starts without a secret, and then signs the OAuth state with an empty key.
-    : "''${APP_SECRET:?must be set}"
+    # Without the key of the vault, the application still starts: it signs the OAuth state with an empty
+    # APP_SECRET, and becomes a loopback client, whose callback on 127.0.0.1 cannot work in production.
+    # secrets:reveal prints the secret on stderr: only its error is shown.
+    if ! error=$(php bin/console secrets:reveal APP_SECRET 2>&1 >/dev/null); then
+      echo "$error" >&2
+      echo "SYMFONY_DECRYPTION_SECRET must be the key of the vault of config/secrets/prod." >&2
+      exit 1
+    fi
 
     # The application reaches them through links, which it cannot create a directory behind.
     mkdir -p ${lib.concatMapStringsSep " " (dir: "${app.dataDir}/${dir}") app.stateDirs}

@@ -29,8 +29,8 @@ Run them from the repository root, through the dev shell:
   changes, it restarts the workers and reloads the browser, but only `castor start` rebuilds the stylesheet. `castor docker:down` stops it.
 - `nix develop -c castor prod:build`: builds the production image, the application (`infra/packages/app.nix`) and its runtime, and loads it into
   Docker as `rssbase:<commit>` and `rssbase:latest`. The tag is the short hash of the commit it is built from, followed by `-dirty` when the tree has
-  uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start without `APP_SECRET`,
-  and keeps the database, the sessions and the shared cache in `/data`.
+  uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
+  `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the database, the sessions and the shared cache in `/data`.
 - `nix develop -c castor prod:deploy`: builds the image of the last commit, refusing uncommitted changes, pushes it with skopeo to the registry
   of the VPS and deploys it with Dokploy, then waits for the result. It reads `RSSBASE_REGISTRY` (the registry host), `DOKPLOY_URL`,
   `DOKPLOY_APPLICATION_ID` and `DOKPLOY_API_KEY` from the environment, or else from `.env`, which Git ignores and `.env.dist` gives the shape of:
@@ -52,8 +52,10 @@ Run them from the repository root, through the dev shell:
 
 - The application is its own AT Protocol OAuth client (`app/src/AtProto/`). Without `ATPROTO_CLIENT_PRIVATE_JWK`, it is a loopback client: sessions last two
   weeks, and the provider sends the browser back to `http://127.0.0.1:<port>/oauth/callback`, which forwards to the site the visitor started from. With the
-  key, it is a confidential client whose metadata is `https://<domain>/oauth-client-metadata.json`. Generate the key and store it as a secret:
-  `bin/console app:atproto:generate-client-key | bin/console secrets:set ATPROTO_CLIENT_PRIVATE_JWK -`.
+  key, it is a confidential client whose metadata is `https://<domain>/oauth-client-metadata.json`. The production key is in the vault of
+  `app/config/secrets/prod/`, with `APP_SECRET`. Replace it with `bin/console app:atproto:generate-client-key | bin/console secrets:set ATPROTO_CLIENT_PRIVATE_JWK - --env=prod`.
+  The decryption key of the vault, `prod.decrypt.private.php`, stays out of Git: production receives it as `SYMFONY_DECRYPTION_SECRET`, the output of
+  `php -r 'echo base64_encode(require "config/secrets/prod/prod.decrypt.private.php");'`. A real environment variable wins over the vault.
 - The OAuth tokens and the DPoP key live in the PHP session, in `app/var/sessions/<environment>`. The `account` table is only a trace of the logins:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
 - The tests never reach the network: `app/tests/Fake/FakeAtProtoNetwork.php` answers for DNS, DID documents, the PDS and the authorization server.
