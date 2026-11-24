@@ -24,6 +24,7 @@ security:
         - { path: ^/$, roles: PUBLIC_ACCESS }
         - { path: ^/login$, roles: PUBLIC_ACCESS }
         - { path: ^/providers(/|$), roles: PUBLIC_ACCESS }
+        - { path: ^/avatars/, roles: PUBLIC_ACCESS }
         - { path: ^/oauth/callback$, roles: PUBLIC_ACCESS }
         - { path: ^/oauth-client-metadata\.json$, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
