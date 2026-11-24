@@ -42,6 +42,8 @@ final class LoginSuggestionsBrowserTest extends PlaywrightTestCase
         expect($suggestion)->toHaveCount(1);
         expect($suggestion)->toContainText('Alice');
         expect($field)->toHaveAttribute('aria-expanded', value: 'true');
+        // The list of the browser would cover the one of the page.
+        expect($field)->toHaveAttribute('autocomplete', value: 'off');
         expect($page->locator('[data-test="suggestions-count"]'))->toHaveText('1 suggestion');
         self::assertTheImageIsShown($page, selector: '[data-test="suggestion-avatar"]');
 

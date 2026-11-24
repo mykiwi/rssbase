@@ -30,6 +30,9 @@ export default class extends Controller {
      * @param {HTMLInputElement} input
      */
     inputTargetConnected(input) {
+        // The suggestions of the browser would cover those of the page. Without JavaScript, they stay: they are
+        // the only help then.
+        input.setAttribute('autocomplete', 'off');
         input.setAttribute('role', 'combobox');
         input.setAttribute('aria-autocomplete', 'list');
         input.setAttribute('aria-expanded', 'false');
