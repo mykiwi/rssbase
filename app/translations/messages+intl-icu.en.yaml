@@ -27,7 +27,7 @@ login.suggestions.count: '{count, plural, =0 {No suggestion} one {# suggestion} 
 login.suggestions.none: 'No account found for “{query}”'
 login.suggestions.continue_with: 'Continue with “{handle}”'
 login.confirm.title: Is this you?
-login.confirm.intro: Check the account before you go to your provider.
+login.confirm.intro: Check the account before you go to {provider}.
 login.confirm.provider: 'You are going to approve {app_name} at {provider}'
 login.confirm.yes: Yes, continue
 login.confirm.no: This is not me

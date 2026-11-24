@@ -46,7 +46,8 @@ final readonly class GuidedLogin
         $account->handle = $identity->handle->value;
         $account->pds = $identity->pds->value;
         $account->issuer = $issuer->value;
-        $account->provider = $this->providerName($issuer);
+        $account->providerDomain = (string) parse_url($issuer->value, \PHP_URL_HOST);
+        $account->provider = $this->providerName($issuer, $account->providerDomain);
         $account->displayName = $profile->displayName;
         $account->avatar = $profile->avatar?->value;
 
@@ -83,9 +84,8 @@ final readonly class GuidedLogin
         );
     }
 
-    private function providerName(Issuer $issuer): string
+    private function providerName(Issuer $issuer, string $domain): string
     {
-        $domain = (string) parse_url($issuer->value, \PHP_URL_HOST);
         $provider = $this->catalog->findByIssuer($issuer);
 
         return null === $provider ? $domain : "{$provider->name} ({$domain})";

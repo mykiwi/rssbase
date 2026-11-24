@@ -22,6 +22,9 @@ final class AccountToConfirm
     public string $pds = '';
     public string $issuer = '';
 
+    /** The domain of the issuer: eurosky.social. */
+    public string $providerDomain = '';
+
     /** "Eurosky (eurosky.social)", or the domain of the issuer alone. */
     public string $provider = '';
 

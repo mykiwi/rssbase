@@ -37,6 +37,10 @@ final class LoginConfirmationComponentTest extends WebTestCase
             ->crawler();
 
         static::assertSame('Is this you?', $page->filter('h1')->text());
+        static::assertSame(
+            'Check the account before you go to auth.fake.test.',
+            $page->filter('[data-test="confirmation-intro"]')->text(),
+        );
         static::assertSame('Alice', $page->filter('[data-test="confirmation-name"]')->text());
         static::assertSame('@' . FakeAtProtoNetwork::ALICE, $page->filter('[data-test="confirmation-handle"]')->text());
         static::assertSame(self::ALICE_AVATAR, $page->filter('[data-test="confirmation-avatar"]')->attr('src'));
@@ -81,6 +85,25 @@ final class LoginConfirmationComponentTest extends WebTestCase
         static::assertSame('Sign in', $page->filter('h1')->text());
         static::assertSame(FakeAtProtoNetwork::ALICE, $page->filter('input[name="handle"]')->attr('value'));
         static::assertCount(0, $page->filter('[data-test="confirmation"]'));
+    }
+
+    public function testOnTheFrenchSiteTheCardNamesTheProviderToAuthorize(): void
+    {
+        $page = $this
+            ->createLiveComponent('LoginForm', ['query' => FakeAtProtoNetwork::ALICE])
+            ->setRouteLocale('fr')
+            ->call('continue')
+            ->render()
+            ->crawler();
+
+        static::assertSame(
+            'Vérifiez le compte avant de partir chez auth.fake.test.',
+            $page->filter('[data-test="confirmation-intro"]')->text(),
+        );
+        static::assertSame(
+            'Vous allez autoriser RssBase chez Eurosky (auth.fake.test)',
+            $page->filter('[data-test="confirmation-provider"]')->text(),
+        );
     }
 
     public function testAProviderOutsideTheCatalogIsNamedByItsDomain(): void

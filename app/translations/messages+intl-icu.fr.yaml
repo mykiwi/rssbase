@@ -27,8 +27,8 @@ login.suggestions.count: '{count, plural, =0 {Aucune suggestion} one {# suggesti
 login.suggestions.none: "Aucun compte trouvé pour «\u202F{query}\u202F»"
 login.suggestions.continue_with: "Continuer avec «\u202F{handle}\u202F»"
 login.confirm.title: "Est-ce vous\u202F?"
-login.confirm.intro: Vérifiez le compte avant de partir chez votre fournisseur.
-login.confirm.provider: 'Vous allez approuver {app_name} chez {provider}'
+login.confirm.intro: Vérifiez le compte avant de partir chez {provider}.
+login.confirm.provider: 'Vous allez autoriser {app_name} chez {provider}'
 login.confirm.yes: Oui, continuer
 login.confirm.no: Ce n’est pas moi
 login.no_password: "{app_name} ne demande jamais votre mot de passe\u00A0: vous l’approuvez sur le site de votre fournisseur."
