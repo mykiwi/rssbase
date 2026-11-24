@@ -47,6 +47,11 @@ final class AvatarController extends AbstractController
         AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER => 'true',
     ];
 
+    /**
+     * Seconds: a thumbnail is a few kilobytes, and a slow CDN must not hold the workers.
+     */
+    private const float MAX_DURATION = 3.0;
+
     public function __construct(
         #[Autowire(service: 'atproto.client')]
         private readonly HttpClientInterface $client,
@@ -79,6 +84,7 @@ final class AvatarController extends AbstractController
             $response = $this->client->request(
                 'GET',
                 "{$this->cdnUrl}/img/avatar_thumbnail/plain/{$account->value}/{$blob->value}",
+                ['timeout' => self::MAX_DURATION, 'max_duration' => self::MAX_DURATION],
             );
             $type = $response->getHeaders(throw: false)['content-type'][0] ?? '';
 
