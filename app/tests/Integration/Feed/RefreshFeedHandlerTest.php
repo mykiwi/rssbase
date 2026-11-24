@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Feed;
+
+use App\AtProto\Identity\Did;
+use App\Subscription\Import\PendingImport;
+use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeHub;
+use App\Tests\Fake\FakeWeb;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+final class RefreshFeedHandlerTest extends KernelTestCase
+{
+    use RefreshesTheFeed;
+
+    public function testAReadingKeepsTheArticlesOfTheFeedAndItsState(): void
+    {
+        FakeWeb::feed(
+            self::FEED,
+            title: 'The Blog',
+            items: [
+                [
+                    'guid' => 'b',
+                    'title' => 'Second',
+                    'link' => 'https://blog.fake.test/b',
+                    'pubDate' => 'Wed, 25 Nov 2026 09:00:00 GMT',
+                    'author' => 'ada@blog.fake.test (Ada)',
+                    'description' => '<p>Two words</p>',
+                ],
+                ['guid' => 'a', 'title' => 'First', 'pubDate' => 'Tue, 24 Nov 2026 09:00:00 GMT'],
+            ],
+            headers: ['etag' => '"v1"'],
+        );
+
+        $this->refresh();
+
+        $articles = $this->articles();
+        static::assertSame(['Second', 'First'], array_column($articles, 'title'));
+        static::assertSame('2026-11-25 09:00:00', $articles[0]['published_at']);
+        static::assertSame('https://blog.fake.test/b', $articles[0]['url']);
+        static::assertSame('ada@blog.fake.test (Ada)', $articles[0]['author']);
+        static::assertSame(1, $articles[0]['reading_minutes']);
+        static::assertNull($articles[1]['reading_minutes']);
+        static::assertSame('<p>Two words</p>', self::contentOf($articles[0]));
+
+        $feed = $this->feed();
+        static::assertSame('The Blog', $feed['title']);
+        static::assertSame('https://blog.fake.test/', $feed['site_url']);
+        static::assertSame('"v1"', $feed['etag']);
+        static::assertSame('2026-11-25 12:00:00', $feed['last_succeeded_at']);
+        static::assertSame('2026-11-25 13:00:00', $feed['next_fetch_at']);
+        static::assertNull($feed['failure']);
+    }
+
+    public function testAnArticleThatTheFeedPublishesAgainIsKeptOnceAndKeepsItsPlace(): void
+    {
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [
+            ['guid' => 'a', 'title' => 'Draft', 'pubDate' => 'Tue, 24 Nov 2026 09:00:00 GMT', 'description' => 'Old'],
+        ]);
+        $this->refresh();
+        $before = $this->articles()[0];
+
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [
+            ['guid' => 'a', 'title' => 'Final', 'pubDate' => 'Wed, 25 Nov 2026 11:00:00 GMT', 'description' => 'New'],
+        ]);
+        $this->clock->sleep(3601);
+        $this->refresh();
+
+        $articles = $this->articles();
+        static::assertCount(1, $articles);
+        static::assertSame($before['article_id'], $articles[0]['article_id']);
+        static::assertSame('Final', $articles[0]['title']);
+        static::assertSame('2026-11-24 09:00:00', $articles[0]['published_at']);
+        static::assertSame('New', self::contentOf($articles[0]));
+    }
+
+    public function testAnArticleWithoutDateOrDatedInTheFutureIsDatedWhenRssBaseFirstSawIt(): void
+    {
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [
+            ['guid' => 'future', 'title' => 'Future', 'pubDate' => 'Fri, 25 Dec 2026 09:00:00 GMT'],
+            ['guid' => 'none', 'title' => 'Undated'],
+        ]);
+
+        $this->refresh();
+
+        foreach ($this->articles() as $article) {
+            static::assertSame($article['first_seen_at'], $article['published_at']);
+        }
+    }
+
+    public function testAnArticleWithoutTitleShowsTheFirstWordsOfItsText(): void
+    {
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [
+            ['guid' => 'toot', 'description' => '<p>Just a short note</p>'],
+        ]);
+
+        $this->refresh();
+
+        static::assertSame('Just a short note', $this->articles()[0]['title']);
+    }
+
+    public function testAReaderWhoWaitsIsToldOnTheTopicOfItsAccount(): void
+    {
+        FakeWeb::feed(self::FEED, title: 'Blog', items: []);
+        $did = Did::fromString(FakeAtProtoNetwork::ALICE_DID);
+
+        $this->refresh($did);
+
+        static::assertSame(
+            [[PendingImport::topicOf($did)]],
+            array_map(static fn($update): array => $update->getTopics(), FakeHub::updates()),
+        );
+    }
+}

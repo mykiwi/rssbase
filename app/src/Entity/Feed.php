@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Feed\Feed as ReadFeed;
+use App\Feed\FeedAddress;
 use App\Feed\FeedFailure;
+use App\Feed\Validators;
 use App\Repository\FeedRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -20,6 +23,21 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_feed_next_fetch_at', columns: ['next_fetch_at'])]
 class Feed
 {
+    /**
+     * Seconds between two readings of a feed that answers.
+     */
+    public const int INTERVAL = 3600;
+
+    /**
+     * Seconds at most between two readings of a feed that fails: the interval doubles at each failure up to it.
+     */
+    public const int MAX_SPACING = 86_400;
+
+    /**
+     * Seconds during which a feed just read is not read again for a reader who asks for it.
+     */
+    public const int RECENT = 300;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(name: 'feed_id')]
@@ -88,6 +106,51 @@ class Feed
         $this->recordKey = $recordKey;
         $this->url = $url;
         $this->nextFetchAt = $nextFetchAt;
+    }
+
+    public function address(): ?FeedAddress
+    {
+        return FeedAddress::tryFrom($this->url);
+    }
+
+    public function validators(): Validators
+    {
+        return new Validators($this->etag, $this->lastModified);
+    }
+
+    public function wasReadRecently(\DateTimeImmutable $now): bool
+    {
+        return (
+            null !== $this->lastFetchedAt
+            && $this->lastFetchedAt->getTimestamp() > ($now->getTimestamp() - self::RECENT)
+        );
+    }
+
+    /**
+     * @param FeedAddress $kept the address at the end of the permanent redirections
+     * @param ?ReadFeed   $read null when the feed did not change since its last reading
+     */
+    public function succeeded(FeedAddress $kept, ?ReadFeed $read, Validators $validators, \DateTimeImmutable $now): void
+    {
+        $this->url = $kept->value;
+        $this->title = $read->title ?? $this->title;
+        $this->siteUrl = $read->siteUrl ?? $this->siteUrl;
+        $this->etag = $validators->etag;
+        $this->lastModified = $validators->lastModified;
+        $this->lastFetchedAt = $now;
+        $this->lastSucceededAt = $now;
+        $this->failure = null;
+        $this->failures = 0;
+        $this->nextFetchAt = $now->modify(\sprintf('+%d seconds', self::INTERVAL));
+    }
+
+    public function failed(FeedFailure $failure, \DateTimeImmutable $now): void
+    {
+        $spacing = min(self::INTERVAL * (2 ** min($this->failures, 16)), self::MAX_SPACING);
+        $this->lastFetchedAt = $now;
+        $this->failure = $failure;
+        ++$this->failures;
+        $this->nextFetchAt = $now->modify(\sprintf('+%d seconds', $spacing));
     }
 
     public function getId(): ?int

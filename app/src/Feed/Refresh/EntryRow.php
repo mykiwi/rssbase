@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Feed\Refresh;
+
+use App\Article\ArticleText;
+use App\Feed\FeedEntry;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * The row of an article, as an entry of its feed gives it at a reading.
+ */
+final readonly class EntryRow
+{
+    public string $title;
+
+    /**
+     * Null when the feed gives no date, or a date in the future: the database then dates the article from the time
+     * it first sees it.
+     */
+    public ?\DateTimeImmutable $publishedAt;
+
+    public ?int $readingMinutes;
+
+    /**
+     * The XXH128 digest of the content, 16 bytes, or null without content.
+     */
+    public ?string $bodyHash;
+
+    public function __construct(
+        public Uuid $id,
+        public FeedEntry $entry,
+        \DateTimeImmutable $now,
+    ) {
+        $this->title = $entry->title ?? ArticleText::titleOf($entry->content) ?? $entry->url ?? '';
+        $this->publishedAt = null !== $entry->publishedAt && $entry->publishedAt <= $now ? $entry->publishedAt : null;
+        $this->readingMinutes = ArticleText::readingMinutes($entry->content);
+        $this->bodyHash = null === $entry->content ? null : hash('xxh128', $entry->content, binary: true);
+    }
+}

@@ -16,7 +16,11 @@ final class RssItem
     {
         $guid = $item->text('guid');
         $isPermaLink = 'false' !== strtolower($item->text('guid/@isPermaLink'));
-        $url = $item->link('link') ?? ($isPermaLink ? WebAddress::resolve($guid, $item->base) : null);
+        // A permalink is an absolute address: a relative guid would name a page of the feed by chance.
+        $permalink = $isPermaLink && 1 === preg_match('~^https?://~i', $guid)
+            ? WebAddress::resolve($guid, $item->base)
+            : null;
+        $url = $item->link('link') ?? $permalink;
         // Feeds escape the markup of a title, which RSS defines as plain text.
         $title = FeedTitle::of(html_entity_decode($item->text('title'), \ENT_QUOTES | \ENT_HTML5));
         $encoded = $item->text('content:encoded');

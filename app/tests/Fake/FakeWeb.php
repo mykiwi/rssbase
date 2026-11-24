@@ -23,6 +23,43 @@ final class FakeWeb
         );
     }
 
+    /**
+     * An RSS feed and its items, in the order of the document. An item gives any of guid, link, title, pubDate,
+     * author and description.
+     *
+     * @param list<array<string, string>> $items
+     * @param array<string, string>       $headers
+     */
+    public static function feed(
+        string $url,
+        string $title,
+        array $items,
+        string $site = 'https://blog.fake.test/',
+        array $headers = [],
+    ): void {
+        $xml = '';
+        foreach ($items as $item) {
+            $xml .= '<item>';
+            foreach ($item as $element => $value) {
+                $xml .= \sprintf('<%1$s>%2$s</%1$s>', $element, htmlspecialchars($value, \ENT_XML1));
+            }
+            $xml .= '</item>';
+        }
+
+        FakeAtProtoNetwork::publish(
+            $url,
+            \sprintf(
+                '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>%s</title><link>%s</link>%s'
+                . '</channel></rss>',
+                htmlspecialchars($title, \ENT_XML1),
+                htmlspecialchars($site, \ENT_XML1),
+                $xml,
+            ),
+            contentType: 'application/rss+xml',
+            headers: $headers,
+        );
+    }
+
     public static function atomFeed(string $url, string $title, string $site): void
     {
         FakeAtProtoNetwork::publish(
