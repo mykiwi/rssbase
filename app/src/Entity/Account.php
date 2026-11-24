@@ -37,6 +37,14 @@ class Account
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $lastLoginAt;
 
+    /**
+     * The last time the account opened its articles, a feed or its subscriptions, written once an hour at most. Its
+     * feeds are read while it came back in the last 30 days. Null for an account that has not come back since the
+     * reading of the feeds started.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastSeenAt = null;
+
     public function __construct(Did $did, Handle $handle, \DateTimeImmutable $lastLoginAt)
     {
         $this->did = $did;
@@ -62,5 +70,10 @@ class Account
     public function getLastLoginAt(): \DateTimeImmutable
     {
         return $this->lastLoginAt;
+    }
+
+    public function getLastSeenAt(): ?\DateTimeImmutable
+    {
+        return $this->lastSeenAt;
     }
 }
