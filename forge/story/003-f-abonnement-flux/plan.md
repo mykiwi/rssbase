@@ -324,7 +324,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
    - Vérification : tests unitaires verts, `BoundedHttpClientTest` inchangé dans ses attentes.
    - Commitable seule : oui.
 
-5. [ ] **Liste et cas d'usage**
+5. [x] **Liste et cas d'usage**
    - Objectif : lire la liste, s'abonner, se désabonner, annuler, sans interface.
    - Fichiers : `app/src/Subscription/Subscription.php`, `SubscriptionList.php`, `Subscriptions.php`,
      `app/tests/Unit/Subscription/SubscriptionListTest.php`.
