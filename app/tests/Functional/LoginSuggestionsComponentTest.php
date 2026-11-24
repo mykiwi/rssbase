@@ -45,7 +45,10 @@ final class LoginSuggestionsComponentTest extends WebTestCase
         $suggestion = $page->filter('[data-test="suggestion"]');
         static::assertCount(1, $suggestion);
         static::assertSame('Alice', $suggestion->filter('[data-test="suggestion-name"]')->text());
-        static::assertSame(FakeAtProtoNetwork::ALICE, $suggestion->filter('[data-test="suggestion-handle"]')->text());
+        static::assertSame(
+            '@' . FakeAtProtoNetwork::ALICE,
+            $suggestion->filter('[data-test="suggestion-handle"]')->text(),
+        );
         static::assertSame('ali', $suggestion->filter('strong')->text());
         static::assertSame(self::ALICE_AVATAR, $suggestion->filter('img')->attr('src'));
         static::assertSame(
@@ -53,7 +56,7 @@ final class LoginSuggestionsComponentTest extends WebTestCase
             $page->filter('[role="option"]')->each(static fn(Crawler $option): string => (string) $option->attr('id')),
         );
         static::assertSame(
-            'Continue with “ali.bsky.social”',
+            'Continue with “@ali.bsky.social”',
             trim($page->filter('[data-test="suggestion-typed"]')->text()),
         );
         static::assertSame('1 suggestion', trim($page->filter('[data-test="suggestions-count"]')->text()));
@@ -67,7 +70,10 @@ final class LoginSuggestionsComponentTest extends WebTestCase
             ->crawler()
             ->filter('[data-test="suggestion"]');
 
-        static::assertSame(FakeAtProtoNetwork::BOB, $suggestion->filter('[data-test="suggestion-handle"]')->text());
+        static::assertSame(
+            '@' . FakeAtProtoNetwork::BOB,
+            $suggestion->filter('[data-test="suggestion-handle"]')->text(),
+        );
         static::assertCount(0, $suggestion->filter('[data-test="suggestion-name"]'));
         static::assertCount(1, $suggestion->filter('[data-test="suggestion-avatar-neutral"]'));
     }
@@ -78,7 +84,7 @@ final class LoginSuggestionsComponentTest extends WebTestCase
 
         static::assertSame('No account found for “zzq”', $page->filter('[data-test="suggestions-none"]')->text());
         static::assertSame(
-            'Continue with “zzq.bsky.social”',
+            'Continue with “@zzq.bsky.social”',
             trim($page->filter('[data-test="suggestion-typed"]')->text()),
         );
     }

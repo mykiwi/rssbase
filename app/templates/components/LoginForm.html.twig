@@ -75,9 +75,9 @@
                                 <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                                     {% if suggestion.displayName %}
                                         <span class="truncate text-sm font-medium" data-test="suggestion-name">{{ suggestion.displayName }}</span>
-                                        <span class="truncate text-[0.8125rem] text-(--px-text-2)" data-test="suggestion-handle">{{ highlighted }}</span>
+                                        <span class="truncate text-[0.8125rem] text-(--px-text-2)" data-test="suggestion-handle">@{{ highlighted }}</span>
                                     {% else %}
-                                        <span class="truncate text-sm font-medium" data-test="suggestion-handle">{{ highlighted }}</span>
+                                        <span class="truncate text-sm font-medium" data-test="suggestion-handle">@{{ highlighted }}</span>
                                     {% endif %}
                                 </span>
                             </li>
@@ -96,7 +96,7 @@
                                 class="flex h-12 cursor-pointer items-center gap-3 border-t border-(--px-line) px-4 text-[0.8125rem] text-(--px-text-2) aria-selected:bg-(--px-surface) aria-selected:text-(--px-text) hover:bg-(--px-surface)"
                             >
                                 <svg viewBox="0 0 24 24" class="mx-2 size-4 shrink-0 fill-none stroke-current stroke-2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                                {{ 'login.suggestions.continue_with'|trans({handle: typed_handle}) }}
+                                {{ 'login.suggestions.continue_with'|trans({handle: '@' ~ typed_handle}) }}
                             </li>
                         {% endif %}
                     </ul>

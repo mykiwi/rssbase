@@ -124,7 +124,7 @@ final class LoginSuggestionsBrowserTest extends PlaywrightTestCase
 
     private static function field(PageInterface $page): LocatorInterface
     {
-        return $page->getByRole('combobox', ['name' => 'Handle']);
+        return $page->getByRole('combobox', ['name' => 'Handle', 'exact' => true]);
     }
 
     /**
