@@ -40,6 +40,11 @@
       "date": "2026-11-24",
       "type": "Planification",
       "description": "Plan révisé en 11 étapes : une collection, applyWrites partout, import Skyreader par Messenger avec lots de 200 et annulation, fin signalée par Mercure. Pitch réaligné : règle 16 et un critère."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "Étapes 1 à 9 et 11 livrées, étape 10 codée ; CI=1 castor qa vert (309 tests, 10 E2E), image construite et lancée. Écarts : scope lu dans la session, le profiler ne garde pas les réponses (Eurosky seul essayé) ; Base32, WriteAnswer, Feed, FeedCandidate, FeedPage, FeedTitle, WebAddress, FeedsPage, SubscribeController et faux PDS découpés pour les seuils de Mago ; adresse avec identifiants refusée, le record est public ; title en maxGraphemes 512 et maxLength 5120, Lexicon compte en octets ; dédoublonnage par adresse normalisée de feedUrl ; pas de ?Pds dans AtProtoUser (6e paramètre refusé par Mago), PDS lu dans le document DID et gardé une heure (pool cache.account_pds) ; getRecord pour relire après un échec d'écriture ; doublon simulé en 500 comme le code du PDS de référence, à confirmer sur un vrai PDS ; redirections suivies par FeedLocator, MockHttpClient ne les suit pas ; RecordDatetime pour une lecture stricte des dates ; Mercure 1.x : bloc issuer, resource_identifier en URL absolue (RFC 9728), claims iss, sub, client_id, aud ; snippet mercure_hub à part, docker:up garde hot_reload_hub sans worker ; clé du hub tirée à chaque castor start ; cookie et écoute posés à l'étape 9 ; route de test FakeMercureStream, le noyau de test n'a pas de hub ; délai d'Annuler suspendu au survol et au focus, puis action forget ; site sombre seulement ; twig 3.31.1 pour les avis du jour. Restent à vérifier avec un vrai compte : écriture et import, Mercure sur castor start, publication du lexicon et DNS."
     }
   ]
 }

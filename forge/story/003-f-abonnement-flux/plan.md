@@ -377,7 +377,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
       résolu et le schéma relu par `com.atproto.repo.getRecord`. Demande le compte de RssBase créé à la main.
     - Commitable seule : oui.
 
-11. [ ] **QA finale**
+11. [x] **QA finale**
     - Objectif : livrer vert.
     - Fichiers : aucun.
     - Vérification : `CI=1 nix develop -c castor qa`.
