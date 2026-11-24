@@ -30,9 +30,9 @@ final class WritePermissionTest extends WebTestCase
         static::assertTrue(self::signedInUser()->canWrite);
     }
 
-    public function testAProviderThatGrantsOneOfTheRssBaseCollectionsGrantsNoWrite(): void
+    public function testAProviderThatGrantsAnotherCollectionGrantsNoWrite(): void
     {
-        FakeAuthorizationServer::grantOnly('atproto repo:io.rssbase.feed.subscription');
+        FakeAuthorizationServer::grantOnly('atproto repo:io.rssbase.feed.other');
         $this->signIn();
 
         static::assertFalse(self::signedInUser()->canWrite);

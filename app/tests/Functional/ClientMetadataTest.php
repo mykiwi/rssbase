@@ -36,7 +36,7 @@ final class ClientMetadataTest extends WebTestCase
                 'grant_types' => ['authorization_code', 'refresh_token'],
                 'response_types' => ['code'],
                 'redirect_uris' => ['https://rssbase.example/oauth/callback'],
-                'scope' => 'atproto repo?collection=io.rssbase.feed.subscription&collection=io.rssbase.feed.hidden',
+                'scope' => 'atproto repo:io.rssbase.feed.subscription',
                 'token_endpoint_auth_method' => 'private_key_jwt',
                 'token_endpoint_auth_signing_alg' => 'ES256',
                 'dpop_bound_access_tokens' => true,

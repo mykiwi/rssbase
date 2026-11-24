@@ -8,8 +8,8 @@
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
     app.name: RssBase
-    # Write access to the records of RssBase only. Accounts that signed in before granted "repo:*", which covers them.
-    app.atproto.scope: 'atproto repo?collection=io.rssbase.feed.subscription&collection=io.rssbase.feed.hidden'
+    # Write access to the subscriptions of RssBase only. Accounts that signed in before granted "repo:*", which covers them.
+    app.atproto.scope: 'atproto repo:io.rssbase.feed.subscription'
     # The providers offered to visitors without an account, an editorial choice. Each issuer lists
     # "create" in the "prompt_values_supported" of its metadata.
     app.atproto.providers:
