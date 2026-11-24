@@ -71,7 +71,7 @@ Aucun schéma modifié. Rien n'est persisté : ni requête, ni compte choisi. Le
 | `app/tests/Fake/FakeDirectory.php` | L'annuaire et le CDN du faux réseau : comptes avec et sans avatar, compte labellisé, lenteur. |
 | `app/tests/ResetsRateLimiters.php` | Vide les compteurs des limiteurs au début d'un test. |
 | `app/tests/Unit/AtProto/Profile/ProfileReaderTest.php` | Nom et avatar du profil, CID invalide, PDS injoignable ; remplace `AvatarLocatorTest.php`. |
-| `app/tests/E2E/LoginSuggestionsBrowserTest.php` | Parcours au clavier et au clic jusqu'à « Mes flux », aucune requête du navigateur vers Bluesky, ARIA, Échap, « Ce n'est pas moi ». |
+| `app/tests/E2E/LoginSuggestionsBrowserTest.php` | Parcours au clavier et au clic jusqu'à « Mes flux », aucune requête du navigateur vers Bluesky, ARIA, Échap, « Ce n'est pas moi », date des posts au fuseau du navigateur. |
 
 ### Fichiers à modifier
 
@@ -87,6 +87,7 @@ Aucun schéma modifié. Rien n'est persisté : ni requête, ni compte choisi. Le
 | `app/src/Controller/LoginController.php` | Passer `signed_in_before` à la page, sur le chemin avec scripts comme sur celui sans scripts. |
 | `app/src/Security/AtProtoUser.php` | Le CID de l'avatar remplace son URL sur le PDS, et le nom affiché du profil s'y ajoute ; `__unserialize()` reprend les sessions ouvertes avant, qui portent encore `avatarUrl` et pas de nom. |
 | `app/templates/components/Site/Header.html.twig` | L'avatar de l'en-tête passe par `/avatars/{did}/{cid}`, la même miniature que la liste et la carte. Connecté, l'en-tête n'a plus que l'avatar : le survol, le focus clavier ou le menu ouvert montrent le nom et le handle à sa gauche, sur un fond. Le compte entier ouvre le menu (un `<details>`, qui marche sans scripts), qui porte le sous-menu « Langue », qui nomme la langue actuelle et s'ouvre à gauche du menu (sous sa ligne sur un écran étroit), puis « Se déconnecter ». |
+| `app/assets/controllers/local_date_controller.js` | Écrit la date des posts de la carte, et le libellé de leur lien, au fuseau horaire du navigateur : le serveur, en UTC, les daterait parfois de la veille ou du lendemain. |
 | `app/assets/controllers/disclosure_controller.js` | Ferme un `<details>` sur Échap, en rendant le focus à son résumé, et sur un appui en dehors, comme le menu des langues ; Échap ferme d'abord un sous-menu, et fermer le menu ferme ses sous-menus. |
 | `app/src/AtProto/Provider/ProviderCatalog.php` | Ajouter la recherche d'un fournisseur par issuer, pour la ligne « Eurosky (eurosky.social) ». |
 | `app/templates/login/index.html.twig` | Remplacer titre, introduction et formulaire par le composant `LoginForm`, qui change de titre sur la carte ; les liens restent ; la ligne du mot de passe disparaît pour un navigateur qui s'est déjà connecté. |
@@ -96,6 +97,7 @@ Aucun schéma modifié. Rien n'est persisté : ni requête, ni compte choisi. Le
 | `app/config/services.yaml` | Paramètres des adresses de l'annuaire (`https://public.api.bsky.app`) et du CDN (`https://cdn.bsky.app`). |
 | `app/translations/messages+intl-icu.en.yaml`, `app/translations/messages+intl-icu.fr.yaml` | Ligne « Continuer avec », message sans résultat, annonce du nombre de suggestions (pluriel ICU), carte « Est-ce vous ? », introduction « compte Atmosphere », date courte des posts (squelette ICU `ddMMyy`), « Options du compte » ; en français, espaces insécables avant la ponctuation haute. |
 | `.castor/qa.php`, `.claude/rules/translations.md` | `castor qa:translations` refuse une espace ordinaire avant `; : ! ? » € %` ou après `«` dans les messages français, sauf le `::` qui ouvre un squelette ICU ; la règle l'écrit. |
+| `app/phpunit.dist.xml` | Le navigateur de la suite `e2e` tourne au fuseau `Pacific/Pago_Pago` (UTC−11), loin de l'UTC de PHP. |
 | `app/Makefile`, `.castor/qa.php` | La suite `e2e` a sa base, `var/data_e2e.db` : `castor qa` la lance en même temps que la suite `default`, et la carte d'Alice dépend des connexions enregistrées (règle 21). |
 | `app/tests/Fake/FakeAtProtoNetwork.php`, `app/tests/Fake/FakeProviderRoute.php` | Le faux réseau délègue l'annuaire à `FakeDirectory` ; l'image de l'avatar devient une constante partagée. |
 | `app/tests/Functional/AccountDisplayTest.php` | L'en-tête connecté : nom, handle, menu du compte avec le sous-menu des langues et « Se déconnecter », aucun autre lien ; compte sans profil : handle seul. |
@@ -133,7 +135,7 @@ Aucun schéma modifié. Rien n'est persisté : ni requête, ni compte choisi. Le
 | `app/src/Security/ReturningVisitor.php` | functional | Connexion sur le site français, déconnexion, puis page anglaise sans la ligne du mot de passe. |
 | `app/templates/components/Site/Header.html.twig` | functional + E2E | `AccountDisplayTest` : nom, handle, sous-menu des langues et « Se déconnecter » dans un `<details>`, aucun autre lien ; `LoginBrowserTest` : nom révélé au survol, curseur main, changement de langue et déconnexion par le menu. |
 | `app/src/Security/AtProtoUser.php` | unit | Aller-retour par la session avec le nom ; session antérieure sans nom. |
-| `app/tests/E2E/LoginSuggestionsBrowserTest.php` | E2E | « ali » propose Alice avec son avatar ; flèche bas préremplit, Entrée affiche la carte, « Oui, continuer », approbation, « Mes flux » ; Entrée sans flèche valide la saisie telle quelle ; clic préremplit sans partir ; Échap ferme ; « Ce n'est pas moi » rend la saisie et le focus ; `role="combobox"`, `aria-expanded`, `aria-activedescendant` et l'annonce du nombre ; aucune requête du navigateur vers `*.bsky.app` ; aucune erreur de console. |
+| `app/tests/E2E/LoginSuggestionsBrowserTest.php` | E2E | « ali » propose Alice avec son avatar ; flèche bas préremplit, Entrée affiche la carte, dont le dernier post est daté du 22 au fuseau UTC−11 du navigateur (23 en UTC), « Oui, continuer », approbation, « Mes flux » ; Entrée sans flèche valide la saisie telle quelle ; clic préremplit sans partir ; Échap ferme ; « Ce n'est pas moi » rend la saisie et le focus ; `role="combobox"`, `aria-expanded`, `aria-activedescendant` et l'annonce du nombre ; aucune requête du navigateur vers `*.bsky.app` ; aucune erreur de console. |
 | `app/tests/Functional/LoginTest.php`, `LoginFailureTest.php` (existants) | functional | Tests de `POST /login` inchangés : ils couvrent le chemin sans scripts. La page sans scripts n'a pas de rôle combobox et son introduction nomme Atmosphere. |
 | `app/src/AtProto/Profile/ProfileReader.php` | unit | Trois derniers posts, réponses, autres comptes et clés hors syntaxe écartés ; texte et nom coupés aux limites du lexique ; nom et CID lus sur le PDS, URL `getBlob` de l'en-tête ; CID invalide ; PDS injoignable. |
 

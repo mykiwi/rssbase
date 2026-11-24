@@ -7,6 +7,7 @@ namespace App\Tests\E2E;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeProviderRoute;
 use App\Tests\ResetsRateLimiters;
+use Doctrine\DBAL\Connection;
 use Playwright\Locator\LocatorInterface;
 use Playwright\Page\PageInterface;
 use Playwright\Symfony\Test\PlaywrightTestCase;
@@ -28,6 +29,11 @@ final class LoginSuggestionsBrowserTest extends PlaywrightTestCase
         static::getPlaywrightClient()->setInterceptedHosts(['rssbase.localhost', '127.0.0.1']);
         // After the client, which boots the kernel that serves the browser.
         self::resetRateLimiters();
+
+        // The card of an account that signed in before has no posts, and the other tests of the suite sign Alice in.
+        $connection = static::getContainer()->get(Connection::class);
+        static::assertInstanceOf(Connection::class, $connection);
+        $connection->executeStatement('DELETE FROM account');
     }
 
     public function testAVisitorFindsTheirAccountWithTheArrowsConfirmsItAndArrivesOnMyFeeds(): void
@@ -57,6 +63,11 @@ final class LoginSuggestionsBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="confirmation-name"]'))->toHaveText('Alice');
         expect($page->locator('[data-test="confirmation-handle"]'))->toHaveText('@' . FakeAtProtoNetwork::ALICE);
         self::assertTheImageIsShown($page, selector: '[data-test="confirmation-avatar"]');
+        // The browser dates the posts in its time zone, UTC−11 (phpunit.dist.xml): the latest one, of 2026-11-23 at
+        // 09:00 UTC, is of the 22nd there.
+        $date = $page->locator('[data-test="confirmation-post"] a')->first();
+        expect($date)->toHaveText('11/22/26');
+        expect($date)->toHaveAttribute('aria-label', value: 'Post of Nov 22, 2026 on Bluesky (opens in a new tab)');
 
         $page->getByRole('button', ['name' => 'Yes, continue'])->click();
         $page->waitForURL('https://auth.fake.test/oauth/authorize**');

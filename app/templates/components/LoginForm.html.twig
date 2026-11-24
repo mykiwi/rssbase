@@ -137,7 +137,7 @@
                         {% for post in account.posts %}
                             {# One line each: the full text is not what makes an account recognizable. #}
                             <li class="flex min-w-0 items-baseline gap-2 text-sm" data-test="confirmation-post">
-                                <a href="{{ post.url }}" target="_blank" rel="noopener" aria-label="{{ 'login.confirm.post_link'|trans({at: post.at}) }}" class="shrink-0 text-xs text-(--px-text-2) underline-offset-4 transition-colors hover:text-(--px-brand) hover:underline {{ focus }}"><time datetime="{{ post.at|date('c') }}">{{ 'login.confirm.post_date'|trans({at: post.at}) }}</time></a>
+                                <a href="{{ post.url }}" target="_blank" rel="noopener" aria-label="{{ 'login.confirm.post_link'|trans({date: 'login.confirm.post_date_full'|trans({at: post.at})}) }}" data-controller="local-date" data-local-date-at-value="{{ post.at }}" data-local-date-label-value="{{ 'login.confirm.post_link'|trans({date: '{date}'}) }}" class="shrink-0 text-xs text-(--px-text-2) underline-offset-4 transition-colors hover:text-(--px-brand) hover:underline {{ focus }}"><time datetime="{{ post.at|date('c') }}" data-local-date-target="date">{{ 'login.confirm.post_date'|trans({at: post.at}) }}</time></a>
                                 <span class="text-(--px-text-2)" aria-hidden="true">·</span>
                                 <p class="min-w-0 truncate">{{ post.text }}</p>
                             </li>

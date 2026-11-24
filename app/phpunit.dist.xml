@@ -15,6 +15,9 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- The time zone of the browser of the e2e suite, far from the UTC of PHP: a date the browser writes in its
+             own time zone falls on another day than in UTC. PHP keeps the date.timezone of its configuration. -->
+        <env name="TZ" value="Pacific/Pago_Pago" force="true" />
     </php>
 
     <testsuites>
