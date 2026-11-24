@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "title": "Retrouver son compte par suggestions et le confirmer avant de partir chez son fournisseur",
+  "created": "2026-11-24",
+  "updated": "2026-11-24",
+  "tags": [
+    "authentification",
+    "at-protocol",
+    "v2"
+  ],
+  "backlog": "connexion-guidee",
+  "changelog": [
+    {
+      "date": "2026-11-24",
+      "type": "Création",
+      "description": "Pitch rédigé : liste de 5 suggestions de l'annuaire Bluesky sous le champ, recherche et avatars relayés par RssBase, écran « Est-ce vous ? » à chaque Continuer, rien retenu sur l'appareil."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Planification",
+      "description": "Plan rédigé : Live Component et combobox Stimulus, compte confirmé en LiveProps, relais /avatars vers le CDN, symfony/rate-limiter. Pitch réaligné : label !no-unauthenticated exclu, rien de nouveau sans scripts."
+    }
+  ]
+}

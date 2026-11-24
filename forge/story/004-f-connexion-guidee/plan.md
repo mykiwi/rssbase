@@ -1,0 +1,181 @@
+# Plan technique — Retrouver son compte par suggestions et le confirmer avant de partir chez son fournisseur
+
+> **But** : figer le comment technique de la connexion guidée : composant de saisie, relais vers l'annuaire et le CDN de Bluesky, écran « Est-ce vous ? », limites de débit, ordre d'exécution.
+> **Registre** : technique
+> **Story** : `forge/story/004-f-connexion-guidee/`
+> **Amont** : `pitch.md`
+
+## Approche retenue
+
+La page de connexion passe d'un formulaire Twig à un Live Component qui porte le champ, la liste de suggestions et la carte « Est-ce vous ? ». Le composant a deux états. En saisie, le champ alimente une LiveProp `query` modifiable avec un délai de 200 ms ; chaque rendu serveur demande les suggestions à l'annuaire de Bluesky par le client `atproto.client`, ce qui fait de RssBase le relais exigé par la règle 8. Continuer est une action Live qui résout le compte (`IdentityResolver`), son issuer (`AuthorizationServerLocator::issuerOf`) et son profil (nom affiché, CID de l'avatar, lus sur le PDS), les range dans des LiveProps non modifiables, et bascule sur la carte. « Oui, continuer » est une action Live qui appelle `AuthorizationFlow::start` et renvoie la redirection vers le fournisseur. « Ce n'est pas moi » revient à la saisie.
+
+La navigation au clavier ne passe pas par le serveur : un contrôleur Stimulus gère la combobox (flèches, Échap, préremplissage du champ, avatar et nom du compte choisi, attributs ARIA, annonce du nombre de suggestions). Le champ est en `data-live-ignore`, pour qu'aucun rendu n'écrase ce que le visiteur ou le contrôleur y a mis. Sans scripts, le composant rend un formulaire ordinaire dont l'action reste `POST /login` : `LoginController::start` ne change pas et part directement chez le fournisseur (règle 20). Les avatars de la liste et de la carte passent par une route `/avatars/{did}/{cid}` qui construit elle-même l'adresse de la miniature sur le CDN de Bluesky. Les deux relais, rendus du composant et avatars, sont limités par adresse IP.
+
+### Mécanismes mobilisés
+
+- **Live Component** (`symfony/ux-live-component`, déjà installé, aucun composant à ce jour) : rendu serveur de la liste et de la carte, délai `debounce(200)` natif, traductions par l'hôte de la requête (`LocaleDomainListener`). Les LiveProps non modifiables sont signées par Live : le navigateur ne peut pas changer le compte affiché sur la carte. La méthode des requêtes du composant est POST, pour garder les lettres tapées hors des journaux d'accès (option `method` d'`AsLiveComponent`, valeur par défaut à vérifier dans `vendor/`).
+- **Action Live qui redirige** : « Oui, continuer » renvoie la `RedirectResponse` de `AuthorizationFlow::start`, que le client Live suit par une navigation complète. La demande en attente (`AuthorizationFlow::PENDING`) s'écrit dans la session pendant cette requête de composant.
+- **Contrôleur Stimulus** : la combobox demande une réponse immédiate à chaque touche, qu'un aller-retour serveur ne donne pas. Il dialogue avec le rendu Live par le DOM (options rendues avec `id`, handle, nom et URL d'avatar en attributs `data-`).
+- **Client `atproto.client`** (`BoundedHttpClient` derrière `NoPrivateNetworkHttpClient`) pour l'annuaire et le CDN : mêmes garde-fous que le reste du réseau AT Protocol. `BoundedHttpClient` accepte désormais une limite de temps plus courte que la sienne, jamais une plus longue ; l'annuaire demande 1,5 s au total.
+- **`symfony/rate-limiter`** (nouvelle dépendance, autorisée au cadrage) : fenêtre glissante par `Request::getClientIp()`, correcte en production derrière le proxy (`SYMFONY_TRUSTED_PROXIES=private_ranges`, `infra/packages/docker-image-prod.nix:93`). Stockage dans le pool de cache par défaut du limiteur.
+- **Contrôleur et `access_control`** : la route des avatars et celle du composant sont ajoutées à la liste publique de `security.yaml`, qui refuse tout par défaut.
+
+### Alternatives écartées
+
+| Alternative | Pourquoi écartée |
+|---|---|
+| Tout en Live Component, flèches et Échap comprises | Un aller-retour serveur par touche, et le préremplissage du champ entre en conflit avec le rendu du modèle. |
+| Contrôleur Stimulus et route qui rend un fragment HTML, sans Live | Réécrit à la main le délai, l'abandon des requêtes dépassées et la mise à jour du DOM que Live fournit. |
+| Compte confirmé en session, POST puis redirection vers `/login/confirm` | Le cadrage veut l'écran sur la même page ; les LiveProps signées portent le compte sans état serveur. |
+| Formulaire « Oui, continuer » qui re-résout le handle | Une seconde résolution (DNS, document DID, issuer) à chaque connexion ; écarté au profit des LiveProps. |
+| Écran « Est-ce vous ? » aussi sans scripts | Demande un second chemin serveur et ses tests pour une minorité de visiteurs (règle 20 du pitch). |
+| Avatars lus en `getBlob` sur le PDS de chaque compte | Image pleine taille (jusqu'à 1 Mo, au-delà des 256 Ko de `BoundedHttpClient`) et une résolution DID par avatar, soit jusqu'à 5 par frappe. |
+| Avatars chargés directement par le navigateur | Révèle l'adresse IP du visiteur à Bluesky à chaque frappe (règle 8). |
+| Pas de limite de débit | Un seul abus fait limiter l'adresse de RssBase chez Bluesky et coupe les suggestions de tous les visiteurs. |
+
+## Modèle de données
+
+Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les compteurs du limiteur vivent dans le cache.
+
+## Périmètre
+
+### Fichiers à créer
+
+| Fichier | Rôle |
+|---|---|
+| `app/src/AtProto/Directory/AccountDirectory.php` | Appelle `app.bsky.actor.searchActorsTypeahead` (`limit=10`, 1,5 s), écarte les comptes au label `!no-unauthenticated`, au handle ou au DID invalides, garde les 5 premiers ; tout échec rend une liste vide. |
+| `app/src/AtProto/Directory/Suggestion.php` | Un compte suggéré : DID, handle, nom affiché, CID de l'avatar ou rien. |
+| `app/src/AtProto/Profile/Profile.php` | Nom affiché et CID de l'avatar d'un compte, lus sur son PDS. |
+| `app/src/Controller/AvatarController.php` | `GET /avatars/{did}/{cid}` : valide DID et CID, demande `cdn.bsky.app/img/avatar_thumbnail/plain/{did}/{cid}`, n'accepte que les types image, répond avec `nosniff`, une CSP `sandbox` et un cache public d'une semaine ; en cas d'échec ou de limite atteinte, sert l'image neutre sans cache long. |
+| `app/src/Twig/Components/LoginForm.php` | Live Component : LiveProp `query`, suggestions, actions `continue`, `confirm` et `back`, compte confirmé en LiveProps non modifiables, erreurs de connexion de la story 002. |
+| `app/templates/components/LoginForm.html.twig` | Champ en combobox, liste, ligne « Continuer avec « … » », carte « Est-ce vous ? », formulaire `POST /login` pour le chemin sans scripts. |
+| `app/assets/controllers/handle_combobox_controller.js` | Flèches, Échap, clic, préremplissage, avatar et nom dans le champ, `aria-activedescendant`, focus au retour de « Ce n'est pas moi ». |
+| `app/config/packages/rate_limiter.yaml` | Limiteurs `login_suggestions` (60 par minute) et `avatars` (300 par minute), fenêtre glissante. |
+| `app/tests/Unit/AtProto/Directory/AccountDirectoryTest.php` | Filtre du label, limite de 5, handle invalide, annuaire lent, injoignable ou en erreur. |
+| `app/tests/Functional/AvatarTest.php` | En-têtes, type refusé, DID ou CID invalides, CDN en erreur, limite atteinte. |
+| `app/tests/Functional/LoginFormComponentTest.php` | Rendu sous 2 caractères, liste, ligne « Continuer avec », `continue`, carte, `confirm`, `back`, erreurs, limite de suggestions. |
+| `app/tests/E2E/LoginSuggestionsBrowserTest.php` | Parcours au clavier et au clic jusqu'à « Mes flux », aucune requête du navigateur vers Bluesky, ARIA, Échap, « Ce n'est pas moi ». |
+
+### Fichiers à modifier
+
+| Fichier | Modification |
+|---|---|
+| `app/composer.json`, `app/composer.lock`, `app/symfony.lock` | Ajouter `symfony/rate-limiter`. |
+| `infra/packages/app.nix` | Nouveau `vendorHash`, écrit par `castor prod:build` après le changement du lock. |
+| `app/src/AtProto/BoundedHttpClient.php` | Garder la plus courte des deux limites, celle de la requête ou la sienne, pour `timeout` et `max_duration`. |
+| `app/src/AtProto/Profile/AvatarLocator.php` | Devient le lecteur du profil : rend un `Profile` (nom affiché, CID), dont l'URL `getBlob` de l'en-tête se déduit comme aujourd'hui. |
+| `app/src/Security/AtProtoAuthenticator.php` | Suivre le changement du lecteur de profil, sans changer l'avatar de l'en-tête. |
+| `app/src/AtProto/Provider/ProviderCatalog.php` | Ajouter la recherche d'un fournisseur par issuer, pour la ligne « Eurosky (eurosky.social) ». |
+| `app/templates/login/index.html.twig` | Remplacer le formulaire par le composant `LoginForm`, en gardant titre, introduction et liens. |
+| `app/src/Controller/LoginController.php` | `show()` passe la saisie et l'erreur au composant ; `start()` reste le chemin sans scripts, inchangé. |
+| `app/config/packages/security.yaml` | Ajouter `^/avatars/` et la route du composant `LoginForm` à l'accès public. |
+| `app/config/services.yaml` | Paramètres des adresses de l'annuaire (`https://public.api.bsky.app`) et du CDN (`https://cdn.bsky.app`). |
+| `app/translations/messages+intl-icu.en.yaml`, `app/translations/messages+intl-icu.fr.yaml` | Ligne « Continuer avec », message sans résultat, annonce du nombre de suggestions (pluriel ICU), carte « Est-ce vous ? ». |
+| `app/tests/Fake/FakeAtProtoNetwork.php` | Réponses de l'annuaire (comptes avec et sans avatar, compte labellisé, lenteur, panne) et miniatures du CDN. |
+| `forge/story/004-f-connexion-guidee/pitch.md` | Réaligné au plan : règle 12 (label `!no-unauthenticated`), règles 13 et 20, critère sans scripts. |
+
+## Hors scope
+
+- **Cache serveur des recherches** : chaque rendu interroge l'annuaire. À mesurer avant d'en ajouter un.
+- **Avatar de l'en-tête par le relais** : il vient du PDS de l'utilisateur connecté, son propre fournisseur, qui n'est pas un tiers.
+- **Repli sur le blob du PDS quand le CDN n'a pas la miniature** : l'image neutre suffit (règle 15).
+- **Limite de débit sur `POST /login`** et sur la résolution de handle de l'action `continue` : déjà le cas avant cette story, à traiter dans une story technique si besoin.
+- **Refonte de `LoginController::start`** : il reste le chemin sans scripts, tel quel.
+
+## Impacts transverses
+
+- **Cloisonnement des données** : non. Seuls des profils publics sont lus.
+- **Déclinaisons / thèmes** : non.
+- **Traduction / i18n** : nouvelles clés `login.*` dans les deux fichiers ICU ; les rendus Live prennent la langue de l'hôte par `LocaleDomainListener`, comme toute requête.
+- **API / exposition externe** : deux routes publiques nouvelles, celle du composant et `/avatars/{did}/{cid}`, sur les deux hôtes de langue. Aucune ne relaie une adresse fournie par le visiteur : l'annuaire et le CDN sont des hôtes fixes de la configuration.
+- **Droits d'accès** : `access_control` étendu à ces deux routes ; un utilisateur connecté qui ouvre `/login` reste redirigé (`LoginController::show`).
+- **Emails / notifications** : non.
+- **Migration de données** : aucune.
+- **Comportement par défaut** : sans scripts, `POST /login` comme aujourd'hui. Sans annuaire, liste vide sans message, carte affichée.
+
+## Stratégie de test
+
+| Code | Type | Ce qu'on vérifie |
+|---|---|---|
+| `app/src/AtProto/Directory/AccountDirectory.php` | unit | 5 comptes au plus ; label `!no-unauthenticated` écarté ; handle `handle.invalid` ou DID invalide écarté ; CID extrait de l'URL d'avatar, absent sans avatar ; réponse lente au-delà de 1,5 s, erreur HTTP ou JSON invalide : liste vide. |
+| `app/src/AtProto/BoundedHttpClient.php` | unit | Une limite plus courte demandée par la requête est gardée ; une plus longue est ramenée à celle du client. |
+| `app/src/Controller/AvatarController.php` | functional | Miniature servie avec son type, `nosniff`, CSP `sandbox`, cache d'une semaine ; DID ou CID hors syntaxe : 404 sans requête sortante ; type non image ou CDN en erreur : image neutre ; limite `avatars` atteinte : image neutre ; aucune requête vers un autre hôte que le CDN. |
+| `app/src/Twig/Components/LoginForm.php` | functional (`InteractsWithLiveComponents`) | Sous 2 caractères, ni liste ni appel à l'annuaire ; liste et ligne « Continuer avec « … » » (complément `.bsky.social`) ; message sans résultat ; `continue` rend la carte avec nom, avatar et « Eurosky (…) » ou le domaine seul ; profil illisible : image neutre ; handle introuvable et fournisseur injoignable : erreurs de la story 002, saisie gardée ; `confirm` redirige vers le serveur d'autorisation du faux réseau ; `back` rend la saisie ; limite `login_suggestions` atteinte : liste vide. |
+| `app/tests/E2E/LoginSuggestionsBrowserTest.php` | E2E | « ali » propose Alice avec son avatar ; flèche bas préremplit, Entrée affiche la carte, « Oui, continuer », approbation, « Mes flux » ; Entrée sans flèche valide la saisie telle quelle ; clic préremplit sans partir ; Échap ferme ; « Ce n'est pas moi » rend la saisie et le focus ; `role="combobox"`, `aria-expanded`, `aria-activedescendant` et l'annonce du nombre ; aucune requête du navigateur vers `*.bsky.app` ; aucune erreur de console. |
+| `app/tests/Functional/LoginTest.php`, `LoginFailureTest.php` (existants) | functional | Inchangés : ils couvrent le chemin sans scripts `POST /login`. |
+
+**Hors scope tests** :
+
+- Pas de test contre le vrai annuaire de Bluesky : le faux réseau répond, la forme de la réponse a été relevée le 2026-11-24 (`did`, `handle`, `displayName`, `avatar`, `labels`).
+- Pas de test du mode worker de FrankenPHP : le composant et le relais ne gardent aucun état entre deux requêtes, la suite `e2e` passe par le noyau de test (`forge/stack.md`).
+- Pas de test d'accessibilité outillé (axe ou équivalent) : les attributs ARIA et le parcours clavier sont vérifiés dans le test E2E.
+
+## Ordre d'exécution
+
+1. [ ] **Limiteur de débit**
+   - Objectif : `symfony/rate-limiter` installé, limiteurs `login_suggestions` et `avatars` déclarés.
+   - Fichiers : `app/composer.json`, `app/composer.lock`, `app/symfony.lock`, `app/config/packages/rate_limiter.yaml`, `infra/packages/app.nix`.
+   - Vérification : `bin/console debug:config rate_limiter` ; `castor prod:build` met à jour le `vendorHash`.
+   - Commitable seule : oui.
+
+2. [ ] **Annuaire et limite de temps courte**
+   - Objectif : une requête rend au plus 5 suggestions filtrées, ou une liste vide.
+   - Fichiers : `AccountDirectory.php`, `Suggestion.php`, `BoundedHttpClient.php`, `services.yaml`, `FakeAtProtoNetwork.php`, tests unitaires.
+   - Vérification : `castor qa:phpunit` sur les tests unitaires de l'annuaire et du client borné.
+   - Commitable seule : oui.
+
+3. [ ] **Relais des avatars**
+   - Objectif : `/avatars/{did}/{cid}` sert la miniature ou l'image neutre, sous limite de débit.
+   - Fichiers : `AvatarController.php`, `security.yaml`, `FakeAtProtoNetwork.php`, `AvatarTest.php`.
+   - Vérification : `AvatarTest` vert ; `bin/console debug:router` montre la route sur les deux hôtes.
+   - Commitable seule : oui.
+
+4. [ ] **Profil et nom du fournisseur**
+   - Objectif : nom affiché et CID d'un compte lus sur son PDS, fournisseur retrouvé par issuer ; avatar de l'en-tête inchangé.
+   - Fichiers : `AvatarLocator.php`, `Profile.php`, `AtProtoAuthenticator.php`, `ProviderCatalog.php`, tests de `AvatarLocatorTest.php` adaptés.
+   - Vérification : `AvatarLocatorTest`, `AccountDisplayTest` et `LoginBrowserTest` verts.
+   - Commitable seule : oui.
+
+5. [ ] **Composant `LoginForm` et carte « Est-ce vous ? »**
+   - Objectif : saisie, liste, carte et actions rendues côté serveur ; chemin sans scripts inchangé.
+   - Fichiers : `LoginForm.php`, `LoginForm.html.twig`, `login/index.html.twig`, `LoginController.php`, `security.yaml`, traductions, `LoginFormComponentTest.php`.
+   - Vérification : `LoginFormComponentTest`, `LoginTest` et `LoginFailureTest` verts ; `castor qa` (traductions comprises).
+   - Commitable seule : oui.
+
+6. [ ] **Combobox au clavier**
+   - Objectif : flèches, Échap, clic, préremplissage, avatar dans le champ, ARIA et annonce.
+   - Fichiers : `handle_combobox_controller.js`, `LoginForm.html.twig`, traductions.
+   - Vérification : parcours à la main sur `http://rssbase.localhost:8000/login` avec `castor start`.
+   - Commitable seule : oui.
+
+7. [ ] **Test de bout en bout et QA finale**
+   - Objectif : les critères d'acceptation du pitch vérifiés dans un navigateur.
+   - Fichiers : `LoginSuggestionsBrowserTest.php`, `FakeAtProtoNetwork.php`.
+   - Vérification : `nix develop -c castor qa` vert.
+   - Commitable seule : oui.
+
+## Critères de sortie
+
+- [ ] `nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, contrôle des traductions, suites PHPUnit `default` et `e2e`.
+- [ ] Le test E2E prouve qu'aucune requête du navigateur ne part vers un hôte de Bluesky pendant la recherche et sur la carte.
+- [ ] `/avatars/{did}/{cid}` refuse un DID ou un CID hors syntaxe sans requête sortante, et ne demande jamais un autre hôte que le CDN configuré.
+- [ ] Au-delà de la limite `login_suggestions`, le composant rend une liste vide sans appeler l'annuaire ; au-delà de la limite `avatars`, la route sert l'image neutre.
+- [ ] Les tests existants de `POST /login` passent sans modification.
+- [ ] `castor prod:build` construit l'image après la mise à jour du `vendorHash`.
+- [ ] Aucune requête SQL ajoutée : pas d'`EXPLAIN` à produire.
+
+## Risques et mitigations
+
+| Risque | Probabilité | Mitigation |
+|---|---|---|
+| Un rendu Live écrase la saisie ou le préremplissage du champ | moyenne | Champ en `data-live-ignore` ; préremplissage sans événement `input`, donc sans nouvelle recherche ; vérifié dans le test E2E. |
+| Le cookie de session écrit pendant l'action Live `confirm` (requête `fetch`) n'est pas gardé avant la navigation vers le fournisseur | moyenne | Parcours complet jusqu'à « Mes flux » dans le test E2E, sur `rssbase.localhost` comme `LoginBrowserTest`. |
+| L'annuaire de Bluesky change sa réponse, ses quotas ou ferme l'accès public | moyenne | Toute réponse inattendue rend une liste vide (règle 9) ; la connexion par handle complet ne dépend pas de l'annuaire. |
+| Les relais servent de proxy ouvert ou font limiter l'adresse de RssBase chez Bluesky | moyenne | Hôtes fixes, DID et CID validés, limites `login_suggestions` et `avatars` par adresse IP, réponse bornée par `BoundedHttpClient`. |
+| Un visiteur modifie les LiveProps du compte confirmé | faible | LiveProps non modifiables, signées par Live ; au retour, `AuthorizationFlow::confirmedIdentity` vérifie que le DID autorisé est celui demandé. |
+| Le CDN n'a pas la miniature d'un compte hors de l'index de Bluesky | moyenne | Image neutre (règle 15). |
+| Le changement de `composer.lock` casse la construction de l'image de production | faible | `castor prod:build` réécrit le `vendorHash` ; critère de sortie dédié. |
+
+## Questions ouvertes
+
+_(aucune)_
