@@ -30,6 +30,14 @@ cache:
     fallback: true
     paths:
       - /tmp/composer-cache
+  # The cache of Nix in the home of the step user, where the inputs of flake.lock are unpacked: 25 s
+  # for nixpkgs alone on each run without it.
+  - key: nix
+    hash:
+      - flake.lock
+    fallback: true
+    paths:
+      - /workspace/.cache/nix
 
 steps:
   - name: QA
