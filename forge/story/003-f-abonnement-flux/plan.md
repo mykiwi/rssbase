@@ -331,7 +331,7 @@ ne le porte pas : `__unserialize()`, qui existe depuis la story 004, le laisse �
    - Vérification : tests unitaires verts.
    - Commitable seule : oui.
 
-6. [ ] **Messenger et Mercure : dépendances, transport, hub, worker**
+6. [x] **Messenger et Mercure : dépendances, transport, hub, worker**
    - Objectif : un transport asynchrone consommé en développement et en production, et un hub Mercure à JWT sur les deux.
    - Fichiers : `app/composer.json`, `app/composer.lock`, `app/symfony.lock`, `app/config/bundles.php`,
      `app/config/packages/messenger.yaml`, `app/config/packages/mercure.yaml`, `app/.env`, `app/config/secrets/prod/`,

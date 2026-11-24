@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../schema.json
+# The hub of FrankenPHP (infra/frankenphp/Caddyfile), which the worker tells of the end of an import.
+mercure:
+    hubs:
+        default:
+            url: '%env(MERCURE_URL)%'
+            # Each site serves the hub on its own host, where the cookie of a subscriber stays.
+            public_url: /.well-known/mercure
+            jwt:
+                secret: '%env(MERCURE_JWT_SECRET)%'
+                publish: '*'
+                # The hub trusts this issuer, and pins its resource identifier: the audience is the same on every
+                # host and on the internal address that the worker publishes to.
+                claims:
+                    iss: https://rssbase.io
+                    sub: rssbase
+                    client_id: rssbase
+                    aud: https://rssbase.io/.well-known/mercure

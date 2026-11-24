@@ -30,6 +30,7 @@ function start(): void
     make('stylesheet', 'database');
 
     $port = free_port($c['http_port']);
+    $mercureKey = bin2hex(random_bytes(32));
     io()->title("Serving the application on http://rssbase.localhost:{$port}");
 
     run(
@@ -37,8 +38,9 @@ function start(): void
             'bash',
             '-c',
             // A background job of a non-interactive shell ignores CTRL+C: the trap stops the watcher
-            // once FrankenPHP exits, through CTRL+C, "castor stop" or a crash.
-            'bin/console tailwind:build --watch & trap "kill $!" EXIT; frankenphp run "$@"',
+            // and the worker of Messenger once FrankenPHP exits, through CTRL+C, "castor stop" or a crash.
+            'bin/console tailwind:build --watch & bin/console messenger:consume async & '
+            . 'trap "kill $(jobs -p)" EXIT; frankenphp run "$@"',
             'start',
             '--config',
             $c['caddyfile'],
@@ -58,7 +60,15 @@ function start(): void
                     "http://127.0.0.1:{$port}",
                 ]),
                 'CADDY_ADMIN' => $c['admin_address'],
-                'CADDY_SITE_CONFIG' => 'import hot_reload_hub',
+                // The hub of the application, which hot_reload shares: its subscribers may be anonymous, and
+                // the cookie of a subscriber has no "__Secure-" prefix over plain HTTP, as the Mercure bundle
+                // names it in debug mode. A key drawn for each start signs the JWTs of the hub.
+                'CADDY_SITE_CONFIG' => 'import mercure_hub',
+                'MERCURE_HUB_OPTIONS' => "anonymous\ncookie_name mercure_access_token",
+                'MERCURE_PUBLISHER_JWT_KEY' => $mercureKey,
+                'MERCURE_SUBSCRIBER_JWT_KEY' => $mercureKey,
+                'MERCURE_JWT_SECRET' => $mercureKey,
+                'MERCURE_URL' => "http://127.0.0.1:{$port}/.well-known/mercure",
                 'FRANKENPHP_SITE_CONFIG' => 'import hot_reload',
                 'FRANKENPHP_WORKER_CONFIG' => 'import watch_code',
             ])

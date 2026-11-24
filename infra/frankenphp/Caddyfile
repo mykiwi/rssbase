@@ -21,8 +21,30 @@
 	watch ./vendor/composer/installed.json
 }
 
-# Development only: hot_reload tells the browser, through the Mercure hub, that a watched file
-# changed. The stylesheet is watched where Tailwind builds it, later than the template it reads.
+# The Mercure hub of the application: the worker tells the browser of an account, in a private update,
+# that the import of its subscriptions ended. Caddy reads the keys in the environment, which "castor
+# start" sets in development and the entrypoint of the image reveals from the vault in production.
+# The issuer and the resource identifier are the claims of config/packages/mercure.yaml.
+# MERCURE_HUB_OPTIONS adds the directives of development.
+(mercure_hub) {
+	mercure {
+		issuer https://rssbase.io {
+			publisher {
+				jwt {env.MERCURE_PUBLISHER_JWT_KEY} HS256
+			}
+			subscriber {
+				jwt {env.MERCURE_SUBSCRIBER_JWT_KEY} HS256
+			}
+		}
+		resource_identifier https://rssbase.io/.well-known/mercure
+		transport local
+		{$MERCURE_HUB_OPTIONS}
+	}
+}
+
+# Development only, in the image of docker:up, which has no worker: hot_reload tells the browser,
+# through the Mercure hub, that a watched file changed. The stylesheet is watched where Tailwind
+# builds it, later than the template it reads.
 (hot_reload_hub) {
 	mercure {
 		anonymous

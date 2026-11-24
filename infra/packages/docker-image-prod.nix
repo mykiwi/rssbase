@@ -48,6 +48,20 @@ let
 
     php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --all-or-nothing
 
+    # Caddy reads the keys of the Mercure hub in the environment, not in the vault. secrets:reveal prints the
+    # secret on stderr.
+    MERCURE_PUBLISHER_JWT_KEY=$(php bin/console secrets:reveal MERCURE_JWT_SECRET 2>&1 >/dev/null)
+    export MERCURE_PUBLISHER_JWT_KEY
+    export MERCURE_SUBSCRIBER_JWT_KEY="$MERCURE_PUBLISHER_JWT_KEY"
+
+    # The worker of Messenger, which imports the subscriptions of Skyreader. It stops after an hour, as a
+    # long-running PHP process should, and after an error: the loop starts it again.
+    (
+      while :; do
+        php bin/console messenger:consume async --time-limit=3600 --no-interaction || sleep 5
+      done
+    ) &
+
     exec "$@"
   '';
 in
@@ -100,6 +114,9 @@ dockerTools.streamLayeredImage {
       # The reverse proxy reaches the container through a private network: its X-Forwarded-* headers
       # tell the application the address of the visitor and that the request came in HTTPS.
       "SYMFONY_TRUSTED_PROXIES=private_ranges"
+      # The hub of config/packages/mercure.yaml, served by the FrankenPHP of the container.
+      "CADDY_SITE_CONFIG=import mercure_hub"
+      "MERCURE_URL=http://127.0.0.1:8080/.well-known/mercure"
     ];
     ExposedPorts."8080/tcp" = { };
     Volumes.${app.dataDir} = { };

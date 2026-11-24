@@ -52,6 +52,7 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
         FakeAuthorizationServer::reset();
         FakeDirectory::reset();
         FakeRepository::reset();
+        FakeHub::reset();
 
         self::publish(self::PDS . '/.well-known/oauth-protected-resource', [
             'resource' => self::PDS,

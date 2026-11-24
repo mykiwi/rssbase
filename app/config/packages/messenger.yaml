@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schema.json
+messenger:
+    transports:
+        # The import of the subscriptions of Skyreader (App\Subscription\Import). Its message holds the tokens of the
+        # account: a failure ends it, without a retry or a failure transport that would keep it. The next login of
+        # the account tries again.
+        async:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            retry_strategy:
+                max_retries: 0
+
+when@test:
+    messenger:
+        transports:
+            # The import happens in the request of the login: the tests check it without a worker.
+            async: 'sync://'
