@@ -30,7 +30,7 @@ login.confirm.title: Is this you?
 login.confirm.intro: Check the account before you go to {provider}.
 login.confirm.provider: 'You are going to approve {app_name} at {provider}'
 login.confirm.posts: Latest posts
-login.confirm.post_date: '{at, date, medium}'
+login.confirm.post_date: '{at, date, ::ddMMyy}'
 login.confirm.post_link: 'Post of {at, date, medium} on Bluesky (opens in a new tab)'
 login.confirm.yes: Yes, continue
 login.confirm.no: This is not me

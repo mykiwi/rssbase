@@ -55,7 +55,7 @@ final class LoginConfirmationComponentTest extends WebTestCase
             $link->attr('href'),
         );
         static::assertSame('_blank', $link->attr('target'));
-        static::assertSame('Nov 23, 2026', $link->text());
+        static::assertSame('11/23/26', $link->text());
         static::assertCount(0, $page->filter('input[name="handle"]'));
     }
 
@@ -86,7 +86,7 @@ final class LoginConfirmationComponentTest extends WebTestCase
             'Vous allez autoriser RssBase chez Eurosky (auth.fake.test)',
             $page->filter('[data-test="confirmation-provider"]')->text(),
         );
-        static::assertSame('23 nov. 2026', $page->filter('[data-test="confirmation-post"] time')->first()->text());
+        static::assertSame('23/11/26', $page->filter('[data-test="confirmation-post"] time')->first()->text());
     }
 
     public function testTheCardOfAnAccountHiddenFromVisitorsShowsNoPost(): void

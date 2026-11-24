@@ -160,7 +160,8 @@ function french_spaces(): int
     $breakable = [];
 
     foreach (file(context()['app_dir'] . "/{$file}", \FILE_IGNORE_NEW_LINES) ?: [] as $index => $line) {
-        if (1 === preg_match('/ [;:!?»€%]|« /u', $line)) {
+        // "::" opens the skeleton of an ICU argument, as in {at, date, ::ddMMyy}: it is no French punctuation.
+        if (1 === preg_match('/ (?:[;!?»€%]|:(?!:))|« /u', $line)) {
             $breakable[] = $index + 1;
         }
     }
