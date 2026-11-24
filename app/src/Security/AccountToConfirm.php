@@ -40,6 +40,9 @@ final class AccountToConfirm
      */
     public array $posts = [];
 
+    /** The account signed in to RssBase before, from any browser: the card leaves out what a first login needs. */
+    public bool $signedInBefore = false;
+
     /**
      * @return ?Identity null when a value is not what it was when the handle was resolved
      */

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\AtProto\Identity\Did;
+use App\AtProto\Identity\Handle;
+use App\Repository\AccountRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\ResetsRateLimiters;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
@@ -22,6 +26,12 @@ final class LoginConfirmationComponentTest extends WebTestCase
     {
         FakeAtProtoNetwork::reset();
         self::resetRateLimiters();
+
+        // The trace of the logins survives from one test to the next, and other tests sign Alice in.
+        $connection = static::getContainer()->get(Connection::class);
+        static::assertInstanceOf(Connection::class, $connection);
+        $connection->executeStatement('DELETE FROM account');
+        static::ensureKernelShutdown();
     }
 
     public function testContinueShowsTheCardOfTheAccountWithItsProvider(): void
@@ -59,10 +69,18 @@ final class LoginConfirmationComponentTest extends WebTestCase
         static::assertCount(0, $page->filter('input[name="handle"]'));
     }
 
-    public function testTheCardSparesItsExplanationsToABrowserThatAlreadySignedIn(): void
+    public function testTheCardOfAnAccountThatAlreadySignedInLeavesOutItsExplanations(): void
     {
+        $accounts = static::getContainer()->get(AccountRepository::class);
+        static::assertInstanceOf(AccountRepository::class, $accounts);
+        $accounts->recordLogin(
+            Did::fromString(FakeAtProtoNetwork::ALICE_DID),
+            Handle::fromString(FakeAtProtoNetwork::ALICE),
+        );
+        static::ensureKernelShutdown();
+
         $page = $this
-            ->createLiveComponent('LoginForm', ['query' => FakeAtProtoNetwork::ALICE, 'signedInBefore' => true])
+            ->createLiveComponent('LoginForm', ['query' => FakeAtProtoNetwork::ALICE])
             ->call('continue')
             ->render()
             ->crawler();

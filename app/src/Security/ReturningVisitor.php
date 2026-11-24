@@ -9,9 +9,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Remembers in the browser that a login succeeded with it, so that the login page no longer explains what
- * a first visit needs to know. The cookie names no account: the login page still knows nothing of who uses
- * the browser, and a card shows the same account to anyone who types its handle.
+ * Remembers in the browser that a login succeeded with it, so that the login page no longer says what a first
+ * visit needs to know, before anyone typed a handle. The cookie names no account.
  */
 final class ReturningVisitor
 {

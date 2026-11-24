@@ -21,6 +21,17 @@ final class AccountRepository extends ServiceEntityRepository
     }
 
     /**
+     * The trace survives sign-out: an account that signed in once stays known.
+     */
+    public function hasSignedIn(Did $did): bool
+    {
+        return false !== $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne('SELECT 1 FROM account WHERE did = ? LIMIT 1', [$did->value]);
+    }
+
+    /**
      * Inserts the account or updates its handle and its date, in one statement dated by the database:
      * no read first, and two logins at the same time cannot create two rows.
      */

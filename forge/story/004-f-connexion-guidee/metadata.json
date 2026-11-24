@@ -69,6 +69,11 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "À la demande de l'utilisateur : un navigateur où une connexion a réussi ne voit plus la ligne du mot de passe, ni l'introduction et la ligne « Vous allez autoriser » de la carte (règle 21). Un cookie sans compte, posé à la connexion et gardé à la déconnexion, plutôt que la table account : la carte aurait sinon dit à tout visiteur si un handle utilise RssBase."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "À la demande de l'utilisateur : l'introduction et la ligne « Vous allez autoriser » de la carte dépendent du compte, d'après la table account, plus du navigateur (règle 21) ; la carte dit donc à tout visiteur si un compte s'est déjà connecté, arbitrage de l'utilisateur. La ligne du mot de passe garde le cookie, faute de compte connu avant la saisie (règle 22). EXPLAIN QUERY PLAN sur 20 000 comptes : SEARCH USING COVERING INDEX uniq_account_did."
     }
   ]
 }

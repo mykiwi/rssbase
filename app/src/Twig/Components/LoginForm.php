@@ -6,10 +6,12 @@ namespace App\Twig\Components;
 
 use App\AtProto\Directory\AccountDirectory;
 use App\AtProto\Directory\Suggestion;
+use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Identity\Handle;
 use App\AtProto\OAuth\Exception\OAuthError;
+use App\Repository\AccountRepository;
 use App\Security\AccountToConfirm;
 use App\Security\GuidedLogin;
 use App\Security\LoginFailure;
@@ -46,13 +48,10 @@ final class LoginForm
     #[LiveProp]
     public bool $returned = false;
 
-    /** A login already succeeded in this browser: the card leaves out what a first visit needs to know. */
-    #[LiveProp]
-    public bool $signedInBefore = false;
-
     public function __construct(
         private readonly LoginSuggestions $suggestions,
         private readonly GuidedLogin $login,
+        private readonly AccountRepository $accounts,
     ) {}
 
     /**
@@ -94,7 +93,9 @@ final class LoginForm
         $this->error = null;
 
         try {
-            $this->account = $this->login->find($this->query);
+            $account = $this->login->find($this->query);
+            $account->signedInBefore = $this->accounts->hasSignedIn(Did::fromString($account->did));
+            $this->account = $account;
             $this->returned = false;
         } catch (AccountNotFound) {
             $this->error = LoginFailure::accountNotFound()->getMessageKey();

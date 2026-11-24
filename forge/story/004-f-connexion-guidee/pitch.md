@@ -52,7 +52,7 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 7. Un compte choisi s'affiche dans le champ avec son avatar et son nom. Le départ chez le fournisseur attend Continuer, puis l'écran « Est-ce vous ? ».
 8. La recherche et les avatars passent par RssBase : l'annuaire de Bluesky reçoit les lettres tapées et l'hébergeur d'un avatar sa demande, jamais l'adresse du visiteur. Vaut pour la liste comme pour l'écran « Est-ce vous ? ».
 9. Si l'annuaire est injoignable ou trop lent, la liste ne s'affiche pas et aucun message n'apparaît : le champ se comporte comme aujourd'hui.
-10. Rien n'est retenu sur l'appareil : ni les comptes choisis, ni les saisies. Une nouvelle visite repart d'un champ vide. Le navigateur retient seulement qu'une connexion y a réussi, sans nommer de compte (règle 21).
+10. Rien n'est retenu sur l'appareil : ni les comptes choisis, ni les saisies. Une nouvelle visite repart d'un champ vide. Le navigateur retient seulement qu'une connexion y a réussi, sans nommer de compte (règle 22).
 11. La page ne dit pas d'où viennent les suggestions.
 12. N'est jamais suggéré un compte que l'annuaire ne connaît pas, ni un compte dont le titulaire a demandé à ne pas être montré aux visiteurs non connectés. Son titulaire tape son handle complet et se connecte comme aujourd'hui.
 
@@ -72,7 +72,8 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 
 **Après une première connexion**
 
-21. Une fois qu'une connexion a réussi sur ce navigateur, la page de connexion ne dit plus que RssBase ne demande jamais le mot de passe, et l'écran « Est-ce vous ? » n'a plus son introduction « Vérifiez le compte… » ni la ligne « Vous allez autoriser … » : il garde le compte, ses posts et les deux boutons. Le navigateur s'en souvient un an après la dernière connexion, même après une déconnexion, et pour les deux langues du site. Un autre navigateur, ou un navigateur dont les cookies ont été effacés, revoit ces textes. Le souvenir ne dépend pas du compte tapé : la carte d'un compte est la même pour tout visiteur, qu'il utilise RssBase ou non.
+21. L'écran « Est-ce vous ? » d'un compte qui s'est déjà connecté à RssBase, depuis n'importe quel navigateur, n'a plus son introduction « Vérifiez le compte… » ni la ligne « Vous allez autoriser … » : il garde le compte, ses posts et les deux boutons. Tout visiteur qui tape le handle d'un compte voit donc si ce compte s'est déjà connecté à RssBase.
+22. La page de connexion s'affiche avant qu'un handle soit tapé : elle ne dit plus que RssBase ne demande jamais le mot de passe une fois qu'une connexion a réussi sur ce navigateur. Le navigateur s'en souvient un an après la dernière connexion, même après une déconnexion, et pour les deux langues du site. Un autre navigateur, ou un navigateur dont les cookies ont été effacés, revoit cette ligne.
 
 ## Critères d'acceptation
 
@@ -97,7 +98,8 @@ Les maquettes du cadrage (variantes A, B et C, et les états de la liste) sont s
 - [x] Un compte que son titulaire a demandé à ne pas montrer aux visiteurs non connectés n'apparaît jamais dans la liste.
 - [x] Sans scripts, la saisie d'un handle complet mène directement chez le fournisseur, comme avant cette feature.
 - [ ] Après une connexion puis une déconnexion, la page de connexion ne propose ni ne préremplit aucun compte.
-- [x] Après une connexion sur le site français puis une déconnexion, la page de connexion anglaise ne dit plus que RssBase ne demande pas le mot de passe, et la carte n'a plus son introduction ni la ligne « Vous allez autoriser … ».
+- [x] La carte d'un compte qui s'est déjà connecté n'a ni son introduction ni la ligne « Vous allez autoriser … », quel que soit le navigateur.
+- [x] Après une connexion sur le site français puis une déconnexion, la page de connexion anglaise ne dit plus que RssBase ne demande pas le mot de passe.
 - [x] La liste se parcourt entièrement au clavier, et un lecteur d'écran annonce le nombre de suggestions et celle qui est parcourue.
 - [x] Tous les libellés de la liste et de l'écran « Est-ce vous ? » existent en français et en anglais.
 
