@@ -9,7 +9,8 @@
 
 controllers:
     resource: routing.controllers
-    # The language is in the subdomain: fr.example.org is the French site of example.org.
+    # The language is in the subdomain: fr.example.org is the French site of example.org. The domain is the
+    # one of the request (LocaleDomainListener), or else the one of DEFAULT_URI (src/Kernel.php).
     # Symfony registers each route of a controller once per language, on the host of the language.
     host:
         fr: 'fr.{domain}'
@@ -17,6 +18,3 @@ controllers:
     requirements:
         # Any domain that is not itself a language subdomain.
         domain: '(?!fr\.).+'
-    defaults:
-        # Only for a URL generated outside of a request: LocaleDomainListener sets the real domain.
-        domain: localhost

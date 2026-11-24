@@ -9,5 +9,3 @@ live_component:
         en: '{domain}'
     requirements:
         domain: '(?!fr\.).+'
-    defaults:
-        domain: localhost

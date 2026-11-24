@@ -92,6 +92,8 @@ dockerTools.streamLayeredImage {
       "APP_BUILD_DIR=${app}/build"
       "APP_CACHE_DIR=${app.cacheDir}"
       "DATABASE_URL=sqlite:///${app.dataDir}/data.db"
+      # The English site, for a URL generated outside of a request (src/Kernel.php).
+      "DEFAULT_URI=https://rssbase.io"
       # Any host, in plain HTTP: the reverse proxy in front holds the names and the certificates.
       "SERVER_NAME=http://:8080"
       "SERVER_BIND=0.0.0.0"
