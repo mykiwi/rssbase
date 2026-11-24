@@ -72,7 +72,7 @@ final class LoginBrowserTest extends PlaywrightTestCase
         expect($avatar)->toBeVisible();
         $page->waitForFunction('() => document.querySelector(\'[data-test="account-avatar"]\').complete');
 
-        // The PDS serves it as an attachment, with a sandbox policy: the browser shows it all the same.
+        // RssBase relays the thumbnail of the CDN, as for the login suggestions.
         static::assertSame(1, $avatar->evaluate('image => image.naturalWidth'));
     }
 

@@ -46,7 +46,7 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/src/AtProto/Directory/AccountDirectory.php` | Appelle `app.bsky.actor.searchActorsTypeahead` (`limit=10`, 1,5 s) et garde les 5 premiers comptes ; rend `null` quand l'annuaire ne répond pas, pour que la page n'affiche alors aucun message. |
 | `app/src/AtProto/Directory/Suggestion.php` | Un compte suggéré (DID, handle, nom affiché, CID de l'avatar ou rien), construit depuis la réponse de l'annuaire, qui écarte le label `!no-unauthenticated`, les handles et les DID invalides. |
 | `app/src/AtProto/Cid.php` | Le CID d'un blob, validé avant d'entrer dans une adresse : partagé par l'annuaire, la route des avatars et le profil. |
-| `app/src/AtProto/Profile/Profile.php` | Nom affiché et CID de l'avatar d'un compte, lus sur son PDS, et l'URL `getBlob` de l'avatar pour l'en-tête. |
+| `app/src/AtProto/Profile/Profile.php` | Nom affiché et CID de l'avatar d'un compte, lus sur son PDS. |
 | `app/src/Security/AccountToConfirm.php` | Le compte de la carte, en chaînes simples, seule LiveProp du compte confirmé. |
 | `app/src/Security/GuidedLogin.php` | Résout un handle en compte à confirmer (identité, issuer, nom du fournisseur, profil), puis vérifie la carte au départ et lance l'autorisation. |
 | `app/src/Security/LoginSuggestions.php` | Suggestions sous les limites `login_suggestions` et `login_suggestions_total` ; `null` au-delà. |
@@ -76,7 +76,9 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 | `app/src/AtProto/BoundedHttpClient.php` | Garder la plus courte des deux limites, celle de la requête ou la sienne, pour `timeout` et `max_duration`. |
 | `app/src/AtProto/Profile/AvatarLocator.php` → `ProfileReader.php` | Devient le lecteur du profil : rend un `Profile` (nom affiché, CID), dont l'URL `getBlob` de l'en-tête se déduit comme aujourd'hui. |
 | `app/src/AtProto/Identity/Handle.php` | `normalizeInput()` (le terme cherché) et `tryFromInput()` (le handle de la ligne « Continuer avec »). |
-| `app/src/Security/AtProtoAuthenticator.php` | Suivre le changement du lecteur de profil, sans changer l'avatar de l'en-tête. |
+| `app/src/Security/AtProtoAuthenticator.php` | Garder dans l'utilisateur le CID de l'avatar, lu à la connexion. |
+| `app/src/Security/AtProtoUser.php` | Le CID de l'avatar remplace son URL sur le PDS ; `__unserialize()` reprend les sessions ouvertes avant, qui portent encore `avatarUrl`. |
+| `app/templates/components/Site/Header.html.twig` | L'avatar de l'en-tête passe par `/avatars/{did}/{cid}`, la même miniature que la liste et la carte. |
 | `app/src/AtProto/Provider/ProviderCatalog.php` | Ajouter la recherche d'un fournisseur par issuer, pour la ligne « Eurosky (eurosky.social) ». |
 | `app/templates/login/index.html.twig` | Remplacer titre, introduction et formulaire par le composant `LoginForm`, qui change de titre sur la carte ; les liens restent. |
 | `app/templates/home/index.html.twig` | Le lien Atmosphere vient du composant `Site:AtmosphereLink`. |
@@ -92,7 +94,6 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
 ## Hors scope
 
 - **Cache serveur des recherches** : chaque rendu interroge l'annuaire. À mesurer avant d'en ajouter un.
-- **Avatar de l'en-tête par le relais** : il vient du PDS de l'utilisateur connecté, son propre fournisseur, qui n'est pas un tiers.
 - **Repli sur le blob du PDS quand le CDN n'a pas la miniature** : l'image neutre suffit (règle 15).
 - **Limite de débit sur `POST /login`** et sur la résolution de handle de l'action `continue` : déjà le cas avant cette story, à traiter dans une story technique si besoin.
 - **Refonte de `LoginController::start`** : il reste le chemin sans scripts, tel quel.
@@ -148,7 +149,7 @@ Aucun impact modèle. Rien n'est persisté : ni requête, ni compte choisi. Les 
    - Commitable seule : oui.
 
 4. [x] **Profil et nom du fournisseur**
-   - Objectif : nom affiché et CID d'un compte lus sur son PDS, fournisseur retrouvé par issuer ; avatar de l'en-tête inchangé.
+   - Objectif : nom affiché et CID d'un compte lus sur son PDS, fournisseur retrouvé par issuer ; l'avatar de l'en-tête passe par le relais.
    - Fichiers : `AvatarLocator.php`, `Profile.php`, `AtProtoAuthenticator.php`, `ProviderCatalog.php`, tests de `AvatarLocatorTest.php` adaptés.
    - Vérification : `AvatarLocatorTest`, `AccountDisplayTest` et `LoginBrowserTest` verts.
    - Commitable seule : oui.

@@ -8,7 +8,7 @@ use Playwright\Network\RouteInterface;
 
 /**
  * What the browser of the E2E tests sees of the fake network: the approval page of the authorization
- * server, and the images of the PDS. A Playwright route serves them, as the browser runs out of the
+ * server. A Playwright route serves them, as the browser runs out of the
  * process of the HTTP client that the fake network answers.
  */
 final class FakeProviderRoute
@@ -20,7 +20,6 @@ final class FakeProviderRoute
 
         $route->fulfill(match (true) {
             '/oauth/authorize' === $path => self::approvalPage($request->url()),
-            '/xrpc/com.atproto.sync.getBlob' === $path => self::avatar(),
             default => ['status' => 404, 'body' => ''],
         });
     }
@@ -50,26 +49,6 @@ final class FakeProviderRoute
                 <a href="{$approve}">Approve</a> <a href="{$deny}">Deny</a>
                 </body></html>
                 HTML,
-        ];
-    }
-
-    /**
-     * With the headers of the reference PDS, which a page of another origin must still be able to show.
-     *
-     * @return array<string, mixed>
-     */
-    private static function avatar(): array
-    {
-        return [
-            'status' => 200,
-            'headers' => [
-                'content-type' => 'image/png',
-                'content-disposition' => 'attachment; filename="avatar"',
-                'content-security-policy' => "default-src 'none'; sandbox",
-                'x-content-type-options' => 'nosniff',
-            ],
-            'body' => FakeAtProtoNetwork::AVATAR_PNG,
-            'isBase64' => true,
         ];
     }
 }

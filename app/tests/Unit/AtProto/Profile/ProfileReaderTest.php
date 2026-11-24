@@ -48,10 +48,6 @@ final class ProfileReaderTest extends TestCase
 
         static::assertSame('Carol', $profile->displayName);
         static::assertSame(self::CID, $profile->avatar?->value);
-        static::assertSame(
-            self::PDS . '/xrpc/com.atproto.sync.getBlob?did=did%3Aplc%3Acarol234567abcdefghijklm&cid=' . self::CID,
-            $profile->avatarUrl($this->carol)?->value,
-        );
     }
 
     public function testAProfileWithoutAvatarHasNoImage(): void
@@ -64,7 +60,7 @@ final class ProfileReaderTest extends TestCase
         $profile = $this->reader->read($this->carol);
 
         static::assertSame('Carol', $profile->displayName);
-        static::assertNull($profile->avatarUrl($this->carol));
+        static::assertNull($profile->avatar);
     }
 
     public function testAnAvatarReferenceThatIsNotACidHasNoImage(): void

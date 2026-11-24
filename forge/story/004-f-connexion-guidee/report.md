@@ -7,7 +7,7 @@
 
 ## Synthèse
 
-- **Écarts** : 15 — 13 réalignés dans `plan.md`, 2 laissés tels quels (détails d'implémentation).
+- **Écarts** : 16 — 14 réalignés dans `plan.md`, 2 laissés tels quels (détails d'implémentation).
 - **Critères** : 21 / 22 atteints, cochés dans `pitch.md` ; 7 / 7 critères de sortie cochés dans `plan.md`.
 - **Non livré** : aucun élément ; un critère d'acceptation reste sans preuve.
 - **Dette** : 5 items, dont 1 critique avant la mise en production.
@@ -27,6 +27,7 @@ Le découpage du composant a changé pour tenir les seuils de Mago, la review a 
 | Annuaire en échec : liste vide | `AccountDirectory::search()` rend `null`, la page n'affiche rien | Une liste vide affichait « Aucun compte trouvé », contraire à la règle 9 (implémentation) | `plan.md` §Périmètre |
 | Rôle combobox écrit dans le HTML | Posé par le contrôleur Stimulus | Review [A11Y] : sans scripts, aucune liste ne s'ouvre | `plan.md` §Approche retenue |
 | Relais des avatars aux limites de 5 et 10 s | 3 s au plus | Review [ROBUSTESSE] | — (détail d'implémentation) |
+| Avatar de l'en-tête lu sur le PDS (hors scope du plan) | L'en-tête affiche la miniature relayée par `/avatars`, comme la liste et la carte ; l'utilisateur en session garde le CID, et `__unserialize()` reprend les sessions qui portent encore `avatarUrl` | Demande de l'utilisateur après la livraison : l'avatar de « Mes flux » différait de celui de la liste. L'en-tête dépend désormais du CDN de Bluesky, ce que la story 002 évitait | `plan.md` §Périmètre, §Hors scope |
 | `LoginController::show()` modifié | Inchangé | `show()` passait déjà saisie et erreur (implémentation) | `plan.md` §Périmètre |
 | `LoginFormComponentTest.php` | `LoginSuggestionsComponentTest.php` et `LoginConfirmationComponentTest.php` | Seuil du nombre de méthodes de Mago (implémentation) | `plan.md` §Périmètre, §Stratégie de test |
 | `symfony.lock` modifié | Inchangé ; `reference.php` et `schema.json` régénérés | Aucune recette pour `symfony/rate-limiter` (non tracée) | `plan.md` §Périmètre |

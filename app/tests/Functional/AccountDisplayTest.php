@@ -16,19 +16,16 @@ final class AccountDisplayTest extends WebTestCase
         FakeAtProtoNetwork::reset();
     }
 
-    public function testMyFeedsShowsTheAvatarFromThePdsTheHandleAndTheSignOut(): void
+    public function testMyFeedsShowsTheAvatarRelayedByRssBaseTheHandleAndTheSignOut(): void
     {
         $client = static::createClient();
         self::answer($client, self::submitHandle($client, FakeAtProtoNetwork::ALICE), FakeAtProtoNetwork::ALICE_DID);
 
         self::assertSelectorTextSame('[data-test="account-handle"]', text: '@' . FakeAtProtoNetwork::ALICE);
         self::assertSelectorExists('[data-test="account"] button[type="submit"]:contains("Sign out")');
+        // The thumbnail of the login suggestions: the browser never reaches the PDS nor Bluesky.
         static::assertSame(
-            FakeAtProtoNetwork::PDS
-            . '/xrpc/com.atproto.sync.getBlob?did='
-            . urlencode(FakeAtProtoNetwork::ALICE_DID)
-            . '&cid='
-            . FakeAtProtoNetwork::ALICE_AVATAR_CID,
+            '/avatars/' . FakeAtProtoNetwork::ALICE_DID . '/' . FakeAtProtoNetwork::ALICE_AVATAR_CID,
             $client->getCrawler()->filter('[data-test="account-avatar"]')->attr('src'),
         );
     }

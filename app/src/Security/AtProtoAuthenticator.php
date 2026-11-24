@@ -87,12 +87,7 @@ final class AtProtoAuthenticator extends AbstractAuthenticator
 
         $canWrite = $this->flow->tokens($request->getSession())?->scope->grantsWrite() ?? false;
         // Read once per login: the avatar lives as long as the session.
-        $user = new AtProtoUser(
-            $identity->did,
-            $identity->handle,
-            $this->profiles->read($identity)->avatarUrl($identity),
-            $canWrite,
-        );
+        $user = new AtProtoUser($identity->did, $identity->handle, $this->profiles->read($identity)->avatar, $canWrite);
 
         return new SelfValidatingPassport(new UserBadge($identity->did->value, static fn(): AtProtoUser => $user));
     }

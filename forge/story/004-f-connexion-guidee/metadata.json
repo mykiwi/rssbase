@@ -44,6 +44,11 @@
       "date": "2026-11-24",
       "type": "Sync",
       "description": "15 écarts, 13 réalignés dans le plan ; 21/22 critères d'acceptation et 7/7 critères de sortie cochés ; 5 dettes dont 1 critique ; backlog, vision et stack.md retouchés."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Implémentation",
+      "description": "Après la livraison, à la demande de l'utilisateur : l'avatar de l'en-tête passe par /avatars, la miniature de la liste ; AtProtoUser garde le CID, avec __unserialize() pour les sessions ouvertes avant. Champ en autocomplete=off une fois le script chargé. castor qa vert (166 tests, 7 E2E)."
     }
   ]
 }
