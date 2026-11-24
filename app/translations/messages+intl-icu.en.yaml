@@ -2,8 +2,9 @@ home.page_title: '{app_name}: open source RSS reader on AT Protocol'
 home.title.reader: Open Source RSS Reader
 home.title.internet: for an open internet
 home.title.atmosphere: 'using {atmosphere}'
-home.title.atmosphere_link: Atmosphere (opens in a new tab)
 home.start: Start
+
+atmosphere.link: Atmosphere (opens in a new tab)
 
 nav.elsewhere: Elsewhere
 nav.language: Language
@@ -17,7 +18,7 @@ nav.social: Social media
 
 login.page_title: 'Sign in: {app_name}'
 login.title: Sign in
-login.intro: Use your AT Protocol account, from Bluesky or another provider.
+login.intro: 'Use your {atmosphere} account, from Bluesky or another provider.'
 login.handle.label: Handle
 login.handle.placeholder: you.bsky.social
 login.submit: Continue

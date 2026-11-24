@@ -32,6 +32,11 @@ final class LoginTest extends WebTestCase
         self::assertResponseIsSuccessful();
         static::assertSame('http://localhost/login', $client->getRequest()->getUri());
         self::assertSelectorTextSame('h1', text: 'Sign in');
+        self::assertSelectorTextContains(
+            'main p',
+            text: 'Use your Atmosphere account, from Bluesky or another provider.',
+        );
+        self::assertSelectorExists('main p a[href="https://atmosphereaccount.com/"][target="_blank"]');
         self::assertSelectorExists('input[name="handle"]');
         self::assertSelectorNotExists('input[type="password"]');
     }

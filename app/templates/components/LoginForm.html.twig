@@ -9,7 +9,9 @@
 <div {{ attributes.defaults(stimulus_controller('handle-combobox', {returned: returned})) }}>
     {% if account is null %}
         <h1 class="text-3xl font-semibold tracking-tight">{{ 'login.title'|trans }}</h1>
-        <p class="mt-3 text-(--px-text-2)">{{ 'login.intro'|trans }}</p>
+        {% set atmosphere %}<twig:Site:AtmosphereLink class="text-(--px-text) underline decoration-(--px-line) underline-offset-4 hover:decoration-(--px-brand)" />{% endset %}
+        {# The message holds no markup of its own: only the link is passed through unescaped, without the line break that ends its template. #}
+        <p class="mt-3 text-(--px-text-2)">{{ 'login.intro'|trans({atmosphere: atmosphere|trim})|raw }}</p>
 
         {# Without JavaScript, the form posts to the login of the story 002, which leaves for the provider at once. #}
         <form method="post" action="{{ path('login_start') }}" class="mt-8 flex flex-col" novalidate data-action="handle-combobox#submit">
