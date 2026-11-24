@@ -29,6 +29,16 @@
       "date": "2026-11-24",
       "type": "Implémentation",
       "description": "Correctif trouvé en enregistrant la démo : les rendus du composant sur le site français sortaient en anglais, la route /_components n'avait pas d'hôte par langue. Elle prend maintenant fr.{domain} et {domain} comme les contrôleurs ; castor qa vert (159 tests, 7 E2E)."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Review",
+      "description": "Corrections requises ; 0 bloquant, 3 importants ([SECU] carte rejouable sans limite de temps, [SECU] limite par adresse contournable en IPv6 et sans plafond global, [TEST] fournisseur hors liste non testé), 3 mineurs."
+    },
+    {
+      "date": "2026-11-24",
+      "type": "Review",
+      "description": "Prêt à commiter ; 3 importants et 3 mineurs corrigés : [SECU] carte rejouée après un déménagement du compte, [SECU] limite par /64 en IPv6 et plafond global de 500 recherches par minute, [TEST] fournisseur hors liste, [ROBUSTESSE] 3 s pour le CDN des avatars, [ROBUSTESSE] message d'une carte invalide, [A11Y] rôle combobox posé par le script. review.md conservé pour le hors review."
     }
   ]
 }
