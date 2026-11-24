@@ -18,13 +18,34 @@ final class FakeMercureStream
 {
     private const string COOKIE = 'mercure_access_token';
 
+    /**
+     * Ten minutes: the kernel serves the requests of the browser between the steps of a test, and a page that opens
+     * its stream again and again slows the tests that do not watch it.
+     */
+    private const int RETRY = 600_000;
+
+    private static int $retry = self::RETRY;
+
+    public static function reset(): void
+    {
+        self::$retry = self::RETRY;
+    }
+
+    /**
+     * The browser opens the stream again after this delay, as before the expiry of a token on the real hub.
+     */
+    public static function reopenEvery(int $milliseconds): void
+    {
+        self::$retry = $milliseconds;
+    }
+
     public function __invoke(Request $request): Response
     {
         if (!self::grants($request->cookies->getString(self::COOKIE), $request->query->getString('match'))) {
             return new Response('', Response::HTTP_UNAUTHORIZED);
         }
 
-        return new Response("retry: 300\n\n", headers: ['Content-Type' => 'text/event-stream']);
+        return new Response(\sprintf("retry: %d\n\n", self::$retry), headers: ['Content-Type' => 'text/event-stream']);
     }
 
     private static function grants(#[\SensitiveParameter] string $token, string $topic): bool

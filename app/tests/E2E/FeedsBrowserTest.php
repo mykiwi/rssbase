@@ -6,6 +6,7 @@ namespace App\Tests\E2E;
 
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeMercureStream;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSkyreader;
 use App\Tests\Fake\FakeWeb;
@@ -61,6 +62,7 @@ final class FeedsBrowserTest extends PlaywrightTestCase
 
     public function testThePageReadsTheListOnceWhenItsSubscriptionOpensAgain(): void
     {
+        FakeMercureStream::reopenEvery(300);
         $page = $this->signIn();
 
         // The stream of the fake hub ends at once, and the browser opens it again, as before the expiry of a token.
