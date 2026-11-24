@@ -7,6 +7,7 @@ use Castor\Attribute\AsRawTokens;
 use Castor\Attribute\AsTask;
 
 use function Castor\capture;
+use function Castor\context;
 use function Castor\exit_code;
 use function Castor\io;
 use function Castor\parallel;
@@ -120,7 +121,7 @@ function console_lint(): int
     );
 }
 
-#[AsTask(description: 'Checks the ICU syntax of the translations, and that no message is missing or unused in a language')]
+#[AsTask(description: 'Checks the ICU syntax of the translations, that no message is missing or unused in a language, and the spaces of French punctuation')]
 function translations(): int
 {
     io()->section('Checking the translations...');
@@ -145,7 +146,36 @@ function translations(): int
         }
     }
 
-    return $exitCode;
+    return max($exitCode, french_spaces());
+}
+
+/**
+ * French puts a space before ; : ! ? » € % and after «, and a line must not break there: with an ordinary
+ * space, the browser may start the next line with the sign. The messages write the non-breaking ones as
+ * YAML escapes, which stay visible in the file: \u202F, or \u00A0 before a colon.
+ */
+function french_spaces(): int
+{
+    $file = 'translations/messages+intl-icu.fr.yaml';
+    $breakable = [];
+
+    foreach (file(context()['app_dir'] . "/{$file}", \FILE_IGNORE_NEW_LINES) ?: [] as $index => $line) {
+        if (1 === preg_match('/ [;:!?»€%]|« /u', $line)) {
+            $breakable[] = $index + 1;
+        }
+    }
+
+    if ([] === $breakable) {
+        return 0;
+    }
+
+    io()->error(\sprintf(
+        'An ordinary space before ; : ! ? » € %% or after « in %s, line %s: write \\u202F instead, or \\u00A0 before a colon, in a double-quoted message.',
+        $file,
+        implode(', ', $breakable),
+    ));
+
+    return 1;
 }
 
 /**

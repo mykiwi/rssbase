@@ -115,7 +115,10 @@ final class LoginSuggestionsComponentTest extends WebTestCase
             ->crawler();
 
         static::assertSame('Se connecter', $page->filter('h1')->text());
-        static::assertSame('Aucun compte trouvé pour « zzq »', $page->filter('[data-test="suggestions-none"]')->text());
+        static::assertSame(
+            "Aucun compte trouvé pour «\u{202F}zzq\u{202F}»",
+            $page->filter('[data-test="suggestions-none"]')->text(),
+        );
     }
 
     private static function assertFieldWithoutList(Crawler $page): void

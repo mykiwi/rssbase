@@ -14,6 +14,9 @@ paths:
 - Use the `{app_name}` placeholder, a global translation parameter, not the name of the application.
 - Use the typographic apostrophe (`’`) in the text of a message: the ASCII one can start a quoted
   section in ICU.
+- In French, the space before `;`, `:`, `!`, `?`, `»`, `€`, `%` and after `«` is a non-breaking one,
+  written as a YAML escape in a double-quoted message: ` ` (narrow), ` ` before a colon.
+  `castor qa:translations` refuses an ordinary space there, which lets a line start with the sign.
 - A new language also needs its host in the `host` map of `app/config/routes.yaml` (and its
   subdomain in the requirement that excludes language subdomains), its locale in `enabled_locales`
   (`app/config/packages/framework.yaml`), and its entry in the `languages` map of
