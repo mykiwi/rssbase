@@ -9,7 +9,8 @@ const NOISE_SIZE = 64;
 const CELLS_PER_NOISE = 9;
 /**
  * The RSS signal of the bottom left corner: a dot that stays, and two arcs that leave it
- * together every few seconds. Distances are in cells.
+ * together every few seconds. Distances are in cells. The period is the shortest one: on a
+ * large screen, a pair crosses the whole field before the next one leaves.
  */
 const SIGNAL_PERIOD = 9;
 const SIGNAL_DELAY = 2;
@@ -207,9 +208,11 @@ export default class extends Controller {
     paint(seconds, now = performance.now()) {
         const { brush, columns, rows } = this;
         const squares = this.tones.map(() => []);
+        // From the corner of the signal to the opposite one, which the arcs reach as they fade out.
         const reach = Math.hypot(columns, rows);
+        const period = Math.max(SIGNAL_PERIOD, (reach + SIGNAL_ARC_GAP) / SIGNAL_SPEED);
         // How far the first arc of the signal is from the corner; the second one follows it.
-        const signal = Math.max(0, (seconds - SIGNAL_DELAY) % SIGNAL_PERIOD) * SIGNAL_SPEED;
+        const signal = Math.max(0, (seconds - SIGNAL_DELAY) % period) * SIGNAL_SPEED;
 
         for (let row = 0; row < rows; row++) {
             for (let column = 0; column < columns; column++) {
@@ -224,7 +227,7 @@ export default class extends Controller {
                     this.noiseAt(column / 4 - seconds * 0.05, row / 4 + seconds * 0.09) * 0.35;
                 let intensity = edge ** 3 * 0.5 + Math.max(0, drift - 0.42) * (0.5 + edge);
 
-                intensity += this.signalAt(fromCorner, signal, reach * 0.8) * SIGNAL_STRENGTH;
+                intensity += this.signalAt(fromCorner, signal, reach) * SIGNAL_STRENGTH;
 
                 const front = seconds * INTRO_SPEED - fromCorner;
                 intensity = intensity * clamp(front / 6) + Math.max(0, 1 - Math.abs(front) / 2.5) * 0.9;
