@@ -204,13 +204,14 @@ function e2e(#[AsRawTokens] array $rawTokens = []): int
     \make('stylesheet', 'chromium', 'e2e-database');
 
     // castor qa runs this suite at the same time as the default one. It has its own database, which app/Makefile
-    // migrates, and its own share dir: the counters of the rate limiters live there, and a test of one suite that
+    // migrates, its own directory of article contents, and its own share dir: the counters of the rate limiters live there, and a test of one suite that
     // resets them would clear them in the middle of a test of the other. The container holds the share dir: the
     // suite compiles its own, in its own cache dir.
     return exit_code(
         ['bin/phpunit', '--testsuite', 'e2e', ...$rawTokens],
         context()->withEnvironment([
             'DATABASE_URL' => 'sqlite:///%kernel.project_dir%/var/data_e2e.db',
+            'ARTICLES_DIR' => '%kernel.project_dir%/var/articles_e2e',
             'APP_CACHE_DIR' => 'var/cache/e2e',
             'APP_SHARE_DIR' => 'var/share/e2e',
         ]),

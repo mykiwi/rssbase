@@ -111,6 +111,8 @@ dockerTools.streamLayeredImage {
       "DATABASE_URL=sqlite:///${app.dataDir}/data.db"
       # The queue of Messenger and the history of its workers, apart from the tables of the application.
       "WORKERS_DATABASE_URL=sqlite:///${app.dataDir}/data_workers.db"
+      # The contents of the articles, one SQLite file per feed.
+      "ARTICLES_DIR=${app.dataDir}/articles"
       # The English site, for a URL generated outside of a request (src/Kernel.php).
       "DEFAULT_URI=https://rssbase.io"
       # Any host, in plain HTTP: the reverse proxy in front holds the names and the certificates.
