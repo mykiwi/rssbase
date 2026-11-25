@@ -35,8 +35,12 @@ Run them from the repository root, through the dev shell:
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
   `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the contents of the articles (`articles/`), the sessions and the shared cache in `/data`.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
-  Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`, prod only), whose
-  `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. While it is empty, the SDK sends nothing.
+  Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`), whose
+  `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. Without a DSN (dev, CI), the SDK sends nothing. The errors that
+  the code logs on the channel `app` go there too, without their context. The 4xx answers do not: `ignore_exceptions` leaves out every
+  `HttpExceptionInterface`, so a 5xx thrown as an `HttpException` would be left out as well. Each event carries the commit of the build
+  (`SENTRY_RELEASE`, written by `infra/packages/app.nix`). `/admin/sentry`, for the accounts of `ADMIN_DIDS`, shows the state and the version, and
+  triggers an exception, a failure in the worker and a logged error.
 - `nix develop -c castor prod:deploy`: builds the image of the last commit, refusing uncommitted changes, pushes it with skopeo to the registry
   of the VPS and deploys it with Dokploy, then waits for the result. It reads `RSSBASE_REGISTRY` (the registry host), `DOKPLOY_URL`,
   `DOKPLOY_APPLICATION_ID` and `DOKPLOY_API_KEY` from the environment, or else from `.env`, which Git ignores and `.env.dist` gives the shape of:

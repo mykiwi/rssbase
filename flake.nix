@@ -26,11 +26,19 @@
       flarectl = pkgs.callPackage ./infra/packages/flarectl.nix { };
       playwright-browsers = pkgs.callPackage ./infra/packages/playwright-browsers.nix { };
       docker-image-dev = pkgs.callPackage ./infra/packages/docker-image-dev.nix { inherit frankenphp; };
-      app = pkgs.callPackage ./infra/packages/app.nix { inherit php; };
+      # The commit the application is built from, marked "-dirty" when the tree has uncommitted changes.
+      tag = self.shortRev or self.dirtyShortRev or "unversioned";
+      app = pkgs.callPackage ./infra/packages/app.nix {
+        inherit php;
+        version = tag;
+      };
       docker-image-prod = pkgs.callPackage ./infra/packages/docker-image-prod.nix {
-        inherit php frankenphp app;
-        # The commit the image is built from, marked "-dirty" when the tree has uncommitted changes.
-        tag = self.shortRev or self.dirtyShortRev or "unversioned";
+        inherit
+          php
+          frankenphp
+          app
+          tag
+          ;
       };
 
       shortcuts = pkgs.runCommand "shortcuts" { } ''

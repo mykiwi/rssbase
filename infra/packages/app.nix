@@ -4,6 +4,7 @@
   cacert,
   php,
   tailwindcss_4,
+  version,
 }:
 
 # The application built for production: vendors without the development ones, compiled assets and a
@@ -113,6 +114,8 @@ stdenvNoCC.mkDerivation {
     runHook preBuild
 
     ${installVendor}
+    # The version that Sentry receives with each event: the bundle reads SENTRY_RELEASE by default.
+    echo 'SENTRY_RELEASE=${version}' > .env.prod.local
     composer dump-env prod --no-interaction
 
     cp -r ${importmapVendor} assets/vendor
