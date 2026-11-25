@@ -1,52 +1,18 @@
 {% extends 'site.html.twig' %}
 
-{% block title %}{{ 'feeds.page_title'|trans }}{% endblock %}
+{% block title %}{{ 'articles.page_title'|trans }}{% endblock %}
 
 {% block main %}
     {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
-    {%
-        set button = 'inline-flex h-12 shrink-0 items-center justify-center bg-(--px-brand) px-8 font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) active:scale-[0.98] '
-            ~ focus
-    %}
 
-    <h1 class="text-3xl font-semibold tracking-tight">{{ 'feeds.title'|trans }}</h1>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-3xl font-semibold tracking-tight">{{ 'articles.title'|trans }}</h1>
+        <a href="{{ path('subscriptions') }}" class="inline-flex min-h-11 items-center border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="to-subscriptions">{{ 'articles.subscriptions'|trans }}</a>
+    </div>
 
-    {% if app.user.canWrite and not ask_approval %}
-        <form method="post" action="{{ path('feeds_subscribe') }}" class="mt-8 flex flex-col" novalidate data-test="subscribe">
-            <label for="address" class="text-sm font-medium">{{ 'feeds.subscribe.label'|trans }}</label>
-            <div class="mt-2 flex flex-col gap-2 sm:flex-row">
-                <input
-                    type="text"
-                    id="address"
-                    name="address"
-                    value="{{ address }}"
-                    placeholder="{{ 'feeds.subscribe.placeholder'|trans }}"
-                    inputmode="url"
-                    autocomplete="url"
-                    autocapitalize="none"
-                    autocorrect="off"
-                    spellcheck="false"
-                    required
-                    {% if error %}aria-invalid="true" aria-describedby="address-error"{% endif %}
-                    class="h-12 w-full min-w-0 border border-(--px-line) sm:flex-1 bg-(--px-panel) px-4 text-(--px-text) placeholder:text-(--px-text-2) aria-invalid:border-(--px-error) {{ focus }}"
-                >
-                <button type="submit" class="{{ button }}">{{ 'feeds.subscribe.submit'|trans }}</button>
-            </div>
-            {% if error %}
-                <p id="address-error" role="alert" class="mt-2 text-sm text-(--px-error)" data-test="subscribe-error">{{ error|trans }}</p>
-            {% endif %}
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
-        </form>
-    {% else %}
-        <section class="mt-8 border border-(--px-line) bg-(--px-panel) px-6 py-6" data-test="no-write">
-            <h2 class="font-medium">{{ 'feeds.no_write.title'|trans }}</h2>
-            <p class="mt-2 text-sm text-(--px-text-2)">{{ 'feeds.no_write.text'|trans }}</p>
-            {{ include('feeds/_reauthorize.html.twig', {class: 'mt-4'}) }}
-            {% if error %}
-                <p role="alert" class="mt-3 text-sm text-(--px-error)" data-test="reauthorize-error">{{ error|trans }}</p>
-            {% endif %}
-        </section>
-    {% endif %}
-
-    <twig:FeedList />
+    <section class="mt-10 border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="articles-empty">
+        <h2 class="font-medium">{{ 'articles.empty.title'|trans }}</h2>
+        <p class="mt-2 text-sm text-(--px-text-2)">{{ 'articles.empty.text'|trans }}</p>
+        <a href="{{ path('subscriptions') }}" class="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}">{{ 'articles.empty.link'|trans }}</a>
+    </section>
 {% endblock %}

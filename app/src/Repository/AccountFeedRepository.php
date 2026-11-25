@@ -6,6 +6,8 @@ namespace App\Repository;
 
 use App\AtProto\Identity\Did;
 use App\Entity\AccountFeed;
+use App\Feed\FailingFeed;
+use App\Feed\FeedFailure;
 use App\Subscription\Subscription;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -96,5 +98,44 @@ final class AccountFeedRepository extends ServiceEntityRepository
                     SELECT account_id FROM account WHERE last_seen_at IS NULL OR last_seen_at < :since
                 )
                 SQL, ['since' => $since], ['since' => Types::DATETIME_IMMUTABLE]);
+    }
+
+    /**
+     * The feeds of the account whose last reading failed.
+     *
+     * @return array<string, FailingFeed> by the key of the feed
+     */
+    public function findFailingFor(Did $did): array
+    {
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(
+                <<<'SQL'
+                    SELECT feed.record_key, feed.failure, feed.last_succeeded_at FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    JOIN feed ON feed.feed_id = account_feed.feed_id
+                    WHERE account.did = :did AND feed.failure IS NOT NULL
+                    SQL,
+                ['did' => $did->value],
+            );
+
+        $failing = [];
+        foreach ($rows as $row) {
+            /** @var array{record_key: string, failure: string, last_succeeded_at: ?string} $row */
+            $failure = FeedFailure::tryFrom($row['failure']);
+            if (null === $failure) {
+                continue;
+            }
+
+            $failing[$row['record_key']] = new FailingFeed(
+                $failure,
+                null === $row['last_succeeded_at']
+                    ? null
+                    : new \DateTimeImmutable($row['last_succeeded_at'], new \DateTimeZone('UTC')),
+            );
+        }
+
+        return $failing;
     }
 }

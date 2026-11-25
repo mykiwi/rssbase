@@ -7,6 +7,7 @@ namespace App\Subscription;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
+use App\Feed\FailingFeed;
 use App\Feed\Refresh\Readings;
 use App\Repository\AccountFeedRepository;
 use App\Repository\AccountRepository;
@@ -54,5 +55,15 @@ final readonly class FollowedFeeds
         );
 
         return $subscriptions;
+    }
+
+    /**
+     * The feeds of the account whose last reading failed, as the last call to of() left its index.
+     *
+     * @return array<string, FailingFeed> by the key of the feed
+     */
+    public function failing(Did $did): array
+    {
+        return $this->index->findFailingFor($did);
     }
 }

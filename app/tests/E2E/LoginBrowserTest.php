@@ -40,7 +40,7 @@ final class LoginBrowserTest extends PlaywrightTestCase
         $page->getByRole('link', ['name' => 'Approve'])->click();
 
         $page->waitForURL(self::SITE . '/feeds');
-        expect($page->locator('h1'))->toHaveText('My feeds');
+        expect($page->locator('[data-test="to-subscriptions"]'))->toHaveText('Subscriptions');
         expect($page->locator('[data-test="account-handle"]'))->toHaveText('@' . FakeAtProtoNetwork::ALICE);
         self::assertTheAvatarIsShown($page);
 
@@ -50,7 +50,7 @@ final class LoginBrowserTest extends PlaywrightTestCase
         $page->locator('[data-test="account-languages"] > summary')->click();
         $page->getByRole('link', ['name' => 'Français'])->click();
         $page->waitForURL(self::FRENCH_SITE . '/feeds');
-        expect($page->locator('h1'))->toHaveText('Mes flux');
+        expect($page->locator('[data-test="to-subscriptions"]'))->toHaveText('Abonnements');
 
         // A browser that closes forgets its session cookies, and keeps the others.
         $persistent = array_values(array_filter(
@@ -60,7 +60,7 @@ final class LoginBrowserTest extends PlaywrightTestCase
         $page->context()->clearCookies();
         $page->context()->addCookies($persistent);
         $page->goto(self::SITE . '/feeds');
-        expect($page->locator('h1'))->toHaveText('My feeds');
+        expect($page->locator('[data-test="to-subscriptions"]'))->toHaveText('Subscriptions');
 
         // Only the avatar shows: hovering it shows the name and the handle at its left, and the account is the button
         // of the menu that holds the sign-out.

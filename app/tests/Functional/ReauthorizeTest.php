@@ -27,6 +27,7 @@ final class ReauthorizeTest extends WebTestCase
         FakeSkyreader::follow(['https://a.example/feed' => null]);
         $this->signIn();
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+        $this->client->request('GET', uri: '/subscriptions');
 
         $this->client->submitForm('Approve again');
         $authorizationUrl = (string) $this->client->getResponse()->headers->get('Location');
@@ -42,6 +43,7 @@ final class ReauthorizeTest extends WebTestCase
         self::answer($this->client, $authorizationUrl, FakeAtProtoNetwork::ALICE_DID);
 
         self::assertRouteSame('feeds');
+        $this->client->request('GET', uri: '/subscriptions');
         self::assertSelectorExists('form[data-test="subscribe"]');
         // The login that came back imported the subscriptions of Skyreader.
         self::assertSelectorTextSame('[data-test="feed-link"]', text: 'a.example/feed');
@@ -52,7 +54,7 @@ final class ReauthorizeTest extends WebTestCase
         FakeAuthorizationServer::grantOnly('atproto');
         $this->signIn();
 
-        $this->client->request('POST', uri: '/feeds/reauthorize');
+        $this->client->request('POST', uri: '/subscriptions/reauthorize');
 
         self::assertResponseStatusCodeSame(403);
     }

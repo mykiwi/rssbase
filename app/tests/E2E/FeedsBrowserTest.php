@@ -24,6 +24,7 @@ final class FeedsBrowserTest extends PlaywrightTestCase
         FakeWeb::page('https://second.fake.test/', feeds: ['Posts' => '/feed.xml']);
         FakeWeb::rssFeed('https://second.fake.test/feed.xml', title: 'Second', site: 'https://second.fake.test/');
         $page = $this->signIn();
+        self::openSubscriptions($page);
 
         self::subscribe($page, address: 'first.fake.test/feed.xml');
         self::subscribe($page, address: 'https://second.fake.test/');
@@ -52,6 +53,7 @@ final class FeedsBrowserTest extends PlaywrightTestCase
         FakeSkyreader::follow(['https://a.example/feed' => null, 'https://b.example/feed' => 'atproto.shares']);
 
         $page = $this->signIn();
+        self::openSubscriptions($page);
 
         expect($page->locator('[data-test="feed-link"]'))->toHaveText('a.example/feed');
         // The page listened to the hub for the end of the import, which the kernel of the tests serves.
@@ -64,6 +66,7 @@ final class FeedsBrowserTest extends PlaywrightTestCase
     {
         FakeMercureStream::reopenEvery(300);
         $page = $this->signIn();
+        self::openSubscriptions($page);
 
         // The stream of the fake hub ends at once, and the browser opens it again, as before the expiry of a token.
         foreach (range(start: 1, end: 3) as $opening) {

@@ -41,7 +41,7 @@ trait RefreshesTheFeed
         FakeAtProtoNetwork::reset();
         $this->clock = self::mockTime(new \DateTimeImmutable('2026-11-25 12:00:00'));
         $this->connection = self::service(Connection::class);
-        self::resetTheReading($this->connection, self::articlesDirectory());
+        self::resetTheReading();
         self::service(FeedRepository::class)->addMissing([self::address()], $this->clock->now());
     }
 
@@ -93,12 +93,5 @@ trait RefreshesTheFeed
     private static function address(): FeedAddress
     {
         return FeedAddress::tryFrom(self::FEED) ?? throw new \LogicException();
-    }
-
-    private static function articlesDirectory(): string
-    {
-        $root = self::getContainer()->getParameter('kernel.project_dir');
-
-        return (\is_string($root) ? $root : throw new \LogicException()) . '/var/articles_test';
     }
 }

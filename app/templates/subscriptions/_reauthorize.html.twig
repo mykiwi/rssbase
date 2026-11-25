@@ -1,0 +1,5 @@
+{# The approval asked again for the signed-in account (SubscriptionsController::reauthorize). #}
+<form method="post" action="{{ path('subscriptions_reauthorize') }}" class="{{ class|default('') }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('reauthorize') }}" data-controller="csrf-protection">
+    <button type="submit" class="inline-flex h-12 shrink-0 items-center justify-center bg-(--px-brand) px-8 font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) active:scale-[0.98] outline-offset-2 outline-(--px-brand) focus-visible:outline-2" data-test="reauthorize">{{ 'subscriptions.no_write.reauthorize'|trans }}</button>
+</form>

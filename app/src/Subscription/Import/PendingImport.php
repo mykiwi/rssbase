@@ -8,7 +8,7 @@ use App\AtProto\Identity\Did;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
- * An import that a login started: for a while, "My feeds" listens for its end on the Mercure hub, on the topic of the
+ * An import that a login started: for a while, "Subscriptions" listens for its end on the Mercure hub, on the topic of the
  * account, and reads the list again when it comes.
  */
 final class PendingImport

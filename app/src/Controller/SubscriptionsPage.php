@@ -9,9 +9,10 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Twig\Environment;
 
 /**
- * The page "My feeds", which the forms of FeedsController and SubscribeController render again on a failure.
+ * The page "Subscriptions", which the forms of SubscriptionsController and SubscribeController render again on a
+ * failure.
  */
-final readonly class FeedsPage
+final readonly class SubscriptionsPage
 {
     public function __construct(
         private Environment $twig,
@@ -30,7 +31,7 @@ final readonly class FeedsPage
         bool $askApproval = false,
     ): Response {
         return new Response(
-            $this->twig->render('feeds/index.html.twig', [
+            $this->twig->render('subscriptions/index.html.twig', [
                 'address' => $typed,
                 'error' => $error,
                 'ask_approval' => $askApproval,

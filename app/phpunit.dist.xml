@@ -13,6 +13,8 @@
     <php>
         <ini name="display_errors" value="1" />
         <ini name="error_reporting" value="-1" />
+        <!-- The kernels of the suite add up past the 128 MiB of PHP, and a test of the bounds of a feed reads 2 MiB. -->
+        <ini name="memory_limit" value="512M" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
         <!-- The time zone of the browser of the e2e suite, far from the UTC of PHP: a date the browser writes in its

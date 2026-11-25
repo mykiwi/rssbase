@@ -14,7 +14,7 @@ use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * The PDS that hosts the repository of an account, read in its DID document and kept for the lifetime of the pool
- * (config/packages/cache.yaml): every render of "My feeds" reads the repository.
+ * (config/packages/cache.yaml): every render of "Articles" and "Subscriptions" reads the repository.
  */
 final readonly class AccountPds
 {

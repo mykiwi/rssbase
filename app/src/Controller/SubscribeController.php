@@ -24,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * The form of "My feeds" that follows a feed, by its address or by the address of its site, and the choice among the
+ * The form of "Subscriptions" that follows a feed, by its address or by the address of its site, and the choice among the
  * feeds of a site. Only an account whose provider granted the write sees the form: the others get no further. Each
  * address that the form names is opened: the lookups of an account are limited (config/packages/rate_limiter.yaml).
  */
@@ -35,12 +35,12 @@ final class SubscribeController extends AbstractController
         private readonly RateLimiterFactoryInterface $lookups,
     ) {}
 
-    #[Route('/feeds', name: 'feeds_subscribe', methods: ['POST'])]
+    #[Route('/subscriptions', name: 'subscriptions_subscribe', methods: ['POST'])]
     public function subscribe(
         Request $request,
         FeedLocator $locator,
         Subscriptions $subscriptions,
-        FeedsPage $page,
+        SubscriptionsPage $page,
     ): Response {
         $typed = $request->request->getString('address');
 
@@ -55,7 +55,7 @@ final class SubscribeController extends AbstractController
         }
 
         if (null === $located->feed) {
-            return $this->render('feeds/choose.html.twig', [
+            return $this->render('subscriptions/choose.html.twig', [
                 'typed' => trim($typed),
                 'candidates' => $located->candidates,
             ]);
@@ -67,12 +67,12 @@ final class SubscribeController extends AbstractController
     /**
      * The chosen feed is opened again: the form could name any address.
      */
-    #[Route('/feeds/choose', name: 'feeds_choose', methods: ['POST'])]
+    #[Route('/subscriptions/choose', name: 'subscriptions_choose', methods: ['POST'])]
     public function choose(
         Request $request,
         FeedLocator $locator,
         Subscriptions $subscriptions,
-        FeedsPage $page,
+        SubscriptionsPage $page,
     ): Response {
         $chosen = $request->request->getString('feed');
 
@@ -92,30 +92,30 @@ final class SubscribeController extends AbstractController
     private static function lookupError(FeedTooLarge|FeedUnreachable|NoFeedFound $exception): TranslatableMessage
     {
         return new TranslatableMessage(match ($exception::class) {
-            FeedTooLarge::class => 'feeds.error.too_large',
-            FeedUnreachable::class => 'feeds.error.unreachable',
-            NoFeedFound::class => 'feeds.error.no_feed',
+            FeedTooLarge::class => 'subscriptions.error.too_large',
+            FeedUnreachable::class => 'subscriptions.error.unreachable',
+            NoFeedFound::class => 'subscriptions.error.no_feed',
         });
     }
 
-    private function follow(Feed $feed, string $typed, Subscriptions $subscriptions, FeedsPage $page): Response
+    private function follow(Feed $feed, string $typed, Subscriptions $subscriptions, SubscriptionsPage $page): Response
     {
         try {
             $followed = $subscriptions->subscribe($feed);
         } catch (WriteRefused) {
             return $page->render(
                 $typed,
-                error: new TranslatableMessage('feeds.error.write_refused'),
+                error: new TranslatableMessage('subscriptions.error.write_refused'),
                 status: Response::HTTP_FORBIDDEN,
                 askApproval: true,
             );
         } catch (AccountNotFound|ProviderUnreachable) {
-            return $page->render($typed, error: new TranslatableMessage('feeds.error.pds_unreachable'));
+            return $page->render($typed, error: new TranslatableMessage('subscriptions.error.pds_unreachable'));
         }
 
         return $followed
-            ? $this->redirectToRoute('feeds', status: Response::HTTP_SEE_OTHER)
-            : $page->render($typed, error: new TranslatableMessage('feeds.error.already_followed'));
+            ? $this->redirectToRoute('subscriptions', status: Response::HTTP_SEE_OTHER)
+            : $page->render($typed, error: new TranslatableMessage('subscriptions.error.already_followed'));
     }
 
     /**
@@ -133,11 +133,11 @@ final class SubscribeController extends AbstractController
         return $this->lookups->create($user->did->value)->consume()->isAccepted();
     }
 
-    private static function tooManyLookups(FeedsPage $page, string $typed): Response
+    private static function tooManyLookups(SubscriptionsPage $page, string $typed): Response
     {
         return $page->render(
             $typed,
-            error: new TranslatableMessage('feeds.error.too_many_lookups'),
+            error: new TranslatableMessage('subscriptions.error.too_many_lookups'),
             status: Response::HTTP_TOO_MANY_REQUESTS,
         );
     }

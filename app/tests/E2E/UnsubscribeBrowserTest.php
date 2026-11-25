@@ -29,6 +29,7 @@ final class UnsubscribeBrowserTest extends PlaywrightTestCase
         self::follow(key: 'first', title: 'First', createdAt: '2026-11-01T10:00:00.000Z');
         $this->getPage()->clock()->install();
         $page = $this->signIn();
+        self::openSubscriptions($page);
         $page->mouse()->move(x: 0, y: 0);
 
         $page->getByRole('button', ['name' => 'Unsubscribe from First'])->press('Enter');
@@ -53,6 +54,7 @@ final class UnsubscribeBrowserTest extends PlaywrightTestCase
         self::follow(key: 'first', title: 'First', createdAt: '2026-11-01T10:00:00.000Z');
         self::follow(key: 'second', title: 'Second', createdAt: '2026-11-02T10:00:00.000Z');
         $page = $this->signIn();
+        self::openSubscriptions($page);
 
         $page->getByRole('button', ['name' => 'Unsubscribe from Second'])->click();
         expect($page->locator('[data-test="unsubscribed"]'))->toContainText('Unsubscribed from Second');
@@ -72,6 +74,7 @@ final class UnsubscribeBrowserTest extends PlaywrightTestCase
     {
         FakeSkyreader::follow(['https://imported.fake.test/feed.xml' => null]);
         $page = $this->signIn();
+        self::openSubscriptions($page);
         self::assertTitles($page, ['Feed 3m6tid0000001']);
 
         $page->getByRole('button', ['name' => 'Unsubscribe from Feed 3m6tid0000001'])->click();
@@ -93,6 +96,7 @@ final class UnsubscribeBrowserTest extends PlaywrightTestCase
         // Every access token expires at once: the PDS refuses them, even refreshed.
         FakeAuthorizationServer::issueAccessTokensFor(0);
         $page = $this->signIn();
+        self::openSubscriptions($page);
 
         $page->getByRole('button', ['name' => 'Unsubscribe from First'])->click();
 

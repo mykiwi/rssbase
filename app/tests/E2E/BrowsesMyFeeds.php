@@ -15,7 +15,7 @@ use Playwright\Symfony\Test\PlaywrightTestCase;
 use function Playwright\Testing\expect;
 
 /**
- * Alice signs in through the fake provider and lands on "My feeds", in a browser.
+ * Alice signs in through the fake provider and lands on "Articles", in a browser.
  *
  * @require-extends PlaywrightTestCase
  */
@@ -63,11 +63,17 @@ trait BrowsesMyFeeds
         ]);
     }
 
+    private static function openSubscriptions(PageInterface $page): void
+    {
+        $page->getByRole('link', ['name' => 'Subscriptions'])->click();
+        $page->waitForURL(self::SITE . '/subscriptions');
+    }
+
     private static function subscribe(PageInterface $page, string $address): void
     {
         $page->getByLabel('Address of a site or of a feed')->fill($address);
         $page->getByRole('button', ['name' => 'Subscribe', 'exact' => true])->click();
-        $page->waitForURL(self::SITE . '/feeds');
+        $page->waitForURL(self::SITE . '/subscriptions');
     }
 
     /**

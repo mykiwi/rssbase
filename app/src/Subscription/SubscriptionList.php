@@ -7,7 +7,7 @@ namespace App\Subscription;
 use App\AtProto\Repo\Record;
 
 /**
- * The records of the collection as "My feeds" shows them: one line per feed, the most recent subscription first.
+ * The records of the collection as "Subscriptions" shows them: one line per feed, the most recent subscription first.
  * A record that the lexicon does not allow is left out.
  */
 final class SubscriptionList

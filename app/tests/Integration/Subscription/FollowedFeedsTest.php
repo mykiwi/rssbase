@@ -36,8 +36,7 @@ final class FollowedFeedsTest extends KernelTestCase
         FakeAtProtoNetwork::reset();
         $this->clock = self::mockTime(new \DateTimeImmutable('2026-11-25 12:00:00'));
         $this->connection = self::service(Connection::class);
-        $root = self::getContainer()->getParameter('kernel.project_dir');
-        self::resetTheReading($this->connection, (\is_string($root) ? $root : '') . '/var/articles_test');
+        self::resetTheReading();
         self::service(AccountRepository::class)
             ->recordLogin(self::alice(), Handle::fromString(FakeAtProtoNetwork::ALICE));
         $this->connection->executeStatement('UPDATE account SET last_seen_at = NULL WHERE did = ?', [

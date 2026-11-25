@@ -38,7 +38,7 @@ final readonly class RepoClient
     private const int MAX_PAGES = 100;
 
     /**
-     * Seconds for all the pages of a list: the PDS is the server that an account names, and "My feeds" reads the list
+     * Seconds for all the pages of a list: the PDS is the server that an account names, and "Subscriptions" reads the list
      * at each render.
      */
     private const float MAX_LISTING_DURATION = 20.0;

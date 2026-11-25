@@ -1,16 +1,16 @@
 {% extends 'site.html.twig' %}
 
-{% block title %}{{ 'feeds.choose.page_title'|trans }}{% endblock %}
+{% block title %}{{ 'subscriptions.choose.page_title'|trans }}{% endblock %}
 
 {% block main %}
     {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 
-    <h1 class="text-3xl font-semibold tracking-tight">{{ 'feeds.choose.title'|trans }}</h1>
-    <p class="mt-3 text-(--px-text-2)">{{ 'feeds.choose.text'|trans({site: typed}) }}</p>
+    <h1 class="text-3xl font-semibold tracking-tight">{{ 'subscriptions.choose.title'|trans }}</h1>
+    <p class="mt-3 text-(--px-text-2)">{{ 'subscriptions.choose.text'|trans({site: typed}) }}</p>
 
-    <form method="post" action="{{ path('feeds_choose') }}" class="mt-8" data-test="choose">
+    <form method="post" action="{{ path('subscriptions_choose') }}" class="mt-8" data-test="choose">
         <fieldset>
-            <legend class="sr-only">{{ 'feeds.choose.legend'|trans }}</legend>
+            <legend class="sr-only">{{ 'subscriptions.choose.legend'|trans }}</legend>
             <ul class="divide-y divide-(--px-line) border-y border-(--px-line)">
                 {% for candidate in candidates %}
                     <li>
@@ -27,8 +27,8 @@
         </fieldset>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
         <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <button type="submit" class="inline-flex h-12 items-center justify-center bg-(--px-brand) px-8 font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) active:scale-[0.98] {{ focus }}">{{ 'feeds.choose.submit'|trans }}</button>
-            <a href="{{ path('feeds') }}" class="inline-flex min-h-11 items-center text-sm text-(--px-brand) underline-offset-4 hover:underline {{ focus }}">{{ 'feeds.choose.back'|trans }}</a>
+            <button type="submit" class="inline-flex h-12 items-center justify-center bg-(--px-brand) px-8 font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) active:scale-[0.98] {{ focus }}">{{ 'subscriptions.choose.submit'|trans }}</button>
+            <a href="{{ path('subscriptions') }}" class="inline-flex min-h-11 items-center text-sm text-(--px-brand) underline-offset-4 hover:underline {{ focus }}">{{ 'subscriptions.choose.back'|trans }}</a>
         </div>
     </form>
 {% endblock %}

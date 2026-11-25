@@ -11,7 +11,7 @@ use App\Feed\FeedAddress;
 use App\Feed\FeedTitle;
 
 /**
- * A line of "My feeds": a feed that the account follows, and the keys of the records that say so. A client that does
+ * A line of "Subscriptions": a feed that the account follows, and the keys of the records that say so. A client that does
  * not derive the key from the address may have written a second record for the same feed: unsubscribing deletes all.
  *
  * @see ../../../lexicons/README.md

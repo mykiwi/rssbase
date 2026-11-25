@@ -118,10 +118,7 @@ final class ImportFromSkyreaderHandlerTest extends KernelTestCase
     {
         FakeSkyreader::follow(['https://a.example/feed' => null]);
         FakeWeb::feed('https://a.example/feed', title: 'A', items: [['guid' => '1', 'title' => 'Imported']]);
-        $connection = self::getContainer()->get(Connection::class);
-        static::assertInstanceOf(Connection::class, $connection);
-        $root = self::getContainer()->getParameter('kernel.project_dir');
-        self::resetTheReading($connection, (\is_string($root) ? $root : '') . '/var/articles_test');
+        self::resetTheReading();
         // The login recorded the account before it started the import.
         $accounts = self::getContainer()->get(AccountRepository::class);
         static::assertInstanceOf(AccountRepository::class, $accounts);
@@ -132,6 +129,8 @@ final class ImportFromSkyreaderHandlerTest extends KernelTestCase
 
         $this->import();
 
+        $connection = self::getContainer()->get(Connection::class);
+        static::assertInstanceOf(Connection::class, $connection);
         static::assertSame(['Imported'], $connection->fetchFirstColumn('SELECT title FROM article'));
         static::assertCount(1, FakeHub::updates());
     }

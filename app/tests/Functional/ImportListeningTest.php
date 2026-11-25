@@ -12,7 +12,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
- * "My feeds" listens for the end of an import for a window that the login opens, whatever the renders that follow.
+ * "Subscriptions" listens for the end of an import for a window that the login opens, whatever the renders that follow.
  */
 final class ImportListeningTest extends WebTestCase
 {
@@ -36,7 +36,7 @@ final class ImportListeningTest extends WebTestCase
         $this->signIn();
         $clock->sleep(60);
 
-        $this->client->request('GET', uri: '/feeds');
+        $this->client->request('GET', uri: '/subscriptions');
 
         // The login opened the window a minute ago: the token does not last two minutes more.
         static::assertEqualsWithDelta(time() + 60, self::expiryOf($this->subscriberCookie()), self::LEEWAY);
@@ -48,7 +48,7 @@ final class ImportListeningTest extends WebTestCase
         $this->signIn();
         $clock->sleep(121);
 
-        $this->client->request('GET', uri: '/feeds');
+        $this->client->request('GET', uri: '/subscriptions');
 
         static::assertSame('live', $this->client->getCrawler()->filter('[data-test="feeds"]')->attr('data-controller'));
         static::assertNull($this->subscriberCookie());

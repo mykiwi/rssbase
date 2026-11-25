@@ -34,11 +34,11 @@ final class SessionTest extends WebTestCase
 
         $this->client->request('GET', self::SITE . '/feeds');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', text: 'My feeds');
+        self::assertSelectorTextSame('[data-test="to-subscriptions"]', text: 'Subscriptions');
 
         $this->client->clickLink('Français');
         static::assertSame(self::FRENCH_SITE . '/feeds', $this->client->getRequest()->getUri());
-        self::assertSelectorTextSame('h1', text: 'Mes flux');
+        self::assertSelectorTextSame('[data-test="to-subscriptions"]', text: 'Abonnements');
     }
 
     public function testTheSessionCookieOutlivesTheBrowser(): void
@@ -118,7 +118,7 @@ final class SessionTest extends WebTestCase
         $this->signIn(self::SITE);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', text: 'My feeds');
+        self::assertSelectorTextSame('[data-test="to-subscriptions"]', text: 'Subscriptions');
         $tokenStorage = self::getContainer()->get(TokenStorageInterface::class);
         static::assertInstanceOf(TokenStorageInterface::class, $tokenStorage);
         $user = $tokenStorage->getToken()?->getUser();

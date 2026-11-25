@@ -43,8 +43,7 @@ final class RefreshDueFeedsTest extends KernelTestCase
         FakeAtProtoNetwork::reset();
         $this->clock = self::mockTime(new \DateTimeImmutable('2026-11-25 12:00:00'));
         $this->connection = self::service(Connection::class);
-        $root = self::getContainer()->getParameter('kernel.project_dir');
-        self::resetTheReading($this->connection, (\is_string($root) ? $root : '') . '/var/articles_test');
+        self::resetTheReading();
         $this->connection->executeStatement('DELETE FROM account WHERE did IN (?, ?)', [self::READER, self::ABSENT]);
 
         foreach ([self::READER, self::ABSENT] as $did) {

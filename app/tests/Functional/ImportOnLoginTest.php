@@ -11,6 +11,7 @@ use App\Tests\Fake\FakeAuthorizationServer;
 use App\Tests\Fake\FakeHub;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSkyreader;
+use App\Tests\Integration\ResetsTheReading;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -19,6 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class ImportOnLoginTest extends WebTestCase
 {
+    use ResetsTheReading;
     use SignsInThroughTheFakeProvider;
 
     private KernelBrowser $client;
@@ -27,6 +29,7 @@ final class ImportOnLoginTest extends WebTestCase
     {
         FakeAtProtoNetwork::reset();
         $this->client = static::createClient();
+        self::resetTheReading();
     }
 
     public function testTheLoginOfANewAccountImportsItsFeedsOfSkyreader(): void
@@ -43,8 +46,14 @@ final class ImportOnLoginTest extends WebTestCase
                 column_key: 'feedUrl',
             ),
         );
-        static::assertCount(1, FakeHub::updates());
-        static::assertSame(['urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID], FakeHub::updates()[0]->getTopics());
+        // The end of the reading of the imported feed, then the end of the import, on the topic of the account.
+        static::assertSame(
+            [
+                ['urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID],
+                ['urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID],
+            ],
+            array_map(static fn($update): array => $update->getTopics(), FakeHub::updates()),
+        );
     }
 
     public function testTheLoginOfAnAccountThatFollowsFeedsInRssBaseImportsNothing(): void
@@ -91,9 +100,10 @@ final class ImportOnLoginTest extends WebTestCase
         static::assertCount(1, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 
-    public function testMyFeedsListensForTheEndOfTheImportThatTheLoginStarted(): void
+    public function testSubscriptionsListensForTheEndOfTheImportThatTheLoginStarted(): void
     {
         $this->signIn();
+        $this->client->request('GET', uri: '/subscriptions');
 
         $list = $this->client->getCrawler()->filter('[data-test="feeds"]');
         $topic = 'urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID;
@@ -128,11 +138,12 @@ final class ImportOnLoginTest extends WebTestCase
         static::assertLessThanOrEqual(120, ($claims->int('exp') ?? 0) - time());
     }
 
-    public function testMyFeedsDoesNotListenWithoutAnImport(): void
+    public function testSubscriptionsDoesNotListenWithoutAnImport(): void
     {
         FakeAuthorizationServer::grantOnly('atproto');
 
         $this->signIn();
+        $this->client->request('GET', uri: '/subscriptions');
 
         static::assertSame('live', $this->client->getCrawler()->filter('[data-test="feeds"]')->attr('data-controller'));
         static::assertNull($this->client->getCookieJar()->get(

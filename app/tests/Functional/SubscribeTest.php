@@ -29,7 +29,7 @@ final class SubscribeTest extends WebTestCase
 
     public function testAnAccountWithoutFeedsSeesTheFormAndAnInvitationToSubscribe(): void
     {
-        $this->client->request('GET', uri: '/feeds');
+        $this->client->request('GET', uri: '/subscriptions');
 
         self::assertSelectorExists('form[data-test="subscribe"] input[name="address"]');
         self::assertSelectorTextContains(
@@ -49,7 +49,7 @@ final class SubscribeTest extends WebTestCase
 
         $crawler = $this->subscribe('https://blog.fake.test/feed.xml');
 
-        self::assertRouteSame('feeds');
+        self::assertRouteSame('subscriptions');
         static::assertSame(
             ['The Blog', 'Older'],
             $crawler->filter('[data-test="feed-title"]')->each(static fn($title): string => $title->text()),
@@ -108,7 +108,7 @@ final class SubscribeTest extends WebTestCase
         );
         $this->client->submitForm('Follow this feed', ['feed' => 'https://blog.fake.test/comments.xml']);
 
-        self::assertRouteSame('feeds');
+        self::assertRouteSame('subscriptions');
         static::assertSame(['https://blog.fake.test/comments.xml'], self::followedFeeds());
     }
 }

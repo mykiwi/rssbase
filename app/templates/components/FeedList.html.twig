@@ -1,5 +1,6 @@
 {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 {% set subscriptions = this.subscriptions %}
+{% set failing = this.failing %}
 {% set listener = {} %}
 {% set import_token_expiry = this.importTokenExpiry %}
 {% if import_token_expiry %}
@@ -15,8 +16,8 @@
         {% if removed %}
             {# One message per unsubscription: a new id makes a new element, whose controller starts its own delay. #}
             <div id="unsubscribed-{{ removed.key }}" data-controller="dismiss" data-dismiss-after-undo-value="unsubscribe-{{ removed.key }}" class="mb-4 flex min-h-14 items-center justify-between gap-3 border border-(--px-line) bg-(--px-panel) px-4 py-2" data-test="unsubscribed">
-                <span class="min-w-0 truncate text-sm">{{ 'feeds.unsubscribed'|trans({title: removed.displayTitle}) }}</span>
-                <button type="button" data-dismiss-target="undo" data-action="dismiss#undo live#action" data-live-action-param="restore" class="inline-flex min-h-11 shrink-0 items-center px-3 font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="undo">{{ 'feeds.undo'|trans }}</button>
+                <span class="min-w-0 truncate text-sm">{{ 'subscriptions.unsubscribed'|trans({title: removed.displayTitle}) }}</span>
+                <button type="button" data-dismiss-target="undo" data-action="dismiss#undo live#action" data-live-action-param="restore" class="inline-flex min-h-11 shrink-0 items-center px-3 font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="undo">{{ 'subscriptions.undo'|trans }}</button>
                 <button type="button" hidden data-dismiss-target="forget" data-action="live#action" data-live-action-param="forget"></button>
             </div>
         {% endif %}
@@ -25,30 +26,40 @@
     {% if error %}
         <p role="alert" class="mb-4 text-sm text-(--px-error)" data-test="feeds-error">{{ error|trans }}</p>
     {% endif %}
-    {% if this.writeRefused %}
-        {{ include('feeds/_reauthorize.html.twig', {class: 'mb-4'}) }}
+    {% if error == constant('App\\Twig\\Components\\FeedList::WRITE_REFUSED') %}
+        {{ include('subscriptions/_reauthorize.html.twig', {class: 'mb-4'}) }}
     {% endif %}
 
     {% if subscriptions is null %}
-        <p role="status" class="border border-(--px-line) bg-(--px-panel) px-6 py-4 text-sm text-(--px-text-2)" data-test="feeds-unavailable">{{ 'feeds.unavailable'|trans }}</p>
+        <p role="status" class="border border-(--px-line) bg-(--px-panel) px-6 py-4 text-sm text-(--px-text-2)" data-test="feeds-unavailable">{{ 'subscriptions.unavailable'|trans }}</p>
     {% elseif subscriptions is empty %}
         <section class="border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="feeds-empty">
-            <h2 class="font-medium">{{ 'feeds.empty.title'|trans }}</h2>
+            <h2 class="font-medium">{{ 'subscriptions.empty.title'|trans }}</h2>
             <p class="mt-2 text-sm text-(--px-text-2)">
                 {%- if this.canWrite -%}
-                    {{ 'feeds.empty.text'|trans }}
+                    {{ 'subscriptions.empty.text'|trans }}
                 {%- else -%}
-                    {{ 'feeds.empty.text_without_write'|trans }}
+                    {{ 'subscriptions.empty.text_without_write'|trans }}
                 {%- endif -%}
             </p>
         </section>
     {% else %}
-        <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'feeds.list.label'|trans }}" data-test="feed-list">
+        <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'subscriptions.list.label'|trans }}" data-test="feed-list">
             {% for subscription in subscriptions %}
                 <li class="flex min-h-16 items-center gap-3 py-3" data-test="feed" data-feed="{{ subscription.feed.value }}" id="feed-{{ subscription.key }}">
                     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span class="truncate font-medium" data-test="feed-title">{{ subscription.displayTitle }}</span>
                         <a href="{{ subscription.link }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 max-w-full items-center truncate text-sm text-(--px-text-2) underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-link">{{ subscription.link|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
+                        {% set failure = failing[subscription.key] ?? null %}
+                        {% if failure %}
+                            <span class="text-sm text-(--px-error)" data-test="feed-failure">
+                                {%- if failure.lastSucceededAt -%}
+                                    {{ 'subscriptions.failure.since'|trans({since: failure.lastSucceededAt}) }}
+                                {%- else -%}
+                                    {{ 'subscriptions.failure.never'|trans }}
+                                {%- endif %} · {{ 'subscriptions.failure.reason'|trans({reason: failure.failure.value}) -}}
+                            </span>
+                        {% endif %}
                     </div>
                     {% if this.canWrite %}
                         <button
@@ -57,10 +68,10 @@
                             data-action="live#action"
                             data-live-action-param="unsubscribe"
                             data-live-key-param="{{ subscription.key }}"
-                            aria-label="{{ 'feeds.unsubscribe.label'|trans({title: subscription.displayTitle}) }}"
+                            aria-label="{{ 'subscriptions.unsubscribe.label'|trans({title: subscription.displayTitle}) }}"
                             class="inline-flex min-h-11 shrink-0 items-center border border-(--px-line) px-3 text-sm text-(--px-text-2) transition-colors hover:border-(--px-brand) hover:text-(--px-text) {{ focus }}"
                             data-test="unsubscribe"
-                        >{{ 'feeds.unsubscribe.submit'|trans }}</button>
+                        >{{ 'subscriptions.unsubscribe.submit'|trans }}</button>
                     {% endif %}
                 </li>
             {% endfor %}

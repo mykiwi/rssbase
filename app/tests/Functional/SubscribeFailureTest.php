@@ -89,7 +89,7 @@ final class SubscribeFailureTest extends WebTestCase
         $this->subscribe($typed);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextSame('[data-test="subscribe-error"]', text: 'This feed is already in My feeds.');
+        self::assertSelectorTextSame('[data-test="subscribe-error"]', text: 'You already follow this feed.');
         self::assertSelectorCount(1, selector: '[data-test="feed"]');
         static::assertCount(1, self::followedFeeds());
     }
@@ -134,6 +134,7 @@ final class SubscribeFailureTest extends WebTestCase
             'createdAt' => '2026-11-01T10:00:00Z',
         ]);
         $this->signIn();
+        $this->client->request('GET', uri: '/subscriptions');
 
         self::assertSelectorNotExists('form[data-test="subscribe"]');
         self::assertSelectorTextContains('[data-test="no-write"]', text: 'RssBase can’t save your subscriptions');
@@ -141,7 +142,9 @@ final class SubscribeFailureTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="feed-title"]', text: 'Known');
         self::assertSelectorNotExists('[data-test="unsubscribe"]');
 
-        $this->client->request('POST', uri: '/feeds', parameters: ['address' => 'https://blog.fake.test/feed.xml']);
+        $this->client->request('POST', uri: '/subscriptions', parameters: [
+            'address' => 'https://blog.fake.test/feed.xml',
+        ]);
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -167,7 +170,7 @@ final class SubscribeFailureTest extends WebTestCase
         $this->signIn();
         FakeAtProtoNetwork::refuseRequestsTo('pds.fake.test', status: 503, error: 'ServiceUnavailable');
 
-        $this->client->request('GET', uri: '/feeds');
+        $this->client->request('GET', uri: '/subscriptions');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="feeds-unavailable"]', text: 'Your feeds can’t be read right now');

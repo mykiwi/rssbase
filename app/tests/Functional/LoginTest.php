@@ -84,7 +84,7 @@ final class LoginTest extends WebTestCase
         );
 
         static::assertSame('http://fr.localhost/feeds', $client->getRequest()->getUri());
-        self::assertSelectorTextSame('h1', text: 'Mes flux');
+        self::assertSelectorTextSame('[data-test="to-subscriptions"]', text: 'Abonnements');
     }
 
     public function testAVisitorWhoOpensMyFeedsSignsInAndComesBackToIt(): void
@@ -126,8 +126,8 @@ final class LoginTest extends WebTestCase
         $client->request('GET', uri: '/feeds');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', text: 'My feeds');
-        self::assertSelectorTextSame('[data-test="feeds-empty"] h2', text: 'You don’t follow any feed yet');
+        self::assertSelectorTextSame('h1', text: 'Articles');
+        self::assertSelectorTextSame('[data-test="articles-empty"] h2', text: 'You don’t follow any feed yet');
     }
 
     public function testAnUnknownUrlIsStillNotFoundForAVisitor(): void

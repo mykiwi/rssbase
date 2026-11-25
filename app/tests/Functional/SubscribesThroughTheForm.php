@@ -11,7 +11,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Alice signs in, then types an address in the form of "My feeds", as a browser without JavaScript does.
+ * Alice signs in, then types an address in the form of "Subscriptions", as a browser without JavaScript does.
  */
 trait SubscribesThroughTheForm
 {
@@ -30,7 +30,7 @@ trait SubscribesThroughTheForm
 
     private function subscribe(string $address): Crawler
     {
-        $this->client->request('GET', uri: '/feeds');
+        $this->client->request('GET', uri: '/subscriptions');
         $this->client->submitForm('Subscribe', ['address' => $address]);
 
         return $this->client->getCrawler();

@@ -7,6 +7,7 @@ namespace App\Twig\Components;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
+use App\Feed\FailingFeed;
 use App\Security\AtProtoUser;
 use App\Subscription\FollowedFeeds;
 use App\Subscription\Import\PendingImport;
@@ -34,7 +35,10 @@ final class FeedList
 {
     use DefaultActionTrait;
 
-    private const string WRITE_REFUSED = 'feeds.error.write_refused';
+    /**
+     * The PDS refused the last action: the list offers to approve RssBase again, as "Subscriptions" does.
+     */
+    public const string WRITE_REFUSED = 'subscriptions.error.write_refused';
 
     /** The feed just unsubscribed from, which "Undo" writes again: Live signs the props it does not write. */
     #[LiveProp]
@@ -84,19 +88,23 @@ final class FeedList
         return $user instanceof AtProtoUser ? $this->followedFeeds->of($user->did) : [];
     }
 
+    /**
+     * The feeds of the account that do not answer, after the render has read its subscriptions.
+     *
+     * @return array<string, FailingFeed> by the key of the feed
+     */
+    public function getFailing(): array
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof AtProtoUser ? $this->followedFeeds->failing($user->did) : [];
+    }
+
     public function canWrite(): bool
     {
         $user = $this->security->getUser();
 
         return $user instanceof AtProtoUser && $user->canWrite;
-    }
-
-    /**
-     * The PDS refused the last action: the list offers to approve RssBase again, as "My feeds" does.
-     */
-    public function isWriteRefused(): bool
-    {
-        return self::WRITE_REFUSED === $this->error;
     }
 
     /**
@@ -162,7 +170,7 @@ final class FeedList
         } catch (WriteRefused) {
             $this->error = new TranslatableMessage(self::WRITE_REFUSED)->getMessage();
         } catch (AccountNotFound|ProviderUnreachable) {
-            $this->error = new TranslatableMessage('feeds.error.not_changed')->getMessage();
+            $this->error = new TranslatableMessage('subscriptions.error.not_changed')->getMessage();
         }
     }
 }
