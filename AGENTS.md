@@ -35,6 +35,8 @@ Run them from the repository root, through the dev shell:
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
   `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the contents of the articles (`articles/`), the sessions and the shared cache in `/data`.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
+  Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`, prod only), whose
+  `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. While it is empty, the SDK sends nothing.
 - `nix develop -c castor prod:deploy`: builds the image of the last commit, refusing uncommitted changes, pushes it with skopeo to the registry
   of the VPS and deploys it with Dokploy, then waits for the result. It reads `RSSBASE_REGISTRY` (the registry host), `DOKPLOY_URL`,
   `DOKPLOY_APPLICATION_ID` and `DOKPLOY_API_KEY` from the environment, or else from `.env`, which Git ignores and `.env.dist` gives the shape of:

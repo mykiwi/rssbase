@@ -22,6 +22,8 @@
     with all;
     [
       ctype
+      # sentry/sentry sends its events with it.
+      curl
       dom
       filter
       iconv

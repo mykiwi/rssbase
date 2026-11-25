@@ -17,7 +17,7 @@ Monolithe Symfony servi par FrankenPHP en mode worker : un lecteur RSS adossé �
 
 ## Langages & runtimes
 
-- **PHP** `8.6.0` résolu, ZTS, `embed`, extensions limitées à ce que l'application exige (ctype, dom, filter, iconv, intl, mbstring, openssl, pdo, pdo_sqlite, session, simplexml, sodium, tokenizer, xmlwriter) — source de 8.6.0 surchargée sur la recette `php86` 8.6.0RC4 tant que l'index multiverse ne connaît pas 8.6.0 (`infra/packages/php.nix`, `flake.nix`). Contraintes applicatives `php >=8.6`, `ext-intl` et `ext-pdo_sqlite` (`app/composer.json`).
+- **PHP** `8.6.0` résolu, ZTS, `embed`, extensions limitées à ce que l'application exige (ctype, curl, dom, filter, iconv, intl, mbstring, openssl, pdo, pdo_sqlite, session, simplexml, sodium, tokenizer, xmlwriter) — source de 8.6.0 surchargée sur la recette `php86` 8.6.0RC4 tant que l'index multiverse ne connaît pas 8.6.0 (`infra/packages/php.nix`, `flake.nix`). Contraintes applicatives `php >=8.6`, `ext-intl` et `ext-pdo_sqlite` (`app/composer.json`).
 - **ICU** `79.1` résolu pour `intl`, au lieu de l'ICU 73 de nixpkgs (`flake.nix`, `infra/packages/php.nix`).
 - **FrankenPHP** `1.13.6` résolu, Caddy 2.11.9, compilé contre le PHP maison, point d'entrée amont (Mercure et Vulcain inclus) (`infra/packages/frankenphp.nix`).
 - **Node** `26.13.1` résolu, outillage seulement (Playwright, `npx`) (`flake.nix`).
@@ -77,7 +77,7 @@ Monolithe Symfony servi par FrankenPHP en mode worker : un lecteur RSS adossé �
 
 ## Monitoring / observabilité
 
-- **Erreurs** : _non renseigné_ (production comprise)
+- **Erreurs** : Sentry, par `sentry/sentry-symfony` `5.17.0` et `sentry/sentry` `4.38.0` (résolus), actif en production seulement ; le DSN est le secret `SENTRY_DSN` du coffre de Symfony, vide tant qu'il n'est pas posé, et le SDK n'envoie alors rien. Traçage désactivé. L'extension `curl` de PHP est requise par le SDK (`app/composer.lock`, `app/config/bundles.php`, `app/config/packages/sentry.yaml`, `infra/packages/php.nix`)
 - **Métriques / traces** : _non renseigné_
 - **Logs** : Monolog, fichier par environnement en dev, `php://stderr` en prod, configuration de la recette (`app/config/packages/monolog.yaml`) ; aucune centralisation.
 
@@ -98,7 +98,7 @@ Monolithe Symfony servi par FrankenPHP en mode worker : un lecteur RSS adossé �
 - **Binaires hors Nix** : Tailwind et `@playwright/mcp` sont téléchargés par leurs outils. Le Chromium de la suite e2e est épinglé par `playwright-browsers.json`, dont `castor prod:hashes` recopie la révision depuis le Playwright installé (`.castor/prod.php`).
 - **Hachages à maintenir** : `infra/packages/app.nix` épingle par hachage ce que Composer et l'importmap téléchargent ; après un changement de `app/composer.lock` ou d'`app/importmap.php`, la construction s'arrête sur un hachage périmé, que `castor prod:build` réécrit avant de construire (`AGENTS.md`).
 - **Limite de Spindle** : 15 minutes par workflow, hors de portée du dépôt. Après un changement de `flake.nix`, de `flake.lock`, de `infra/packages/` ou des lockfiles de `app/`, la compilation de PHP et de FrankenPHP (environ 9 minutes) peut dépasser le temps : `castor nix:cache` avant de pousser remplit le cache (`AGENTS.md`).
-- **Production sans supervision documentée** : monitoring et sauvegarde du volume `/data` _non renseignés_.
+- **Production sans sauvegarde documentée** : la sauvegarde du volume `/data` est _non renseignée_.
 - **Mode worker et E2E** : la suite `e2e` passe par le noyau de test, pas par FrankenPHP ; le mode worker n'est vérifié qu'à la main.
 - **Nommage** : projet `rssbase`, dossier du dépôt `symfony-atproto`.
 - **Dépendance protocole** : les spaces AT Protocol (données privées) ne sont pas garantis disponibles ni outillés en PHP ; le stockage SQLite temporaire en dépend.
@@ -119,3 +119,4 @@ Monolithe Symfony servi par FrankenPHP en mode worker : un lecteur RSS adossé �
 - 2026-11-24 — Enrichir — backend, frontend, données, ops, outillage — Messenger et sa file SQLite, Mercure dans FrankenPHP, records écrits dans le PDS par `applyWrites`, client des flux et limite `feed_lookups`, second Live Component, secret `MERCURE_JWT_SECRET`, worker dans l'image, tâche `lexicon:publish` ; `twig/html-extra` `v3.31.1`, sync post-livraison de la story 003-f-abonnement-flux
 - 2026-11-25 — Enrichir — backend, frontend, données, ops, outillage — `symfony/scheduler`, `symfony/html-sanitizer`, `symfony/uid`, `fivefilters/readability.php`, transports `feeds_now` et `feeds`, battement du Scheduler, entités `Feed`, `Article`, `AccountFeed`, contenus des articles par flux dans `ARTICLES_DIR`, relais d'images et limites `images` et `full_articles`, Live Components de lecture, worker relancé par `castor start`, sync post-livraison de la story 005-f-lecture-chronologique
 - 2026-11-25 — Éditer — backend — Symfony `v8.2.0-RC1` (framework, sécurité, Messenger, Scheduler, HTML Sanitizer, Rate Limiter, HttpClient), mise à jour des dépendances PHP
+- 2026-11-25 — Enrichir — backend, ops, DevOps — Sentry (`sentry/sentry-symfony` `5.17.0`) pour les erreurs de production, secret `SENTRY_DSN` dans le coffre, extension PHP `curl`

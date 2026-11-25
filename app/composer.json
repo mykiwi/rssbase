@@ -15,6 +15,7 @@
         "doctrine/doctrine-migrations-bundle": "^4.0.1",
         "doctrine/orm": "^3.8",
         "fivefilters/readability.php": "^4.1",
+        "sentry/sentry-symfony": "^5.17",
         "symfony/asset-mapper": "8.2.*",
         "symfony/console": "8.2.*",
         "symfony/doctrine-messenger": "8.2.*",

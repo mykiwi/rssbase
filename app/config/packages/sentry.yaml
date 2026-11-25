@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../schema.json
+when@prod:
+    sentry:
+        # The DSN is in the vault of config/secrets/prod: while it is empty, the SDK sends nothing.
+        dsn: '%env(SENTRY_DSN)%'
+        # Errors only: tracing would wrap Doctrine, the cache, Twig and the HTTP client of every request.
+        tracing:
+            enabled: false
