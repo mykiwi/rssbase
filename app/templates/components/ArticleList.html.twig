@@ -11,13 +11,16 @@
 {% endif %}
 
 <div {{ attributes.defaults(listener).defaults({class: 'mt-6'}) }} data-test="articles">
-    <div class="mb-4 flex justify-end">
+    <div class="mb-4 flex items-center justify-end gap-3">
+        {# Out of the button, which keeps its name: a screen reader reads the message that comes in it. #}
+        <span role="status" class="sr-only">{% if listening %}{{ 'articles.refresh.running'|trans }}{% endif %}</span>
         {# The button stays in the page while it works: a disabled button would lose the focus of a keyboard user. #}
         <button type="button" data-action="live#action" data-live-action-param="refresh" {% if listening %}aria-disabled="true"{% endif %} class="inline-flex min-h-11 items-center gap-2 border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) aria-disabled:cursor-progress aria-disabled:text-(--px-text-2) {{ focus }}" data-test="refresh">
             <svg viewBox="0 0 24 24" class="size-4 {{ listening ? 'motion-safe:animate-spin' }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
-            <span role="status">{% if listening %}{{ 'articles.refresh.running'|trans }}{% else %}{{ 'articles.refresh.start'|trans }}{% endif %}</span>
+            {% if listening %}{{ 'articles.refresh.running'|trans }}{% else %}{{ 'articles.refresh.start'|trans }}{% endif %}
         </button>
     </div>
+
     {% if unavailable %}
         <p role="status" class="mb-4 border border-(--px-line) bg-(--px-panel) px-4 py-3 text-sm text-(--px-text-2)" data-test="articles-unavailable">{{ 'articles.unavailable'|trans }}</p>
     {% endif %}

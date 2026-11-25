@@ -38,7 +38,7 @@ final class RefreshTest extends WebTestCase
                 ->each(static fn($title): string => $title->text()),
         );
         // The reading ended: the list waits for nothing.
-        static::assertSame('Refresh', $render->crawler()->filter('[data-test="refresh"]')->text());
+        static::assertSame('Refresh', trim($render->crawler()->filter('[data-test="refresh"]')->text()));
         static::assertSame('live', $render->crawler()->filter('[data-test="articles"]')->attr('data-controller'));
     }
 
