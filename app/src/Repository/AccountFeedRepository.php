@@ -30,40 +30,70 @@ final class AccountFeedRepository extends ServiceEntityRepository
 
     /**
      * Makes the index of the account match its subscriptions, in one transaction: the feeds that RssBase does not
-     * know yet are added, due now, and the feeds that the account left are removed from its index.
+     * know yet are added, due now, and the feeds that the account left are removed from its index. A visit that
+     * changes nothing writes nothing.
      *
      * @param list<Subscription> $subscriptions
      */
     public function follow(Did $did, array $subscriptions, \DateTimeImmutable $now): void
     {
         $connection = $this->getEntityManager()->getConnection();
-        $this->feeds->addMissing(array_map(static fn(Subscription $s) => $s->feed, $subscriptions), $now);
+        /** @var array<string, ?string> $indexed */
+        $indexed = $connection->fetchAllKeyValue(
+            <<<'SQL'
+                SELECT feed.record_key, account_feed.title FROM account
+                JOIN account_feed ON account_feed.account_id = account.account_id
+                JOIN feed ON feed.feed_id = account_feed.feed_id
+                WHERE account.did = :did
+                SQL,
+            ['did' => $did->value],
+        );
 
-        $connection->transactional(static function () use ($connection, $did, $subscriptions): void {
-            foreach ($subscriptions as $subscription) {
+        $followed = [];
+        foreach ($subscriptions as $subscription) {
+            $followed[$subscription->key()] = $subscription;
+        }
+
+        $changed = array_filter(
+            $followed,
+            static fn(Subscription $subscription): bool => (
+                !\array_key_exists($subscription->key(), $indexed)
+                || $indexed[$subscription->key()] !== $subscription->title
+            ),
+        );
+        $left = array_keys(array_diff_key($indexed, $followed));
+
+        if ([] === $changed && [] === $left) {
+            return;
+        }
+
+        $this->feeds->addMissing(
+            array_values(array_map(
+                static fn(Subscription $subscription) => $subscription->feed,
+                array_diff_key($changed, $indexed),
+            )),
+            $now,
+        );
+        $connection->transactional(static function () use ($connection, $did, $changed, $left): void {
+            foreach ($changed as $subscription) {
                 $connection->executeStatement(
                     <<<'SQL'
                         INSERT INTO account_feed (account_id, feed_id, title)
                         SELECT account.account_id, feed.feed_id, :title FROM account, feed
                         WHERE account.did = :did AND feed.record_key = :key
                         ON CONFLICT (account_id, feed_id) DO UPDATE SET title = excluded.title
-                        WHERE account_feed.title IS NOT excluded.title
                         SQL,
                     ['title' => $subscription->title, 'did' => $did->value, 'key' => $subscription->key()],
                 );
             }
 
-            $connection->executeStatement(<<<'SQL'
-                DELETE FROM account_feed
-                WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
-                AND feed_id NOT IN (SELECT feed_id FROM feed WHERE record_key IN (:keys))
-                SQL, [
-                'did' => $did->value,
-                'keys' => array_map(
-                    static fn(Subscription $subscription): string => $subscription->key(),
-                    $subscriptions,
-                ),
-            ], ['keys' => ArrayParameterType::STRING]);
+            if ([] !== $left) {
+                $connection->executeStatement(<<<'SQL'
+                    DELETE FROM account_feed
+                    WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
+                    AND feed_id IN (SELECT feed_id FROM feed WHERE record_key IN (:keys))
+                    SQL, ['did' => $did->value, 'keys' => $left], ['keys' => ArrayParameterType::STRING]);
+            }
         });
     }
 
