@@ -1,12 +1,12 @@
 {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 {% set subscriptions = this.subscriptions %}
 {% set failing = this.failing %}
+{% set listening = this.listening %}
 {% set listener = {} %}
-{% set import_token_expiry = this.importTokenExpiry %}
-{% if import_token_expiry %}
+{% if listening %}
     {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
-    {% set listener = stimulus_controller('import-listener', {
-        url: mercure(importTopic, {subscribe: importTopic, additionalClaims: {exp: import_token_expiry}}),
+    {% set listener = stimulus_controller('account-listener', {
+        url: mercure(listening.topic, {subscribe: listening.topic, additionalClaims: {exp: listening.endsAt}}),
     }) %}
 {% endif %}
 

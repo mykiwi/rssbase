@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mercure;
 
 use App\AtProto\Identity\Did;
-use App\Subscription\Import\PendingImport;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mercure\Exception\RuntimeException as MercureUnreachable;
 use Symfony\Component\Mercure\HubInterface;
@@ -25,7 +24,7 @@ final readonly class AccountHub
     public function announce(Did $did): void
     {
         try {
-            $this->hub->publish(new Update(PendingImport::topicOf($did), data: '{}', private: true));
+            $this->hub->publish(new Update(AccountListening::topicOf($did), data: '{}', private: true));
         } catch (MercureUnreachable $exception) {
             $this->logger->warning('An update of an account was not published.', ['exception' => $exception]);
         }

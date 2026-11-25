@@ -103,14 +103,17 @@ final class FollowedFeedsTest extends KernelTestCase
 
     public function testTheVisitIsRecordedOnceAnHourAtMost(): void
     {
+        $lastSeenAt = fn(): mixed => $this->connection->fetchOne('SELECT last_seen_at FROM account WHERE did = ?', [
+            FakeAtProtoNetwork::ALICE_DID,
+        ]);
         $this->followed();
         $this->clock->sleep(3599);
         $this->followed();
-        static::assertSame('2026-11-25 12:00:00', $this->lastSeenAt());
+        static::assertSame('2026-11-25 12:00:00', $lastSeenAt());
 
         $this->clock->sleep(1);
         $this->followed();
-        static::assertSame('2026-11-25 13:00:00', $this->lastSeenAt());
+        static::assertSame('2026-11-25 13:00:00', $lastSeenAt());
     }
 
     public function testThePdsThatDoesNotAnswerLeavesTheIndexAsItWas(): void
@@ -123,19 +126,27 @@ final class FollowedFeedsTest extends KernelTestCase
         static::assertSame(1, $this->connection->fetchOne('SELECT COUNT(*) FROM account_feed'));
     }
 
+    public function testTheAccountWaitsForTheReadingsOfTheFeedsThatWereDueWhenItAsked(): void
+    {
+        FakeWeb::feed('https://a.fake.test/feed.xml', title: 'A', items: [['guid' => '1', 'title' => 'First']]);
+        self::subscribe('https://a.fake.test/feed.xml', title: 'A');
+        $this->followed();
+        $this->clock->sleep(600);
+        $askedAt = $this->clock->now();
+
+        static::assertTrue(self::service(FollowedFeeds::class)->waitsForReadings(self::alice(), $askedAt));
+
+        self::service(FollowedFeeds::class)->refresh(self::alice());
+
+        static::assertFalse(self::service(FollowedFeeds::class)->waitsForReadings(self::alice(), $askedAt));
+    }
+
     /**
      * @return ?list<Subscription>
      */
     private function followed(): ?array
     {
         return self::service(FollowedFeeds::class)->of(self::alice());
-    }
-
-    private function lastSeenAt(): mixed
-    {
-        return $this->connection->fetchOne('SELECT last_seen_at FROM account WHERE did = ?', [
-            FakeAtProtoNetwork::ALICE_DID,
-        ]);
     }
 
     private static function subscribe(string $feed, ?string $title): void

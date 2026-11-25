@@ -74,6 +74,8 @@ articles.empty.link: Subscribe to a feed
 articles.unavailable: Your account doesn’t answer right now. Here are the articles of the feeds you followed at your last visit.
 articles.waiting.title: Your articles are on their way
 articles.waiting.text: '{app_name} is reading your feeds. Their articles will show here in a moment.'
+articles.refresh.start: Refresh
+articles.refresh.running: Refreshing…
 articles.list.label: Articles
 articles.date.exact: '{at, date, medium}, {at, time, short} UTC'
 articles.reading_time: '{minutes, plural, one {# min read} other {# min read}}'

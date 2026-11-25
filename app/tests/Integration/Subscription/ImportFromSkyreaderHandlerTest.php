@@ -110,7 +110,7 @@ final class ImportFromSkyreaderHandlerTest extends KernelTestCase
         $this->handler()(new ImportFromSkyreader(FakeAtProtoNetwork::pds(), $tokens));
 
         static::assertCount(1, $this->updates);
-        static::assertSame(['urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID], $this->updates[0]->getTopics());
+        static::assertSame(['urn:rssbase:account:' . FakeAtProtoNetwork::ALICE_DID], $this->updates[0]->getTopics());
         static::assertTrue($this->updates[0]->isPrivate());
     }
 

@@ -67,11 +67,11 @@ final class AccountFeedRepository extends ServiceEntityRepository
     }
 
     /**
-     * The feeds of the account that were never read, or not since this date.
+     * The feeds of the account, or the one of them, that were never read, or not since this date.
      *
      * @return list<string> their keys
      */
-    public function findUnreadSince(Did $did, \DateTimeImmutable $since): array
+    public function findUnreadSince(Did $did, \DateTimeImmutable $since, ?string $feedKey = null): array
     {
         /** @var list<string> */
         return $this
@@ -82,7 +82,12 @@ final class AccountFeedRepository extends ServiceEntityRepository
                 JOIN account_feed ON account_feed.account_id = account.account_id
                 JOIN feed ON feed.feed_id = account_feed.feed_id
                 WHERE account.did = :did AND (feed.last_fetched_at IS NULL OR feed.last_fetched_at < :since)
-                SQL, ['did' => $did->value, 'since' => $since], ['since' => Types::DATETIME_IMMUTABLE]);
+                AND (:feed IS NULL OR feed.record_key = :feed)
+                SQL, [
+                'did' => $did->value,
+                'since' => $since,
+                'feed' => $feedKey,
+            ], ['since' => Types::DATETIME_IMMUTABLE]);
     }
 
     /**

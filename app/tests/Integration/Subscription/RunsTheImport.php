@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Subscription;
 
 use App\AtProto\Repo\RepoClient;
 use App\Feed\FeedAddress;
+use App\Mercure\AccountHub;
 use App\Subscription\FollowedFeeds;
 use App\Subscription\Import\ImportFromSkyreader;
 use App\Subscription\Import\ImportFromSkyreaderHandler;
@@ -58,7 +59,12 @@ trait RunsTheImport
         $followedFeeds = self::getContainer()->get(FollowedFeeds::class);
         static::assertInstanceOf(FollowedFeeds::class, $followedFeeds);
 
-        return new ImportFromSkyreaderHandler(new RepoClient($this->http), $followedFeeds, $hub, new NullLogger());
+        return new ImportFromSkyreaderHandler(
+            new RepoClient($this->http),
+            $followedFeeds,
+            new AccountHub($hub, new NullLogger()),
+            new NullLogger(),
+        );
     }
 
     private static function keyOf(string $address): string

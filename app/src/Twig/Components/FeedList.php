@@ -8,15 +8,14 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\Feed\FailingFeed;
+use App\Mercure\AccountListener;
+use App\Mercure\Listening;
 use App\Security\AtProtoUser;
 use App\Subscription\FollowedFeeds;
-use App\Subscription\Import\PendingImport;
 use App\Subscription\RemovedFeed;
 use App\Subscription\Subscription;
 use App\Subscription\Subscriptions;
-use Psr\Clock\ClockInterface;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -27,8 +26,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 /**
  * The feeds of the signed-in account, read in its repository at each render, which also brings the index of its
  * feeds up to date (App\Subscription\FollowedFeeds): "Unsubscribe" removes a line, and
- * "Undo" puts it back at its place. After a login that started an import, the list listens for its end on the
- * Mercure hub and reads itself again.
+ * "Undo" puts it back at its place. After a login that started an import, or while the feeds of the account are read,
+ * the list listens on the Mercure hub and reads itself again.
  */
 #[AsLiveComponent]
 final class FeedList
@@ -48,34 +47,19 @@ final class FeedList
     #[LiveProp]
     public ?string $error = null;
 
-    /** The topic of the import that the login started, while the page listens for its end. */
-    #[LiveProp]
-    public ?string $importTopic = null;
-
-    /**
-     * When the page stops listening, as a Unix timestamp: the end of the window of the import. Each render sets the
-     * cookie of the hub again, and its token keeps this expiry.
-     */
-    #[LiveProp]
-    public ?int $importEndsAt = null;
-
     public function __construct(
         private readonly Subscriptions $subscriptions,
         private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
-        private readonly RequestStack $requests,
-        private readonly ClockInterface $clock,
+        private readonly AccountListener $listener,
     ) {}
 
-    public function mount(): void
+    /**
+     * @return ?Listening null when the page does not listen: no import or reading of the account is under way
+     */
+    public function getListening(): ?Listening
     {
-        $user = $this->security->getUser();
-        $endsAt = PendingImport::endOf($this->requests->getSession(), $this->clock->now()->getTimestamp());
-
-        if ($user instanceof AtProtoUser && null !== $endsAt) {
-            $this->importTopic = PendingImport::topicOf($user->did);
-            $this->importEndsAt = $endsAt;
-        }
+        return $this->listener->current();
     }
 
     /**
@@ -105,19 +89,6 @@ final class FeedList
         $user = $this->security->getUser();
 
         return $user instanceof AtProtoUser && $user->canWrite;
-    }
-
-    /**
-     * @return ?\DateTimeImmutable when the subscriber token of the page expires, at the end of the window of the
-     *                             import, or null when the page does not listen
-     */
-    public function getImportTokenExpiry(): ?\DateTimeImmutable
-    {
-        $endsAt = $this->importEndsAt ?? 0;
-
-        return null === $this->importTopic || $endsAt <= $this->clock->now()->getTimestamp()
-            ? null
-            : new \DateTimeImmutable()->setTimestamp($endsAt);
     }
 
     #[LiveAction]

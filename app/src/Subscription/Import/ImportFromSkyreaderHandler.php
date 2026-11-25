@@ -10,12 +10,10 @@ use App\AtProto\Repo\Record;
 use App\AtProto\Repo\RecordDatetime;
 use App\AtProto\Repo\RepoClient;
 use App\AtProto\Repo\Write;
+use App\Mercure\AccountHub;
 use App\Subscription\FollowedFeeds;
 use App\Subscription\Subscription;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Mercure\Exception\RuntimeException as MercureUnreachable;
-use Symfony\Component\Mercure\HubInterface;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -35,7 +33,7 @@ final readonly class ImportFromSkyreaderHandler
     public function __construct(
         private RepoClient $repo,
         private FollowedFeeds $followedFeeds,
-        private HubInterface $hub,
+        private AccountHub $accounts,
         private LoggerInterface $logger,
     ) {}
 
@@ -53,11 +51,7 @@ final readonly class ImportFromSkyreaderHandler
         // The imported feeds are read at once, and their articles reach the page of the account as each reading ends.
         $this->followedFeeds->of($import->tokens->did);
 
-        try {
-            $this->hub->publish(new Update(PendingImport::topicOf($import->tokens->did), data: '{}', private: true));
-        } catch (MercureUnreachable $exception) {
-            $this->logger->warning('The end of an import was not published.', ['exception' => $exception]);
-        }
+        $this->accounts->announce($import->tokens->did);
     }
 
     /**

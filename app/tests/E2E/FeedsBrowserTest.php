@@ -58,7 +58,7 @@ final class FeedsBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="feed-link"]'))->toHaveText('a.example/feed');
         // The page listened to the hub for the end of the import, which the kernel of the tests serves.
         expect($page->locator('[data-test="feeds"]'))
-            ->toHaveAttribute('data-controller', value: 'import-listener live');
+            ->toHaveAttribute('data-controller', value: 'account-listener live');
         self::assertNoBrowserError($page);
     }
 

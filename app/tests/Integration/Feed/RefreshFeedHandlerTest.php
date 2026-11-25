@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Feed;
 
 use App\AtProto\Identity\Did;
-use App\Subscription\Import\PendingImport;
+use App\Mercure\AccountListening;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeHub;
 use App\Tests\Fake\FakeWeb;
@@ -109,7 +109,7 @@ final class RefreshFeedHandlerTest extends KernelTestCase
         $this->refresh($did);
 
         static::assertSame(
-            [[PendingImport::topicOf($did)]],
+            [[AccountListening::topicOf($did)]],
             array_map(static fn($update): array => $update->getTopics(), FakeHub::updates()),
         );
     }

@@ -6,11 +6,11 @@ namespace App\EventListener;
 
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
+use App\Mercure\AccountListening;
 use App\Security\AtProtoUser;
 use App\Security\AuthorizationFlow;
 use App\Subscription\AccountPds;
 use App\Subscription\Import\ImportFromSkyreader;
-use App\Subscription\Import\PendingImport;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -45,7 +45,7 @@ final readonly class ImportOnLoginListener
 
         try {
             $this->bus->dispatch(new ImportFromSkyreader($this->accountPds->of($tokens->did), $tokens));
-            PendingImport::start($session, $this->clock->now()->getTimestamp());
+            AccountListening::open($session, $this->clock->now()->getTimestamp());
         } catch (AccountNotFound|ProviderUnreachable|MessengerException $exception) {
             $this->logger->warning('The import of the subscriptions of Skyreader did not start.', [
                 'did' => $tokens->did->value,

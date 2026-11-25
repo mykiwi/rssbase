@@ -49,8 +49,8 @@ final class ImportOnLoginTest extends WebTestCase
         // The end of the reading of the imported feed, then the end of the import, on the topic of the account.
         static::assertSame(
             [
-                ['urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID],
-                ['urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID],
+                ['urn:rssbase:account:' . FakeAtProtoNetwork::ALICE_DID],
+                ['urn:rssbase:account:' . FakeAtProtoNetwork::ALICE_DID],
             ],
             array_map(static fn($update): array => $update->getTopics(), FakeHub::updates()),
         );
@@ -106,11 +106,11 @@ final class ImportOnLoginTest extends WebTestCase
         $this->client->request('GET', uri: '/subscriptions');
 
         $list = $this->client->getCrawler()->filter('[data-test="feeds"]');
-        $topic = 'urn:rssbase:import:' . FakeAtProtoNetwork::ALICE_DID;
-        static::assertSame('import-listener live', $list->attr('data-controller'));
+        $topic = 'urn:rssbase:account:' . FakeAtProtoNetwork::ALICE_DID;
+        static::assertSame('account-listener live', $list->attr('data-controller'));
         static::assertSame(
             '/.well-known/mercure?match=' . rawurlencode($topic),
-            $list->attr('data-import-listener-url-value'),
+            $list->attr('data-account-listener-url-value'),
         );
         // The cookie that lets the page subscribe: on the host of the site, for the topic of the account alone.
         $cookie = array_find(

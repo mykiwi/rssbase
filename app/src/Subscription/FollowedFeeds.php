@@ -7,6 +7,7 @@ namespace App\Subscription;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
+use App\Entity\Feed;
 use App\Feed\FailingFeed;
 use App\Feed\Refresh\Readings;
 use App\Repository\AccountFeedRepository;
@@ -73,5 +74,30 @@ final readonly class FollowedFeeds
     public function find(Did $did, string $feedKey): ?FollowedFeed
     {
         return $this->index->findFollowed($did, $feedKey);
+    }
+
+    /**
+     * Reads at once the feeds of the account, or the one of them, that were not read in the last minutes.
+     */
+    public function refresh(Did $did, ?string $feedKey = null): void
+    {
+        $this->readings->now($this->unreadSince($did, $this->clock->now(), $feedKey), $did);
+    }
+
+    /**
+     * Whether readings that the account asked for since this date have not ended: a feed that was due then and that
+     * no reading has reached since.
+     */
+    public function waitsForReadings(Did $did, \DateTimeImmutable $askedAt, ?string $feedKey = null): bool
+    {
+        return [] !== $this->unreadSince($did, $askedAt, $feedKey);
+    }
+
+    /**
+     * @return list<string> the keys of the feeds not read in the minutes before this date
+     */
+    private function unreadSince(Did $did, \DateTimeImmutable $date, ?string $feedKey): array
+    {
+        return $this->index->findUnreadSince($did, $date->modify(\sprintf('-%d seconds', Feed::RECENT)), $feedKey);
     }
 }
