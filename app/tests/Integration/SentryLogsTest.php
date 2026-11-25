@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use Sentry\Logs\LogLevel;
 use Sentry\Severity;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * The entries of the logs that reach Sentry, kept by FakeSentryTransport.
@@ -39,18 +40,41 @@ final class SentryLogsTest extends KernelTestCase
         static::assertStringNotContainsString(self::DID, (string) json_encode($events[0]->getExtra()));
     }
 
-    public function testAnEntryOfAnyLevelReachesTheLogsOfSentryWithItsChannelAndContext(): void
+    public function testEntriesWithoutAnErrorStayOutOfSentry(): void
     {
-        $this->logger('logger')->debug('An import of Skyreader started.', ['did' => self::DID]);
+        $this->logger('logger')->warning('A reading of a feed did not start.', ['did' => self::DID]);
         $this->sendTheLogs();
 
         static::assertSame([], FakeSentryTransport::events());
-        $logs = FakeSentryTransport::logs();
-        static::assertCount(1, $logs);
-        static::assertSame('An import of Skyreader started.', $logs[0]->getBody());
-        static::assertEquals(LogLevel::debug(), $logs[0]->getLevel());
-        static::assertSame('app', $logs[0]->attributes()->get('channel')?->getValue());
-        static::assertSame(self::DID, $logs[0]->attributes()->get('did')?->getValue());
+        static::assertSame([], FakeSentryTransport::logs());
+    }
+
+    public function testTheEntriesBeforeAnErrorReachTheLogsOfSentryWithTheirChannelAndContext(): void
+    {
+        $this->logger('logger')->debug('An import of Skyreader started.', ['did' => self::DID]);
+        $this->logger('logger')->error('An import of Skyreader stays partial.');
+        $this->sendTheLogs();
+
+        static::assertSame(
+            ['An import of Skyreader started.', 'An import of Skyreader stays partial.'],
+            FakeSentryTransport::logMessages(),
+        );
+        $started = FakeSentryTransport::logs()[0];
+        static::assertEquals(LogLevel::debug(), $started->getLevel());
+        static::assertSame('app', $started->attributes()->get('channel')?->getValue());
+        static::assertSame(self::DID, $started->attributes()->get('did')?->getValue());
+    }
+
+    public function testAnErrorSendsOnlyTheEntriesOfItsOwnRequest(): void
+    {
+        $this->logger('logger')->info('A request without an error.');
+        $this->resetTheServices();
+        $this->logger('logger')->error('A request with an error.');
+        $this->resetTheServices();
+        $this->logger('logger')->info('The next request.');
+        $this->sendTheLogs();
+
+        static::assertSame(['A request with an error.'], FakeSentryTransport::logMessages());
     }
 
     public function testAnErrorOfAnotherChannelIsLeftToTheListenersOfTheBundle(): void
@@ -70,6 +94,16 @@ final class SentryLogsTest extends KernelTestCase
     private function sendTheLogs(): void
     {
         \Sentry\logger()->flush();
+    }
+
+    /**
+     * What FrankenPHP does between two requests and the worker of Messenger between two messages.
+     */
+    private function resetTheServices(): void
+    {
+        $resetter = self::getContainer()->get('services_resetter');
+        static::assertInstanceOf(ResetInterface::class, $resetter);
+        $resetter->reset();
     }
 
     private function logger(string $id): LoggerInterface

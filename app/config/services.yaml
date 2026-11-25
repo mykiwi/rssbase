@@ -73,7 +73,7 @@ services:
         arguments:
             $level: !php/enum Monolog\Level::Error
 
-    # The handler "sentry_logs" of config/packages/monolog.yaml, from the level debug.
+    # The handler "sentry_logs_nested" of config/packages/monolog.yaml, from the level debug.
     Sentry\SentryBundle\Monolog\LogsHandler:
         arguments:
             $includeChannel: true

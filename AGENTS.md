@@ -38,10 +38,12 @@ Run them from the repository root, through the dev shell:
   `castor prod:ember` shows its traffic and the threads and workers of FrankenPHP with Ember, from the admin endpoint and the
   `metrics` option of Caddy that the image turns on.
   Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`), whose
-  `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. Without a DSN (dev, CI), the SDK sends nothing. Every entry
-  of the logs goes there too, as a log of Sentry with its level, its channel and its context (DIDs, handles, addresses), at the end of each
-  request and after each message of the worker (`App\EventListener\SendLogsToSentry`), except an entry that carries an exception, which is
-  an event already. The errors that the code logs on the channel `app` also become events, without their context. The 4xx answers do not:
+  `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. Without a DSN (dev, CI), the SDK sends nothing. The entries
+  of the logs that lead to an error go there too, as logs of Sentry with their level, their channel and their context (DIDs, handles,
+  addresses): a `fingers_crossed` handler keeps the last 50 entries of a request or of a message of the worker, outside the channel
+  `deprecation`, and sends them at the first error, then every entry until the end of that request or message. Without an error, Sentry
+  receives none. The SDK sends them at the end of the request and after each message of the worker (`App\EventListener\SendLogsToSentry`),
+  except an entry that carries an exception, which is an event already. The errors that the code logs on the channel `app` also become events, without their context. The 4xx answers do not:
   `ignore_exceptions` leaves out every `HttpExceptionInterface`, so a 5xx thrown as an `HttpException` would be left out as well. Each event
   carries the commit of the build (`SENTRY_RELEASE`, written by `infra/packages/app.nix`). `/admin/sentry`, for the accounts of `ADMIN_DIDS`, shows the state and the version, and
   triggers an exception, a failure in the worker and a logged error.
