@@ -36,6 +36,8 @@ final readonly class RefreshFeedHandler
             $this->feeds->save($feed);
         }
 
+        $this->feeds->endReading($refresh->feedKey);
+
         if (null !== $refresh->announceTo) {
             $this->accounts->announce($refresh->announceTo);
         }

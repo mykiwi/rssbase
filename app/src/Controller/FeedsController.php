@@ -31,7 +31,6 @@ final class FeedsController extends AbstractController
             'before' => $before,
             'after' => $after,
             'unavailable' => null === $subscriptions,
-            'has_subscriptions' => [] !== $subscriptions,
         ]);
     }
 

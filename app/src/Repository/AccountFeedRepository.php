@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\AtProto\Identity\Did;
 use App\Entity\AccountFeed;
+use App\Entity\Feed;
 use App\Feed\FailingFeed;
 use App\Feed\FeedFailure;
 use App\Subscription\FollowedFeed;
@@ -67,27 +68,75 @@ final class AccountFeedRepository extends ServiceEntityRepository
     }
 
     /**
-     * The feeds of the account, or the one of them, that were never read, or not since this date.
+     * Takes for a reading the feeds of the account, or the one of them, that were never read or not since this date,
+     * unless a reading of them is already asked for. Two pages that ask at the same time take each feed once.
      *
-     * @return list<string> their keys
+     * @return list<string> the keys of the feeds taken
      */
-    public function findUnreadSince(Did $did, \DateTimeImmutable $since, ?string $feedKey = null): array
-    {
+    public function takeUnreadSince(
+        Did $did,
+        \DateTimeImmutable $since,
+        \DateTimeImmutable $now,
+        ?string $feedKey,
+    ): array {
         /** @var list<string> */
         return $this
             ->getEntityManager()
             ->getConnection()
             ->fetchFirstColumn(<<<'SQL'
-                SELECT feed.record_key FROM account
-                JOIN account_feed ON account_feed.account_id = account.account_id
-                JOIN feed ON feed.feed_id = account_feed.feed_id
-                WHERE account.did = :did AND (feed.last_fetched_at IS NULL OR feed.last_fetched_at < :since)
-                AND (:feed IS NULL OR feed.record_key = :feed)
+                UPDATE feed SET requested_at = :now
+                WHERE feed_id IN (
+                    SELECT account_feed.feed_id FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    WHERE account.did = :did
+                )
+                AND (last_fetched_at IS NULL OR last_fetched_at < :since)
+                AND (requested_at IS NULL OR requested_at <= :expired)
+                AND (:feed IS NULL OR record_key = :feed)
+                RETURNING record_key
                 SQL, [
+                'now' => $now,
                 'did' => $did->value,
                 'since' => $since,
+                'expired' => $now->modify(\sprintf('-%d seconds', Feed::REQUEST_TIMEOUT)),
                 'feed' => $feedKey,
-            ], ['since' => Types::DATETIME_IMMUTABLE]);
+            ], [
+                'now' => Types::DATETIME_IMMUTABLE,
+                'since' => Types::DATETIME_IMMUTABLE,
+                'expired' => Types::DATETIME_IMMUTABLE,
+            ]);
+    }
+
+    /**
+     * Whether a reading of a feed of the account, or of the one of them, was asked for and has not ended.
+     */
+    public function hasReadingsUnderWay(Did $did, \DateTimeImmutable $now, ?string $feedKey): bool
+    {
+        return false !== $this->getEntityManager()->getConnection()->fetchOne(<<<'SQL'
+            SELECT 1 FROM account
+            JOIN account_feed ON account_feed.account_id = account.account_id
+            JOIN feed ON feed.feed_id = account_feed.feed_id
+            WHERE account.did = :did AND feed.requested_at > :expired AND (:feed IS NULL OR feed.record_key = :feed)
+            LIMIT 1
+            SQL, [
+            'did' => $did->value,
+            'expired' => $now->modify(\sprintf('-%d seconds', Feed::REQUEST_TIMEOUT)),
+            'feed' => $feedKey,
+        ], ['expired' => Types::DATETIME_IMMUTABLE]);
+    }
+
+    public function hasFeeds(Did $did): bool
+    {
+        return false !== $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne(
+                <<<'SQL'
+                    SELECT 1 FROM account JOIN account_feed ON account_feed.account_id = account.account_id
+                    WHERE account.did = :did LIMIT 1
+                    SQL,
+                ['did' => $did->value],
+            );
     }
 
     /**

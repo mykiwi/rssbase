@@ -7,6 +7,9 @@ namespace App\Tests\Integration\Subscription;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
 use App\Feed\FeedAddress;
+use App\Feed\Refresh\RefreshFeed;
+use App\Feed\Refresh\RefreshFeedHandler;
+use App\Repository\AccountFeedRepository;
 use App\Repository\AccountRepository;
 use App\Subscription\FollowedFeeds;
 use App\Subscription\Subscription;
@@ -126,19 +129,24 @@ final class FollowedFeedsTest extends KernelTestCase
         static::assertSame(1, $this->connection->fetchOne('SELECT COUNT(*) FROM account_feed'));
     }
 
-    public function testTheAccountWaitsForTheReadingsOfTheFeedsThatWereDueWhenItAsked(): void
+    public function testAReadingAskedForIsTakenOnceUntilItEnds(): void
     {
-        FakeWeb::feed('https://a.fake.test/feed.xml', title: 'A', items: [['guid' => '1', 'title' => 'First']]);
         self::subscribe('https://a.fake.test/feed.xml', title: 'A');
+        FakeAtProtoNetwork::makeUnreachable('a.fake.test');
         $this->followed();
-        $this->clock->sleep(600);
-        $askedAt = $this->clock->now();
+        $this->clock->sleep(3 * 3600);
+        $index = self::service(AccountFeedRepository::class);
+        $now = $this->clock->now();
 
-        static::assertTrue(self::service(FollowedFeeds::class)->waitsForReadings(self::alice(), $askedAt));
+        $taken = $index->takeUnreadSince(self::alice(), $now, $now, feedKey: null);
+        static::assertCount(1, $taken);
+        static::assertSame([], $index->takeUnreadSince(self::alice(), $now, $now, feedKey: null));
+        static::assertTrue(self::service(FollowedFeeds::class)->waitsForReadings(self::alice()));
 
-        self::service(FollowedFeeds::class)->refresh(self::alice());
-
-        static::assertFalse(self::service(FollowedFeeds::class)->waitsForReadings(self::alice(), $askedAt));
+        // The reading that the first page asked for ends, failed or not.
+        self::service(RefreshFeedHandler::class)(new RefreshFeed($taken[0]));
+        static::assertFalse(self::service(FollowedFeeds::class)->waitsForReadings(self::alice()));
+        static::assertFalse($index->hasReadingsUnderWay(self::alice(), $now->modify('+121 seconds'), feedKey: null));
     }
 
     /**

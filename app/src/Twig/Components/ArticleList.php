@@ -44,9 +44,6 @@ final class ArticleList
     #[LiveProp]
     public bool $unavailable = false;
 
-    #[LiveProp]
-    public bool $hasSubscriptions = true;
-
     public function __construct(
         private readonly ArticleRepository $articles,
         private readonly FollowedFeeds $followedFeeds,
@@ -78,29 +75,40 @@ final class ArticleList
     }
 
     /**
-     * @return ?Listening null once no reading that the account waits for is under way: the page stops listening
+     * @return ?Listening null once the page waits for nothing: no reading that a reader asked for is under way, and
+     *                    the account follows a feed, or its import would fill its index
      */
     public function getListening(): ?Listening
     {
         $user = $this->security->getUser();
         $listening = $this->listener->current();
+        if (null === $listening || !$user instanceof AtProtoUser) {
+            return null;
+        }
 
-        return null !== $listening
-        && $user instanceof AtProtoUser
-        && $this->followedFeeds->waitsForReadings($user->did, $listening->openedAt, $this->feed)
-            ? $listening
-            : null;
+        $waits =
+            $this->followedFeeds->waitsForReadings($user->did, $this->feed)
+            || null === $this->feed && !$this->followedFeeds->followsAFeed($user->did);
+
+        return $waits ? $listening : null;
+    }
+
+    public function getFollowsAFeed(): bool
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof AtProtoUser && $this->followedFeeds->followsAFeed($user->did);
     }
 
     /**
      * Reads at once the feeds of the list that were not read in the last 5 minutes. Their articles come in at the head
-     * of the first page as each reading ends.
+     * of the first page as each reading ends. A refresh under way is not asked for again.
      */
     #[LiveAction]
     public function refresh(): void
     {
         $user = $this->security->getUser();
-        if ($user instanceof AtProtoUser) {
+        if ($user instanceof AtProtoUser && null === $this->getListening()) {
             $this->followedFeeds->refresh($user->did, $this->feed);
         }
     }

@@ -39,6 +39,11 @@ class Feed
     public const int RECENT = 300;
 
     /**
+     * Seconds after which a reading that a reader asked for and that did not end may be asked for again.
+     */
+    public const int REQUEST_TIMEOUT = 120;
+
+    /**
      * Seconds between two searches of the icon of the site.
      */
     public const int ICON_INTERVAL = 604_800;
@@ -93,6 +98,14 @@ class Feed
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $nextFetchAt;
+
+    /**
+     * When a reader asked for a reading that has not ended: the feed is not queued again meanwhile, and the pages of
+     * its readers listen for the end. Written in SQL only (AccountFeedRepository::takeUnreadSince,
+     * FeedRepository::endReading): the entity that a reading loads may hold an older value.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $requestedAt = null;
 
     /**
      * Null while the feed answers.
@@ -230,6 +243,11 @@ class Feed
     public function getNextFetchAt(): \DateTimeImmutable
     {
         return $this->nextFetchAt;
+    }
+
+    public function getRequestedAt(): ?\DateTimeImmutable
+    {
+        return $this->requestedAt;
     }
 
     public function getFailure(): ?FeedFailure

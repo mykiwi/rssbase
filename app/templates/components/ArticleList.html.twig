@@ -7,6 +7,7 @@
     {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
     {% set listener = stimulus_controller('account-listener', {
         url: mercure(listening.topic, {subscribe: listening.topic, additionalClaims: {exp: listening.endsAt}}),
+        endsAt: listening.endsAt.timestamp,
     }) %}
 {% endif %}
 
@@ -26,7 +27,7 @@
     {% endif %}
 
     {% if page.lines is empty and not before and not after %}
-        {% if not hasSubscriptions %}
+        {% if not this.followsAFeed %}
             <section class="border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="articles-empty">
                 <h2 class="font-medium">{{ 'articles.empty.title'|trans }}</h2>
                 <p class="mt-2 text-sm text-(--px-text-2)">{{ 'articles.empty.text'|trans }}</p>

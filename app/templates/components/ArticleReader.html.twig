@@ -8,6 +8,7 @@
     {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
     {% set listener = stimulus_controller('account-listener', {
         url: mercure(listening.topic, {subscribe: listening.topic, additionalClaims: {exp: listening.endsAt}}),
+        endsAt: listening.endsAt.timestamp,
     }) %}
 {% endif %}
 {% set html = this.html %}

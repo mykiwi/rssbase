@@ -51,7 +51,7 @@ final readonly class FollowedFeeds
 
         $this->index->follow($did, $subscriptions, $now);
         $this->readings->now(
-            $this->index->findUnreadSince($did, $now->modify(\sprintf('-%d seconds', self::LATE))),
+            $this->index->takeUnreadSince($did, $now->modify(\sprintf('-%d seconds', self::LATE)), $now, feedKey: null),
             $did,
         );
 
@@ -81,23 +81,26 @@ final readonly class FollowedFeeds
      */
     public function refresh(Did $did, ?string $feedKey = null): void
     {
-        $this->readings->now($this->unreadSince($did, $this->clock->now(), $feedKey), $did);
+        $now = $this->clock->now();
+        $this->readings->now(
+            $this->index->takeUnreadSince($did, $now->modify(\sprintf('-%d seconds', Feed::RECENT)), $now, $feedKey),
+            $did,
+        );
     }
 
     /**
-     * Whether readings that the account asked for since this date have not ended: a feed that was due then and that
-     * no reading has reached since.
+     * Whether readings of the feeds of the account, or of the one of them, were asked for and have not ended.
      */
-    public function waitsForReadings(Did $did, \DateTimeImmutable $askedAt, ?string $feedKey = null): bool
+    public function waitsForReadings(Did $did, ?string $feedKey = null): bool
     {
-        return [] !== $this->unreadSince($did, $askedAt, $feedKey);
+        return $this->index->hasReadingsUnderWay($did, $this->clock->now(), $feedKey);
     }
 
     /**
-     * @return list<string> the keys of the feeds not read in the minutes before this date
+     * Whether the index of the account holds a feed: an account without one may be waiting for its import.
      */
-    private function unreadSince(Did $did, \DateTimeImmutable $date, ?string $feedKey): array
+    public function followsAFeed(Did $did): bool
     {
-        return $this->index->findUnreadSince($did, $date->modify(\sprintf('-%d seconds', Feed::RECENT)), $feedKey);
+        return $this->index->hasFeeds($did);
     }
 }

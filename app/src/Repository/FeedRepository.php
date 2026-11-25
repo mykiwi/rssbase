@@ -48,6 +48,19 @@ final class FeedRepository extends ServiceEntityRepository
         });
     }
 
+    /**
+     * A reading that a reader asked for ended, or was not needed: the feed may be asked for again.
+     */
+    public function endReading(string $recordKey): void
+    {
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement('UPDATE feed SET requested_at = NULL WHERE record_key = :key AND requested_at IS NOT NULL', [
+                'key' => $recordKey,
+            ]);
+    }
+
     public function save(Feed $feed): void
     {
         $this->getEntityManager()->persist($feed);
