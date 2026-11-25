@@ -22,7 +22,7 @@ Run them from the repository root, through the dev shell:
 - `nix develop -c castor install`: installs the application.
 - `nix develop -c castor start`: serves it in the foreground on `http://localhost:8000`, or the next free port, with the worker of Messenger
   (`messenger:consume async feeds_now scheduler_default feeds`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
-  rebuilds the stylesheet and reloads the browser, but not the worker of Messenger: restart `castor start` after a change of its code. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
+  rebuilds the stylesheet and reloads the browser. The worker of Messenger stops after its message when a file of `src/` or `config/` changes, and starts again with the new code, as after a crash. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
   it checks the formatting instead of fixing it and runs `composer audit`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).

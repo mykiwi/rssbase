@@ -37,10 +37,32 @@ function start(): void
         [
             'bash',
             '-c',
-            // A background job of a non-interactive shell ignores CTRL+C: the trap stops the watcher
-            // and the worker of Messenger once FrankenPHP exits, through CTRL+C, "castor stop" or a crash.
-            'bin/console tailwind:build --watch & watcher=$!; bin/console messenger:consume async feeds_now scheduler_default feeds & worker=$!; '
-            . 'trap "kill $watcher $worker" EXIT; frankenphp run "$@"',
+            // A background job of a non-interactive shell ignores CTRL+C: the trap stops the watcher of the
+            // stylesheet and the worker of Messenger once FrankenPHP exits, through CTRL+C, "castor stop" or a
+            // crash. A worker of Messenger keeps the code it started with: when a file of src/ or config/ changes,
+            // it is asked to stop after its message, and the loop starts it again, as after a crash.
+            <<<'BASH'
+                bin/console tailwind:build --watch & watcher=$!
+                (
+                    trap 'kill $consumer 2>/dev/null; exit' TERM
+                    while :; do
+                        bin/console messenger:consume async feeds_now scheduler_default feeds & consumer=$!
+                        wait $consumer
+                        sleep 1
+                    done
+                ) & worker=$!
+                (
+                    mkdir -p var/make && touch var/make/worker-code
+                    while sleep 2; do
+                        if [ -n "$(find src config -newer var/make/worker-code -print -quit)" ]; then
+                            touch var/make/worker-code
+                            bin/console messenger:stop-workers
+                        fi
+                    done
+                ) & code=$!
+                trap "kill $watcher $worker $code" EXIT
+                frankenphp run "$@"
+                BASH,
             'start',
             '--config',
             $c['caddyfile'],
