@@ -71,6 +71,21 @@ articles.empty.title: You don’t follow any feed yet
 articles.empty.text: Follow the feeds of the sites you read, and their articles will show here.
 articles.empty.link: Subscribe to a feed
 
+articles.unavailable: Your account doesn’t answer right now. Here are the articles of the feeds you followed at your last visit.
+articles.waiting.title: Your articles are on their way
+articles.waiting.text: '{app_name} is reading your feeds. Their articles will show here in a moment.'
+articles.list.label: Articles
+articles.date.exact: '{at, date, medium}, {at, time, short} UTC'
+articles.reading_time: '{minutes, plural, one {# min read} other {# min read}}'
+articles.original.text: Original
+articles.original.label: 'Read “{title}” on its site (opens in a new tab)'
+articles.pages.label: Other pages
+articles.pages.older: Older articles
+articles.pages.newer: Newer
+
+feed.page_title: '{title}: {app_name}'
+feed.back: Articles
+
 subscriptions.page_title: 'Subscriptions: {app_name}'
 subscriptions.title: Subscriptions
 subscriptions.back: Articles

@@ -47,7 +47,8 @@
         <div class="flex flex-1 flex-col">
             <twig:Site:Header />
 
-            <main class="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pt-12 pb-24 sm:px-6">
+            {# The width of the column: a list of articles is wider than a form. #}
+            <main class="mx-auto flex w-full {% block main_width %}max-w-xl{% endblock %} flex-1 flex-col px-4 pt-12 pb-24 sm:px-6">
                 {% block main %}{% endblock %}
             </main>
         </div>

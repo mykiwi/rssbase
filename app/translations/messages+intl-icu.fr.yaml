@@ -71,6 +71,21 @@ articles.empty.title: Vous ne suivez encore aucun flux
 articles.empty.text: Suivez les flux des sites que vous lisez, et leurs articles s’afficheront ici.
 articles.empty.link: S’abonner à un flux
 
+articles.unavailable: Votre compte ne répond pas pour l’instant. Voici les articles des flux que vous suiviez à votre dernière visite.
+articles.waiting.title: Vos articles arrivent
+articles.waiting.text: '{app_name} lit vos flux. Leurs articles s’afficheront ici dans un instant.'
+articles.list.label: Articles
+articles.date.exact: '{at, date, medium} à {at, time, short} UTC'
+articles.reading_time: '{minutes, plural, one {# min de lecture} other {# min de lecture}}'
+articles.original.text: Original
+articles.original.label: "Lire «\u202F{title}\u202F» sur son site (s’ouvre dans un nouvel onglet)"
+articles.pages.label: Autres pages
+articles.pages.older: Articles plus anciens
+articles.pages.newer: Plus récents
+
+feed.page_title: "{title}\u00A0: {app_name}"
+feed.back: Articles
+
 subscriptions.page_title: "Abonnements\u00A0: {app_name}"
 subscriptions.title: Abonnements
 subscriptions.back: Articles

@@ -73,9 +73,9 @@ final class FeedsBrowserTest extends PlaywrightTestCase
             $page->waitForRequest('**/.well-known/mercure**');
         }
 
-        // The end of the import, which reads the imported feeds, the render of the page, then the one of the first
-        // opening, for an import that ended before it.
-        static::assertCount(3, array_filter(
+        // The end of the import, which reads the imported feeds, the opening of "Articles", the render of
+        // "Subscriptions", then the one of the first opening, for an import that ended before it.
+        static::assertCount(4, array_filter(
             FakeAtProtoNetwork::requests(),
             static fn(string $request): bool => (
                 str_contains($request, 'com.atproto.repo.listRecords')

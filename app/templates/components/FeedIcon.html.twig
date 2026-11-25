@@ -1,0 +1,5 @@
+{# The icon of a feed, 20 pixels square. A feed without icon gets the neutral one. #}
+{% props url = null %}
+<span {{ attributes.defaults({class: 'inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-(--px-surface) text-(--px-text-2)'}) }} aria-hidden="true" data-test="feed-icon">
+    <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 11.5a6.5 6.5 0 0 1 6.5 6.5"/><path d="M6 5.5A12.5 12.5 0 0 1 18.5 18"/><circle cx="6.75" cy="17.25" r="1.25" fill="currentColor" stroke="none"/></svg>
+</span>

@@ -8,6 +8,7 @@ use App\AtProto\Identity\Did;
 use App\Entity\AccountFeed;
 use App\Feed\FailingFeed;
 use App\Feed\FeedFailure;
+use App\Subscription\FollowedFeed;
 use App\Subscription\Subscription;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -137,5 +138,29 @@ final class AccountFeedRepository extends ServiceEntityRepository
         }
 
         return $failing;
+    }
+
+    public function findFollowed(Did $did, string $feedKey): ?FollowedFeed
+    {
+        $row = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAssociative(
+                <<<'SQL'
+                    SELECT feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS title, feed.site_url
+                    FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    JOIN feed ON feed.feed_id = account_feed.feed_id
+                    WHERE account.did = :did AND feed.record_key = :key
+                    SQL,
+                ['did' => $did->value, 'key' => $feedKey],
+            );
+
+        if (false === $row) {
+            return null;
+        }
+
+        /** @var array{record_key: string, title: string, site_url: ?string} $row */
+        return new FollowedFeed($row['record_key'], $row['title'], $row['site_url']);
     }
 }

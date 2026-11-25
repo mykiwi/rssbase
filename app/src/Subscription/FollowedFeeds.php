@@ -66,4 +66,12 @@ final readonly class FollowedFeeds
     {
         return $this->index->findFailingFor($did);
     }
+
+    /**
+     * @return ?FollowedFeed null when the account does not follow the feed, as the last call to of() left its index
+     */
+    public function find(Did $did, string $feedKey): ?FollowedFeed
+    {
+        return $this->index->findFollowed($did, $feedKey);
+    }
 }

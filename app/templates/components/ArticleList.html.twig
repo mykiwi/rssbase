@@ -1,0 +1,63 @@
+{% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
+{% set page = this.page %}
+{% set route = feed ? 'feeds_show' : 'feeds' %}
+
+<div {{ attributes.defaults({class: 'mt-8'}) }} data-test="articles">
+    {% if unavailable %}
+        <p role="status" class="mb-4 border border-(--px-line) bg-(--px-panel) px-4 py-3 text-sm text-(--px-text-2)" data-test="articles-unavailable">{{ 'articles.unavailable'|trans }}</p>
+    {% endif %}
+
+    {% if page.lines is empty and not before and not after %}
+        {% if not hasSubscriptions %}
+            <section class="border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="articles-empty">
+                <h2 class="font-medium">{{ 'articles.empty.title'|trans }}</h2>
+                <p class="mt-2 text-sm text-(--px-text-2)">{{ 'articles.empty.text'|trans }}</p>
+                <a href="{{ path('subscriptions') }}" class="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}">{{ 'articles.empty.link'|trans }}</a>
+            </section>
+        {% else %}
+            <section class="border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="articles-waiting">
+                <h2 class="font-medium">{{ 'articles.waiting.title'|trans }}</h2>
+                <p class="mt-2 text-sm text-(--px-text-2)">{{ 'articles.waiting.text'|trans }}</p>
+            </section>
+        {% endif %}
+    {% else %}
+        <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'articles.list.label'|trans }}" data-test="article-list">
+            {% for line in page.lines %}
+                <li class="py-3" data-test="article">
+                    {% if line.url %}
+                        <a href="{{ line.url }}" target="_blank" rel="noopener noreferrer" class="block py-1 font-medium break-words underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-title">{{ line.title }}</a>
+                    {% else %}
+                        <span class="block py-1 font-medium break-words" data-test="article-title">{{ line.title }}</span>
+                    {% endif %}
+                    <div class="flex flex-wrap items-center gap-x-4 text-sm text-(--px-text-2)">
+                        <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-feed">
+                            <twig:FeedIcon :url="line.feed.iconUrl" />
+                            <span class="truncate">{{ line.feed.title }}</span>
+                        </a>
+                        {% set at = line.place.publishedAt %}
+                        <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
+                        {% if line.readingMinutes %}
+                            <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
+                        {% endif %}
+                        {% if line.url %}
+                            <a href="{{ line.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'articles.original.label'|trans({title: line.title}) }}" class="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-original">{{ 'articles.original.text'|trans }} <span aria-hidden="true">↗</span></a>
+                        {% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if page.newer or page.older %}
+        <nav class="mt-6 flex items-center justify-between gap-3" aria-label="{{ 'articles.pages.label'|trans }}" data-test="article-pages">
+            {% if page.newer %}
+                <a href="{{ path(route, this.routeParameters|merge({after: page.newer ~ ''})) }}" class="inline-flex min-h-11 items-center gap-1 border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="newer"><span aria-hidden="true">←</span> {{ 'articles.pages.newer'|trans }}</a>
+            {% else %}
+                <span></span>
+            {% endif %}
+            {% if page.older %}
+                <a href="{{ path(route, this.routeParameters|merge({before: page.older ~ ''})) }}" class="inline-flex min-h-11 items-center gap-1 border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="older">{{ 'articles.pages.older'|trans }} <span aria-hidden="true">→</span></a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</div>

@@ -2,6 +2,8 @@
 
 {% block title %}{{ 'articles.page_title'|trans }}{% endblock %}
 
+{% block main_width %}max-w-3xl{% endblock %}
+
 {% block main %}
     {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 
@@ -10,9 +12,5 @@
         <a href="{{ path('subscriptions') }}" class="inline-flex min-h-11 items-center border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="to-subscriptions">{{ 'articles.subscriptions'|trans }}</a>
     </div>
 
-    <section class="mt-10 border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="articles-empty">
-        <h2 class="font-medium">{{ 'articles.empty.title'|trans }}</h2>
-        <p class="mt-2 text-sm text-(--px-text-2)">{{ 'articles.empty.text'|trans }}</p>
-        <a href="{{ path('subscriptions') }}" class="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}">{{ 'articles.empty.link'|trans }}</a>
-    </section>
+    <twig:ArticleList :before="before" :after="after" :unavailable="unavailable" :hasSubscriptions="has_subscriptions" />
 {% endblock %}

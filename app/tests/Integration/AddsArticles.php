@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration;
+
+use App\AtProto\Identity\Did;
+use App\Feed\FeedAddress;
+use App\Repository\AccountFeedRepository;
+use App\Repository\FeedRepository;
+use App\Subscription\Subscription;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Feeds and their articles written straight in the database, as readings would have left them.
+ *
+ * @require-extends KernelTestCase
+ */
+trait AddsArticles
+{
+    /**
+     * The account follows these feeds in its index, as its last visit left it.
+     *
+     * @param array<string, ?string> $feeds the title of the subscription of each feed, by address
+     */
+    private static function followInTheIndex(string $did, array $feeds): void
+    {
+        $now = new \DateTimeImmutable();
+        $index = self::getContainer()->get(AccountFeedRepository::class);
+        static::assertInstanceOf(AccountFeedRepository::class, $index);
+        $subscriptions = [];
+        foreach ($feeds as $feed => $title) {
+            $address = self::feedAddress($feed);
+            $subscriptions[] = new Subscription($address, $title, null, $now, [$address->recordKey()]);
+        }
+
+        $index->follow(Did::fromString($did), $subscriptions, $now);
+    }
+
+    /**
+     * Articles of a feed, one an hour from $from on, the oldest first. A feed that no account follows is added.
+     *
+     * @return list<Uuid> their ids, the oldest first
+     */
+    private static function addArticles(string $feed, int $count, string $from, string $prefix = 'Article'): array
+    {
+        $feeds = self::getContainer()->get(FeedRepository::class);
+        static::assertInstanceOf(FeedRepository::class, $feeds);
+        $feeds->addMissing([self::feedAddress($feed)], new \DateTimeImmutable());
+        $connection = self::getContainer()->get(Connection::class);
+        static::assertInstanceOf(Connection::class, $connection);
+        $feedId = $connection->fetchOne('SELECT feed_id FROM feed WHERE url = ?', [self::feedAddress($feed)->value]);
+
+        $ids = [];
+        for ($index = 0; $index < $count; ++$index) {
+            $id = Uuid::v7();
+            $at = new \DateTimeImmutable($from)
+                ->modify("+{$index} hours")
+                ->format('Y-m-d H:i:s');
+            $connection->executeStatement(<<<'SQL'
+                INSERT INTO article (article_id, feed_id, identity, url, title, published_at, first_seen_at, reading_minutes)
+                VALUES (:id, :feed, :identity, :url, :title, :at, :at, 2)
+                SQL, [
+                'id' => $id->toBinary(),
+                'feed' => $feedId,
+                'identity' => random_bytes(32),
+                'url' => "{$feed}#{$index}",
+                'title' => "{$prefix} {$index}",
+                'at' => $at,
+            ], ['id' => ParameterType::BINARY, 'identity' => ParameterType::BINARY]);
+            $ids[] = $id;
+        }
+
+        return $ids;
+    }
+
+    private static function feedAddress(string $feed): FeedAddress
+    {
+        return FeedAddress::tryFrom($feed) ?? throw new \LogicException("{$feed} is no address.");
+    }
+}

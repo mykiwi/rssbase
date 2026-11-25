@@ -78,4 +78,15 @@ final class SubscriptionsTest extends WebTestCase
         $this->client->request('GET', uri: '/subscriptions');
         self::assertSelectorNotExists('[data-test="feed-failure"]');
     }
+
+    public function testTheTitleOfAFeedOpensItsPage(): void
+    {
+        FakeWeb::feed(self::FEED, title: 'The Blog', items: [['guid' => 'a', 'title' => 'A post']]);
+        $this->client->request('GET', uri: '/subscriptions');
+
+        $this->client->clickLink('The Blog');
+
+        self::assertRouteSame('feeds_show');
+        self::assertSelectorTextSame('[data-test="article-title"]', text: 'A post');
+    }
 }
