@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Admin\SentryTest;
+use App\Admin\SentryTestException;
+use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeSentryTransport;
+use Sentry\Event;
+use Sentry\ExceptionDataBag;
+use Sentry\Severity;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+
+/**
+ * The three failures that an administrator triggers on /admin/sentry, and the events they send, kept by
+ * FakeSentryTransport.
+ */
+final class SentryTriggersTest extends WebTestCase
+{
+    use SignsInThroughTheFakeProvider;
+
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        FakeAtProtoNetwork::reset();
+        $this->client = static::createClient();
+        $this->signIn(FakeAtProtoNetwork::BOB, FakeAtProtoNetwork::BOB_DID);
+    }
+
+    public function testAnExceptionShowsTheErrorPageAndSendsOneEvent(): void
+    {
+        $this->submit('exception');
+
+        self::assertResponseStatusCodeSame(500);
+        $event = $this->theOnlyEvent();
+        static::assertContains(SentryTestException::class, self::exceptionTypes($event));
+        static::assertSame('test-release', $event->getRelease());
+        static::assertNull($event->getUser());
+        static::assertStringNotContainsString('127.0.0.1', (string) json_encode($event->getRequest()));
+        static::assertStringNotContainsString(FakeAtProtoNetwork::BOB_DID, (string) json_encode($event->getRequest()));
+    }
+
+    public function testAFailureInTheWorkerSendsOneEventOnceTheWorkerTakesIt(): void
+    {
+        $this->submit('worker');
+
+        self::assertResponseRedirects('/admin/sentry');
+        static::assertSame([], FakeSentryTransport::events());
+
+        $this->consumeTheTestMessage();
+
+        $event = $this->theOnlyEvent();
+        static::assertContains(SentryTestException::class, self::exceptionTypes($event));
+        static::assertSame('test-release', $event->getRelease());
+
+        $this->client->followRedirect();
+        self::assertSelectorTextSame(
+            '[data-test="sentry-sent"]',
+            text: 'The test message was sent. Its error arrives when the worker takes it.',
+        );
+    }
+
+    public function testALoggedErrorSendsOneEvent(): void
+    {
+        $this->submit('log');
+
+        self::assertResponseRedirects('/admin/sentry');
+        $event = $this->theOnlyEvent();
+        static::assertSame(SentryTest::Log->message(), $event->getMessage());
+        static::assertEquals(Severity::error(), $event->getLevel());
+        static::assertSame('test-release', $event->getRelease());
+
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('[data-test="sentry-sent"]', text: 'The test error was logged.');
+    }
+
+    private function submit(string $test): void
+    {
+        $crawler = $this->client->request('GET', uri: '/admin/sentry');
+        $this->client->submit($crawler->filter("[data-test=\"sentry-{$test}\"]")->form());
+    }
+
+    /**
+     * The worker of production consumes the transport "async". The tests route the message to an in-memory transport,
+     * which keeps it in the kernel of the last request. The command runs without the console application, whose boot
+     * of that kernel would reset its services, and the transport with them.
+     */
+    private function consumeTheTestMessage(): void
+    {
+        $command = $this->client->getContainer()->get('console.command.messenger_consume_messages');
+        static::assertInstanceOf(Command::class, $command);
+        new CommandTester($command)->execute(['receivers' => ['sentry_test'], '--limit' => 1, '--time-limit' => 5]);
+    }
+
+    private function theOnlyEvent(): Event
+    {
+        $events = FakeSentryTransport::events();
+        static::assertCount(1, $events);
+
+        return $events[0];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function exceptionTypes(Event $event): array
+    {
+        return array_values(array_map(
+            static fn(ExceptionDataBag $exception): string => $exception->getType(),
+            $event->getExceptions(),
+        ));
+    }
+
+    private function signIn(string $handle, string $did): void
+    {
+        self::answer($this->client, self::submitHandle($this->client, $handle), $did);
+    }
+}

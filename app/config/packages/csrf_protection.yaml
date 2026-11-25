@@ -9,3 +9,4 @@ framework:
             - logout
             - subscribe
             - reauthorize
+            - admin_sentry

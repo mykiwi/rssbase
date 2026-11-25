@@ -149,3 +149,19 @@ subscriptions.no_write.reauthorize: Approve again
 
 account.menu: Account options
 account.logout: Sign out
+
+admin.sentry.page_title: 'Sentry: {app_name}'
+admin.sentry.title: Sentry
+admin.sentry.state: State
+admin.sentry.active: Active, the errors of {app_name} are sent
+admin.sentry.inactive: Inactive, no key is set and nothing is sent
+admin.sentry.release: Version
+admin.sentry.unversioned: Unversioned
+admin.sentry.exception.text: An exception in a page, which shows the error page of the site.
+admin.sentry.exception.button: Throw an exception
+admin.sentry.worker.text: A failure in the background work, once the worker takes the message.
+admin.sentry.worker.button: Fail in the background
+admin.sentry.log.text: An error that {app_name} logs without failing.
+admin.sentry.log.button: Log an error
+admin.sentry.sent.worker: The test message was sent. Its error arrives when the worker takes it.
+admin.sentry.sent.log: The test error was logged.

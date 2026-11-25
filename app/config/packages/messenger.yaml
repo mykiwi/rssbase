@@ -33,6 +33,8 @@ messenger:
         App\Feed\Icon\FindFeedIcon: feeds
         # A reader waits for it on the page of the article.
         App\Article\Full\FetchFullArticle: feeds_now
+        # The test of /admin/sentry, on the transport that the worker takes first.
+        App\Admin\FailForSentry: async
 
 when@test:
     messenger:
@@ -41,3 +43,10 @@ when@test:
             async: 'sync://'
             feeds_now: 'sync://'
             feeds: 'sync://'
+            # The test of /admin/sentry fails in the worker, not in the request: the test consumes it.
+            sentry_test:
+                dsn: 'in-memory://'
+                retry_strategy:
+                    max_retries: 0
+        routing:
+            App\Admin\FailForSentry: sentry_test

@@ -149,3 +149,19 @@ subscriptions.no_write.reauthorize: Approuver de nouveau
 
 account.menu: Options du compte
 account.logout: Se déconnecter
+
+admin.sentry.page_title: "Sentry : {app_name}"
+admin.sentry.title: Sentry
+admin.sentry.state: État
+admin.sentry.active: Actif, les erreurs de {app_name} sont envoyées
+admin.sentry.inactive: Inactif, aucune clé n’est posée et rien n’est envoyé
+admin.sentry.release: Version
+admin.sentry.unversioned: Non versionné
+admin.sentry.exception.text: Une exception dans une page, qui affiche la page d’erreur du site.
+admin.sentry.exception.button: Lever une exception
+admin.sentry.worker.text: Un échec en arrière-plan, une fois le message pris par le worker.
+admin.sentry.worker.button: Échouer en arrière-plan
+admin.sentry.log.text: Une erreur que {app_name} journalise sans planter.
+admin.sentry.log.button: Journaliser une erreur
+admin.sentry.sent.worker: Le message de test est envoyé. Son erreur arrive quand le worker le prend.
+admin.sentry.sent.log: L’erreur de test est journalisée.

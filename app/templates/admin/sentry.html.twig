@@ -1,0 +1,46 @@
+{% extends 'site.html.twig' %}
+
+{% block title %}{{ 'admin.sentry.page_title'|trans }}{% endblock %}
+
+{% block main %}
+    {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
+    {%
+        set button = 'inline-flex h-12 shrink-0 items-center justify-center border border-(--px-line) px-6 font-medium transition-colors hover:border-(--px-brand) active:scale-[0.98] '
+            ~ focus
+    %}
+
+    <h1 class="text-3xl font-semibold tracking-tight">{{ 'admin.sentry.title'|trans }}</h1>
+
+    <dl class="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2" data-test="sentry-state">
+        <dt class="text-(--px-text-2)">{{ 'admin.sentry.state'|trans }}</dt>
+        <dd data-test="sentry-active">{{ active ? 'admin.sentry.active'|trans : 'admin.sentry.inactive'|trans }}</dd>
+        <dt class="text-(--px-text-2)">{{ 'admin.sentry.release'|trans }}</dt>
+        <dd data-test="sentry-release">{% if release %}<code>{{ release }}</code>{% else %}{{ 'admin.sentry.unversioned'|trans }}{% endif %}</dd>
+    </dl>
+
+    {% for sent in app.flashes(flash) %}
+        <p class="mt-8 border-l-2 border-(--px-brand) pl-4" role="status" data-test="sentry-sent">
+            {% if sent == 'worker' %}{{ 'admin.sentry.sent.worker'|trans }}{% else %}{{ 'admin.sentry.sent.log'|trans }}{% endif %}
+        </p>
+    {% endfor %}
+
+    <ul class="mt-8 flex flex-col gap-6">
+        {% for test in ['exception', 'worker', 'log'] %}
+            <li>
+                <form method="post" action="{{ path('admin_sentry_' ~ test) }}" class="flex flex-col gap-2" data-test="sentry-{{ test }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
+                    {% if test == 'exception' %}
+                        <p>{{ 'admin.sentry.exception.text'|trans }}</p>
+                        <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.exception.button'|trans }}</button>
+                    {% elseif test == 'worker' %}
+                        <p>{{ 'admin.sentry.worker.text'|trans }}</p>
+                        <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.worker.button'|trans }}</button>
+                    {% else %}
+                        <p>{{ 'admin.sentry.log.text'|trans }}</p>
+                        <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.log.button'|trans }}</button>
+                    {% endif %}
+                </form>
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}
