@@ -8,6 +8,7 @@ use App\Entity\Feed;
 use App\Feed\FeedAddress;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,6 +17,12 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class FeedRepository extends ServiceEntityRepository
 {
+    /**
+     * The rows that one INSERT writes: an import holds thousands of feeds, and SQLite takes 32766 parameters in a
+     * statement.
+     */
+    public const int ROWS_PER_STATEMENT = 500;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Feed::class);
@@ -35,15 +42,21 @@ final class FeedRepository extends ServiceEntityRepository
     {
         $connection = $this->getEntityManager()->getConnection();
         $connection->transactional(static function () use ($connection, $addresses, $now): void {
-            foreach ($addresses as $address) {
-                $connection->executeStatement(<<<'SQL'
-                    INSERT INTO feed (record_key, url, next_fetch_at) VALUES (:key, :url, :now)
-                    ON CONFLICT (record_key) DO NOTHING
-                    SQL, [
-                    'key' => $address->recordKey(),
-                    'url' => $address->value,
-                    'now' => $now,
-                ], ['now' => Types::DATETIME_IMMUTABLE]);
+            foreach (array_chunk($addresses, self::ROWS_PER_STATEMENT) as $chunk) {
+                $values = [];
+                $types = [];
+                foreach ($chunk as $address) {
+                    array_push($values, $address->recordKey(), $address->value, $now);
+                    array_push($types, ParameterType::STRING, ParameterType::STRING, Types::DATETIME_IMMUTABLE);
+                }
+
+                $connection->executeStatement(
+                    'INSERT INTO feed (record_key, url, next_fetch_at) VALUES '
+                    . implode(', ', array_fill(0, \count($chunk), value: '(?, ?, ?)'))
+                    . ' ON CONFLICT (record_key) DO NOTHING',
+                    $values,
+                    $types,
+                );
             }
         });
     }

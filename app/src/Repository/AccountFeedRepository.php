@@ -75,15 +75,25 @@ final class AccountFeedRepository extends ServiceEntityRepository
             $now,
         );
         $connection->transactional(static function () use ($connection, $did, $changed, $left): void {
-            foreach ($changed as $subscription) {
+            foreach (array_chunk($changed, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
+                $values = [];
+                foreach ($chunk as $subscription) {
+                    array_push($values, $subscription->key(), $subscription->title);
+                }
+
+                // The WHERE ends the SELECT: without it, SQLite would read ON CONFLICT as the constraint of a join.
                 $connection->executeStatement(
-                    <<<'SQL'
+                    'WITH changed (record_key, title) AS (VALUES '
+                    . implode(', ', array_fill(0, \count($chunk), value: '(?, ?)'))
+                    . <<<'SQL'
+                        )
                         INSERT INTO account_feed (account_id, feed_id, title)
-                        SELECT account.account_id, feed.feed_id, :title FROM account, feed
-                        WHERE account.did = :did AND feed.record_key = :key
+                        SELECT account.account_id, feed.feed_id, changed.title
+                        FROM changed JOIN feed ON feed.record_key = changed.record_key, account
+                        WHERE account.did = ?
                         ON CONFLICT (account_id, feed_id) DO UPDATE SET title = excluded.title
                         SQL,
-                    ['title' => $subscription->title, 'did' => $did->value, 'key' => $subscription->key()],
+                    [...$values, $did->value],
                 );
             }
 
