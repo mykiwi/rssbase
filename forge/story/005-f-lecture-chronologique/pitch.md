@@ -118,41 +118,41 @@ La référence est Miniflux, que l'utilisateur principal utilise aujourd'hui : u
 
 ## Critères d'acceptation
 
-- [ ] Après la connexion, « Articles » montre les articles de tous les flux suivis, du plus récent au plus ancien.
-- [ ] Chaque ligne affiche le titre, l'icône et le nom du flux, la date relative avec la date exacte au survol, le temps de lecture, et un lien vers l'original qui s'ouvre dans un nouvel onglet.
-- [ ] Un flux sans icône s'affiche avec l'icône neutre.
-- [ ] Un article que son flux publie sans titre s'affiche sous les premiers mots de son texte.
-- [ ] Quand le compte ne répond pas, « Articles » montre les articles des flux connus à la dernière visite, avec un message qui le dit.
-- [ ] Le nom d'un flux dans la liste ouvre la page de ce flux, qui ne montre que ses articles, dans le même ordre.
-- [ ] Le titre d'un flux sur « Abonnements » ouvre la page de ce flux.
-- [ ] Sur « Abonnements », s'abonner, choisir entre plusieurs flux, se désabonner, « Annuler » et le message du compte sans droit d'écriture se comportent comme sur l'ancienne page « Mes flux ».
-- [ ] Après un abonnement, les articles du nouveau flux apparaissent dans « Articles » sans attendre la relecture horaire.
-- [ ] Après l'import des abonnements Skyreader, les articles des flux importés apparaissent dans « Articles » sans recharger la page.
-- [ ] Un article publié par un site après la dernière lecture de son flux apparaît dans la liste à la relecture suivante, sans action de l'utilisateur.
-- [ ] « Actualiser » fait apparaître en tête de la liste, sans recharger, un article paru depuis la dernière lecture de son flux.
-- [ ] « Actualiser » ne relit pas un flux lu il y a moins de 5 minutes.
+- [x] Après la connexion, « Articles » montre les articles de tous les flux suivis, du plus récent au plus ancien.
+- [x] Chaque ligne affiche le titre, l'icône et le nom du flux, la date relative avec la date exacte au survol, le temps de lecture, et un lien vers l'original qui s'ouvre dans un nouvel onglet.
+- [x] Un flux sans icône s'affiche avec l'icône neutre.
+- [x] Un article que son flux publie sans titre s'affiche sous les premiers mots de son texte.
+- [x] Quand le compte ne répond pas, « Articles » montre les articles des flux connus à la dernière visite, avec un message qui le dit.
+- [x] Le nom d'un flux dans la liste ouvre la page de ce flux, qui ne montre que ses articles, dans le même ordre.
+- [x] Le titre d'un flux sur « Abonnements » ouvre la page de ce flux.
+- [x] Sur « Abonnements », s'abonner, choisir entre plusieurs flux, se désabonner, « Annuler » et le message du compte sans droit d'écriture se comportent comme sur l'ancienne page « Mes flux ».
+- [x] Après un abonnement, les articles du nouveau flux apparaissent dans « Articles » sans attendre la relecture horaire.
+- [x] Après l'import des abonnements Skyreader, les articles des flux importés apparaissent dans « Articles » sans recharger la page.
+- [x] Un article publié par un site après la dernière lecture de son flux apparaît dans la liste à la relecture suivante, sans action de l'utilisateur.
+- [x] « Actualiser » fait apparaître en tête de la liste, sans recharger, un article paru depuis la dernière lecture de son flux.
+- [x] « Actualiser » ne relit pas un flux lu il y a moins de 5 minutes.
 - [ ] Un article qui a disparu du flux reste dans la liste.
 - [ ] Un utilisateur qui s'abonne à un flux déjà suivi par un autre compte voit aussi les articles récupérés avant son abonnement.
-- [ ] Un article republié par son flux n'apparaît qu'une fois ; un article modifié garde sa place et montre son contenu modifié.
-- [ ] Un article sans date de parution, ou daté du futur, est placé à la date où RssBase l'a vu pour la première fois.
-- [ ] Les listes vont par pages de 50 avec « Articles plus anciens » et « Plus récents », et l'arrivée d'un article ne décale pas une page ouverte.
-- [ ] La page d'un article montre le titre, le flux, la date, l'auteur quand le flux l'annonce, le temps de lecture, le contenu et « Lire l'original ».
-- [ ] Un script ou un formulaire présent dans le contenu d'un article ne s'exécute pas et ne s'affiche pas, et les liens du contenu s'ouvrent dans un nouvel onglet.
-- [ ] Une vidéo de YouTube ou de Vimeo intégrée à un article se lit dans l'article ; une vidéo d'une autre plateforme est remplacée par un lien « Voir la vidéo ».
-- [ ] « Précédent » et « Suivant » suivent l'ordre de la liste d'origine : tous les flux depuis « Articles », un seul flux depuis la page d'un flux.
-- [ ] « Récupérer l'article complet » affiche que la récupération est en cours, puis remplace sans rechargement le résumé publié par le flux par le texte de l'article sur son site.
+- [x] Un article republié par son flux n'apparaît qu'une fois ; un article modifié garde sa place et montre son contenu modifié.
+- [x] Un article sans date de parution, ou daté du futur, est placé à la date où RssBase l'a vu pour la première fois.
+- [x] Les listes vont par pages de 50 avec « Articles plus anciens » et « Plus récents », et l'arrivée d'un article ne décale pas une page ouverte.
+- [x] La page d'un article montre le titre, le flux, la date, l'auteur quand le flux l'annonce, le temps de lecture, le contenu et « Lire l'original ».
+- [x] Un script ou un formulaire présent dans le contenu d'un article ne s'exécute pas et ne s'affiche pas, et les liens du contenu s'ouvrent dans un nouvel onglet.
+- [x] Une vidéo de YouTube ou de Vimeo intégrée à un article se lit dans l'article ; une vidéo d'une autre plateforme est remplacée par un lien « Voir la vidéo ».
+- [x] « Précédent » et « Suivant » suivent l'ordre de la liste d'origine : tous les flux depuis « Articles », un seul flux depuis la page d'un flux.
+- [x] « Récupérer l'article complet » affiche que la récupération est en cours, puis remplace sans rechargement le résumé publié par le flux par le texte de l'article sur son site.
 - [ ] Un second lecteur du même flux voit l'article complet sans nouvelle récupération.
-- [ ] Un échec de la récupération affiche un message, laisse le contenu du flux et rend le bouton de nouveau disponible.
-- [ ] Au-delà de 30 récupérations d'articles complets en une minute, un message demande d'attendre.
+- [x] Un échec de la récupération affiche un message, laisse le contenu du flux et rend le bouton de nouveau disponible.
+- [x] Au-delà de 30 récupérations d'articles complets en une minute, un message demande d'attendre.
 - [ ] En parcourant les listes et en lisant un article sans vidéo de YouTube ou de Vimeo, le navigateur ne contacte aucun autre site que RssBase.
-- [ ] Un flux injoignable porte sur « Abonnements » la marque « Ne répond plus depuis le » avec sa date et sa raison ; ses articles déjà récupérés restent dans la liste ; la marque disparaît à la lecture réussie suivante.
-- [ ] Un flux dont aucun lecteur n'a ouvert RssBase depuis plus de 30 jours n'est plus relu, et il est relu dès que l'un d'eux revient.
-- [ ] Après une redirection permanente, les nouveaux articles du flux arrivent, et l'abonnement dans le compte garde son adresse.
-- [ ] La page d'un flux que l'utilisateur ne suit pas, ou d'un article d'un tel flux, est introuvable.
-- [ ] Sans abonnement, « Articles » invite à s'abonner et mène à « Abonnements » ; avec des abonnements sans article encore, elle dit que les articles arrivent.
-- [ ] Un compte sans droit d'écriture lit les articles comme les autres.
-- [ ] « Articles », la page d'un flux et la page d'un article sont lisibles et utilisables sur un téléphone comme sur un grand écran.
-- [ ] Tous les écrans et messages de cette feature existent en français et en anglais, dates relatives et temps de lecture compris.
+- [x] Un flux injoignable porte sur « Abonnements » la marque « Ne répond plus depuis le » avec sa date et sa raison ; ses articles déjà récupérés restent dans la liste ; la marque disparaît à la lecture réussie suivante.
+- [x] Un flux dont aucun lecteur n'a ouvert RssBase depuis plus de 30 jours n'est plus relu, et il est relu dès que l'un d'eux revient.
+- [x] Après une redirection permanente, les nouveaux articles du flux arrivent, et l'abonnement dans le compte garde son adresse.
+- [x] La page d'un flux que l'utilisateur ne suit pas, ou d'un article d'un tel flux, est introuvable.
+- [x] Sans abonnement, « Articles » invite à s'abonner et mène à « Abonnements » ; avec des abonnements sans article encore, elle dit que les articles arrivent.
+- [x] Un compte sans droit d'écriture lit les articles comme les autres.
+- [x] « Articles », la page d'un flux et la page d'un article sont lisibles et utilisables sur un téléphone comme sur un grand écran.
+- [x] Tous les écrans et messages de cette feature existent en français et en anglais, dates relatives et temps de lecture compris.
 
 ## Hors scope
 

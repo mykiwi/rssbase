@@ -2,7 +2,7 @@
 
 > Carte des capacités fonctionnelles et backlog priorisé dérivé de `forge/vision.md`.
 
-_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-11-24._
+_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-11-25._
 
 ## Changelog
 
@@ -161,7 +161,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Story `003-f-abonnement-flux` · **livrée**
   - C2.1, C2.3, C2.4, C2.6 · P3, P5 · dép. `connexion-atproto` · Vision : North Star (abonnements dans le PDS) / problème central / principe 1
 - [ ] `lecture-chronologique` — Permettre à un utilisateur de parcourir et de lire les articles de ses flux par ordre chronologique, pour lire au quotidien dans RssBase.
-  - Pas encore cadrée
+  - Story `005-f-lecture-chronologique` · **clôture en cours**
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
 
 ### V2 — Court terme post-lancement · `1/6 livrées`

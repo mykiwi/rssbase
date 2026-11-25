@@ -17,15 +17,16 @@ Les corps sont stockés bruts et nettoyés à l'affichage, en un seul point de p
 
 - **Symfony Scheduler** (`#[AsSchedule]`, `RecurringMessage::every('1 minute', …)`) : le battement de la relecture horaire. L'état vit dans `feed.next_fetch_at`, pas dans le Schedule : un worker relancé (`--time-limit=3600`) ne perd rien.
 - **Messenger, transports par priorité** : `feeds_now` et `feeds` sur le même DSN que `async` (`MESSENGER_TRANSPORT_DSN`, option `queue_name`), sans nouvel essai. `RefreshFeed` est routé vers `feeds` et envoyé vers `feeds_now` par un `TransportNamesStamp` quand un utilisateur attend. Les relectures horaires portent le `DisableMonitoringStamp` de zenstruck/messenger-monitor-bundle, pour ne pas remplir `processed_messages` de 24 lignes par flux et par jour.
-- **Mercure, sujet du compte** : généralisation de `App\Subscription\Import\PendingImport` (sujet, fenêtre d'écoute en session, jeton d'abonné qui expire avec elle) et du contrôleur Stimulus `import-listener`, qui gagne un délai de regroupement des rendus et un signal de fin.
+- **Mercure, sujet du compte** : `App\Subscription\Import\PendingImport` devient `App\Mercure\AccountListening` (sujet `urn:rssbase:account:<did>`, fenêtre d'écoute de 120 s en session, jeton d'abonné qui expire avec elle), lue à chaque rendu par `AccountListener`. Le contrôleur Stimulus `import-listener` devient `account-listener` : rendus regroupés à une seconde, dernier rendu à la fin de la fenêtre. La fin de l'écoute est un rendu sans le contrôleur : la page n'écoute que tant qu'une lecture demandée n'a pas fini (`feed.requested_at`) ou que le compte ne suit encore aucun flux (import en cours).
 - **Live Components** : `ArticleList` (liste, pagination par l'URL, action `refresh`) et le corps de la page d'un article quand un article complet est demandé. `FeedList` reste le composant d'« Abonnements ».
 - **Upsert SQLite daté par la base** (`INSERT … ON CONFLICT … DO UPDATE`), sur le modèle d'`AccountRepository::recordLogin()` : `first_seen_at` et le repli de `published_at` viennent de `CURRENT_TIMESTAMP`. Les échéances (`next_fetch_at`, espacement des pannes, règle des 5 minutes) viennent du `ClockInterface`, que les tests simulent.
-- **Pagination par clé** sur `(published_at, article_id)`, en valeurs de ligne SQLite, avec 51 lignes lues pour 50 affichées.
+- **Pagination par clé** sur `(published_at, article_id)`, en valeurs de ligne SQLite, avec 51 lignes lues pour 50 affichées. La liste de tous les flux prend les 51 premiers articles de chaque flux par l'index `(feed_id, published_at, article_id)` puis les fusionne (option (c), tranchée sur mesures) ; les voisins d'un article réutilisent la même requête avec une ligne.
+- **Réservation des lectures demandées** : `feed.requested_at`, posé atomiquement (`UPDATE … RETURNING`) quand un lecteur demande une lecture, effacé en SQL à sa fin ; un flux déjà demandé n'est pas remis en file avant 120 s.
 - **UUIDv7** (`symfony/uid`, type Doctrine `uuid`) pour `article_id`, qui sort dans l'URL (`.claude/rules/doctrine.md`). Les entrées d'un passage sont insérées dans l'ordre inverse du document : à date égale, l'ordre du flux est gardé.
 - **`UriSigner`** pour les adresses du relais d'images : aucune adresse non signée par RssBase n'est récupérée.
 - **`symfony/html-sanitizer`** : `allowSafeElements`, `allowRelativeMedias`, `allowMediaHosts` limité aux deux hôtes vidéo, `forceAttribute` sur les liens (`target`, `rel`), et `withMaxInputLength` relevé à la borne d'un corps (la valeur par défaut, 20 000 caractères, tronquerait les articles).
 - **`fivefilters/readability.php`** pour l'extraction de l'article complet, derrière une classe du projet.
-- **`RateLimiter`** : `full_articles` (30 par minute, clé : le DID) et `images` (600 par minute, clé : le DID), sur le modèle de `feed_lookups`.
+- **`RateLimiter`** : `full_articles` (30 par minute, clé : le DID) et `images` (600 par minute, clé : le DID), sur le modèle de `feed_lookups`. Une image relayée abandonne après 4 s.
 - **Clients HTTP** : `feed.client` pour les flux, les pages d'article et la page du site (icône) ; un `image.client` de même montage, borné à 10 Mio.
 
 ### Alternatives écartées
@@ -61,6 +62,7 @@ Les corps sont stockés bruts et nettoyés à l'affichage, en un seul point de p
 | `lastFetchedAt` (`last_fetched_at`) | date-heure | oui | dernier essai ; porte la règle des 5 minutes |
 | `lastSucceededAt` (`last_succeeded_at`) | date-heure | oui | date de la marque « Ne répond plus depuis le » |
 | `nextFetchAt` (`next_fetch_at`) | date-heure | non | index ; l'échéance que lit le battement |
+| `requestedAt` (`requested_at`) | date-heure | oui | lecture demandée par un lecteur et pas encore finie ; écrit en SQL seulement |
 | `failure` | chaîne (16) | oui | `unreachable`, `unreadable` ou `not_found` ; vide quand le flux répond |
 | `failures` | petit entier | non | échecs consécutifs, défaut 0 ; porte l'espacement (1 h × 2^n, 24 h au plus) |
 
@@ -128,7 +130,7 @@ Hors Doctrine, un fichier `$ARTICLES_DIR/{record_key}.db` par flux, version de s
 | `app/src/Repository/FeedRepository.php` | Flux dus, réservation d'une échéance, résultat d'un passage, pannes par clé. |
 | `app/src/Repository/ArticleRepository.php` | Upsert d'un passage, pages de liste par clé, voisins d'un article, états de l'article complet. |
 | `app/src/Repository/AccountFeedRepository.php` | Mise en accord avec les abonnements, appartenance d'un flux à un compte, purge des comptes absents. |
-| `app/src/Migrations/Version*.php` | Migration générée : `feed`, `article`, `account_feed`, `account.last_seen_at`. |
+| `app/src/Migrations/Version*.php` | Migrations générées : `feed`, `article`, `account_feed`, `account.last_seen_at`, puis `feed.requested_at` (correctif de review). |
 | `app/src/Feed/FeedEntry.php` | Une entrée lue dans un flux : identité, lien, titre, date, auteur, contenu. |
 | `app/src/Feed/EntryDate.php` | Lecture des dates RFC 822 et RFC 3339 des flux ; vide quand la date est illisible. |
 | `app/src/Feed/FeedFetcher.php` | La récupération extraite de `FeedLocator` : redirections gardées, échéance, lecture conditionnelle (304), statut du refus. |
@@ -164,7 +166,7 @@ Hors Doctrine, un fichier `$ARTICLES_DIR/{record_key}.db` par flux, version de s
 | `app/config/packages/scheduler.yaml` | Ajouté par la recette, si elle en pose un. |
 | `app/tests/Unit/Feed/FeedEntriesTest.php` | Entrées RSS et Atom, dates, identité, contenus. |
 | `app/tests/Unit/Feed/FeedFetcherTest.php` | 304, 404, redirection permanente et temporaire, échéance. |
-| `app/tests/Unit/Article/ArticleContentTest.php` | Scripts et formulaires retirés, liens, images relayées, vidéos gardées ou remplacées. |
+| `app/tests/Integration/Article/ArticleContentTest.php` | Scripts et formulaires retirés, liens, images relayées, vidéos gardées ou remplacées (intégration : le nettoyeur est configuré en YAML). |
 | `app/tests/Unit/Article/ArticleTextTest.php` | Titre de repli, temps de lecture. |
 | `app/tests/Integration/Article/ArticleBodiesTest.php` | Création du fichier, version de schéma, réécriture, fichier absent. |
 | `app/tests/Integration/Feed/RefreshFeedHandlerTest.php` | Passage nominal, article republié ou modifié, dates absentes et futures, pannes et espacement, règle des 5 minutes, redirection. |
@@ -176,6 +178,16 @@ Hors Doctrine, un fichier `$ARTICLES_DIR/{record_key}.db` par flux, version de s
 | `app/tests/Functional/ImageRelayTest.php` | Signature exigée, types refusés, image neutre, limite. |
 | `app/tests/Functional/SubscriptionsTest.php` | Marque de panne, lien vers la page du flux. |
 | `app/tests/E2E/ArticlesBrowserTest.php` | Lecture de bout en bout, « Actualiser », aucun hôte tiers contacté, téléphone. |
+| `app/src/Feed/RssItem.php`, `AtomEntry.php`, `EntryNode.php`, `FetchedDocument.php`, `Validators.php`, `FeedFailure.php`, `FailingFeed.php` | Lecture des entrées, réponse d'une récupération et ses validateurs, raisons de panne (découpage imposé par les seuils de Mago). |
+| `app/src/Feed/Refresh/FeedReader.php`, `ArticleRecorder.php`, `EntryRow.php`, `Reading.php`, `Readings.php` | Une lecture découpée (lecture, enregistrement, ligne d'un article) et l'envoi des lectures en file. |
+| `app/src/Feed/Icon/SiteIcon.php` | L'icône annoncée par la page du site, à défaut `/favicon.ico`. |
+| `app/src/Article/ArticleBody.php`, `ArticleLine.php`, `FeedOfLine.php`, `ArticlePage.php`, `ListCursor.php`, `ReadableArticle.php`, `Content/ContentDom.php`, `Content/VideoPlayers.php` | Modèle des listes et de la page d'un article, préparation du contenu avant le nettoyeur. |
+| `app/src/Article/Full/FullState.php`, `FullArticle.php`, `FullArticles.php` | État de l'article complet et demande (limite, file, écoute). |
+| `app/src/Mercure/AccountHub.php`, `AccountListening.php`, `AccountListener.php`, `Listening.php` | Annonce sur le sujet du compte et fenêtre d'écoute, à la place de `PendingImport`. |
+| `app/src/Subscription/FollowedFeed.php` | Le flux suivi qu'affiche la page d'un flux. |
+| `app/src/Twig/Components/FeedIcon.php`, `app/templates/components/FeedIcon.html.twig` | L'icône d'un flux, relayée, ou neutre. |
+| `app/templates/feeds/show.html.twig` | La page d'un flux. |
+| `app/tests/Unit/Feed/EntryDateTest.php`, `app/tests/Integration/Feed/FeedStateTest.php`, `app/tests/Functional/FeedPageTest.php`, `FullArticleTest.php`, `RefreshTest.php`, `ListeningTest.php` | Tests découpés pour la limite de méthodes de Mago, article complet, « Actualiser », écoute. |
 
 ### Fichiers à modifier
 
@@ -185,10 +197,10 @@ Hors Doctrine, un fichier `$ARTICLES_DIR/{record_key}.db` par flux, version de s
 | `infra/packages/app.nix` | `vendorHash` réécrit par le script `nix-hashes` de Composer. |
 | `app/config/packages/messenger.yaml` | Transports `feeds_now` et `feeds`, routage des nouveaux messages, `sync://` en test. |
 | `app/config/packages/rate_limiter.yaml` | Limites `full_articles` et `images`. |
-| `app/config/services.yaml` | `image.client`, hôtes vidéo en paramètre, liaison d'`ARTICLES_DIR`. |
-| `app/.env`, `app/.env.test` | `ARTICLES_DIR`, par environnement. |
-| `castor.php` | Le worker de `castor start` consomme `async feeds_now scheduler_default feeds`. |
-| `.castor/qa.php`, `app/Makefile` | Dossier d'articles propre à la suite e2e. |
+| `app/config/services.yaml` | `image.client`. Les hôtes vidéo vivent dans `html_sanitizer.yaml`, `ARTICLES_DIR` est lié par `#[Autowire(env:)]`. |
+| `app/.env` | `ARTICLES_DIR`, qui nomme l'environnement : `.env.test` n'a rien à ajouter. |
+| `castor.php` | Le worker de `castor start` consomme `async feeds_now scheduler_default feeds`, relancé après un plantage ou une modification de `src/` ou `config/`. |
+| `.castor/qa.php` | Dossier d'articles propre à la suite e2e ; le dossier se crée à la première écriture, `app/Makefile` n'a pas de cible. |
 | `infra/packages/docker-image-prod.nix` | Même commande du worker, `ARTICLES_DIR` sous `/data`. |
 | `app/src/Entity/Account.php`, `app/src/Repository/AccountRepository.php` | `lastSeenAt` et son écriture au plus une fois par heure. |
 | `app/src/Feed/Feed.php`, `app/src/Feed/FeedDocument.php` | Les entrées d'un flux, en plus du titre et du site. |
@@ -258,79 +270,79 @@ Hors Doctrine, un fichier `$ARTICLES_DIR/{record_key}.db` par flux, version de s
 
 ## Ordre d'exécution
 
-1. [ ] **Dépendances, files et battement**
+1. [x] **Dépendances, files et battement**
    - Objectif : les quatre paquets installés ; transports `feeds_now` et `feeds` ; Schedule vide de logique ; le worker de `castor start` et de l'image consomme les quatre transports.
    - Fichiers : `app/composer.*`, `app/symfony.lock`, `infra/packages/app.nix`, `app/config/packages/messenger.yaml`, `app/config/packages/scheduler.yaml`, `app/src/Feed/Refresh/FeedSchedule.php`, `RefreshDueFeeds.php`, `castor.php`, `infra/packages/docker-image-prod.nix`.
    - Vérification : `nix develop -c castor qa` ; `bin/console debug:scheduler` liste le battement ; `castor start` consomme sans erreur.
    - Commitable seule : oui.
 
-2. [ ] **Lecture des entrées et récupération conditionnelle**
+2. [x] **Lecture des entrées et récupération conditionnelle**
    - Objectif : `FeedDocument` rend les entrées ; `FeedFetcher` extrait de `FeedLocator`, avec 304 et 404.
    - Fichiers : `app/src/Feed/Feed.php`, `FeedDocument.php`, `FeedEntry.php`, `EntryDate.php`, `FeedFetcher.php`, `Exception/FeedNotFound.php`, `FeedLocator.php`, tests unitaires.
    - Vérification : `castor qa:phpunit`, `FeedLocator*Test` inchangés et verts.
    - Commitable seule : oui.
 
-3. [ ] **Modèle et migration**
+3. [x] **Modèle et migration**
    - Objectif : `Feed`, `Article`, `AccountFeed`, `Account::lastSeenAt`, leurs repositories, la migration générée par `doctrine:migrations:diff` et relue.
    - Fichiers : `app/src/Entity/*`, `app/src/Repository/*`, `app/src/Migrations/Version*.php`.
    - Vérification : `bin/console doctrine:schema:validate`, migration montante et descendante sur une base jetable, `castor qa`.
    - Commitable seule : oui.
 
-4. [ ] **Corps d'articles par flux**
+4. [x] **Corps d'articles par flux**
    - Objectif : `ArticleBodies` et `ARTICLES_DIR` dans chaque environnement.
    - Fichiers : `app/src/Article/ArticleBodies.php`, `app/.env`, `app/.env.test`, `app/config/services.yaml`, `.castor/qa.php`, `app/Makefile`, `infra/packages/docker-image-prod.nix`, test d'intégration.
    - Vérification : `castor qa`, les deux suites en parallèle sans dossier partagé.
    - Commitable seule : oui.
 
-5. [ ] **Relecture d'un flux**
+5. [x] **Relecture d'un flux**
    - Objectif : `RefreshFeedHandler` écrit corps et lignes, tient l'état du flux (réussite, panne, espacement, redirection), annonce au compte.
    - Fichiers : `app/src/Feed/Refresh/RefreshFeed*.php`, `app/src/Article/ArticleText.php`, `FeedRepository`, `ArticleRepository`, `FakeWeb`, tests d'intégration.
    - Vérification : `castor qa` ; `EXPLAIN QUERY PLAN` de l'upsert consigné dans le message du commit.
    - Commitable seule : oui.
 
-6. [ ] **Flux suivis, relecture horaire, lecture immédiate**
+6. [x] **Flux suivis, relecture horaire, lecture immédiate**
    - Objectif : `FollowedFeeds` ; `RefreshDueFeedsHandler` (flux dus, 30 jours, purge) ; lecture immédiate après un abonnement, un import et à l'ouverture.
    - Fichiers : `app/src/Subscription/FollowedFeeds.php`, `RefreshDueFeedsHandler.php`, `AccountFeedRepository`, `AccountRepository`, `SubscribeController.php`, `ImportFromSkyreaderHandler.php`, `FeedList.php`, tests.
    - Vérification : `castor qa` ; `EXPLAIN QUERY PLAN` de la requête des flux dus sur des données représentatives, consigné.
    - Commitable seule : oui.
 
-7. [ ] **Page « Abonnements »**
+7. [x] **Page « Abonnements »**
    - Objectif : l'existant de « Mes flux » sous `/subscriptions`, marque de panne, titre en lien. `/feeds` rend provisoirement une page « Articles » vide qui mène à « Abonnements ».
    - Fichiers : `SubscriptionsController.php`, `SubscriptionsPage.php`, `SubscribeController.php`, `FeedsController.php`, templates `subscriptions/`, `FeedList.*`, traductions, tests fonctionnels et e2e existants.
    - Vérification : `castor qa`, parcours à la main sur `http://rssbase.localhost:8000` et `http://fr.rssbase.localhost:8000`.
    - Commitable seule : oui.
 
-8. [ ] **« Articles » et page d'un flux**
+8. [x] **« Articles » et page d'un flux**
    - Objectif : `ArticleList`, pagination par clé, états vides, PDS muet, dates relatives, largeur de page.
    - Fichiers : `ArticleList.php`, `ArticleList.html.twig`, `feeds/index.html.twig`, `FeedsController.php`, `ArticleRepository`, `relative_date_controller.js`, `site.html.twig`, traductions, tests.
    - Vérification : `castor qa` ; plans `EXPLAIN QUERY PLAN` des requêtes de liste (tous les flux, un flux, page suivante) sur 300 flux de 2 000 articles et plusieurs comptes, avant et après le choix d'index, consignés ; rendu vérifié en fenêtres de téléphone et de bureau.
    - Commitable seule : oui.
 
-9. [ ] **Mise à jour d'elle-même et « Actualiser »**
+9. [x] **Mise à jour d'elle-même et « Actualiser »**
    - Objectif : fenêtre d'écoute du compte, écoute Stimulus regroupée, action `refresh`, bouton en cours puis remis.
    - Fichiers : `PendingImport.php`, `import_listener_controller.js`, `ArticleList.*`, `FeedList.*`, tests fonctionnels et e2e.
    - Vérification : `castor qa` ; à la main avec `castor start`, un article publié apparaît après « Actualiser » sans rechargement.
    - Commitable seule : oui.
 
-10. [ ] **Page d'un article**
+10. [x] **Page d'un article**
     - Objectif : `ArticleContent`, nettoyeur `article`, vidéos, `ArticleController::show`, `ArticleReader`, « Précédent », « Suivant », « Lire l'original », 404 hors abonnement.
     - Fichiers : `ArticleContent.php`, `html_sanitizer.yaml`, `ArticleController.php`, `ArticleReader.*`, `article/show.html.twig`, traductions, tests.
     - Vérification : `castor qa` ; plans `EXPLAIN QUERY PLAN` des voisins consignés.
     - Commitable seule : non, les images restent cassées jusqu'à l'étape 11.
 
-11. [ ] **Relais d'images et icônes**
+11. [x] **Relais d'images et icônes**
     - Objectif : `ImageController`, `ImageAddress`, `image.client`, limite `images`, `FindFeedIcon`, icône neutre.
     - Fichiers : `ImageController.php`, `ImageAddress.php`, `Feed/Icon/*`, `services.yaml`, `rate_limiter.yaml`, `image/neutral_icon.svg.twig`, tests.
     - Vérification : `castor qa` ; dans le navigateur, aucun hôte tiers hors YouTube et Vimeo.
     - Commitable seule : oui, avec l'étape 10.
 
-12. [ ] **Article complet**
+12. [x] **Article complet**
     - Objectif : demande, `FetchFullArticleHandler`, `ArticleExtractor`, états, limite `full_articles`, annonce.
     - Fichiers : `Article/Full/*`, `ArticleController.php`, `ArticleReader.*`, `messenger.yaml`, `rate_limiter.yaml`, traductions, tests.
     - Vérification : `castor qa` ; à la main sur un flux à résumés.
     - Commitable seule : oui.
 
-13. [ ] **Parcours de bout en bout, QA et documentation**
+13. [x] **Parcours de bout en bout, QA et documentation**
     - Objectif : `ArticlesBrowserTest`, `AGENTS.md`, nettoyage.
     - Fichiers : `app/tests/E2E/ArticlesBrowserTest.php`, `AGENTS.md`.
     - Vérification : `CI=1 nix develop -c castor qa`.
@@ -338,15 +350,15 @@ Hors Doctrine, un fichier `$ARTICLES_DIR/{record_key}.db` par flux, version de s
 
 ## Critères de sortie
 
-- [ ] `CI=1 nix develop -c castor qa` est vert : format, lint et analyse de Mago, symfony-lsp, `lint:*`, traductions, suites `default` et `e2e`, `composer audit`.
-- [ ] `bin/console doctrine:schema:validate` est vert, et la migration descend sans erreur.
-- [ ] Aucune requête d'articles ne sort d'un repository, et aucune ne lit un article sans passer par `account_feed`.
-- [ ] Les plans `EXPLAIN QUERY PLAN` des requêtes de liste, des voisins et des flux dus, sur des données représentatives, sont consignés et sans parcours complet de `article`.
-- [ ] Le corps d'un article n'atteint un template que par `ArticleContent`.
-- [ ] Le relais refuse toute adresse non signée et toute réponse qui n'est pas une image.
-- [ ] `castor start` et l'image de production consomment `async feeds_now scheduler_default feeds` avec un seul worker.
-- [ ] Les tests de l'abonnement et de l'import d'avant la story passent sur les nouvelles routes.
-- [ ] `nix build .#docker-image-prod` aboutit avec le `vendorHash` à jour.
+- [x] `CI=1 nix develop -c castor qa` est vert : format, lint et analyse de Mago, symfony-lsp, `lint:*`, traductions, suites `default` et `e2e`, `composer audit`.
+- [x] `bin/console doctrine:schema:validate` est vert, et la migration descend sans erreur.
+- [x] Aucune requête d'articles ne sort d'un repository, et aucune ne lit un article sans passer par `account_feed`.
+- [x] Les plans `EXPLAIN QUERY PLAN` des requêtes de liste, des voisins et des flux dus, sur des données représentatives, sont consignés et sans parcours complet de `article`.
+- [x] Le corps d'un article n'atteint un template que par `ArticleContent`.
+- [x] Le relais refuse toute adresse non signée et toute réponse qui n'est pas une image.
+- [x] `castor start` et l'image de production consomment `async feeds_now scheduler_default feeds` avec un seul worker.
+- [x] Les tests de l'abonnement et de l'import d'avant la story passent sur les nouvelles routes.
+- [x] `nix build .#docker-image-prod` aboutit avec le `vendorHash` à jour.
 
 ## Risques et mitigations
 
@@ -366,8 +378,8 @@ Hors Doctrine, un fichier `$ARTICLES_DIR/{record_key}.db` par flux, version de s
 
 ## Questions ouvertes
 
-- **Index et forme de la requête de liste** : (a) index `(feed_id, published_at, article_id)` et jointure sur `account_feed`, (b) index global `(published_at, article_id)` filtré par flux, (c) « top 51 par flux » puis fusion. Recommandé : partir de (a), trancher sur `EXPLAIN` à l'étape 8 avec 300 flux de 2 000 articles.
-- **Largeur des pages** : la colonne de `site.html.twig` est à `max-w-xl`. Options : (a) liste et article plus larges (`max-w-3xl` et `max-w-2xl`), (b) colonne actuelle gardée. Recommandé : (a), à prototyper dans le navigateur à l'étape 8, HIG d'Apple à l'appui.
-- **Bornes chiffrées** : 200 entrées par passage, 1 Mio par corps, 10 Mio par image, 600 images par minute et par compte, flux « en retard » après 2 heures sans lecture. Recommandé : ces valeurs au lancement, en constantes nommées, à ajuster à l'usage.
-- **Flux jamais lu avec succès** : la marque de panne n'a pas de date de dernière réussite. Options : (a) un libellé sans date, « Ne répond pas », (b) la date du premier essai. Recommandé : (a). Dimension métier : à reporter dans le pitch si (b) est retenu.
-- **Échec de l'article complet vu par un autre lecteur** : l'état est partagé, un lecteur qui n'a rien demandé voit donc le message d'échec. Options : (a) l'assumer, (b) ne montrer le message qu'au compte qui a demandé, par la session. Recommandé : (a), le bouton reste disponible pour tous.
+- **Index et forme de la requête de liste** : (a) index `(feed_id, published_at, article_id)` et jointure sur `account_feed`, (b) index global `(published_at, article_id)` filtré par flux, (c) « top 51 par flux » puis fusion. Recommandé : partir de (a), trancher sur `EXPLAIN` à l'étape 8 avec 300 flux de 2 000 articles. → tranché : (c), 2,4 ms contre 47 ms pour (a) sur 100 flux de 2 000 articles, sans index de plus.
+- **Largeur des pages** : la colonne de `site.html.twig` est à `max-w-xl`. Options : (a) liste et article plus larges (`max-w-3xl` et `max-w-2xl`), (b) colonne actuelle gardée. Recommandé : (a), à prototyper dans le navigateur à l'étape 8, HIG d'Apple à l'appui. → tranché : (a), `max-w-3xl` pour les listes et `max-w-2xl` pour l'article.
+- **Bornes chiffrées** : 200 entrées par passage, 1 Mio par corps, 10 Mio par image, 600 images par minute et par compte, flux « en retard » après 2 heures sans lecture. Recommandé : ces valeurs au lancement, en constantes nommées, à ajuster à l'usage. → tranché : ces valeurs.
+- **Flux jamais lu avec succès** : la marque de panne n'a pas de date de dernière réussite. Options : (a) un libellé sans date, « Ne répond pas », (b) la date du premier essai. Recommandé : (a). Dimension métier : à reporter dans le pitch si (b) est retenu. → tranché : (a), « Ne répond pas ».
+- **Échec de l'article complet vu par un autre lecteur** : l'état est partagé, un lecteur qui n'a rien demandé voit donc le message d'échec. Options : (a) l'assumer, (b) ne montrer le message qu'au compte qui a demandé, par la session. Recommandé : (a), le bouton reste disponible pour tous. → tranché : (a).

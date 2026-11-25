@@ -24,6 +24,30 @@
       "date": "2026-11-25",
       "type": "Implémentation",
       "description": "13 étapes livrées sur la branche feat/lecture-chronologique, CI=1 castor qa vert (455 tests default, 16 e2e, composer audit), image de production construite. Écarts : Schedule déplacé à l'étape 6 (un message planifié sans handler échoue chaque minute) ; FeedDocument, RefreshFeedHandler, ArticleContent et FeedList découpés en petites classes (complexité et nombre de dépendances bornés par Mago) ; requête de liste en option (c) « 51 premiers par flux puis fusion », mesurée à 2,4 ms contre 47 ms pour (a), sans index de plus ; index implicites de DBAL 4 sur article(feed_id) et account_feed(account_id) gardés plutôt que de retirer les relations ORM ; étape 10 commitée seule avec les images retirées du contenu jusqu'au relais ; relais signé sans hôte (les pages gardent l'adresse relative, seule acceptée par le nettoyeur) avec une expiration de 5 semaines arrondie à la semaine (UriSigner 8.2 l'exige, le cache du navigateur tient une semaine) ; PendingImport devenu la fenêtre d'écoute du compte, lue en session à chaque rendu ; Readability refusé sous 200 caractères de texte (il rend un menu sinon) ; FindFeedIcon envoyé par ArticleRecorder après l'état du flux (adresse du site à jour) ; page d'un article sans relecture du PDS, comme le plan le dit (un désabonnement fait ailleurs ne la ferme qu'à la prochaine ouverture d'une liste) ; memory_limit des tests porté à 512 Mio ; tests e2e repartis d'une lecture vide (un article laissé par un autre test faisait dépenser deux fois un jeton de rafraîchissement à usage unique). Non vérifié à la main : castor start, faute de compte AT Protocol de test."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Review",
+      "description": "Verdict initial : CORRECTIONS REQUISES ; 2 bloquants, 3 importants, 8 mineurs. Bloquants : [BUG] « Articles » reste en attente des lectures après la connexion, [BUG] flux importés invisibles sans rechargement. Importants : [PERF] lectures remises en file à chaque rendu, [PERF] HTML des 200 entrées analysé à chaque relecture, [SECU] relais d'images capable d'occuper tous les workers."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Review",
+      "description": "Prêt à commiter sous réserve ; 2 bloquants, 1 important et 5 mineurs corrigés : [BUG] attente des lectures limitée à celles demandées (feed.requested_at), [BUG] écoute de « Articles » tant que l'index est vide, [PERF] réservation atomique des lectures demandées, [ROBUSTESSE] rendu en fin de fenêtre, [BUG] course connect/disconnect du contrôleur d'écoute, [A11Y] cible de 44 px des titres, [I18N] pluriel du temps de lecture, [PERF] index écrit seulement quand il change. Réserve arbitrée : [PERF] analyse HTML des entrées inchangées et [SECU] parallélisme du relais d'images (durée bornée à 4 s) laissés en dette ; 3 mineurs ouverts."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Sync",
+      "description": "12 écarts dont 9 réalignés dans le plan, 31/35 critères d'acceptation et 9/9 critères de sortie cochés, stack et backlog mis à jour, 9 dettes ouvertes."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Livraison",
+      "description": "Lecture chronologique livrée : liste Articles, page d'article, lecture horaire des flux par le worker et relais d'images signé."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-11-25",
+    "release": null
+  }
 }
