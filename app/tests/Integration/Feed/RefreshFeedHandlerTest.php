@@ -9,6 +9,7 @@ use App\Mercure\AccountListening;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeHub;
 use App\Tests\Fake\FakeWeb;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class RefreshFeedHandlerTest extends KernelTestCase
@@ -112,5 +113,33 @@ final class RefreshFeedHandlerTest extends KernelTestCase
             [[AccountListening::topicOf($did)]],
             array_map(static fn($update): array => $update->getTopics(), FakeHub::updates()),
         );
+    }
+
+    public function testAReadingFindsTheIconOfTheSiteThenTheRootIconOfASiteWithout(): void
+    {
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [], site: 'https://blog.fake.test/home');
+        FakeAtProtoNetwork::publish(
+            'https://blog.fake.test/home',
+            body: '<!doctype html><link rel="stylesheet" href="/s.css"><link rel="shortcut icon" href="/i/icon.png">',
+            contentType: 'text/html',
+        );
+        $this->refresh();
+        static::assertSame('https://blog.fake.test/i/icon.png', $this->feed()['icon_url']);
+
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        $this->connection->executeStatement("UPDATE feed SET icon_checked_at = '2026-11-01 00:00:00'");
+        // The worker clears its entity manager after each message.
+        self::service(EntityManagerInterface::class)->clear();
+        FakeAtProtoNetwork::reset();
+        FakeWeb::feed(
+            self::FEED,
+            title: 'Blog',
+            items: [['guid' => 'a', 'title' => 'A']],
+            site: 'https://blog.fake.test/',
+        );
+        $this->clock->sleep(3601);
+        $this->refresh();
+
+        static::assertSame('https://blog.fake.test/favicon.ico', $this->feed()['icon_url']);
     }
 }

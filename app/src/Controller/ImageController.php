@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Security\AtProtoUser;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\UriSigner;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * The images of the articles and the icons of the feeds, relayed from their sites: the browser of a reader never
+ * reaches a site, and a site sees RssBase, never the reader. The relay fetches only an address that RssBase signed
+ * (App\Article\ImageAddress), for a signed-in reader, and only answers images.
+ */
+final class ImageController extends AbstractController
+{
+    private const array IMAGE_TYPES = [
+        'image/avif',
+        'image/gif',
+        'image/jpeg',
+        'image/png',
+        'image/svg+xml',
+        'image/vnd.microsoft.icon',
+        'image/webp',
+        'image/x-icon',
+    ];
+
+    /**
+     * Private: the relay serves signed-in readers. A day, as an image of an article rarely changes.
+     */
+    private const string IMAGE_CACHE = 'private, max-age=86400';
+
+    /**
+     * Short, so that a site that failed for a moment does not leave the neutral icon for a day.
+     */
+    private const string NEUTRAL_CACHE = 'private, max-age=300';
+
+    /**
+     * The image cannot be sniffed as another type, nor run anything when opened on its own: an SVG keeps its scripts
+     * to itself.
+     */
+    private const array IMAGE_HEADERS = [
+        'X-Content-Type-Options' => 'nosniff',
+        'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    ];
+
+    /**
+     * Seconds, and redirections, for an image: a slow site must not hold the workers of FrankenPHP.
+     */
+    private const float MAX_DURATION = 10.0;
+    private const int MAX_REDIRECTS = 3;
+
+    public function __construct(
+        #[Autowire(service: 'image.client')]
+        private readonly HttpClientInterface $client,
+        private readonly UriSigner $signer,
+        #[Target('images')]
+        private readonly RateLimiterFactoryInterface $limiter,
+    ) {}
+
+    #[Route('/images', name: 'image', methods: ['GET'])]
+    public function show(Request $request): Response
+    {
+        $user = $this->getUser();
+        // The address is signed without its host: the pages hold it relative, as the sanitizer of articles allows.
+        if (!$this->signer->check($request->getRequestUri()) || !$user instanceof AtProtoUser) {
+            throw $this->createNotFoundException('The address of the image is not signed.');
+        }
+
+        $icon = $request->query->has('icon');
+        if (!$this->limiter->create($user->did->value)->consume()->isAccepted()) {
+            return $icon ? $this->neutralIcon() : self::noImage(Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        try {
+            $response = $this->client->request('GET', $request->query->getString('url'), [
+                'headers' => ['Accept' => 'image/avif,image/webp,image/*;q=0.8'],
+                'max_redirects' => self::MAX_REDIRECTS,
+                'max_duration' => self::MAX_DURATION,
+            ]);
+            $type = strtolower(explode(';', $response->getHeaders(throw: false)['content-type'][0] ?? '')[0]);
+
+            if (200 !== $response->getStatusCode() || !\in_array(trim($type), self::IMAGE_TYPES, strict: true)) {
+                return $icon ? $this->neutralIcon() : self::noImage(Response::HTTP_NOT_FOUND);
+            }
+
+            $image = $response->getContent();
+        } catch (ExceptionInterface) {
+            return $icon ? $this->neutralIcon() : self::noImage(Response::HTTP_NOT_FOUND);
+        }
+
+        return new Response($image, headers: [
+            'Content-Type' => trim($type),
+            'Cache-Control' => self::IMAGE_CACHE,
+            ...self::IMAGE_HEADERS,
+        ]);
+    }
+
+    /**
+     * An image that the relay does not serve stays out: the browser shows its text instead.
+     */
+    private static function noImage(int $status): Response
+    {
+        return new Response('', $status, ['Cache-Control' => self::NEUTRAL_CACHE, ...self::IMAGE_HEADERS]);
+    }
+
+    private function neutralIcon(): Response
+    {
+        return $this->render('image/neutral_icon.svg.twig', response: new Response(headers: [
+            'Content-Type' => 'image/svg+xml',
+            'Cache-Control' => self::NEUTRAL_CACHE,
+            ...self::IMAGE_HEADERS,
+        ]));
+    }
+}

@@ -14,8 +14,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The only way from the raw content of an article to the HTML that a page shows. The content comes from any site: its
  * scripts, forms and interactive elements are removed (config/packages/html_sanitizer.yaml), its links open in a new
- * tab, its relative addresses resolve against the article, and the browser of the reader contacts no site but RssBase,
- * YouTube and Vimeo.
+ * tab, its relative addresses resolve against the article, its images go through the relay of RssBase, and the browser
+ * of the reader contacts no site but RssBase, YouTube and Vimeo.
  */
 final readonly class ArticleContent
 {
@@ -23,6 +23,7 @@ final readonly class ArticleContent
         #[Autowire(service: 'html_sanitizer.sanitizer.article')]
         private HtmlSanitizerInterface $sanitizer,
         private TranslatorInterface $translator,
+        private ImageAddress $images,
     ) {}
 
     /**
@@ -38,10 +39,7 @@ final readonly class ArticleContent
 
         $content->resolveAddresses(null === $base ? null : FeedAddress::tryFrom($base));
         VideoPlayers::keepOrLink($content, $this->translator->trans('article.watch_video'));
-        // The relay of the images comes with the next step: until then, no image leaves the page for its site.
-        foreach ($content->elements('img, picture') as $image) {
-            $image->remove();
-        }
+        $content->relayImages($this->images);
 
         return $this->sanitizer->sanitize($content->html());
     }

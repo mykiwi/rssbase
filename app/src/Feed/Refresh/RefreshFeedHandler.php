@@ -49,10 +49,11 @@ final readonly class RefreshFeedHandler
             return;
         }
 
+        // The state first: the icon of the site, which the recorder asks for, is searched on the site the feed names.
+        $feed->succeeded($reading->document->kept, $reading->feed, $reading->document->validators, $now);
+
         if (null !== $reading->feed) {
             $this->recorder->record($feed, $reading->feed, $now);
         }
-
-        $feed->succeeded($reading->document->kept, $reading->feed, $reading->document->validators, $now);
     }
 }

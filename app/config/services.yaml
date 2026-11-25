@@ -60,6 +60,13 @@ services:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
         arguments: ['@feed.http_client']
 
+    # The client of App\Controller\ImageController: the sites of the feeds, as feed.client, for images and icons.
+    image.client:
+        class: App\AtProto\BoundedHttpClient
+        arguments:
+            $client: '@feed.public_network_client'
+            $maxBytes: 10485760
+
 when@test:
     parameters:
         # Every provider leads to the fake authorization server, which the test suite answers for.

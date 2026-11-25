@@ -20,10 +20,7 @@ final class ArticleContentTest extends KernelTestCase
     #[TestWith(['<form action="/login"><input name="password"><button>Go</button></form><p>Hi</p>', '<p>Hi</p>'])]
     #[TestWith(['<p>Hi</p><style>body{display:none}</style>', '<p>Hi</p>'])]
     #[TestWith(['<a href="javascript:alert(1)">Click</a>', '<a target="_blank" rel="noopener noreferrer">Click</a>'])]
-    #[TestWith([
-        '<p>Hi</p><img src="https://blog.fake.test/a.png" srcset="https://blog.fake.test/a-2x.png 2x">',
-        '<p>Hi</p>',
-    ])]
+    #[TestWith(['<p>Hi</p><img src="javascript:alert(1)">', '<p>Hi</p>'])]
     public function testWhatAPageShouldNotRunOrShowIsRemoved(string $raw, string $html): void
     {
         static::assertSame($html, self::html($raw));
@@ -35,6 +32,20 @@ final class ArticleContentTest extends KernelTestCase
             '<p><a href="https://blog.fake.test/posts/2" target="_blank" rel="noopener noreferrer">Next</a></p>',
             self::html('<p><a href="2">Next</a></p>'),
         );
+    }
+
+    public function testAnImageGoesThroughTheRelayOfRssBase(): void
+    {
+        $html = self::html(
+            '<picture><source srcset="https://cdn.fake.test/a.avif"><img src="/a.png" srcset="/a-2x.png 2x" alt="A"></picture>',
+        );
+
+        static::assertMatchesRegularExpression(
+            '~<img src="/images\?[^"]*url&#61;https%3A%2F%2Fblog\.fake\.test%2Fa\.png" alt="A" />~',
+            $html,
+        );
+        static::assertStringNotContainsString('srcset', $html);
+        static::assertStringNotContainsString('cdn.fake.test', $html);
     }
 
     public function testAPlayerOfYouTubeStaysWithoutItsCookiesAndAPlayerOfVimeoStays(): void

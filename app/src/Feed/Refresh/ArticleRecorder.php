@@ -8,19 +8,23 @@ use App\Article\ArticleBodies;
 use App\Entity\Feed;
 use App\Feed\Feed as ReadFeed;
 use App\Feed\FeedEntry;
+use App\Feed\Icon\FindFeedIcon;
 use App\Repository\ArticleRepository;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Uid\Uuid;
+use Zenstruck\Messenger\Monitor\Stamp\DisableMonitoringStamp;
 
 /**
  * Keeps the articles that a reading finds: their contents first, in the file of the feed, then their rows. A worker
  * stopped in between leaves at worst a content without a row, which the next reading writes again. A content is
- * written again only when it changed.
+ * written again only when it changed. Once a week, the reading asks for the icon of the site.
  */
 final readonly class ArticleRecorder
 {
     public function __construct(
         private ArticleRepository $articles,
         private ArticleBodies $bodies,
+        private MessageBusInterface $bus,
     ) {}
 
     /**
@@ -50,5 +54,9 @@ final readonly class ArticleRecorder
 
         $this->bodies->writeContents($feed->getRecordKey(), $contents);
         $this->articles->record($feedId, $rows);
+
+        if ($feed->needsIcon($now)) {
+            $this->bus->dispatch(new FindFeedIcon($feed->getRecordKey()), [new DisableMonitoringStamp()]);
+        }
     }
 }

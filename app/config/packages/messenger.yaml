@@ -30,6 +30,7 @@ messenger:
         App\Subscription\Import\ImportFromSkyreader: async
         # A reading that a reader waits for goes to feeds_now, through a TransportNamesStamp.
         App\Feed\Refresh\RefreshFeed: feeds
+        App\Feed\Icon\FindFeedIcon: feeds
 
 when@test:
     messenger:

@@ -26,3 +26,9 @@ rate_limiter:
             policy: sliding_window
             limit: 30
             interval: '1 minute'
+        # Per account (its DID): the images of the articles and the icons of the feeds that the relay fetches
+        # (App\Controller\ImageController). A page of 50 articles shows up to 50 icons, an article its images.
+        images:
+            policy: sliding_window
+            limit: 600
+            interval: '1 minute'

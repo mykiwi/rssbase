@@ -38,6 +38,11 @@ class Feed
      */
     public const int RECENT = 300;
 
+    /**
+     * Seconds between two searches of the icon of the site.
+     */
+    public const int ICON_INTERVAL = 604_800;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(name: 'feed_id')]
@@ -142,6 +147,20 @@ class Feed
         $this->failure = null;
         $this->failures = 0;
         $this->nextFetchAt = $now->modify(\sprintf('+%d seconds', self::INTERVAL));
+    }
+
+    public function needsIcon(\DateTimeImmutable $now): bool
+    {
+        return (
+            null === $this->iconCheckedAt
+            || $this->iconCheckedAt->getTimestamp() <= ($now->getTimestamp() - self::ICON_INTERVAL)
+        );
+    }
+
+    public function iconFound(?string $iconUrl, \DateTimeImmutable $now): void
+    {
+        $this->iconUrl = $iconUrl;
+        $this->iconCheckedAt = $now;
     }
 
     public function failed(FeedFailure $failure, \DateTimeImmutable $now): void

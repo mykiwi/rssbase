@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Article\Content;
 
+use App\Article\ImageAddress;
 use App\Feed\FeedAddress;
 use App\Feed\WebAddress;
 
@@ -63,6 +64,22 @@ final readonly class ContentDom
 
         foreach ($this->elements('[srcset]') as $element) {
             $element->removeAttribute('srcset');
+        }
+    }
+
+    /**
+     * The images point to the relay of RssBase, which signs their addresses. An image whose address does not resolve
+     * is removed, and the alternative sources of a picture with it: the relay serves the one of its img.
+     */
+    public function relayImages(ImageAddress $images): void
+    {
+        foreach ($this->elements('picture source') as $source) {
+            $source->remove();
+        }
+
+        foreach ($this->elements('img') as $image) {
+            $source = $image->getAttribute('src');
+            null === $source ? $image->remove() : $image->setAttribute('src', $images->image($source));
         }
     }
 
