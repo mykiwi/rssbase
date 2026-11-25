@@ -10,7 +10,7 @@ Tailwind through AssetMapper. Details: [`forge/stack.md`](forge/stack.md).
 
 - `app/`: the Symfony application. [`app/AGENTS.md`](app/AGENTS.md) gives its Symfony conventions.
 - `flake.nix`: the dev shell. It pins tool versions through `nixpkgs-multiverse`, except for the packages of `infra/packages/`, which pin their own
-  source or binary (PHP, FrankenPHP, Mago, symfony-lsp, flarectl, the Chromium of the e2e suite, the development image).
+  source or binary (PHP, FrankenPHP, Mago, symfony-lsp, flarectl, Ember, the Chromium of the e2e suite, the development image).
   `infra/frankenphp/Caddyfile` is the server configuration.
 - `castor.php` and `.castor/`: the tasks. They ask `app/Makefile` for generated files (vendor, importmap, stylesheet, Chromium, database), which it
   rebuilds only when a source changed.
@@ -35,6 +35,8 @@ Run them from the repository root, through the dev shell:
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
   `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the contents of the articles (`articles/`), the sessions and the shared cache in `/data`.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
+  `docker exec -it <container> ember` shows its traffic and the threads and workers of FrankenPHP, from the admin endpoint and the
+  `metrics` option of Caddy that the image turns on.
   Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`), whose
   `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. Without a DSN (dev, CI), the SDK sends nothing. The errors that
   the code logs on the channel `app` go there too, without their context. The 4xx answers do not: `ignore_exceptions` leaves out every

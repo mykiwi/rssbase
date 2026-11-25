@@ -8,6 +8,7 @@
   cacert,
   php,
   frankenphp,
+  ember,
   app,
   tag,
 }:
@@ -99,6 +100,7 @@ dockerTools.streamLayeredImage {
         lib.makeBinPath [
           php
           frankenphp
+          ember
           coreutils
         ]
       }:/bin"
@@ -124,6 +126,9 @@ dockerTools.streamLayeredImage {
       "SYMFONY_TRUSTED_PROXIES=private_ranges"
       # The hub of config/packages/mercure.yaml, served by the FrankenPHP of the container.
       "CADDY_SITE_CONFIG=import mercure_hub"
+      # The metrics of HTTP and of the FrankenPHP workers, on the admin endpoint, for Ember:
+      # docker exec -it <container> ember
+      "CADDY_GLOBAL_OPTIONS=metrics"
       "MERCURE_URL=http://127.0.0.1:8080/.well-known/mercure"
     ];
     ExposedPorts."8080/tcp" = { };
