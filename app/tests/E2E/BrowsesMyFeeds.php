@@ -8,6 +8,7 @@ use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeProviderRoute;
 use App\Tests\Fake\FakeRepository;
+use App\Tests\Integration\ResetsTheReading;
 use App\Tests\ResetsRateLimiters;
 use Playwright\Page\PageInterface;
 use Playwright\Symfony\Test\PlaywrightTestCase;
@@ -22,6 +23,7 @@ use function Playwright\Testing\expect;
 trait BrowsesMyFeeds
 {
     use ResetsRateLimiters;
+    use ResetsTheReading;
 
     /** Browsers refuse a cookie for "localhost": the languages share a session on a domain of two labels. */
     private const string SITE = 'http://rssbase.localhost';
@@ -34,6 +36,7 @@ trait BrowsesMyFeeds
         static::getPlaywrightClient()->setInterceptedHosts(['rssbase.localhost', '127.0.0.1']);
         // After the client, which boots the kernel that serves the browser.
         self::resetRateLimiters();
+        self::resetTheReading();
     }
 
     private function signIn(): PageInterface

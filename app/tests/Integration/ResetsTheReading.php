@@ -9,8 +9,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * The feeds, their articles and the index of the accounts start empty: only the default suite uses its database and
- * its directory of contents (castor qa gives the e2e suite its own).
+ * The feeds, their articles and the index of the accounts start empty: each suite has its own database and directory
+ * of contents (castor qa runs them at the same time).
  *
  * @require-extends KernelTestCase
  */
@@ -25,7 +25,13 @@ trait ResetsTheReading
             $connection->executeStatement("DELETE FROM {$table}");
         }
 
-        $root = self::getContainer()->getParameter('kernel.project_dir');
-        new Filesystem()->remove((\is_string($root) ? $root : '') . '/var/articles_test');
+        // The directory of the suite, as ArticleBodies resolves it: castor qa gives the e2e suite its own.
+        $directory = \is_string($_SERVER['ARTICLES_DIR'] ?? null) ? $_SERVER['ARTICLES_DIR'] : '';
+        foreach (['kernel.project_dir', 'kernel.environment'] as $parameter) {
+            $value = self::getContainer()->getParameter($parameter);
+            $directory = str_replace("%{$parameter}%", \is_string($value) ? $value : '', $directory);
+        }
+
+        new Filesystem()->remove($directory);
     }
 }
