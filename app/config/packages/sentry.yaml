@@ -1,8 +1,21 @@
 # yaml-language-server: $schema=../schema.json
-when@prod:
+sentry:
+    # The DSN of production is in the vault of config/secrets/prod. Without a DSN (dev, CI), the SDK sends nothing.
+    dsn: '%env(SENTRY_DSN)%'
+    options:
+        # The answers of the site to a visitor (unknown address, refused access, sign-in), not failures. The
+        # listener of the bundle captures every exception of the kernel, and src/ throws only 4xx HTTP exceptions.
+        ignore_exceptions:
+            - Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+            - Symfony\Component\Security\Core\Exception\AccessDeniedException
+            - Symfony\Component\Security\Core\Exception\AuthenticationException
+    # Errors only: tracing would wrap Doctrine, the cache, Twig and the HTTP client of every request.
+    tracing:
+        enabled: false
+
+when@test:
     sentry:
-        # The DSN is in the vault of config/secrets/prod: while it is empty, the SDK sends nothing.
-        dsn: '%env(SENTRY_DSN)%'
-        # Errors only: tracing would wrap Doctrine, the cache, Twig and the HTTP client of every request.
-        tracing:
-            enabled: false
+        # The handlers of PHP errors that the SDK installs stay after a test, which PHPUnit reports as risky.
+        register_error_handler: false
+        options:
+            transport: App\Tests\Fake\FakeSentryTransport

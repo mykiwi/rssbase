@@ -11884,6 +11884,9 @@
         "security": {
             "$ref": "#/$defs/nodes/security"
         },
+        "sentry": {
+            "$ref": "#/$defs/nodes/sentry"
+        },
         "stimulus": {
             "$ref": "#/$defs/nodes/stimulus"
         },
@@ -11970,6 +11973,9 @@
                 "security": {
                     "$ref": "#/$defs/nodes/security"
                 },
+                "sentry": {
+                    "$ref": "#/$defs/nodes/sentry"
+                },
                 "services": true,
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
@@ -12003,99 +12009,6 @@
                 },
                 "web_profiler": {
                     "$ref": "#/$defs/nodes/web_profiler"
-                },
-                "zenstruck_messenger_monitor": {
-                    "$ref": "#/$defs/nodes/zenstruck_messenger_monitor"
-                }
-            },
-            "additionalProperties": false
-        },
-        "when@prod": {
-            "$ref": "#/$defs/types/object_null",
-            "properties": {
-                "asset_mapper": {
-                    "$ref": "#/$defs/nodes/asset_mapper"
-                },
-                "cache": {
-                    "$ref": "#/$defs/nodes/cache"
-                },
-                "doctrine": {
-                    "$ref": "#/$defs/nodes/doctrine"
-                },
-                "doctrine_migrations": {
-                    "$ref": "#/$defs/nodes/doctrine_migrations"
-                },
-                "framework": {
-                    "$ref": "#/$defs/nodes/framework"
-                },
-                "html_sanitizer": {
-                    "$ref": "#/$defs/nodes/html_sanitizer"
-                },
-                "http_client": {
-                    "$ref": "#/$defs/nodes/http_client"
-                },
-                "imports": true,
-                "live_component": {
-                    "$ref": "#/$defs/nodes/live_component"
-                },
-                "mercure": {
-                    "$ref": "#/$defs/nodes/mercure"
-                },
-                "messenger": {
-                    "$ref": "#/$defs/nodes/messenger"
-                },
-                "monolog": {
-                    "$ref": "#/$defs/nodes/monolog"
-                },
-                "parameters": true,
-                "property_access": {
-                    "$ref": "#/$defs/nodes/property_access"
-                },
-                "property_info": {
-                    "$ref": "#/$defs/nodes/property_info"
-                },
-                "rate_limiter": {
-                    "$ref": "#/$defs/nodes/rate_limiter"
-                },
-                "router": {
-                    "$ref": "#/$defs/nodes/router"
-                },
-                "scheduler": {
-                    "$ref": "#/$defs/nodes/scheduler"
-                },
-                "security": {
-                    "$ref": "#/$defs/nodes/security"
-                },
-                "sentry": {
-                    "$ref": "#/$defs/nodes/sentry"
-                },
-                "services": true,
-                "stimulus": {
-                    "$ref": "#/$defs/nodes/stimulus"
-                },
-                "symfonycasts_tailwind": {
-                    "$ref": "#/$defs/nodes/symfonycasts_tailwind"
-                },
-                "tales_from_a_dev_twig_extra_tailwind": {
-                    "$ref": "#/$defs/nodes/tales_from_a_dev_twig_extra_tailwind"
-                },
-                "translation": {
-                    "$ref": "#/$defs/nodes/translation"
-                },
-                "twig": {
-                    "$ref": "#/$defs/nodes/twig"
-                },
-                "twig_component": {
-                    "$ref": "#/$defs/nodes/twig_component"
-                },
-                "type_info": {
-                    "$ref": "#/$defs/nodes/type_info"
-                },
-                "uid": {
-                    "$ref": "#/$defs/nodes/uid"
-                },
-                "web_link": {
-                    "$ref": "#/$defs/nodes/web_link"
                 },
                 "zenstruck_messenger_monitor": {
                     "$ref": "#/$defs/nodes/zenstruck_messenger_monitor"
@@ -12161,6 +12074,9 @@
                 },
                 "security": {
                     "$ref": "#/$defs/nodes/security"
+                },
+                "sentry": {
+                    "$ref": "#/$defs/nodes/sentry"
                 },
                 "services": true,
                 "stimulus": {
@@ -12257,6 +12173,9 @@
                 },
                 "security": {
                     "$ref": "#/$defs/nodes/security"
+                },
+                "sentry": {
+                    "$ref": "#/$defs/nodes/sentry"
                 },
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
