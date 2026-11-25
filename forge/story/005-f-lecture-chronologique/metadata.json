@@ -19,6 +19,11 @@
       "date": "2026-11-25",
       "type": "Planification",
       "description": "Plan technique en 13 étapes : worker unique à quatre files, table compte ↔ flux, corps d'articles en fichiers SQLite par flux, relais d'images signé, article complet par le worker ; pitch corrigé (règles 8, 23, 25 à 28, 30, 35)."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Implémentation",
+      "description": "13 étapes livrées sur la branche feat/lecture-chronologique, CI=1 castor qa vert (455 tests default, 16 e2e, composer audit), image de production construite. Écarts : Schedule déplacé à l'étape 6 (un message planifié sans handler échoue chaque minute) ; FeedDocument, RefreshFeedHandler, ArticleContent et FeedList découpés en petites classes (complexité et nombre de dépendances bornés par Mago) ; requête de liste en option (c) « 51 premiers par flux puis fusion », mesurée à 2,4 ms contre 47 ms pour (a), sans index de plus ; index implicites de DBAL 4 sur article(feed_id) et account_feed(account_id) gardés plutôt que de retirer les relations ORM ; étape 10 commitée seule avec les images retirées du contenu jusqu'au relais ; relais signé sans hôte (les pages gardent l'adresse relative, seule acceptée par le nettoyeur) avec une expiration de 5 semaines arrondie à la semaine (UriSigner 8.2 l'exige, le cache du navigateur tient une semaine) ; PendingImport devenu la fenêtre d'écoute du compte, lue en session à chaque rendu ; Readability refusé sous 200 caractères de texte (il rend un menu sinon) ; FindFeedIcon envoyé par ArticleRecorder après l'état du flux (adresse du site à jour) ; page d'un article sans relecture du PDS, comme le plan le dit (un désabonnement fait ailleurs ne la ferme qu'à la prochaine ouverture d'une liste) ; memory_limit des tests porté à 512 Mio ; tests e2e repartis d'une lecture vide (un article laissé par un autre test faisait dépenser deux fois un jeton de rafraîchissement à usage unique). Non vérifié à la main : castor start, faute de compte AT Protocol de test."
     }
   ]
 }
