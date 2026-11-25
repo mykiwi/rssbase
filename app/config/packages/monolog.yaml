@@ -1,6 +1,13 @@
 monolog:
     channels: # To see all channels, run bin/console debug:autowiring logger
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+    handlers:
+        # The errors that the code of the application logs. The exceptions of the requests, of the worker and of the
+        # console are logged on other channels, and the listeners of the Sentry bundle capture them already.
+        sentry:
+            type: service
+            id: Sentry\Monolog\Handler
+            channels: [app]
 
 when@dev:
     monolog:

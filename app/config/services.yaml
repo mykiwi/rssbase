@@ -67,6 +67,12 @@ services:
             $client: '@feed.public_network_client'
             $maxBytes: 10485760
 
+    # The handler "sentry" of config/packages/monolog.yaml. A handler of type "service" takes its level from here.
+    # Without $fillExtraContext, the context of an entry (the DID of an import) stays out of the event.
+    Sentry\Monolog\Handler:
+        arguments:
+            $level: !php/enum Monolog\Level::Error
+
 when@test:
     parameters:
         # Every provider leads to the fake authorization server, which the test suite answers for.
