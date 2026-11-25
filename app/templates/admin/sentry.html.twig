@@ -25,22 +25,26 @@
     {% endfor %}
 
     <ul class="mt-8 flex flex-col gap-6">
-        {% for test in ['exception', 'worker', 'log'] %}
-            <li>
-                <form method="post" action="{{ path('admin_sentry_' ~ test) }}" class="flex flex-col gap-2" data-test="sentry-{{ test }}">
-                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
-                    {% if test == 'exception' %}
-                        <p>{{ 'admin.sentry.exception.text'|trans }}</p>
-                        <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.exception.button'|trans }}</button>
-                    {% elseif test == 'worker' %}
-                        <p>{{ 'admin.sentry.worker.text'|trans }}</p>
-                        <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.worker.button'|trans }}</button>
-                    {% else %}
-                        <p>{{ 'admin.sentry.log.text'|trans }}</p>
-                        <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.log.button'|trans }}</button>
-                    {% endif %}
-                </form>
-            </li>
-        {% endfor %}
+        <li>
+            <form method="post" action="{{ path('admin_sentry_exception') }}" class="flex flex-col gap-2" data-test="sentry-exception">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
+                <p>{{ 'admin.sentry.exception.text'|trans }}</p>
+                <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.exception.button'|trans }}</button>
+            </form>
+        </li>
+        <li>
+            <form method="post" action="{{ path('admin_sentry_worker') }}" class="flex flex-col gap-2" data-test="sentry-worker">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
+                <p>{{ 'admin.sentry.worker.text'|trans }}</p>
+                <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.worker.button'|trans }}</button>
+            </form>
+        </li>
+        <li>
+            <form method="post" action="{{ path('admin_sentry_log') }}" class="flex flex-col gap-2" data-test="sentry-log">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
+                <p>{{ 'admin.sentry.log.text'|trans }}</p>
+                <button type="submit" class="{{ button }} self-start">{{ 'admin.sentry.log.button'|trans }}</button>
+            </form>
+        </li>
     </ul>
 {% endblock %}
