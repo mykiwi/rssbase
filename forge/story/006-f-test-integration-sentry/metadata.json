@@ -1,0 +1,27 @@
+{
+  "version": 3,
+  "title": "Vérifier depuis l'administration que les erreurs de production arrivent dans Sentry, avec leur version",
+  "created": "2026-11-25",
+  "updated": "2026-11-25",
+  "tags": [
+    "sentry",
+    "admin"
+  ],
+  "changelog": [
+    {
+      "date": "2026-11-25",
+      "type": "Création",
+      "description": "Pitch rédigé : page /admin/sentry réservée aux administrateurs, état et version, trois déclenchements (exception, échec en arrière-plan, erreur journalisée) ; version = commit court sur chaque événement ; erreurs journalisées de niveau error envoyées à Sentry."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Planification",
+      "description": "Plan technique en 5 étapes : bundle Sentry dans tous les environnements avec FakeSentryTransport en test, ignore_exceptions pour les 4xx (envoyées aujourd'hui en prod), handler Monolog sur le canal app sans contexte, page /admin/sentry en POST + CSRF + flash, message de test sur async, SENTRY_RELEASE figé au build de app.nix depuis le tag de flake.nix."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Implémentation",
+      "description": "5 étapes livrées sur la branche feat/test-integration-sentry en 4 commits (198d757, e6daf8e, 27df2d9, 49e35ef), castor qa vert (468 tests default, 16 e2e). Écarts : ignore_exceptions livré seul en premier commit (fix d'un bug déjà en prod, prouvé par 3 tests qui échouent sans) ; register_error_handler: false en test (les gestionnaires d'erreurs PHP du SDK restent après un test, PHPUnit le signale risky) ; processeur KeepOnlyTheException abandonné (Sentry\\Monolog\\Handler n'envoie le contexte que si fillExtraContext, faux par défaut ; le test du DID échoue quand on l'active) ; tests fonctionnels découpés en SentryPageTest et SentryTriggersTest (limite de méthodes de Mago) et POST sans jeton au lieu d'un jeton littéral (règle no-literal-password) ; messenger:consume lancé depuis le conteneur, pas par l'Application de la console, dont le boot remet les services à zéro et vide le transport in-memory ; enum App\\Admin\\SentryTest pour les trois messages de test ; jeton admin_sentry ajouté aux stateless_token_ids comme les autres formulaires. Vérifié : nix build .#app compile SENTRY_RELEASE=<commit> dans .env.local.php. Non vérifié à la main : l'état « inactif » de la page en dev et l'événement reçu par le Sentry de production, faute de compte administrateur dans cette session."
+    }
+  ]
+}
