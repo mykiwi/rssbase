@@ -21,19 +21,19 @@ Run them from the repository root, through the dev shell:
 
 - `nix develop -c castor install`: installs the application.
 - `nix develop -c castor start`: serves it in the foreground on `http://localhost:8000`, or the next free port, with the worker of Messenger
-  (`messenger:consume async`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
+  (`messenger:consume async feeds_now scheduler_default feeds`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
   rebuilds the stylesheet and reloads the browser, but not the worker of Messenger: restart `castor start` after a change of its code. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
   it checks the formatting instead of fixing it and runs `composer audit`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
 - `nix develop -c castor docker:up`: serves `app/` mounted in the development image on `http://localhost:8080`, or the next free port. When the code
   changes, it restarts the workers and reloads the browser, but only `castor start` rebuilds the stylesheet. It runs no worker of Messenger and its
-  Mercure hub has no JWT key: the import of Skyreader does not run there. Its messages wait in the database of the workers,
+  Mercure hub has no JWT key: the import of Skyreader and the readings of the feeds do not run there. Its messages wait in the database of the workers,
   with the tokens of their account, until a worker of `castor start` consumes them. `castor docker:down` stops it.
 - `nix develop -c castor prod:build`: builds the production image, the application (`infra/packages/app.nix`) and its runtime, and loads it into
   Docker as `rssbase:<commit>` and `rssbase:latest`. The tag is the short hash of the commit it is built from, followed by `-dirty` when the tree has
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
-  `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the sessions and the shared cache in `/data`.
+  `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the contents of the articles (`articles/`), the sessions and the shared cache in `/data`.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
 - `nix develop -c castor prod:deploy`: builds the image of the last commit, refusing uncommitted changes, pushes it with skopeo to the registry
   of the VPS and deploys it with Dokploy, then waits for the result. It reads `RSSBASE_REGISTRY` (the registry host), `DOKPLOY_URL`,
@@ -82,6 +82,15 @@ Run them from the repository root, through the dev shell:
   the identity of a feed and the key of its record, are in `lexicons/`.
 - At the login of an account that has no subscription in RssBase, the worker of Messenger copies its RSS and Atom subscriptions of Skyreader, then
   publishes the end of the import on the Mercure hub, for the page of the account (`App\Subscription\Import`).
+- RssBase reads the followed feeds once for all their readers, in the worker of Messenger: each hour on the beat of `App\Feed\Refresh\FeedSchedule`,
+  while an account that follows the feed came back in the last 30 days, and at once when a reader waits (a new subscription, an import, a feed
+  not read for 2 hours at the opening of a page, "Refresh"). One worker consumes `async feeds_now scheduler_default feeds` in that order, so an
+  import passes first. The articles are public content of the sites, shared by their readers, never user data: their rows live in the `article`
+  table, their contents in one SQLite file per feed in `ARTICLES_DIR` (`App\Article\ArticleBodies`). `account_feed` is an index of the
+  subscriptions of each account, rebuilt from its PDS at each opening of "Articles", of a feed or of "Subscriptions": the lists join it, so an
+  account sees only the articles of its feeds.
+- The content of an article reaches a page only through `App\Article\ArticleContent`, which cleans it, and its images only through the signed
+  relay `/images`: the browser of a reader contacts no site but RssBase, YouTube and Vimeo.
 - Subscriptions are public by default and can be switched to private per feed. Read state and favorites are private, stored in spaces.
 - Read state is one cursor per feed (date of the last seen article), not a flag per article.
 - Feeds display chronologically. No ranking algorithm.
