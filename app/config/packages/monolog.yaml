@@ -8,6 +8,11 @@ monolog:
             type: service
             id: Sentry\Monolog\Handler
             channels: [app]
+        # Every entry of every channel, as a log of Sentry. The handler leaves out an entry that carries an exception,
+        # which the listeners of the bundle capture as an event.
+        sentry_logs:
+            type: service
+            id: Sentry\SentryBundle\Monolog\LogsHandler
 
 when@dev:
     monolog:

@@ -21,6 +21,10 @@ sentry:
                 mode: off
             http_bodies: []
             stack_frame_variables: false
+        # Every entry of the logs, with its context, which can hold DIDs, handles and the addresses of the feeds: the
+        # handler "sentry_logs" of config/packages/monolog.yaml. The SDK keeps the entries until the end of the
+        # request or of the command, and the worker sends them after each message (App\EventListener\SendLogsToSentry).
+        enable_logs: true
     # Errors only: tracing would wrap Doctrine, the cache, Twig and the HTTP client of every request.
     tracing:
         enabled: false

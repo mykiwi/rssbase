@@ -57,6 +57,12 @@ final class SentryTriggersTest extends WebTestCase
         $event = $this->theOnlyEvent();
         static::assertContains(SentryTestException::class, self::exceptionTypes($event));
         static::assertSame('test-release', $event->getRelease());
+        // The command runs without the console application, so only the worker sends the logs: the end of the
+        // command does not.
+        static::assertContains(
+            'Worker stopped due to maximum count of {count} messages processed',
+            FakeSentryTransport::logMessages(),
+        );
 
         $this->client->followRedirect();
         self::assertSelectorTextSame(
@@ -74,6 +80,7 @@ final class SentryTriggersTest extends WebTestCase
         static::assertSame(SentryTest::Log->message(), $event->getMessage());
         static::assertEquals(Severity::error(), $event->getLevel());
         static::assertSame('test-release', $event->getRelease());
+        static::assertContains(SentryTest::Log->message(), FakeSentryTransport::logMessages());
 
         $this->client->followRedirect();
         self::assertSelectorTextSame('[data-test="sentry-sent"]', text: 'The test error was logged.');

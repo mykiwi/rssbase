@@ -6,6 +6,7 @@ namespace App\Tests\Integration;
 
 use App\Tests\Fake\FakeSentryTransport;
 use Psr\Log\LoggerInterface;
+use Sentry\Logs\LogLevel;
 use Sentry\Severity;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -38,11 +39,18 @@ final class SentryLogsTest extends KernelTestCase
         static::assertStringNotContainsString(self::DID, (string) json_encode($events[0]->getExtra()));
     }
 
-    public function testAWarningStaysInTheLogs(): void
+    public function testAnEntryOfAnyLevelReachesTheLogsOfSentryWithItsChannelAndContext(): void
     {
-        $this->logger('logger')->warning('A reading of a feed did not start.');
+        $this->logger('logger')->debug('An import of Skyreader started.', ['did' => self::DID]);
+        $this->sendTheLogs();
 
         static::assertSame([], FakeSentryTransport::events());
+        $logs = FakeSentryTransport::logs();
+        static::assertCount(1, $logs);
+        static::assertSame('An import of Skyreader started.', $logs[0]->getBody());
+        static::assertEquals(LogLevel::debug(), $logs[0]->getLevel());
+        static::assertSame('app', $logs[0]->attributes()->get('channel')?->getValue());
+        static::assertSame(self::DID, $logs[0]->attributes()->get('did')?->getValue());
     }
 
     public function testAnErrorOfAnotherChannelIsLeftToTheListenersOfTheBundle(): void
@@ -50,8 +58,18 @@ final class SentryLogsTest extends KernelTestCase
         $this->logger('monolog.logger.request')->critical('Uncaught PHP Exception RuntimeException.', [
             'exception' => new \RuntimeException('A failure.'),
         ]);
+        $this->sendTheLogs();
 
         static::assertSame([], FakeSentryTransport::events());
+        static::assertSame([], FakeSentryTransport::logs());
+    }
+
+    /**
+     * What the end of a request, of a command or of a message of the worker does.
+     */
+    private function sendTheLogs(): void
+    {
+        \Sentry\logger()->flush();
     }
 
     private function logger(string $id): LoggerInterface

@@ -68,10 +68,15 @@ services:
             $maxBytes: 10485760
 
     # The handler "sentry" of config/packages/monolog.yaml. A handler of type "service" takes its level from here.
-    # Without $fillExtraContext, the context of an entry (the DID of an import) stays out of the event.
+    # Without $fillExtraContext, the context of an entry stays out of the event: the log of the entry carries it.
     Sentry\Monolog\Handler:
         arguments:
             $level: !php/enum Monolog\Level::Error
+
+    # The handler "sentry_logs" of config/packages/monolog.yaml, from the level debug.
+    Sentry\SentryBundle\Monolog\LogsHandler:
+        arguments:
+            $includeChannel: true
 
 when@test:
     parameters:
