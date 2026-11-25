@@ -13,7 +13,9 @@ Un contrôleur unique, `App\Controller\SentryController`, protégé par `#[IsGra
 
 La version est figée au build de l'application. `flake.nix` passe le commit court (`tag`) à `infra/packages/app.nix`, qui écrit `SENTRY_RELEASE=<commit>` dans `.env.prod.local` avant `composer dump-env prod`. Le bundle lit `release` dans `%env(default::SENTRY_RELEASE)%` par défaut, sans configuration de plus. FrankenPHP et le worker lisent le même `.env.local.php`.
 
-Les erreurs journalisées passent par un handler Monolog `Sentry\Monolog\Handler` de niveau `error`, limité au canal `app`. Les canaux `request`, `messenger` et `console`, où le framework journalise les exceptions que les listeners du bundle captent déjà, restent hors du handler : une exception n'est envoyée qu'une fois. Un processeur Monolog attaché à ce seul handler ne garde du contexte que la clé `exception`. Le `did` de `ImportFromSkyreaderHandler.php:119` et toute autre donnée du contexte ne partent donc pas.
+Les erreurs journalisées passent par un handler Monolog `Sentry\Monolog\Handler` de niveau `error`, limité au canal `app`. Les canaux `request`, `messenger` et `console`, où le framework journalise les exceptions que les listeners du bundle captent déjà, restent hors du handler : une exception n'est envoyée qu'une fois. Le handler ne recopie le contexte d'une entrée que si `fillExtraContext` est vrai, et il est faux par défaut : le `did` de `ImportFromSkyreaderHandler.php:119` et toute autre donnée du contexte ne partent pas, sans processeur.
+
+Le client Sentry passe en `data_collection` restrictif : ni utilisateur, ni cookies, ni chaîne de requête, ni corps de requête, ni arguments des frames de la pile. Sans ce réglage, le SDK joignait en mode legacy le `code` de `/oauth/callback`, le corps des formulaires et les arguments des fonctions, que PHP garde puisque `zend.exception_ignore_args` vaut `0`.
 
 ### Mécanismes mobilisés
 
@@ -24,7 +26,9 @@ Les erreurs journalisées passent par un handler Monolog `Sentry\Monolog\Handler
 - **`isCsrfTokenValid()` et `csrf_token()`**, sur le modèle de `SubscriptionsController::reauthorize` et `_reauthorize.html.twig`.
 - **Messages flash de la session** (`addFlash()`, `app.flashes`) : c'est leur premier usage dans l'application, et la page les affiche elle-même.
 - **Messenger** : `FailForSentry` est routé vers `async` (consommé en premier, `max_retries: 0`, sans transport d'échec). Le message échoue une fois et donne un seul événement. Il apparaît aussi dans l'historique de `/admin/messenger`.
-- **Handler Monolog de type `service`** sur `Sentry\Monolog\Handler`. Son niveau est passé au constructeur, puisque `type: service` ignore `level`. Le **processeur** est attaché par `#[AsMonologProcessor(handler: 'sentry')]`.
+- **Handler Monolog de type `service`** sur `Sentry\Monolog\Handler`. Son niveau est passé au constructeur, puisque `type: service` ignore `level`. Son `fillExtraContext`, faux par défaut, garde le contexte hors de l'événement.
+- **`data_collection` du SDK** (`user_info`, `cookies`, `url_query_params`, `http_bodies`, `stack_frame_variables`) : la politique de collecte du client, qui remplace le mode legacy.
+- **`register_error_handler: false` en test** : les gestionnaires d'erreurs PHP que le SDK installe restent après un test, et PHPUnit le signale comme risqué.
 - **`ignore_exceptions`** du SDK, comparé par `is_a()` (`vendor/sentry/sentry/src/Client.php:405`) : il écarte `HttpExceptionInterface` et les exceptions de sécurité `AccessDeniedException` et `AuthenticationException`. Le listener d'erreurs du bundle capte chaque `kernel.exception` sans filtre (`ErrorListener::handleExceptionEvent`), donc chaque 404 et chaque 403 de la prod arrive aujourd'hui dans Sentry. Toutes les exceptions HTTP levées par `src/` sont des 4xx.
 
 ### Alternatives écartées
@@ -53,18 +57,22 @@ Aucun impact modèle.
 | `app/src/Admin/SentryTestException.php` | Exception des tests, au message explicite (« test of the Sentry integration from /admin/sentry »). |
 | `app/src/Admin/FailForSentry.php` | Message Messenger du test en arrière-plan, sans donnée. |
 | `app/src/Admin/FailForSentryHandler.php` | Handler qui lève `SentryTestException`. |
-| `app/src/Logging/KeepOnlyTheException.php` | Processeur Monolog du handler `sentry` : retire du contexte tout ce qui n'est pas `exception`. |
+| `app/src/Admin/SentryTest.php` | Enum des trois tests (`exception`, `worker`, `log`) et de leur message. |
 | `app/templates/admin/sentry.html.twig` | État (actif ou non), version (ou « non versionné »), messages flash, trois formulaires. |
 | `app/tests/Fake/FakeSentryTransport.php` | Transport Sentry des tests : garde les événements, se vide entre deux tests. |
-| `app/tests/Functional/SentryPageTest.php` | Accès (Bob, Alice, visiteur), état et version, trois déclenchements, GET sans événement, 404 et 403 sans événement. |
+| `app/tests/Functional/SentryPageTest.php` | Accès (Bob, Alice, visiteur), état et version, GET sans événement, POST sans jeton refusé, 404 et 403 sans événement. |
+| `app/tests/Functional/SentryTriggersTest.php` | Les trois déclenchements : un événement chacun, la release de test, sans utilisateur ni arguments de frames. |
 | `app/tests/Integration/SentryLogsTest.php` | Handler Monolog : `error` sur `app` envoyé sans contexte, `warning` non envoyé, entrée d'un autre canal non envoyée. |
+| `app/tests/Integration/SentryDataCollectionTest.php` | Politique de collecte du client : ni utilisateur, ni chaîne de requête, ni corps. |
 
 ### Fichiers à modifier
 
 | Fichier | Modification |
 |---|---|
 | `app/config/bundles.php` | `SentryBundle` passe de `['prod' => true]` à `['all' => true]`. |
-| `app/config/packages/sentry.yaml` | La config sort de `when@prod` (DSN, traçage coupé) et ajoute `ignore_exceptions`. `when@test` branche `options.transport` sur `FakeSentryTransport`. |
+| `app/config/packages/sentry.yaml` | La config sort de `when@prod` (DSN, traçage coupé) et ajoute `ignore_exceptions` et `data_collection`. `when@test` branche `options.transport` sur `FakeSentryTransport` et coupe `register_error_handler`. |
+| `app/config/packages/csrf_protection.yaml` | Jeton `admin_sentry` dans les `stateless_token_ids`, comme les autres formulaires. |
+| `app/tests/Fake/FakeAtProtoNetwork.php` | `reset()` vide aussi `FakeSentryTransport`. |
 | `app/config/packages/monolog.yaml` | Handler `sentry` (`type: service`, `channels: [app]`) dans tous les environnements. |
 | `app/config/services.yaml` | Définition de `Sentry\Monolog\Handler` avec le hub et le niveau `error`, faute d'attribut possible sur une classe du vendor. |
 | `app/config/packages/messenger.yaml` | Routage de `FailForSentry` vers `async`. `when@test` : transport `in-memory://` dédié et routage de `FailForSentry` vers lui. |
@@ -97,11 +105,12 @@ Aucun impact modèle.
 | Code | Type | Ce qu'on vérifie |
 |---|---|---|
 | `SentryController` (GET) | functional | Bob voit la page, l'état actif et la version de `.env.test`. Alice reçoit 403 et un visiteur est redirigé vers `/login`, sur la page et sur les trois POST. GET n'ajoute aucun événement. |
-| `SentryController::exception` | functional | Avec le jeton : 500 et exactement un événement, qui porte `SentryTestException`, la release de test, ni utilisateur ni IP. Sans jeton valide : 403 et aucun événement. |
+| `SentryController::exception` | functional | Avec le jeton : 500 et exactement un événement, qui porte `SentryTestException`, la release de test, sans utilisateur ni arguments de frames. Sans jeton : 403 et aucun événement. |
 | `SentryController::worker`, `FailForSentryHandler` | functional | Redirection vers `/admin/sentry` avec le flash, aucun événement avant consommation. `messenger:consume <transport de test> --limit=1` produit exactement un événement `SentryTestException`. |
 | `SentryController::log` | functional | Redirection avec le flash et un événement de niveau `error` au message de test, sans `monolog.context` ni donnée de compte. |
 | `ignore_exceptions` | functional | Une 404 (adresse inconnue) et la 403 d'Alice n'ajoutent aucun événement. |
-| Handler `sentry`, `KeepOnlyTheException` | integration | `error` sur `app` avec `did` et `exception` en contexte : un événement avec l'exception et sans `did`. `warning` sur `app` : aucun événement. `error` sur `request` : aucun événement par le handler. |
+| Handler `sentry` | integration | `error` sur `app` avec `did` et `exception` en contexte : un événement avec l'exception et sans `did`. `warning` sur `app` : aucun événement. `error` sur `request` : aucun événement par le handler. |
+| `data_collection` | integration | La politique du client ne collecte ni l'utilisateur, ni la chaîne de requête (`code` de `/oauth/callback`), ni le corps. La requête elle-même n'est pas observable en test : le SDK lie son intégration au noyau du premier test du processus. |
 | `app.nix` (version) | manuel | `castor prod:build`, puis `bin/console sentry:test` dans le conteneur : l'événement reçu porte le commit court du tag de l'image. |
 
 **Hors scope tests** :
@@ -119,8 +128,8 @@ Aucun impact modèle.
    - Commitable seule : oui.
 
 2. [x] **Erreurs journalisées vers Sentry, sans contexte**
-   - Objectif : handler `sentry` sur `app` au niveau `error`, processeur `KeepOnlyTheException`.
-   - Fichiers : `monolog.yaml`, `services.yaml`, `src/Logging/KeepOnlyTheException.php`, `tests/Integration/SentryLogsTest.php`.
+   - Objectif : handler `sentry` sur `app` au niveau `error`, sans contexte.
+   - Fichiers : `monolog.yaml`, `services.yaml`, `tests/Integration/SentryLogsTest.php`.
    - Vérification : `SentryLogsTest` vert.
    - Commitable seule : oui.
 
@@ -144,12 +153,12 @@ Aucun impact modèle.
 
 ## Critères de sortie
 
-- [ ] En test, chaque exception non attrapée produit exactement un événement, et chaque 4xx aucun.
-- [ ] Une entrée `error` du canal `app` produit un événement sans les clés de contexte autres que `exception`, et une entrée `warning` n'en produit aucun.
-- [ ] Les événements de test portent la release de `.env.test`, sans utilisateur ni IP.
+- [x] En test, chaque exception non attrapée produit exactement un événement, et chaque 4xx aucun.
+- [x] Une entrée `error` du canal `app` produit un événement sans les clés de contexte autres que `exception`, et une entrée `warning` n'en produit aucun.
+- [x] Les événements de test portent la release de `.env.test`, sans utilisateur ni IP.
 - [ ] L'image construite par `castor prod:build` porte `SENTRY_RELEASE` égal à son tag.
-- [ ] `nix develop -c castor qa` vert, sans nouvelle régression.
-- [ ] Mago et symfony-lsp sans nouveau diagnostic.
+- [x] `nix develop -c castor qa` vert, sans nouvelle régression.
+- [x] Mago et symfony-lsp sans nouveau diagnostic.
 
 ## Risques et mitigations
 
@@ -159,7 +168,7 @@ Aucun impact modèle.
 | `composer dump-env prod` ignore `.env.prod.local` dans le build Nix | faible | L'étape 4 le vérifie dans l'image. En repli, la ligne s'ajoute à `.env.prod` dans le bac à sable du build. |
 | La dérivation `app` est reconstruite à chaque commit, même ceux qui ne touchent que `forge/` | certaine | C'est le choix assumé de l'utilisateur. L'image se reconstruisait déjà à chaque commit à cause de son tag. |
 | Un `ignore_exceptions` trop large masque une vraie panne | faible | `src/` ne lève que des 4xx. Une 5xx levée plus tard comme `HttpException` serait ignorée : `AGENTS.md` le signale. |
-| Le processeur `KeepOnlyTheException` touche aussi les autres handlers | faible | Il est attaché par `handler: 'sentry'` seulement. Après l'étape 2, `var/log/test.log` doit toujours montrer le `did` de l'entrée de `SentryLogsTest`. |
+| Un réglage de `fillExtraContext` ou du mode de collecte renvoie le contexte, l'URL complète ou les arguments des frames | faible | `SentryLogsTest`, `SentryTriggersTest` et `SentryDataCollectionTest` échouent dans ces trois cas. |
 
 ## Questions ouvertes
 

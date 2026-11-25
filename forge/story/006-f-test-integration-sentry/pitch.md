@@ -51,16 +51,16 @@ Deux trous de plus. Les erreurs que RssBase journalise sans planter, comme un im
 
 ## Critères d'acceptation
 
-- [ ] Un administrateur ouvre `/admin/sentry` et y lit si Sentry est actif et la version envoyée.
-- [ ] Un lecteur connecté qui n'est pas administrateur, ou un visiteur, est refusé sur `/admin/sentry` et sur ses trois déclenchements.
-- [ ] Le bouton « exception » affiche la page d'erreur du site et un événement de test arrive dans Sentry.
-- [ ] Le bouton « traitement en arrière-plan » ramène sur la page avec un message, et un seul événement de test arrive dans Sentry une fois le traitement pris.
-- [ ] Le bouton « erreur journalisée » ramène sur la page avec un message, et un événement de test arrive dans Sentry.
-- [ ] Chaque événement reçu dans Sentry porte l'identifiant court du commit déployé.
-- [ ] Une erreur journalisée par la production en dehors de la page, de niveau erreur, arrive dans Sentry ; un avertissement n'y arrive pas.
-- [ ] Ouvrir ou recharger `/admin/sentry` n'envoie aucun événement.
-- [ ] Les événements de test ne portent ni l'identité ni l'adresse IP de l'administrateur.
-- [ ] Les libellés de la page existent en français et en anglais.
+- [x] Un administrateur ouvre `/admin/sentry` et y lit si Sentry est actif et la version envoyée.
+- [x] Un lecteur connecté qui n'est pas administrateur, ou un visiteur, est refusé sur `/admin/sentry` et sur ses trois déclenchements.
+- [x] Le bouton « exception » affiche la page d'erreur du site et un événement de test arrive dans Sentry.
+- [x] Le bouton « traitement en arrière-plan » ramène sur la page avec un message, et un seul événement de test arrive dans Sentry une fois le traitement pris.
+- [x] Le bouton « erreur journalisée » ramène sur la page avec un message, et un événement de test arrive dans Sentry.
+- [x] Chaque événement reçu dans Sentry porte l'identifiant court du commit déployé.
+- [x] Une erreur journalisée par la production en dehors de la page, de niveau erreur, arrive dans Sentry ; un avertissement n'y arrive pas.
+- [x] Ouvrir ou recharger `/admin/sentry` n'envoie aucun événement.
+- [x] Les événements de test ne portent ni l'identité ni l'adresse IP de l'administrateur.
+- [x] Les libellés de la page existent en français et en anglais.
 
 ## Hors scope
 
@@ -78,7 +78,7 @@ Deux trous de plus. Les erreurs que RssBase journalise sans planter, comme un im
 - **Droits d'accès** : inchangés, la page reprend la règle des administrateurs existante.
 - **Cloisonnement des données** : non, la page ne montre aucune donnée de compte.
 - **Apparence / déclinaisons** : non.
-- **Exposition à des tiers** : oui, Sentry reçoit en plus les erreurs journalisées de la production et la version ; sans compte ni adresse IP (règle 10, principe 1).
+- **Exposition à des tiers** : oui, Sentry reçoit en plus les erreurs journalisées de la production et la version ; sans compte ni adresse IP (règle 10, principe 1). Il ne reçoit plus les réponses du site à un visiteur (adresse inconnue, accès refusé, connexion demandée), ni l'adresse complète d'une page, le contenu d'un formulaire ou les données internes d'une erreur.
 - **Emails / notifications** : non, les alertes éventuelles relèvent de la configuration de Sentry.
 - **Données existantes** : non.
 - **Comportement par défaut** : hors production, ou tant que la clé de Sentry n'est pas posée, rien n'est envoyé ; la page le dit.

@@ -32,6 +32,20 @@
       "date": "2026-11-25",
       "type": "Review",
       "description": "Prêt à commiter ; 2 importants et 1 mineur corrigés : [SECU] data_collection restrictif (ni chaîne de requête, ni corps, ni arguments des frames, ni cookies, ni utilisateur), [TEST] assertions vides sur la requête remplacées par les vars des frames et SentryDataCollectionTest, [STYLE] trois formulaires explicites. review.md conservé pour sa section Hors review."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Sync",
+      "description": "9 écarts dont 7 réalignés dans le plan et le pitch, 10/10 critères d'acceptation et 5/6 critères de sortie cochés, 2 dettes de vérification en environnement réel ; backlog réconcilié (lecture-chronologique livrée, MVP 3/3), stack.md édité."
+    },
+    {
+      "date": "2026-11-25",
+      "type": "Livraison",
+      "description": "Page /admin/sentry pour vérifier de bout en bout que les erreurs de production arrivent dans Sentry avec le commit du build, sans donnée de compte."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-11-25",
+    "release": null
+  }
 }
