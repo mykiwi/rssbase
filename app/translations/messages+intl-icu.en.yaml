@@ -78,7 +78,7 @@ articles.refresh.start: Refresh
 articles.refresh.running: Refreshing…
 articles.list.label: Articles
 articles.date.exact: '{at, date, medium}, {at, time, short} UTC'
-articles.reading_time: '{minutes, plural, one {# min read} other {# min read}}'
+articles.reading_time: '{minutes, number} min read'
 articles.original.text: Original
 articles.original.label: 'Read “{title}” on its site (opens in a new tab)'
 articles.pages.label: Other pages
