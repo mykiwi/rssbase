@@ -8,6 +8,9 @@ cache:
 
 when@test:
     cache:
+        # The counters of the rate limiters, read at run time: each process of paratest gives its own
+        # (tests/bootstrap.php), and they all share one compiled container.
+        directory: '%env(resolve:CACHE_APP_DIR)%'
         pools:
             # The fake network starts again with each test: a PDS kept from a previous test would be wrong.
             cache.account_pds:

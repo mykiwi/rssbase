@@ -190,7 +190,43 @@ function phpunit(#[AsRawTokens] array $rawTokens = []): int
     // The functional tests render pages, which need the stylesheet, and write to the database.
     \make('stylesheet', 'test-database');
 
-    return exit_code(['bin/phpunit', '--testsuite', 'default', ...$rawTokens]);
+    // paratest runs it in one process per core: tests/bootstrap.php gives each its own databases and directories. They
+    // share one container, compiled here once rather than by every process in its first test.
+    exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet']);
+    $log = context()->workingDirectory . '/var/phpunit/default.junit.xml';
+    $exitCode = exit_code(['vendor/bin/paratest', '--testsuite', 'default', '--log-junit', $log, ...$rawTokens]);
+    slow_tests($log);
+
+    return $exitCode;
+}
+
+/**
+ * The report of ergebnis/phpunit-slow-test-detector, from the JUnit log that paratest merges: the extension gives up in
+ * the workers of paratest, which run PHPUnit without output. Same limits: 500 ms, the 10 slowest.
+ */
+function slow_tests(string $log): void
+{
+    if (!is_file($log)) {
+        return;
+    }
+
+    $durations = [];
+    foreach (simplexml_load_file($log)->xpath('//testcase') ?: [] as $test) {
+        $duration = (float) $test['time'];
+        if ($duration > 0.5) {
+            $durations["{$test['class']}::{$test['name']}"] = $duration;
+        }
+    }
+
+    if ([] === $durations) {
+        return;
+    }
+
+    arsort($durations);
+    io()->writeln(\sprintf('Detected %d tests where the duration exceeded 0.500 s:', \count($durations)));
+    foreach (\array_slice($durations, 0, 10) as $test => $duration) {
+        io()->writeln(\sprintf('  %6.3f %s', $duration, $test));
+    }
 }
 
 /**
@@ -204,18 +240,19 @@ function e2e(#[AsRawTokens] array $rawTokens = []): int
     \make('stylesheet', 'chromium', 'e2e-database');
 
     // castor qa runs this suite at the same time as the default one. It has its own database, which app/Makefile
-    // migrates, its own directory of article contents, and its own share dir: the counters of the rate limiters live there, and a test of one suite that
-    // resets them would clear them in the middle of a test of the other. The container holds the share dir: the
-    // suite compiles its own, in its own cache dir.
-    return exit_code(
-        ['bin/phpunit', '--testsuite', 'e2e', ...$rawTokens],
-        context()->withEnvironment([
-            'DATABASE_URL' => 'sqlite:///%kernel.project_dir%/var/data_e2e.db',
-            'ARTICLES_DIR' => '%kernel.project_dir%/var/articles_e2e',
-            'APP_CACHE_DIR' => 'var/cache/e2e',
-            'APP_SHARE_DIR' => 'var/share/e2e',
-        ]),
-    );
+    // migrates, which tests/bootstrap.php copies for each process of paratest with a directory of article contents and
+    // a cache.app pool, where the counters of the rate limiters live: a test of one suite that resets them would clear
+    // them in the middle of a test of the other. It has its own cache dir, so that the two suites do not compile the
+    // same container at once. Four processes: each one runs a Chromium.
+    $context = context()->withEnvironment([
+        'DATABASE_URL' => 'sqlite:///%kernel.project_dir%/var/data_e2e.db',
+        'ARTICLES_DIR' => '%kernel.project_dir%/var/articles_e2e',
+        'APP_CACHE_DIR' => 'var/cache/e2e',
+        'APP_SHARE_DIR' => 'var/share/e2e',
+    ]);
+    exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet'], $context);
+
+    return exit_code(['vendor/bin/paratest', '--testsuite', 'e2e', '--processes', '4', ...$rawTokens], $context);
 }
 
 #[AsTask(description: 'Audits the Composer dependencies for security advisories')]
