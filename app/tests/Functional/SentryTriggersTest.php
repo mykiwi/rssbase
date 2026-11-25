@@ -42,8 +42,7 @@ final class SentryTriggersTest extends WebTestCase
         static::assertContains(SentryTestException::class, self::exceptionTypes($event));
         static::assertSame('test-release', $event->getRelease());
         static::assertNull($event->getUser());
-        static::assertStringNotContainsString('127.0.0.1', (string) json_encode($event->getRequest()));
-        static::assertStringNotContainsString(FakeAtProtoNetwork::BOB_DID, (string) json_encode($event->getRequest()));
+        static::assertSame([], self::frameVariables($event));
     }
 
     public function testAFailureInTheWorkerSendsOneEventOnceTheWorkerTakesIt(): void
@@ -104,6 +103,24 @@ final class SentryTriggersTest extends WebTestCase
         static::assertCount(1, $events);
 
         return $events[0];
+    }
+
+    /**
+     * The arguments of the functions of the stack trace, which can hold a DID, a handle or a code of authorization.
+     *
+     * @return array<string, mixed>
+     */
+    private static function frameVariables(Event $event): array
+    {
+        $variables = [];
+
+        foreach ($event->getExceptions() as $exception) {
+            foreach ($exception->getStacktrace()?->getFrames() ?? [] as $frame) {
+                $variables = [...$variables, ...$frame->getVars()];
+            }
+        }
+
+        return $variables;
     }
 
     /**
