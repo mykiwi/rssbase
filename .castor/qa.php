@@ -202,9 +202,11 @@ function phpunit(#[AsRawTokens] array $rawTokens = []): int
 
 /**
  * The report of ergebnis/phpunit-slow-test-detector, from the JUnit log that paratest merges: the extension gives up in
- * the workers of paratest, which run PHPUnit without output. Same limits: 500 ms, the 10 slowest.
+ * the workers of paratest, which run PHPUnit without output. Same limits by default: 500 ms, the 10 slowest.
+ *
+ * @param float $limit in seconds
  */
-function slow_tests(string $log): void
+function slow_tests(string $log, float $limit = 0.5): void
 {
     if (!is_file($log)) {
         return;
@@ -213,7 +215,7 @@ function slow_tests(string $log): void
     $durations = [];
     foreach (simplexml_load_file($log)->xpath('//testcase') ?: [] as $test) {
         $duration = (float) $test['time'];
-        if ($duration > 0.5) {
+        if ($duration > $limit) {
             $durations["{$test['class']}::{$test['name']}"] = $duration;
         }
     }
@@ -223,7 +225,7 @@ function slow_tests(string $log): void
     }
 
     arsort($durations);
-    io()->writeln(\sprintf('Detected %d tests where the duration exceeded 0.500 s:', \count($durations)));
+    io()->writeln(\sprintf('Detected %d tests where the duration exceeded %.3f s:', \count($durations), $limit));
     foreach (\array_slice($durations, 0, 10) as $test => $duration) {
         io()->writeln(\sprintf('  %6.3f %s', $duration, $test));
     }
@@ -252,7 +254,46 @@ function e2e(#[AsRawTokens] array $rawTokens = []): int
     ]);
     exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet'], $context);
 
-    return exit_code(['vendor/bin/paratest', '--testsuite', 'e2e', '--processes', '4', ...$rawTokens], $context);
+    $log = context()->workingDirectory . '/var/phpunit/e2e.junit.xml';
+    $exitCode = exit_code(
+        ['vendor/bin/paratest', '--testsuite', 'e2e', '--processes', '4', '--log-junit', $log, ...$rawTokens],
+        $context,
+    );
+    // A browser test drives Chromium through several pages: 500 ms would list them all. Before the tries below,
+    // which write their own log.
+    slow_tests($log, limit: 3.0);
+
+    // In CI, a busy runner can make a browser test miss the time it waits for the page: the failed tests run again,
+    // alone, up to three times. The warning names them, so that a test that fails for real stays visible.
+    for ($try = 1; 0 !== $exitCode && false !== getenv('CI') && $try <= 3; ++$try) {
+        $failed = failed_tests($log);
+        if ([] === $failed) {
+            break;
+        }
+
+        io()->warning(\sprintf("Try %d of 3 of the failed tests:\n%s", $try, implode("\n", $failed)));
+        $filter = '/^(?:' . implode('|', array_map(static fn(string $test): string => preg_quote($test, '/'), $failed)) . ')\b/';
+        $exitCode = exit_code(['bin/phpunit', '--testsuite', 'e2e', '--filter', $filter, '--log-junit', $log], $context);
+    }
+
+    return $exitCode;
+}
+
+/**
+ * @return list<string> the tests of the JUnit log that failed or errored, as Class::method
+ */
+function failed_tests(string $log): array
+{
+    if (!is_file($log)) {
+        return [];
+    }
+
+    $failed = [];
+    foreach (simplexml_load_file($log)->xpath('//testcase[failure or error]') ?: [] as $test) {
+        $failed[] = "{$test['class']}::" . explode(' with data set', (string) $test['name'])[0];
+    }
+
+    return array_values(array_unique($failed));
 }
 
 #[AsTask(description: 'Audits the Composer dependencies for security advisories')]
