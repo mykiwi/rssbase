@@ -1,13 +1,17 @@
-# The whole CI in one workflow: the QA on every push and pull request, then the deploy for main. One
-# workflow, not one per job: the workflows of a pipeline run in parallel, with no way for one to wait for
-# another. Only the steps of a workflow run in order, and a failed step stops the ones after it.
+# The whole CI in one workflow: the QA on every push to main and every pull request, then the deploy for
+# main. One workflow, not one per job: the workflows of a pipeline run in parallel, with no way for one to
+# wait for another. Only the steps of a workflow run in order, and a failed step stops the ones after it.
+#
+# Not on the push of another branch: pushing a branch, then its merge, started two pipelines at once, and
+# two VMs on the spindle made each run 2 to 5 times slower (the QA took 3 minutes instead of 50 seconds) and
+# timed out a browser test.
 #
 # Secrets of the repository, which the logs mask and the pull requests of forks do not get:
 # CACHIX_AUTH_TOKEN (allowed to write to the Cachix cache), TS_OAUTH_SECRET (OAuth client allowed to create
 # tag:ci keys), RSSBASE_REGISTRY, DOKPLOY_URL, DOKPLOY_APPLICATION_ID and DOKPLOY_API_KEY.
 when:
   - event: ["push"]
-    branch: ["**"]
+    branch: ["main"]
   - event: ["pull_request"]
     branch: ["main"]
   - event: ["manual"]

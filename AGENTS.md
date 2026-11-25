@@ -46,7 +46,8 @@ Run them from the repository root, through the dev shell:
   `DOKPLOY_APPLICATION_ID` and `DOKPLOY_API_KEY` from the environment, or else from `.env`, which Git ignores and `.env.dist` gives the shape of:
   no host name of the production belongs in this public repository.
   Both answer only on the tailnet. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
-  only steps run in order: it runs `castor qa` on each push, then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy.
+  only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
+  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy.
 - `nix develop -c castor nix:cache`: pushes the dev shell and the Composer and importmap downloads of `infra/packages/app.nix` to the Cachix cache named
   by `CACHIX_CACHE`, with the write token `CACHIX_AUTH_TOKEN`, both read like the settings of `prod:deploy`. CI takes from it (`NIX_CONFIG` in
   the workflow, not its `substituters` key, whose proxy refuses the nar names of Cachix) the project's builds of PHP and FrankenPHP,
