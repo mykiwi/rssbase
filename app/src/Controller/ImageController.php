@@ -54,9 +54,10 @@ final class ImageController extends AbstractController
     ];
 
     /**
-     * Seconds, and redirections, for an image: a slow site must not hold the workers of FrankenPHP.
+     * Seconds, and redirections, for an image: a slow site must not hold the workers of FrankenPHP, which serve every
+     * reader while the relay waits.
      */
-    private const float MAX_DURATION = 10.0;
+    private const float MAX_DURATION = 4.0;
     private const int MAX_REDIRECTS = 3;
 
     public function __construct(
