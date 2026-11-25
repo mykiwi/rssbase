@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../schema.json
+html_sanitizer:
+    sanitizers:
+        # The contents of the articles, which come from any site (App\Article\ArticleContent). The images point to the
+        # relay of RssBase, a relative address, and the only frames left are the players of YouTube and Vimeo.
+        article:
+            allow_safe_elements: true
+            allow_elements:
+                iframe: [src, title, width, height, allowfullscreen]
+            force_attributes:
+                a:
+                    target: _blank
+                    rel: noopener noreferrer
+                iframe:
+                    sandbox: allow-scripts allow-same-origin allow-presentation allow-popups
+                    referrerpolicy: strict-origin-when-cross-origin
+                    loading: lazy
+            allowed_link_schemes: [http, https, mailto]
+            allowed_media_schemes: [https]
+            allowed_media_hosts: [www.youtube-nocookie.com, player.vimeo.com]
+            allow_relative_medias: true
+            # A content is 1 MiB at most (App\Feed\FeedDocument::MAX_CONTENT_BYTES), a full article the same: the
+            # default of 20,000 characters would cut most articles.
+            max_input_length: 2097152

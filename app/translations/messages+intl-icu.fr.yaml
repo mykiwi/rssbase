@@ -85,6 +85,18 @@ articles.pages.label: Autres pages
 articles.pages.older: Articles plus anciens
 articles.pages.newer: Plus récents
 
+article.page_title: "{title}\u00A0: {app_name}"
+article.back: Articles
+article.author: 'Par {author}'
+article.original: Lire l’original
+article.no_content: Son flux ne publie aucun contenu pour cet article. Lisez-le sur son site.
+article.neighbors.label: Autres articles
+article.neighbors.previous: Précédent
+article.neighbors.previous_label: "Précédent\u00A0: {title}"
+article.neighbors.next: Suivant
+article.neighbors.next_label: "Suivant\u00A0: {title}"
+article.watch_video: Voir la vidéo
+
 feed.page_title: "{title}\u00A0: {app_name}"
 feed.back: Articles
 

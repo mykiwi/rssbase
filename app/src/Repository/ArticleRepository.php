@@ -8,6 +8,7 @@ use App\Article\ArticleLine;
 use App\Article\ArticlePage;
 use App\Article\FeedOfLine;
 use App\Article\ListCursor;
+use App\Article\ReadableArticle;
 use App\AtProto\Identity\Did;
 use App\Entity\Article;
 use App\Feed\Refresh\EntryRow;
@@ -115,15 +116,20 @@ final class ArticleRepository extends ServiceEntityRepository
     /**
      * A page of the articles of the feeds that the account follows, or of one of them. Without $after, the most
      * recent first, older than $before; with it, the oldest first, newer than $after. One more line than a page tells
-     * whether another page follows.
+     * whether another page follows. A limit of one gives the article next to the cursor.
      *
      * The list of all the feeds takes the first lines of each feed, through its index, then merges them: the sort
      * stays as small as a page per feed, whatever the number of articles of the feeds.
      *
      * @return list<ArticleLine>
      */
-    public function findLines(Did $did, ?string $feedKey, ?ListCursor $before, ?ListCursor $after): array
-    {
+    public function findLines(
+        Did $did,
+        ?string $feedKey,
+        ?ListCursor $before,
+        ?ListCursor $after,
+        int $limit = ArticlePage::SIZE + 1,
+    ): array {
         $newer = null !== $after;
         $cursor = $after ?? $before;
         $order = $newer ? 'ASC' : 'DESC';
@@ -131,7 +137,6 @@ final class ArticleRepository extends ServiceEntityRepository
             ? ''
             : \sprintf('AND (top.published_at, top.article_id) %s (:at, :id)', $newer ? '>' : '<');
         $feed = null === $feedKey ? '' : 'AND feed.record_key = :feed';
-        $limit = ArticlePage::SIZE + 1;
 
         $rows = $this
             ->getEntityManager()
@@ -165,21 +170,51 @@ final class ArticleRepository extends ServiceEntityRepository
                 ['at' => Types::DATETIME_IMMUTABLE, 'id' => ParameterType::BINARY],
             );
 
-        $lines = [];
-        foreach ($rows as $row) {
-            /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string} $row */
-            $lines[] = new ArticleLine(
-                new ListCursor(
-                    new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
-                    Uuid::fromBinary($row['article_id']),
-                ),
-                $row['title'],
-                $row['url'],
-                $row['reading_minutes'],
-                new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url']),
-            );
+        return array_map(self::line(...), $rows);
+    }
+
+    /**
+     * The article, when it belongs to a feed that the account follows.
+     */
+    public function findReadable(Did $did, Uuid $id): ?ReadableArticle
+    {
+        $row = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAssociative(<<<'SQL'
+                SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
+                    article.author, feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title,
+                    feed.icon_url, feed.site_url
+                FROM article
+                JOIN feed ON feed.feed_id = article.feed_id
+                JOIN account_feed ON account_feed.feed_id = article.feed_id
+                JOIN account ON account.account_id = account_feed.account_id
+                WHERE article.article_id = :id AND account.did = :did
+                SQL, ['id' => $id->toBinary(), 'did' => $did->value], ['id' => ParameterType::BINARY]);
+
+        if (false === $row) {
+            return null;
         }
 
-        return $lines;
+        /** @var array{author: ?string, site_url: ?string} $row */
+        return new ReadableArticle(self::line($row), $row['author'], $row['site_url']);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function line(array $row): ArticleLine
+    {
+        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string} $row */
+        return new ArticleLine(
+            new ListCursor(
+                new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
+                Uuid::fromBinary($row['article_id']),
+            ),
+            $row['title'],
+            $row['url'],
+            $row['reading_minutes'],
+            new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url']),
+        );
     }
 }

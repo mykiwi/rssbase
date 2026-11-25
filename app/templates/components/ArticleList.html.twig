@@ -39,11 +39,7 @@
         <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'articles.list.label'|trans }}" data-test="article-list">
             {% for line in page.lines %}
                 <li class="py-3" data-test="article">
-                    {% if line.url %}
-                        <a href="{{ line.url }}" target="_blank" rel="noopener noreferrer" class="block py-1 font-medium break-words underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-title">{{ line.title }}</a>
-                    {% else %}
-                        <span class="block py-1 font-medium break-words" data-test="article-title">{{ line.title }}</span>
-                    {% endif %}
+                    <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(feed ? {from: feed} : {})) }}" class="block py-1 font-medium break-words underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-title">{{ line.title }}</a>
                     <div class="flex flex-wrap items-center gap-x-4 text-sm text-(--px-text-2)">
                         <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-feed">
                             <twig:FeedIcon :url="line.feed.iconUrl" />

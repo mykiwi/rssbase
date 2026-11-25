@@ -1,0 +1,9 @@
+{% set html = this.html %}
+<div {{ attributes.defaults({class: 'mt-8'}) }} data-test="article-reader">
+    {% if html %}
+        {# The only content of a site that reaches a page: App\Article\ArticleContent cleaned it. #}
+        <div class="article-body" data-test="article-content">{{ html|raw }}</div>
+    {% else %}
+        <p class="border border-(--px-line) bg-(--px-panel) px-4 py-3 text-sm text-(--px-text-2)" data-test="article-no-content">{{ 'article.no_content'|trans }}</p>
+    {% endif %}
+</div>

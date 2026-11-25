@@ -85,6 +85,18 @@ articles.pages.label: Other pages
 articles.pages.older: Older articles
 articles.pages.newer: Newer
 
+article.page_title: '{title}: {app_name}'
+article.back: Articles
+article.author: 'By {author}'
+article.original: Read the original
+article.no_content: Its feed publishes no content for this article. Read it on its site.
+article.neighbors.label: Other articles
+article.neighbors.previous: Previous
+article.neighbors.previous_label: 'Previous: {title}'
+article.neighbors.next: Next
+article.neighbors.next_label: 'Next: {title}'
+article.watch_video: Watch the video
+
 feed.page_title: '{title}: {app_name}'
 feed.back: Articles
 

@@ -127,3 +127,89 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* The content of an article, from any site: App\Article\ArticleContent keeps the elements that these rules style. */
+.article-body {
+    line-height: 1.7;
+    overflow-wrap: break-word;
+
+    & > * + * {
+        margin-top: 1.1em;
+    }
+
+    & :is(h1, h2, h3, h4, h5, h6) {
+        margin-top: 1.6em;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    & h1, & h2 {
+        font-size: 1.35em;
+    }
+
+    & h3 {
+        font-size: 1.15em;
+    }
+
+    & a {
+        color: var(--px-brand);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    & :is(ul, ol) {
+        padding-left: 1.5em;
+    }
+
+    & ul {
+        list-style: disc;
+    }
+
+    & ol {
+        list-style: decimal;
+    }
+
+    & blockquote {
+        border-left: 3px solid var(--px-line);
+        padding-left: 1em;
+        color: var(--px-text-2);
+    }
+
+    & pre {
+        overflow-x: auto;
+        padding: 1em;
+        background: var(--px-panel);
+        font-size: 0.875em;
+    }
+
+    & code {
+        font-size: 0.9em;
+    }
+
+    & :is(img, video) {
+        max-width: 100%;
+        height: auto;
+    }
+
+    & iframe {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        border: 0;
+    }
+
+    & table {
+        display: block;
+        overflow-x: auto;
+        border-collapse: collapse;
+    }
+
+    & :is(th, td) {
+        border: 1px solid var(--px-line);
+        padding: 0.4em 0.6em;
+    }
+
+    & hr {
+        border-color: var(--px-line);
+    }
+}

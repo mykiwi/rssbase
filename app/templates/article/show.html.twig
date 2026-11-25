@@ -1,0 +1,55 @@
+{% extends 'site.html.twig' %}
+
+{% block title %}{{ 'article.page_title'|trans({title: article.line.title, app_name: app_name}) }}{% endblock %}
+
+{% block main_width %}max-w-2xl{% endblock %}
+
+{% block main %}
+    {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
+    {% set line = article.line %}
+    {% set list = from ? path('feeds_show', {key: from}) : path('feeds') %}
+    {%
+        set button = 'inline-flex min-h-11 items-center gap-1 border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) '
+            ~ focus
+    %}
+
+    <a href="{{ list }}" class="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="back-to-list"><span aria-hidden="true">←</span> {{ from ? line.feed.title : 'article.back'|trans }}</a>
+
+    <article class="mt-2">
+        <header>
+            <h1 class="text-3xl font-semibold tracking-tight break-words" data-test="article-title">{{ line.title }}</h1>
+            <div class="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-(--px-text-2)">
+                <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-feed">
+                    <twig:FeedIcon :url="line.feed.iconUrl" />
+                    <span class="truncate">{{ line.feed.title }}</span>
+                </a>
+                {% set at = line.place.publishedAt %}
+                <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
+                {% if article.author %}
+                    <span data-test="article-author">{{ 'article.author'|trans({author: article.author}) }}</span>
+                {% endif %}
+                {% if line.readingMinutes %}
+                    <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
+                {% endif %}
+            </div>
+            {% if line.url %}
+                <a href="{{ line.url }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex h-11 items-center gap-2 bg-(--px-brand) px-5 text-sm font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) {{ focus }}" data-test="article-original">{{ 'article.original'|trans }} <span aria-hidden="true">↗</span></a>
+            {% endif %}
+        </header>
+
+        <twig:ArticleReader :article="line.place.id.toRfc4122" />
+    </article>
+
+    {% if previous or next %}
+        <nav class="mt-10 flex items-center justify-between gap-3 border-t border-(--px-line) pt-6" aria-label="{{ 'article.neighbors.label'|trans }}" data-test="article-neighbors">
+            {% if previous %}
+                <a href="{{ path('article_show', {id: previous.place.id.toRfc4122}|merge(from ? {from: from} : {})) }}" class="{{ button }}" aria-label="{{ 'article.neighbors.previous_label'|trans({title: previous.title}) }}" data-test="previous"><span aria-hidden="true">←</span> {{ 'article.neighbors.previous'|trans }}</a>
+            {% else %}
+                <span></span>
+            {% endif %}
+            {% if next %}
+                <a href="{{ path('article_show', {id: next.place.id.toRfc4122}|merge(from ? {from: from} : {})) }}" class="{{ button }}" aria-label="{{ 'article.neighbors.next_label'|trans({title: next.title}) }}" data-test="next">{{ 'article.neighbors.next'|trans }} <span aria-hidden="true">→</span></a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}
