@@ -7,6 +7,8 @@ namespace App\Repository;
 use App\Article\ArticleLine;
 use App\Article\ArticlePage;
 use App\Article\FeedOfLine;
+use App\Article\Full\FullArticle;
+use App\Article\Full\FullState;
 use App\Article\ListCursor;
 use App\Article\ReadableArticle;
 use App\AtProto\Identity\Did;
@@ -183,8 +185,8 @@ final class ArticleRepository extends ServiceEntityRepository
             ->getConnection()
             ->fetchAssociative(<<<'SQL'
                 SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
-                    article.author, feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title,
-                    feed.icon_url, feed.site_url
+                    article.author, article.full_state, article.full_requested_at, feed.record_key,
+                    COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url, feed.site_url
                 FROM article
                 JOIN feed ON feed.feed_id = article.feed_id
                 JOIN account_feed ON account_feed.feed_id = article.feed_id
@@ -196,8 +198,75 @@ final class ArticleRepository extends ServiceEntityRepository
             return null;
         }
 
-        /** @var array{author: ?string, site_url: ?string} $row */
-        return new ReadableArticle(self::line($row), $row['author'], $row['site_url']);
+        /** @var array{author: ?string, site_url: ?string, full_state: ?string, full_requested_at: ?string} $row */
+        return new ReadableArticle(
+            self::line($row),
+            $row['author'],
+            $row['site_url'],
+            new FullArticle(
+                null === $row['full_state'] ? null : FullState::tryFrom($row['full_state']),
+                null === $row['full_requested_at']
+                    ? null
+                    : new \DateTimeImmutable($row['full_requested_at'], new \DateTimeZone('UTC')),
+            ),
+        );
+    }
+
+    /**
+     * Asks for the full article, unless it is fetched or a request is under way: the button serves once for all the
+     * readers of the feed.
+     *
+     * @return bool whether this request is the one to fetch it
+     */
+    public function requestFullText(Uuid $id, \DateTimeImmutable $now): bool
+    {
+        return 1 === $this->getEntityManager()->getConnection()->executeStatement(<<<'SQL'
+            UPDATE article SET full_state = 'requested', full_requested_at = :now
+            WHERE article_id = :id AND (
+                full_state IS NULL OR full_state = 'failed'
+                OR (full_state = 'requested' AND full_requested_at <= :timed_out)
+            )
+            SQL, [
+            'now' => $now,
+            'id' => $id->toBinary(),
+            'timed_out' => $now->modify(\sprintf('-%d seconds', FullArticle::TIMEOUT)),
+        ], ['now' => Types::DATETIME_IMMUTABLE, 'id' => ParameterType::BINARY, 'timed_out' => Types::DATETIME_IMMUTABLE]);
+    }
+
+    /**
+     * @return ?array{url: ?string, feedKey: string}
+     */
+    public function findForFullText(Uuid $id): ?array
+    {
+        $row = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAssociative(
+                'SELECT article.url, feed.record_key FROM article JOIN feed ON feed.feed_id = article.feed_id WHERE article_id = :id',
+                ['id' => $id->toBinary()],
+                ['id' => ParameterType::BINARY],
+            );
+
+        /** @var array{url: ?string, record_key: string}|false $row */
+        return false === $row ? null : ['url' => $row['url'], 'feedKey' => $row['record_key']];
+    }
+
+    /**
+     * @param ?int $readingMinutes the reading time of the full text, null to keep the one of the content of the feed
+     */
+    public function recordFullText(Uuid $id, FullState $state, ?int $readingMinutes): void
+    {
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(<<<'SQL'
+                UPDATE article SET full_state = :state, reading_minutes = COALESCE(:minutes, reading_minutes)
+                WHERE article_id = :id
+                SQL, [
+                'state' => $state->value,
+                'minutes' => $readingMinutes,
+                'id' => $id->toBinary(),
+            ], ['id' => ParameterType::BINARY]);
     }
 
     /**

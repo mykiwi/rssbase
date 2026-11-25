@@ -95,6 +95,11 @@ article.neighbors.previous: Précédent
 article.neighbors.previous_label: "Précédent\u00A0: {title}"
 article.neighbors.next: Suivant
 article.neighbors.next_label: "Suivant\u00A0: {title}"
+article.full.hint: Son flux ne publie peut-être qu’un résumé.
+article.full.fetch: Récupérer l’article complet
+article.full.under_way: Récupération de l’article complet sur son site…
+article.full.failed: L’article complet n’a pas pu être récupéré sur son site. Voici ce que publie son flux.
+article.full.too_many: Vous avez demandé beaucoup d’articles complets en peu de temps. Attendez une minute, puis réessayez.
 article.watch_video: Voir la vidéo
 
 feed.page_title: "{title}\u00A0: {app_name}"

@@ -95,6 +95,11 @@ article.neighbors.previous: Previous
 article.neighbors.previous_label: 'Previous: {title}'
 article.neighbors.next: Next
 article.neighbors.next_label: 'Next: {title}'
+article.full.hint: Its feed may publish only a summary.
+article.full.fetch: Get the full article
+article.full.under_way: Getting the full article from its site…
+article.full.failed: The full article couldn’t be got from its site. Here is what its feed publishes.
+article.full.too_many: You asked for many full articles in a short time. Wait a minute, then try again.
 article.watch_video: Watch the video
 
 feed.page_title: '{title}: {app_name}'

@@ -1,5 +1,37 @@
+{% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
+{% set readable = this.readable %}
+{% set full = readable ? readable.full %}
+{% set under_way = full and this.fullArticles.underWay(full) %}
+{% set listening = full ? this.fullArticles.listening(full) %}
+{% set listener = {} %}
+{% if listening %}
+    {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
+    {% set listener = stimulus_controller('account-listener', {
+        url: mercure(listening.topic, {subscribe: listening.topic, additionalClaims: {exp: listening.endsAt}}),
+    }) %}
+{% endif %}
 {% set html = this.html %}
-<div {{ attributes.defaults({class: 'mt-8'}) }} data-test="article-reader">
+
+<div {{ attributes.defaults(listener).defaults({class: 'mt-6'}) }} data-test="article-reader">
+    {% if readable and readable.line.url and not full.fetched %}
+        <div class="mb-6 flex flex-col gap-2 border-y border-(--px-line) py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p role="status" class="text-sm text-(--px-text-2)" data-test="full-status">
+                {%- if under_way -%}
+                    {{ 'article.full.under_way'|trans }}
+                {%- elseif tooManyRequests -%}
+                    <span class="text-(--px-error)">{{ 'article.full.too_many'|trans }}</span>
+                {%- elseif this.fullArticles.failed(full) -%}
+                    <span class="text-(--px-error)" data-test="full-failed">{{ 'article.full.failed'|trans }}</span>
+                {%- else -%}
+                    {{ 'article.full.hint'|trans }}
+                {%- endif -%}
+            </p>
+            {% if not under_way %}
+                <button type="button" data-action="live#action" data-live-action-param="fetchFull" class="inline-flex min-h-11 shrink-0 items-center border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="fetch-full">{{ 'article.full.fetch'|trans }}</button>
+            {% endif %}
+        </div>
+    {% endif %}
+
     {% if html %}
         {# The only content of a site that reaches a page: App\Article\ArticleContent cleaned it. #}
         <div class="article-body" data-test="article-content">{{ html|raw }}</div>

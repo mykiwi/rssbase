@@ -32,3 +32,9 @@ rate_limiter:
             policy: sliding_window
             limit: 600
             interval: '1 minute'
+        # Per account (its DID): the full articles that an account asks for (App\Twig\Components\ArticleReader), one
+        # page of a site each.
+        full_articles:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Article;
 
+use App\Article\Full\FullArticle;
+
 /**
  * An article of a feed that the account follows, as its page shows it.
  */
@@ -17,6 +19,7 @@ final readonly class ReadableArticle
         public ArticleLine $line,
         public ?string $author,
         public ?string $siteUrl,
+        public FullArticle $full,
     ) {}
 
     /**
