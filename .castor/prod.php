@@ -3,11 +3,13 @@
 namespace prod;
 
 use Castor\Attribute\AsOption;
+use Castor\Attribute\AsRawTokens;
 use Castor\Attribute\AsTask;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 use function Castor\capture;
 use function Castor\context;
+use function Castor\exit_code;
 use function Castor\http_client;
 use function Castor\io;
 use function Castor\run;
@@ -52,8 +54,7 @@ function deploy(): void
     }
 
     io()->section('Deploying with Dokploy');
-    $api = static fn(string $method, string $route, array $options): ResponseInterface => http_client()
-        ->request($method, "{$dokploy}/api/{$route}", ['headers' => ['x-api-key' => $env['DOKPLOY_API_KEY']], ...$options]);
+    $api = dokploy();
     $applicationId = $env['DOKPLOY_APPLICATION_ID'];
 
     // Dokploy answers these two with a bare "true", not an object. getContent() waits for the answer
@@ -85,6 +86,46 @@ function deploy(): void
     }
 
     throw new \RuntimeException("The deploy of {$remote} did not finish in 10 minutes: see {$dokploy}.");
+}
+
+/**
+ * @param list<string> $rawTokens
+ */
+#[AsTask(description: 'Opens Ember in the production container, over SSH on the host of Dokploy')]
+function ember(#[AsRawTokens] array $rawTokens = []): int
+{
+    $env = \settings('DOKPLOY_URL', 'DOKPLOY_APPLICATION_ID');
+    $api = dokploy();
+
+    // Dokploy gives the server, the application and its container: none of them is written here.
+    $application = $api('GET', 'application.one', ['query' => ['applicationId' => $env['DOKPLOY_APPLICATION_ID']]])->toArray();
+    if (null !== $application['serverId']) {
+        throw new \RuntimeException('The application runs on a server of Dokploy other than its own host, which prod:ember does not reach.');
+    }
+
+    // The stopped containers of the previous deploys are listed too.
+    $containers = $api('GET', 'docker.getContainersByAppNameMatch', ['query' => ['appName' => $application['appName']]])->toArray();
+    $running = array_values(array_filter($containers, static fn(array $container): bool => 'running' === $container['state']));
+    $container = $running[0]['containerId'] ?? throw new \RuntimeException('No container of the application is running.');
+
+    // ssh joins its arguments into one command for the shell of the host. Dokploy does not know the user of its own host,
+    // and debian reaches the socket of Docker only through sudo.
+    $command = implode(' ', array_map(escapeshellarg(...), ['sudo', 'docker', 'exec', '-it', $container, 'ember', ...$rawTokens]));
+    $host = 'debian@' . parse_url($env['DOKPLOY_URL'], \PHP_URL_HOST);
+
+    return exit_code(['ssh', '-t', $host, $command], context: context()->withTty());
+}
+
+/**
+ * @return \Closure(string, string, array<string, mixed>): ResponseInterface
+ */
+function dokploy(): \Closure
+{
+    $env = \settings('DOKPLOY_URL', 'DOKPLOY_API_KEY');
+    $url = rtrim($env['DOKPLOY_URL'], '/');
+
+    return static fn(string $method, string $route, array $options): ResponseInterface => http_client()
+        ->request($method, "{$url}/api/{$route}", ['headers' => ['x-api-key' => $env['DOKPLOY_API_KEY']], ...$options]);
 }
 
 /**

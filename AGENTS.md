@@ -35,7 +35,7 @@ Run them from the repository root, through the dev shell:
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
   `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the contents of the articles (`articles/`), the sessions and the shared cache in `/data`.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
-  `docker exec -it <container> ember` shows its traffic and the threads and workers of FrankenPHP, from the admin endpoint and the
+  `castor prod:ember` shows its traffic and the threads and workers of FrankenPHP with Ember, from the admin endpoint and the
   `metrics` option of Caddy that the image turns on.
   Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`), whose
   `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. Without a DSN (dev, CI), the SDK sends nothing. The errors that
@@ -50,6 +50,9 @@ Run them from the repository root, through the dev shell:
   Both answer only on the tailnet. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
   pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy.
+- `nix develop -c castor prod:ember`: opens Ember in the running production container, through SSH as `debian`, and sudo for Docker, on the host of `DOKPLOY_URL`. Dokploy
+  gives the container, through the `DOKPLOY_*` settings of `prod:deploy`, so that no name of the production is written in the repository. The arguments go to
+  Ember (`castor prod:ember status`).
 - `nix develop -c castor nix:cache`: pushes the dev shell and the Composer and importmap downloads of `infra/packages/app.nix` to the Cachix cache named
   by `CACHIX_CACHE`, with the write token `CACHIX_AUTH_TOKEN`, both read like the settings of `prod:deploy`. CI takes from it (`NIX_CONFIG` in
   the workflow, not its `substituters` key, whose proxy refuses the nar names of Cachix) the project's builds of PHP and FrankenPHP,
