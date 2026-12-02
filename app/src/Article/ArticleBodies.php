@@ -63,6 +63,23 @@ final readonly class ArticleBodies
     }
 
     /**
+     * Deletes the file of a feed, with the files that SQLite keeps beside it in WAL mode. The worker, which alone writes
+     * them, calls it: no write can recreate the file meanwhile.
+     */
+    public function forget(string $feedKey): void
+    {
+        $file = $this->file($feedKey);
+
+        foreach ([$file, "{$file}-wal", "{$file}-shm"] as $path) {
+            if (!is_file($path)) {
+                continue;
+            }
+
+            unlink($path);
+        }
+    }
+
+    /**
      * An article whose content was never written, or whose file is missing, has an empty body: the article shows
      * without its content, with its link to the site.
      */

@@ -10,8 +10,8 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Puts in the queue the feeds whose reading is due and that an account came back to read in the last 30 days, and
- * removes from the index the accounts that have not come back since.
+ * Puts in the queue the feeds whose reading is due and that an account came back to read in the last 30 days,
+ * removes from the index the accounts that have not come back since, and erases the private feeds that nobody follows.
  */
 #[AsMessageHandler]
 final readonly class RefreshDueFeedsHandler
@@ -30,6 +30,7 @@ final readonly class RefreshDueFeedsHandler
         private FeedRepository $feeds,
         private AccountFeedRepository $index,
         private Readings $readings,
+        private ForgottenFeeds $forgotten,
         private ClockInterface $clock,
     ) {}
 
@@ -39,6 +40,7 @@ final readonly class RefreshDueFeedsHandler
         $since = $now->modify(\sprintf('-%d days', self::ABSENCE_DAYS));
 
         $this->index->removeAbsentSince($since);
+        $this->forgotten->erase();
         $this->readings->hourly($this->feeds->takeDue($now, $since, self::BATCH));
     }
 }
