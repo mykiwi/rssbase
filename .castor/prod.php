@@ -206,7 +206,14 @@ function hashes(
  */
 function playwright_browsers(string $file, bool $check): void
 {
-    $installed = context()['root_dir'] . '/app/vendor/playwright-php/playwright/bin/node_modules/playwright-core/browsers.json';
+    // playwright-install uses pnpm when it is on the PATH. pnpm does not hoist playwright-core next to playwright, it puts it
+    // next to the target of the playwright link. npm puts it next to playwright: both are found from the resolved link.
+    $playwright = realpath(context()['root_dir'] . '/app/vendor/playwright-php/playwright/bin/node_modules/playwright');
+    if (false === $playwright) {
+        throw new \RuntimeException('The Playwright server is not installed: run castor install.');
+    }
+
+    $installed = \dirname($playwright) . '/playwright-core/browsers.json';
     $browsers = array_column(json_decode(file_get_contents($installed), true, flags: \JSON_THROW_ON_ERROR)['browsers'], null, 'name');
     $wanted = array_intersect_key($browsers['chromium-headless-shell'], ['revision' => true, 'browserVersion' => true]);
 
