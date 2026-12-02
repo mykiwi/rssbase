@@ -18,7 +18,7 @@ Aucun verrou. Un déplacement écrit la nouvelle copie avant de supprimer l'anci
 - **Interface et service d'assemblage** : `SubscriptionStore`, trois implémentations, `Subscriptions` garde son API. Les écritures passent par `com.atproto.repo.applyWrites` ou `com.atproto.space.applyWrites`.
 - **DPoP et `PdsNonce`** : réutilisés pour les lectures du space, aujourd'hui anonymes. La preuve est signée pour `GET`, sans la query.
 - **Création à la demande** : un `SpaceNotFound` à l'écriture crée l'espace puis rejoue. `SpaceAlreadyExists` vaut un succès. Un espace absent à la lecture vaut une liste vide.
-- **Scope à collections nommées** : `space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=update&action=delete&manage=create`. Le serveur de référence n'a alors pas besoin de résoudre le type pour connecter.
+- **Scope à collections nommées** : `space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=update&action=delete&manage=create`. Le serveur de référence n'a alors pas besoin de résoudre le type pour connecter. → livré sans `action=update` : RssBase crée ou supprime un abonnement, il ne le modifie jamais (moindre privilège). L'ajouter plus tard redemandera l'accord de chaque compte.
 - **Second essai sans le space** : sur `invalid_scope` à la demande d'autorisation, RssBase redemande le scope actuel. Couvre un fournisseur qui refuse un scope inconnu et un document de client en cache.
 - **`LoginSuccessEvent`** : déplacement du repli vers le space quand l'accès est accordé, retrait des lignes `Space` quand il est refusé. Une panne est journalisée sans adresse et n'empêche pas la connexion.
 - **Live Component** `FeedList` : bascule, confirmation en ligne, retour « Annuler » qui garde l'emplacement.
@@ -257,7 +257,7 @@ Tout se fait sur une branche : un push sur `main` déploie. `castor qa` après c
 - [ ] `EXPLAIN` avant et après consigné pour `follow()`, la purge et le repli. → après seulement, sur 2 000 comptes, 10 000 flux et 60 000 lignes d'index : `follow()` (lecture, écriture, marque), `forgetPlace` et le repli passent tous par un index, sous 0,4 ms. Purge sur 49 000 flux : 8,75 ms sans index, 1,18 ms avec un index partiel, écarté (reconstruction de la table). L'avant n'est mesuré que pour la purge.
 - [x] Migrations jouées sur une copie de base, `down()` compris. → comptes, flux, index et articles conservés.
 - [ ] `_lexicon.feed.rssbase.io` répond et le type est publié avant la fusion. → à faire par l'utilisateur (`castor lexicon:publish`, puis l'enregistrement DNS).
-- [ ] `CI=1 castor qa` vert.
+- [x] `CI=1 castor qa` vert.
 
 ## Risques et mitigations
 

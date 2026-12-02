@@ -23,6 +23,16 @@
       "date": "2026-12-02",
       "type": "Implémentation",
       "description": "12 étapes livrées, `CI=1 castor qa` vert (534 tests, 15 e2e), relecture indépendante : 4 défauts mineurs corrigés. Écarts : essai réel après l'étape 6, en production par /admin/spaces, au lieu d'un script jetable ; doctrine:migrations:diff, MakerBundle absent ; purge sans index, mesurée ; WriteAnswer renommé PdsAnswer, car il sert aussi au space ; classes découpées pour les limites de Mago ; réparation dans Subscriptions::of ; « Approuver de nouveau » revient sur Abonnements, avec la saisie ; tâche du hash Playwright adaptée à pnpm ; mise en page mobile ; essai Bluesky abandonné par l'utilisateur ; EXPLAIN « avant » de follow() non mesuré."
+    },
+    {
+      "date": "2026-12-02",
+      "type": "Review",
+      "description": "Revue ouverte : CORRECTIONS REQUISES, 0 bloquant, 6 importants, 14 mineurs."
+    },
+    {
+      "date": "2026-12-02",
+      "type": "Review",
+      "description": "Prêt à commiter ; 6 importants et 14 mineurs corrigés : [PLAN] scope refusé par le fournisseur pris pour un refus, [I18N] aide de « Privé », [A11Y] région de statut et libellé accessible, [DOC] docblocks faux, [TEST] règle 17, [PERF] un composant Live par ligne et sonde « inconnu », [ARCHI] client XRPC commun, [CONV] littéraux, [UX] export et règle 13 sur « Articles », [TEST] vrai client et règles 1, 5, 6, 7, 15, 19, 22 ; écart `action=update` écrit au plan."
     }
   ]
 }
