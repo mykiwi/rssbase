@@ -88,9 +88,9 @@ final class RefreshDueFeedsTest extends KernelTestCase
         static::assertSame('2026-11-25 13:00:00', $this->connection->fetchOne('SELECT next_fetch_at FROM feed'));
     }
 
-    public function testTheIndexOfAnAccountAbsentFor30DaysIsRemoved(): void
+    public function testTheIndexOfAnAccountAbsentFor30DaysIsRemovedWithItsPrivateFeeds(): void
     {
-        $this->visit(self::ABSENT, ['https://absent.fake.test/feed.xml']);
+        $this->visit(self::ABSENT, ['https://absent.fake.test/feed.xml?token=s3cr3t'], Place::Space);
         $this->visit(self::READER, ['https://read.fake.test/feed.xml']);
         $this->clock->sleep((30 * 86_400) + 1);
         self::service(AccountRepository::class)->recordVisit(Did::fromString(self::READER), $this->clock->now());
@@ -103,6 +103,10 @@ final class RefreshDueFeedsTest extends KernelTestCase
                 'SELECT account.did FROM account_feed JOIN account ON account.account_id = account_feed.account_id',
             ),
         );
+        static::assertSame(
+            ['https://read.fake.test/feed.xml'],
+            $this->connection->fetchFirstColumn('SELECT url FROM feed'),
+        );
     }
 
     /**
@@ -110,7 +114,7 @@ final class RefreshDueFeedsTest extends KernelTestCase
      *
      * @param list<string> $feeds
      */
-    private function visit(string $did, array $feeds): void
+    private function visit(string $did, array $feeds, Place $place = Place::Repository): void
     {
         $now = $this->clock->now();
         self::service(AccountRepository::class)->recordVisit(Did::fromString($did), $now);
@@ -123,7 +127,7 @@ final class RefreshDueFeedsTest extends KernelTestCase
                         null,
                         null,
                         $now,
-                        Copies::one(Place::Repository, key: 'key'),
+                        Copies::one($place, key: 'key'),
                     ),
                     $feeds,
                 ),

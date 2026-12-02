@@ -141,6 +141,7 @@ final class SubscribeFailureTest extends WebTestCase
         self::assertSelectorExists('[data-test="no-write"] button[data-test="reauthorize"]');
         self::assertSelectorTextSame('[data-test="feed-title"]', text: 'Known');
         self::assertSelectorNotExists('[data-test="unsubscribe"]');
+        self::assertSelectorNotExists('[data-test="toggle-visibility"]');
 
         $this->client->request('POST', uri: '/subscriptions', parameters: [
             'address' => 'https://blog.fake.test/feed.xml',
