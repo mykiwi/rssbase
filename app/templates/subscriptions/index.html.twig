@@ -45,9 +45,6 @@
             {% endif %}
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
         </form>
-        {% if error and error.message == 'subscriptions.error.private_needs_approval' %}
-            {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-3'}) }}
-        {% endif %}
     {% else %}
         <section class="mt-8 border border-(--px-line) bg-(--px-panel) px-6 py-6" data-test="no-write">
             <h2 class="font-medium">{{ 'subscriptions.no_write.title'|trans }}</h2>

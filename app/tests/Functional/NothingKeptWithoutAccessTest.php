@@ -42,6 +42,7 @@ final class NothingKeptWithoutAccessTest extends WebTestCase
         $this->subscribePrivately();
 
         self::assertSelectorTextContains('[data-test="subscribe-error"]', text: 'approve RssBase again');
+        static::assertCount(1, $this->client->getCrawler()->filter('[data-test="reauthorize"]'));
         self::assertNothingKept();
     }
 

@@ -14,6 +14,7 @@ use App\Repository\AccountFeedRepository;
 use App\Security\AtProtoUser;
 use App\Subscription\LibraryAccess;
 use App\Subscription\Place;
+use App\Subscription\PrivateNotice;
 use App\Subscription\Store\SessionPds;
 use App\Subscription\Store\Stores;
 use App\Subscription\Subscription;
@@ -30,8 +31,6 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  */
 final readonly class SpaceAccessOnLoginListener
 {
-    public const string MOVED = 'moved';
-
     public function __construct(
         private SessionPds $session,
         private Stores $stores,
@@ -60,7 +59,7 @@ final readonly class SpaceAccessOnLoginListener
             if ($this->moveKept($user->did)) {
                 $session = $event->getRequest()->getSession();
                 if ($session instanceof FlashBagAwareSessionInterface) {
-                    $session->getFlashBag()->add('subscriptions', self::MOVED);
+                    $session->getFlashBag()->add(PrivateNotice::FLASH, PrivateNotice::MOVED);
                 }
             }
         } catch (AccountNotFound|ProviderUnreachable|SpaceRefused|WriteRefused $exception) {

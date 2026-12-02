@@ -1,7 +1,7 @@
 {# The notices of the private subscriptions, which "Articles" shows too: the login leads there. #}
-{% for notice in app.flashes('subscriptions') %}
+{% for notice in app.flashes(constant('App\\Subscription\\PrivateNotice::FLASH')) %}
     <p class="mt-6 border-l-2 border-(--px-brand) pl-4" role="status" data-test="subscriptions-notice">
-        {%- if notice == 'kept_locally' -%}
+        {%- if notice == constant('App\\Subscription\\PrivateNotice::KEPT_LOCALLY') -%}
             {{ 'subscriptions.private.kept_locally'|trans }}
         {%- else -%}
             {{ 'subscriptions.private.moved'|trans }}

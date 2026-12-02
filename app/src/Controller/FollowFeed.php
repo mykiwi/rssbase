@@ -12,6 +12,7 @@ use App\Feed\Feed;
 use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\LibraryState;
 use App\Subscription\Place;
+use App\Subscription\PrivateNotice;
 use App\Subscription\SubscriptionDraft;
 use App\Subscription\Subscriptions;
 use App\Subscription\Visibility;
@@ -28,13 +29,6 @@ use Symfony\Component\Translation\TranslatableMessage;
  */
 final readonly class FollowFeed
 {
-    /**
-     * The key of the flash messages of "Subscriptions".
-     */
-    public const string NOTICE = 'subscriptions';
-
-    public const string KEPT_LOCALLY = 'kept_locally';
-
     public function __construct(
         private Subscriptions $subscriptions,
         private SubscriptionsPage $page,
@@ -75,7 +69,7 @@ final readonly class FollowFeed
 
         $session = $request->getSession();
         if (Place::Local === $place && $session instanceof FlashBagAwareSessionInterface) {
-            $session->getFlashBag()->add(self::NOTICE, self::KEPT_LOCALLY);
+            $session->getFlashBag()->add(PrivateNotice::FLASH, PrivateNotice::KEPT_LOCALLY);
         }
 
         return new RedirectResponse($this->urls->generate('subscriptions'), Response::HTTP_SEE_OTHER);
