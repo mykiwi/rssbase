@@ -1,5 +1,7 @@
 # [RssBase.io](https://rssbase.io)
 
+Glossary of the interface: [`forge/glossaire.md`](forge/glossaire.md)
+
 ## Install
 
 ```sh

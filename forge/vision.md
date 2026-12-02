@@ -4,6 +4,8 @@
 
 _Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot stratégique. Date de dernière mise à jour : 2026-12-02._
 
+_Glossaire des notions de l'interface : [`glossaire.md`](glossaire.md)._
+
 ## Changelog
 
 | Date | Nature | Axe | Motif |
