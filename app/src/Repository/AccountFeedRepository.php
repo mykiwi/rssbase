@@ -98,9 +98,9 @@ final class AccountFeedRepository extends ServiceEntityRepository
     }
 
     /**
-     * The feeds that the library lists leave the index of the account, as its provider no longer grants the library.
+     * The feeds that the library lists leave the index of the account, as the user refused RssBase the library.
      */
-    public function forgetPlace(Did $did, Place $place): void
+    public function forgetLibrary(Did $did): void
     {
         $this
             ->getEntityManager()
@@ -110,7 +110,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
                     DELETE FROM account_feed
                     WHERE account_id = (SELECT account_id FROM account WHERE did = :did) AND place = :place
                     SQL,
-                ['did' => $did->value, 'place' => $place->value],
+                ['did' => $did->value, 'place' => Place::Space->value],
             );
     }
 

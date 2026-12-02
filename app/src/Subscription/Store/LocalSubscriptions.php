@@ -7,7 +7,6 @@ namespace App\Subscription\Store;
 use App\AtProto\Identity\Did;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\Repository\PrivateSubscriptionRepository;
-use App\Subscription\Place;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -20,11 +19,6 @@ final readonly class LocalSubscriptions implements SubscriptionStore
         private SessionPds $session,
         private Connection $connection,
     ) {}
-
-    public function place(): Place
-    {
-        return Place::Local;
-    }
 
     public function of(Did $did): array
     {

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Subscription\Store;
 
 use App\AtProto\Identity\Did;
-use App\AtProto\Repo\Record;
 use App\AtProto\Repo\RepoClient;
 use App\AtProto\Repo\Write;
 use App\Subscription\AccountPds;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
+use App\Subscription\SubscriptionList;
 
 /**
  * The public subscriptions, in the repository of the account: anyone reads them, the account of the session writes
@@ -24,17 +24,12 @@ final readonly class RepositorySubscriptions implements SubscriptionStore
         private SessionPds $session,
     ) {}
 
-    public function place(): Place
-    {
-        return Place::Repository;
-    }
-
     public function of(Did $did): array
     {
-        return array_values(array_filter(array_map(
-            static fn(Record $record): ?Subscription => Subscription::fromRecord($record, Place::Repository),
+        return SubscriptionList::of(
             $this->repo->listRecords($this->accountPds->of($did), $did, Subscription::COLLECTION),
-        )));
+            Place::Repository,
+        );
     }
 
     public function add(array $subscriptions): void

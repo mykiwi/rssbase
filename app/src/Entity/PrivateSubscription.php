@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\PrivateSubscriptionRepository;
-use App\Subscription\Subscription;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -46,17 +45,6 @@ class PrivateSubscription
      */
     #[ORM\Column(length: 40)]
     private string $createdAt;
-
-    public function __construct(Account $account, Subscription $subscription)
-    {
-        $record = $subscription->record();
-        $this->account = $account;
-        $this->recordKey = $subscription->key();
-        $this->feedUrl = $record['feedUrl'];
-        $this->siteUrl = $record['siteUrl'] ?? null;
-        $this->title = $record['title'] ?? null;
-        $this->createdAt = $record['createdAt'];
-    }
 
     public function getId(): ?int
     {

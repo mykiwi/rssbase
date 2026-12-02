@@ -9,7 +9,6 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
-use App\Subscription\Place;
 use App\Subscription\Subscription;
 
 /**
@@ -17,8 +16,6 @@ use App\Subscription\Subscription;
  */
 interface SubscriptionStore
 {
-    public function place(): Place;
-
     /**
      * @return list<Subscription> each with its copy in this place only
      *

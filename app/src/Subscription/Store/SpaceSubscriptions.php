@@ -6,12 +6,12 @@ namespace App\Subscription\Store;
 
 use App\AtProto\Identity\Did;
 use App\AtProto\Repo\Exception\WriteRefused;
-use App\AtProto\Repo\Record;
 use App\AtProto\Repo\Write;
 use App\AtProto\Space\SpaceClient;
 use App\Subscription\Library;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
+use App\Subscription\SubscriptionList;
 
 /**
  * The private subscriptions in the library of the account, which only the account of the session reads and writes,
@@ -24,11 +24,6 @@ final readonly class SpaceSubscriptions implements SubscriptionStore
         private SessionPds $session,
     ) {}
 
-    public function place(): Place
-    {
-        return Place::Space;
-    }
-
     public function of(Did $did): array
     {
         $access = $this->session->access();
@@ -39,10 +34,7 @@ final readonly class SpaceSubscriptions implements SubscriptionStore
         $records = $this->spaces->listRecords($access, Library::of($did), Subscription::COLLECTION);
         $this->session->keep($access);
 
-        return array_values(array_filter(array_map(static fn(Record $record): ?Subscription => Subscription::fromRecord(
-            $record,
-            Place::Space,
-        ), $records)));
+        return SubscriptionList::of($records, Place::Space);
     }
 
     public function add(array $subscriptions): void

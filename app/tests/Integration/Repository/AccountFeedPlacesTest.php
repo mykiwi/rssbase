@@ -105,7 +105,7 @@ final class AccountFeedPlacesTest extends KernelTestCase
             self::subscription(self::PRIVATE_FEED, Place::Space),
         ]);
 
-        $this->index->forgetPlace($this->alice, Place::Space);
+        $this->index->forgetLibrary($this->alice);
 
         static::assertSame([self::PUBLIC_FEED => 'repository'], $this->indexed());
     }

@@ -50,7 +50,7 @@ final readonly class SpaceAccessOnLoginListener
 
         if (!$this->session->grantsLibraryOf($user->did)) {
             if ($this->library->isMissing($user->did)) {
-                $this->index->forgetPlace($user->did, Place::Space);
+                $this->index->forgetLibrary($user->did);
             }
 
             return;
