@@ -165,3 +165,22 @@ admin.sentry.log.text: Une erreur que {app_name} journalise sans planter.
 admin.sentry.log.button: Journaliser une erreur
 admin.sentry.sent.worker: Le message de test est envoyé. Son erreur arrive quand le worker le prend.
 admin.sentry.sent.log: L’erreur de test est journalisée.
+
+admin.spaces.page_title: "Spaces\u00A0: {app_name}"
+admin.spaces.title: Spaces
+admin.spaces.text: La bibliothèque de votre compte, avec l’accès de cette session. L’essai y écrit un record sans flux, le relit, puis le supprime.
+admin.spaces.pds: PDS
+admin.spaces.support: Spaces
+admin.spaces.support.present: Servis par le PDS
+admin.spaces.support.absent: Pas servis par le PDS
+admin.spaces.support.unknown: Inconnu, le PDS n’a pas répondu clairement
+admin.spaces.access: Accès
+admin.spaces.access.granted: Accordé à cette session
+admin.spaces.access.missing: Pas accordé à cette session
+admin.spaces.scope: Scope accordé
+admin.spaces.run: Lancer l’essai
+admin.spaces.step.list: Records listés
+admin.spaces.step.write: Écrit
+admin.spaces.step.read: Relu
+admin.spaces.step.delete: Supprimé
+admin.spaces.step.gone: Disparu

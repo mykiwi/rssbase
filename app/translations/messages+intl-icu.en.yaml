@@ -165,3 +165,22 @@ admin.sentry.log.text: An error that {app_name} logs without failing.
 admin.sentry.log.button: Log an error
 admin.sentry.sent.worker: The test message was sent. Its error arrives when the worker takes it.
 admin.sentry.sent.log: The test error was logged.
+
+admin.spaces.page_title: 'Spaces: {app_name}'
+admin.spaces.title: Spaces
+admin.spaces.text: The library of your account, with the access of this session. The trial writes a record without a feed in it, reads it, then deletes it.
+admin.spaces.pds: PDS
+admin.spaces.support: Spaces
+admin.spaces.support.present: Served by the PDS
+admin.spaces.support.absent: Not served by the PDS
+admin.spaces.support.unknown: Unknown, the PDS did not answer in a way that tells
+admin.spaces.access: Access
+admin.spaces.access.granted: Granted to this session
+admin.spaces.access.missing: Not granted to this session
+admin.spaces.scope: Granted scope
+admin.spaces.run: Run the trial
+admin.spaces.step.list: Records listed
+admin.spaces.step.write: Written
+admin.spaces.step.read: Read back
+admin.spaces.step.delete: Deleted
+admin.spaces.step.gone: Gone
