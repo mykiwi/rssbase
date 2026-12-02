@@ -38,20 +38,20 @@ final class VisibilityBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="private-badge"]'))->toHaveText('Private');
         static::assertCount(1, FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
-        $page->getByRole('button', ['name' => 'Make Letters public'])->press('Enter');
+        $page->getByRole('button', ['name' => 'Make public: Letters'])->press('Enter');
         expect($page->locator('[data-test="confirm-address"]'))
             ->toHaveText('https://letters.fake.test/feed.xml?token=s3cr3t');
         expect($page->getByRole('button', ['name' => 'Cancel']))->toBeFocused();
 
         $page->keyboard()->press('Enter');
         expect($page->locator('[data-test="confirm-public"]'))->toHaveCount(0);
-        expect($page->getByRole('button', ['name' => 'Make Letters public']))->toBeFocused();
+        expect($page->getByRole('button', ['name' => 'Make public: Letters']))->toBeFocused();
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
         $page->keyboard()->press('Enter');
         $page->getByRole('button', ['name' => 'Make public', 'exact' => true])->click();
         expect($page->locator('[data-test="private-badge"]'))->toHaveCount(0);
-        expect($page->getByRole('button', ['name' => 'Make Letters private']))->toBeFocused();
+        expect($page->getByRole('button', ['name' => 'Make private: Letters']))->toBeFocused();
         static::assertCount(1, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
         static::assertSame([], FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
         self::assertNoBrowserError($page);

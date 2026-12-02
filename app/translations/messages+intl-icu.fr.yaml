@@ -153,9 +153,9 @@ subscriptions.private.badge: Privé
 subscriptions.private.kept_locally: Votre fournisseur ne prend pas encore en charge les abonnements privés. Celui-ci sera gardé chez {app_name}, pas dans votre compte.
 subscriptions.private.moved: Vos abonnements privés gardés chez {app_name} sont maintenant dans votre compte.
 subscriptions.visibility.make_private: Rendre privé
-subscriptions.visibility.make_private_label: Rendre {title} privé
+subscriptions.visibility.make_private_label: "Rendre privé\u00A0: {title}"
 subscriptions.visibility.make_public: Rendre public
-subscriptions.visibility.make_public_label: Rendre {title} public
+subscriptions.visibility.make_public_label: "Rendre public\u00A0: {title}"
 subscriptions.visibility.confirm.title: "Rendre cet abonnement public\u202F?"
 subscriptions.visibility.confirm.text: Tout le monde pourra lire cette adresse dans votre compte.
 subscriptions.visibility.confirm.submit: Rendre public

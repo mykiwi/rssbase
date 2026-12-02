@@ -153,9 +153,9 @@ subscriptions.private.badge: Private
 subscriptions.private.kept_locally: Your provider doesn’t support private subscriptions yet. This one is kept by {app_name}, not in your account.
 subscriptions.private.moved: Your private subscriptions kept by {app_name} are now in your account.
 subscriptions.visibility.make_private: Make private
-subscriptions.visibility.make_private_label: Make {title} private
+subscriptions.visibility.make_private_label: 'Make private: {title}'
 subscriptions.visibility.make_public: Make public
-subscriptions.visibility.make_public_label: Make {title} public
+subscriptions.visibility.make_public_label: 'Make public: {title}'
 subscriptions.visibility.confirm.title: 'Make this subscription public?'
 subscriptions.visibility.confirm.text: Anyone will be able to read this address in your account.
 subscriptions.visibility.confirm.submit: Make public
