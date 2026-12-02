@@ -63,6 +63,24 @@ final class FallbackTest extends WebTestCase
         ));
     }
 
+    public function testASubscriptionAlreadyInTheLibraryIsNotWrittenAgain(): void
+    {
+        $this->keepOneInRssBase();
+        FakeSpaces::reset();
+        FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), [
+            'feedUrl' => self::FEED,
+            'createdAt' => '2026-11-20T10:00:00.000Z',
+        ]);
+        FakeAuthorizationServer::store()->grantedScope = null;
+
+        $this->signInAgain();
+
+        $library = FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION);
+        static::assertSame([self::key()], array_keys($library));
+        static::assertSame('2026-11-20T10:00:00.000Z', $library[self::key()]['createdAt'] ?? null);
+        static::assertSame([], self::kept());
+    }
+
     public function testAMoveThatFailsKeepsTheSubscriptionsForTheNextLogin(): void
     {
         $this->keepOneInRssBase();
