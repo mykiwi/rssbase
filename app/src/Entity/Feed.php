@@ -126,6 +126,13 @@ class Feed
     #[ORM\Column(options: ['default' => false])]
     private bool $wasPrivate = false;
 
+    /**
+     * The number of entries of the last reading that had a document: a new subscriber finds that many of the most recent
+     * articles unread, as the feed still publishes them. Null until a reading succeeds.
+     */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $entryCount = null;
+
     public function __construct(string $recordKey, string $url, \DateTimeImmutable $nextFetchAt)
     {
         $this->recordKey = $recordKey;
@@ -141,6 +148,11 @@ class Feed
     public function validators(): Validators
     {
         return new Validators($this->etag, $this->lastModified);
+    }
+
+    public function getEntryCount(): ?int
+    {
+        return $this->entryCount;
     }
 
     public function wasPrivate(): bool
@@ -165,6 +177,7 @@ class Feed
         $this->url = $kept->value;
         $this->title = $read->title ?? $this->title;
         $this->siteUrl = $read->siteUrl ?? $this->siteUrl;
+        $this->entryCount = null === $read ? $this->entryCount : \count($read->entries);
         $this->etag = $validators->etag;
         $this->lastModified = $validators->lastModified;
         $this->lastFetchedAt = $now;
