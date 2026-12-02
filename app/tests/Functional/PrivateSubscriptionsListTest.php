@@ -71,6 +71,9 @@ final class PrivateSubscriptionsListTest extends WebTestCase
         $this->client->request('GET', uri: '/subscriptions');
 
         static::assertSame(['Public'], $this->titles());
+        self::assertSelectorExists('[data-test="library-missing"]');
+        $this->client->request('GET', uri: '/feeds');
+        self::assertSelectorExists('[data-test="library-missing"]');
     }
 
     public function testTheFeedsThatRssBaseKeepsAreListed(): void

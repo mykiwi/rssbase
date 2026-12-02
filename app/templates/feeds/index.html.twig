@@ -13,6 +13,7 @@
     </div>
 
     {{ include('subscriptions/_notices.html.twig') }}
+    <twig:LibraryNotices />
 
     <twig:ArticleList :before="before" :after="after" :unavailable="unavailable" />
 {% endblock %}
