@@ -12,13 +12,13 @@ use App\Feed\FailingFeed;
 use App\Mercure\AccountListener;
 use App\Mercure\Listening;
 use App\Security\AtProtoUser;
+use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\FollowedFeeds;
-use App\Subscription\LibraryAccess;
+use App\Subscription\LibraryState;
 use App\Subscription\RemovedFeed;
 use App\Subscription\Subscription;
 use App\Subscription\Subscriptions;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -34,6 +34,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[AsLiveComponent]
 final class FeedList
 {
+    use ChangesVisibility;
     use DefaultActionTrait;
 
     /**
@@ -54,7 +55,6 @@ final class FeedList
         private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
         private readonly AccountListener $listener,
-        private readonly LibraryAccess $library,
     ) {}
 
     /**
@@ -87,17 +87,6 @@ final class FeedList
         return $user instanceof AtProtoUser ? $this->followedFeeds->failing($user->did) : [];
     }
 
-    /**
-     * Whether the session may not read the library that the provider of the account serves: the list may miss
-     * private subscriptions.
-     */
-    public function getLibraryMissing(): bool
-    {
-        $user = $this->security->getUser();
-
-        return $user instanceof AtProtoUser && $this->library->isMissing($user->did);
-    }
-
     public function canWrite(): bool
     {
         $user = $this->security->getUser();
@@ -108,24 +97,17 @@ final class FeedList
     #[LiveAction]
     public function unsubscribe(#[LiveArg] string $key): void
     {
-        $this->error = null;
-        $subscription = array_find(
-            $this->canWrite() ? $this->getSubscriptions() ?? [] : [],
-            static fn(Subscription $subscription): bool => $subscription->key() === $key,
-        );
-
-        if (null !== $subscription) {
-            $this->write(function () use ($subscription): void {
-                $this->subscriptions->unsubscribe($subscription);
-                $this->removed = RemovedFeed::of($subscription);
-            });
-        }
+        $this->change($key, function (Subscription $subscription): void {
+            $this->subscriptions->unsubscribe($subscription);
+            $this->removed = RemovedFeed::of($subscription);
+        });
     }
 
     #[LiveAction]
     public function restore(): void
     {
         $this->error = null;
+        $this->notice = null;
         $subscription = $this->removed?->subscription();
 
         if (null !== $subscription && $this->canWrite()) {
@@ -146,16 +128,40 @@ final class FeedList
     }
 
     /**
+     * @param \Closure(Subscription): void $change a write of the subscription that the account of the session follows
+     *                                          under this key
+     */
+    private function change(string $key, \Closure $change): void
+    {
+        $this->error = null;
+        $this->notice = null;
+        $this->confirming = null;
+        $subscription = array_find(
+            $this->canWrite() ? $this->getSubscriptions() ?? [] : [],
+            static fn(Subscription $subscription): bool => $subscription->key() === $key,
+        );
+
+        if (null !== $subscription) {
+            $this->write(static fn() => $change($subscription));
+        }
+    }
+
+    /**
      * @param \Closure(): void $change a write of the subscription, which throws when its place does not apply it
      */
     private function write(\Closure $change): void
     {
         try {
             $change();
+        } catch (PrivateUnavailable $exception) {
+            // The library is missing: the list already offers to approve RssBase again.
+            $this->error = LibraryState::NotGranted === $exception->state
+                ? 'subscriptions.error.private_needs_approval'
+                : 'subscriptions.error.private_unknown';
         } catch (WriteRefused|SpaceRefused) {
-            $this->error = new TranslatableMessage(self::WRITE_REFUSED)->getMessage();
+            $this->error = self::WRITE_REFUSED;
         } catch (AccountNotFound|ProviderUnreachable) {
-            $this->error = new TranslatableMessage('subscriptions.error.not_changed')->getMessage();
+            $this->error = 'subscriptions.error.not_changed';
         }
     }
 }

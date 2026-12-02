@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\AtProto\Space\SpaceSupport;
 use App\Feed\FeedAddress;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
@@ -42,7 +43,7 @@ final class VisibilityTest extends WebTestCase
         FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
         $this->signIn();
 
-        $render = $this->visibility(private: false)->call('makePrivate')->render();
+        $render = $this->feedList()->call('makePrivate', ['key' => self::key()])->render();
 
         static::assertSame('Private', $render->crawler()->filter('[data-test="private-badge"]')->text());
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
@@ -56,13 +57,13 @@ final class VisibilityTest extends WebTestCase
     {
         FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
         $this->signIn();
-        $component = $this->visibility(private: true);
+        $component = $this->feedList();
 
-        $confirm = $component->call('askPublic')->render()->crawler();
+        $confirm = $component->call('confirmPublic', ['key' => self::key()])->render()->crawler();
         static::assertSame(self::FEED, $confirm->filter('[data-test="confirm-address"]')->text());
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
-        $render = $component->call('makePublic')->render()->crawler();
+        $render = $component->call('makePublic', ['key' => self::key()])->render()->crawler();
         static::assertCount(0, $render->filter('[data-test="private-badge"]'));
         static::assertSame(
             [self::key()],
@@ -77,7 +78,7 @@ final class VisibilityTest extends WebTestCase
         FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
         FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
 
-        $render = $this->visibility(private: true)->call('makePublic')->render()->crawler();
+        $render = $this->feedList()->call('makePublic', ['key' => self::key()])->render()->crawler();
 
         static::assertCount(0, $render->filter('[data-test="private-badge"]'));
         static::assertSame(
@@ -92,11 +93,30 @@ final class VisibilityTest extends WebTestCase
         FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
         $this->signIn();
 
-        $render = $this->visibility(private: true)->call('askPublic')->call('cancel')->render()->crawler();
+        $render = $this
+            ->feedList()
+            ->call('confirmPublic', ['key' => self::key()])
+            ->call('confirmPublic')
+            ->render()
+            ->crawler();
 
         static::assertCount(0, $render->filter('[data-test="confirm-public"]'));
         static::assertSame('Private', $render->filter('[data-test="private-badge"]')->text());
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+    }
+
+    public function testAProviderWithoutSpacesKeepsItAndOffersTheExportAtOnce(): void
+    {
+        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
+        FakeSpaces::serve(SpaceSupport::Absent);
+        FakeAuthorizationServer::grantOnly('atproto repo:io.rssbase.feed.subscription');
+        $this->signIn();
+
+        $render = $this->feedList()->call('makePrivate', ['key' => self::key()])->render()->crawler();
+
+        static::assertStringContainsString('kept by RssBase', $render->filter('[data-test="feeds-notice"]')->text());
+        static::assertSame('Private', $render->filter('[data-test="private-badge"]')->text());
+        static::assertCount(1, $render->filter('[data-test="export"]'));
     }
 
     public function testASessionWithoutTheAccessIsAskedToApproveAgain(): void
@@ -105,11 +125,11 @@ final class VisibilityTest extends WebTestCase
         FakeAuthorizationServer::grantOnly('atproto repo:io.rssbase.feed.subscription');
         $this->signIn();
 
-        $render = $this->visibility(private: false)->call('makePrivate')->render()->crawler();
+        $render = $this->feedList()->call('makePrivate', ['key' => self::key()])->render()->crawler();
 
         static::assertStringContainsString(
             'approve RssBase again',
-            $render->filter('[data-test="visibility-message"]')->text(),
+            $render->filter('[data-test="feeds-error"]')->text(),
         );
         static::assertCount(1, $render->filter('[data-test="reauthorize"]'));
         static::assertSame(
@@ -124,18 +144,9 @@ final class VisibilityTest extends WebTestCase
         'createdAt' => '2026-11-20T10:00:00.000Z',
     ];
 
-    private function visibility(bool $private): TestLiveComponent
+    private function feedList(): TestLiveComponent
     {
-        return $this->createLiveComponent(
-            'SubscriptionVisibility',
-            [
-                'feedKey' => self::key(),
-                'title' => 'Letters',
-                'address' => self::FEED,
-                'private' => $private,
-            ],
-            $this->client,
-        );
+        return $this->createLiveComponent('FeedList', client: $this->client);
     }
 
     private static function key(): string

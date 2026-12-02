@@ -1,4 +1,8 @@
 {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
+{%
+    set button = 'inline-flex min-h-11 shrink-0 items-center border border-(--px-line) px-3 text-sm text-(--px-text-2) transition-colors hover:border-(--px-brand) hover:text-(--px-text) '
+        ~ focus
+%}
 {% set subscriptions = this.subscriptions %}
 {% set failing = this.failing %}
 {% set listening = this.listening %}
@@ -14,6 +18,9 @@
 <div {{ attributes.defaults(listener).defaults({class: 'mt-10'}) }} data-test="feeds">
     {# Always there, so that a screen reader reads the message that comes in it. #}
     <div role="status" aria-live="polite">
+        {% if notice %}
+            <p class="mb-4 max-w-prose text-sm text-(--px-text-2)" data-test="feeds-notice">{{ notice|trans }}</p>
+        {% endif %}
         {% if removed %}
             {# One message per unsubscription: a new id makes a new element, whose controller starts its own delay. #}
             <div id="unsubscribed-{{ removed.key }}" data-controller="dismiss" data-dismiss-after-undo-value="unsubscribe-{{ removed.key }}" class="mb-4 flex min-h-14 items-center justify-between gap-3 border border-(--px-line) bg-(--px-panel) px-4 py-2" data-test="unsubscribed">
@@ -31,24 +38,7 @@
         {{ include('subscriptions/_reauthorize.html.twig', {class: 'mb-4'}) }}
     {% endif %}
 
-    {% if this.libraryMissing %}
-        <section class="mb-4 border border-(--px-line) bg-(--px-panel) px-6 py-4" data-test="library-missing">
-            <p class="text-sm text-(--px-text-2)">{{ 'subscriptions.library.missing'|trans }}</p>
-            {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-3'}) }}
-        </section>
-    {% endif %}
-
-    {%
-        set kept = subscriptions
-            ? subscriptions|filter((subscription) => subscription.copies.place.value == 'local')
-            : []
-    %}
-    {% if kept is not empty %}
-        <section class="mb-4 border border-(--px-line) bg-(--px-panel) px-6 py-4" data-test="kept">
-            <p class="text-sm text-(--px-text-2)">{{ 'subscriptions.export.text'|trans }}</p>
-            <a href="{{ path('subscriptions_export') }}" class="mt-3 inline-flex min-h-11 items-center border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="export">{{ 'subscriptions.export.link'|trans }}</a>
-        </section>
-    {% endif %}
+    <twig:LibraryNotices :subscriptions="subscriptions ?? []" />
 
     {% if subscriptions is null %}
         <p role="status" class="border border-(--px-line) bg-(--px-panel) px-6 py-4 text-sm text-(--px-text-2)" data-test="feeds-unavailable">{{ 'subscriptions.unavailable'|trans }}</p>
@@ -82,13 +72,34 @@
                         {% endif %}
                     </div>
                     {% if this.canWrite %}
-                        <twig:SubscriptionVisibility
-                            :feedKey="subscription.key"
-                            :title="subscription.displayTitle"
-                            :address="subscription.feed.value"
-                            :private="subscription.copies.place.isPrivate"
-                            :key="'visibility-' ~ subscription.key"
-                        />
+                        {% set private = subscription.copies.place.isPrivate %}
+                        {% if confirming == subscription.key %}
+                            <section role="alertdialog" aria-labelledby="confirm-title-{{ subscription.key }}" aria-describedby="confirm-text-{{ subscription.key }}" data-controller="confirm" data-confirm-return-to-value="visibility-{{ subscription.key }}" data-action="keydown.esc->confirm#cancel" class="basis-full border border-(--px-line) bg-(--px-panel) px-4 py-3" data-test="confirm-public">
+                                <h3 id="confirm-title-{{ subscription.key }}" class="font-medium">{{ 'subscriptions.visibility.confirm.title'|trans }}</h3>
+                                <p id="confirm-text-{{ subscription.key }}" class="mt-1 text-sm text-(--px-text-2)">{{ 'subscriptions.visibility.confirm.text'|trans }}</p>
+                                <p class="mt-2 font-mono text-sm break-all" data-test="confirm-address">{{ subscription.feed.value }}</p>
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    <button type="button" data-action="live#action" data-live-action-param="makePublic" data-live-key-param="{{ subscription.key }}" class="{{ button }}" data-test="confirm-public-submit">{{ 'subscriptions.visibility.confirm.submit'|trans }}</button>
+                                    <button type="button" data-action="live#action" data-live-action-param="confirmPublic" data-confirm-target="cancel" class="{{ button }}" data-test="confirm-public-cancel">{{ 'subscriptions.visibility.confirm.cancel'|trans }}</button>
+                                </div>
+                            </section>
+                        {% else %}
+                            <div class="flex shrink-0 items-center gap-2" data-test="visibility">
+                                {% if private %}
+                                    <span class="inline-flex min-h-6 items-center border border-(--px-line) px-2 text-xs text-(--px-text-2)" data-test="private-badge">{{ 'subscriptions.private.badge'|trans }}</span>
+                                {% endif %}
+                                <button
+                                    type="button"
+                                    id="visibility-{{ subscription.key }}"
+                                    data-action="live#action"
+                                    data-live-action-param="{{ private ? 'confirmPublic' : 'makePrivate' }}"
+                                    data-live-key-param="{{ subscription.key }}"
+                                    aria-label="{{ private ? 'subscriptions.visibility.make_public_label'|trans({title: subscription.displayTitle}) : 'subscriptions.visibility.make_private_label'|trans({title: subscription.displayTitle}) }}"
+                                    class="{{ button }}"
+                                    data-test="toggle-visibility"
+                                >{{ private ? 'subscriptions.visibility.make_public'|trans : 'subscriptions.visibility.make_private'|trans }}</button>
+                            </div>
+                        {% endif %}
                         <button
                             type="button"
                             id="unsubscribe-{{ subscription.key }}"
@@ -96,7 +107,7 @@
                             data-live-action-param="unsubscribe"
                             data-live-key-param="{{ subscription.key }}"
                             aria-label="{{ 'subscriptions.unsubscribe.label'|trans({title: subscription.displayTitle}) }}"
-                            class="inline-flex min-h-11 shrink-0 items-center border border-(--px-line) px-3 text-sm text-(--px-text-2) transition-colors hover:border-(--px-brand) hover:text-(--px-text) {{ focus }}"
+                            class="{{ button }}"
                             data-test="unsubscribe"
                         >{{ 'subscriptions.unsubscribe.submit'|trans }}</button>
                     {% endif %}

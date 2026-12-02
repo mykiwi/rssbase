@@ -43,7 +43,7 @@ final class VisibilityBrowserTest extends PlaywrightTestCase
             ->toHaveText('https://letters.fake.test/feed.xml?token=s3cr3t');
         expect($page->getByRole('button', ['name' => 'Cancel']))->toBeFocused();
 
-        $page->keyboard()->press('Enter');
+        $page->keyboard()->press('Escape');
         expect($page->locator('[data-test="confirm-public"]'))->toHaveCount(0);
         expect($page->getByRole('button', ['name' => 'Make public: Letters']))->toBeFocused();
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));

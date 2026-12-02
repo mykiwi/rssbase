@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 
 /**
- * A confirmation that replaces the button that asked for it: the focus goes to its "Cancel", the safe answer, and
- * comes back to the element that the "return to" value names once the confirmation leaves the page, whatever the
- * answer.
+ * A confirmation that replaces the button that asked for it: the focus goes to its "Cancel", the safe answer, which
+ * Escape presses too, and comes back to the element that the "return to" value names once the confirmation leaves
+ * the page, whatever the answer.
  */
 export default class extends Controller {
     static targets = ['cancel'];
@@ -11,6 +11,10 @@ export default class extends Controller {
 
     connect() {
         this.cancelTarget.focus();
+    }
+
+    cancel() {
+        this.cancelTarget.click();
     }
 
     disconnect() {
