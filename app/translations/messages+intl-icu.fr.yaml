@@ -147,7 +147,7 @@ subscriptions.no_write.text: Votre fournisseur n’a pas autorisé {app_name} à
 subscriptions.no_write.reauthorize: Approuver de nouveau
 
 subscriptions.subscribe.private: Privé
-subscriptions.subscribe.private_hint: Non public, les autres ne voient pas que vous le suivez.
+subscriptions.subscribe.private_hint: "Rangé dans un espace privé de votre compte\u00A0: seuls votre fournisseur et les applications que vous autorisez peuvent le lire. Sinon, il est public, visible de tous sur l’Atmosphere."
 subscriptions.private.badge: Privé
 subscriptions.private.kept_locally: Votre fournisseur ne prend pas encore en charge les abonnements privés. Celui-ci sera gardé chez {app_name}, pas dans votre compte.
 subscriptions.private.moved: Vos abonnements privés gardés chez {app_name} sont maintenant dans votre compte.
@@ -156,7 +156,7 @@ subscriptions.visibility.make_private_label: "Rendre privé\u00A0: {title}"
 subscriptions.visibility.make_public: Rendre public
 subscriptions.visibility.make_public_label: "Rendre public\u00A0: {title}"
 subscriptions.visibility.confirm.title: "Rendre cet abonnement public\u202F?"
-subscriptions.visibility.confirm.text: Tout le monde pourra lire cette adresse dans votre compte.
+subscriptions.visibility.confirm.text: Cette adresse sera publiée dans votre compte (votre PDS) et visible de tous sur l’Atmosphere. Si vous la rendez privée ensuite, elle passera dans un espace privé de votre compte, mais d’autres services auront pu l’enregistrer entre-temps.
 subscriptions.visibility.confirm.submit: Rendre public
 subscriptions.visibility.confirm.cancel: Annuler
 subscriptions.library.missing: '{app_name} ne peut pas lire vos abonnements privés dans cette session. Approuvez de nouveau {app_name} pour les voir.'

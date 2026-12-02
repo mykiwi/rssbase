@@ -147,7 +147,7 @@ subscriptions.no_write.text: Your provider didn’t allow {app_name} to write yo
 subscriptions.no_write.reauthorize: Approve again
 
 subscriptions.subscribe.private: Private
-subscriptions.subscribe.private_hint: Not public, other people don’t see that you follow it.
+subscriptions.subscribe.private_hint: 'Stored in a private space of your account: only your provider and the apps you authorize can read it. Otherwise it’s public, visible to anyone on the Atmosphere.'
 subscriptions.private.badge: Private
 subscriptions.private.kept_locally: Your provider doesn’t support private subscriptions yet. This one is kept by {app_name}, not in your account.
 subscriptions.private.moved: Your private subscriptions kept by {app_name} are now in your account.
@@ -156,7 +156,7 @@ subscriptions.visibility.make_private_label: 'Make private: {title}'
 subscriptions.visibility.make_public: Make public
 subscriptions.visibility.make_public_label: 'Make public: {title}'
 subscriptions.visibility.confirm.title: 'Make this subscription public?'
-subscriptions.visibility.confirm.text: Anyone will be able to read this address in your account.
+subscriptions.visibility.confirm.text: This address will be published in your account (your PDS) and visible to anyone on the Atmosphere. If you make it private later, it moves to a private space of your account, but other services may have saved it in the meantime.
 subscriptions.visibility.confirm.submit: Make public
 subscriptions.visibility.confirm.cancel: Cancel
 subscriptions.library.missing: '{app_name} can’t read your private subscriptions in this session. Approve {app_name} again to see them.'
