@@ -52,7 +52,8 @@ final readonly class OAuthClient
                 throw $error;
             }
 
-            $response = $this->push($pending, $scope->withoutSpaces());
+            $scope = $scope->withoutSpaces();
+            $response = $this->push($pending, $scope);
         }
 
         $requestUri = $response->body->string('request_uri') ?? throw new ProviderUnreachable(\sprintf(
@@ -64,6 +65,7 @@ final readonly class OAuthClient
         return new PushedAuthorization(
             $pending->withDpopKey($response->dpopKey),
             $server->authorizationEndpoint->withQuery($query),
+            spacesRefused: $scope !== $this->clientIdentity->scope,
         );
     }
 

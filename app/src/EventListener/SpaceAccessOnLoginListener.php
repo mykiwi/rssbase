@@ -24,9 +24,9 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 
 /**
  * At a login that grants the library, the private subscriptions that RssBase kept move to it, then leave RssBase. At a
- * login that does not grant it while the provider serves spaces, the feeds of the library leave the index of the
- * account: the user refused RssBase the access, and RssBase forgets what it read there. A failure waits for the next
- * login, and the login goes on.
+ * login that does not grant it while the provider offered it, the feeds of the library leave the index of the account:
+ * the user refused RssBase the access, and RssBase forgets what it read there. A provider that refused the permission
+ * is not a refusal of the user. A failure waits for the next login, and the login goes on.
  */
 final readonly class SpaceAccessOnLoginListener
 {

@@ -8,9 +8,9 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
-use App\AtProto\Space\SpaceSupport;
 use App\Security\AtProtoUser;
 use App\Subscription\Exception\PrivateUnavailable;
+use App\Subscription\LibraryState;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Subscription\Subscriptions;
@@ -116,7 +116,7 @@ final class SubscriptionVisibility
                 $change($subscription);
             }
         } catch (PrivateUnavailable $exception) {
-            $this->askApproval = SpaceSupport::Present === $exception->support;
+            $this->askApproval = LibraryState::NotGranted === $exception->state;
             $this->message = new TranslatableMessage(
                 $this->askApproval
                     ? 'subscriptions.error.private_needs_approval'

@@ -26,7 +26,7 @@ final readonly class Subscriptions
     public function __construct(
         private Stores $stores,
         private SessionPds $session,
-        private PrivatePlace $privatePlace,
+        private LibraryAccess $library,
         private VisibilityChange $visibility,
         private ClockInterface $clock,
     ) {}
@@ -82,7 +82,7 @@ final readonly class Subscriptions
             return null;
         }
 
-        $place = Visibility::Private === $visibility ? $this->privatePlace->of($did) : Place::Repository;
+        $place = Visibility::Private === $visibility ? $this->library->privatePlaceOf($did) : Place::Repository;
         $subscription = Subscription::follow($feed, $this->clock->now(), $place);
 
         try {

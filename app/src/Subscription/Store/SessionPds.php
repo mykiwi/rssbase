@@ -12,6 +12,7 @@ use App\AtProto\Space\PdsAccess;
 use App\Security\AuthorizationFlow;
 use App\Security\PdsNonce;
 use App\Security\SpaceAccess;
+use App\Security\SpacesRefusal;
 use App\Subscription\AccountPds;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -44,6 +45,16 @@ final readonly class SessionPds
         $session = $this->session();
 
         return null !== $session && true === $this->did()?->equals($did) && $this->spaceAccess->isGranted($session);
+    }
+
+    /**
+     * Whether the provider refused the permission of the library at the login of this session, for this account.
+     */
+    public function refusedLibraryOf(Did $did): bool
+    {
+        $session = $this->session();
+
+        return null !== $session && true === $this->did()?->equals($did) && SpacesRefusal::of($session);
     }
 
     /**

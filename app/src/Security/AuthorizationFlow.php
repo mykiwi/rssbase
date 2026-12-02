@@ -51,6 +51,7 @@ final readonly class AuthorizationFlow
         $state = $this->signedState->issue(Site::ofRequest($request));
         $pushed = $this->client->authorize($server, $state, $identity);
         $request->getSession()->set(self::PENDING, $pushed->pending);
+        SpacesRefusal::keep($request->getSession(), $pushed->spacesRefused);
 
         return new RedirectResponse($pushed->redirectUrl->value);
     }

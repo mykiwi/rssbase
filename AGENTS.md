@@ -85,7 +85,7 @@ Run them from the repository root, through the dev shell:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
 - RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`), and for the library of the account:
   its personal space `io.rssbase.feed.library`, with the collections named (`lexicons/README.md`). A provider that answers `invalid_scope` is asked again
-  without the space: the login never depends on it. Every write goes through `com.atproto.repo.applyWrites` or `com.atproto.space.applyWrites`, and a
+  without the space: the login never depends on it, and its private subscriptions stay in RssBase as with a PDS without spaces. Every write goes through `com.atproto.repo.applyWrites` or `com.atproto.space.applyWrites`, and a
   read of the library goes with the tokens too (`App\AtProto\Space`), with a DPoP proof bound to the access token and the nonce of the PDS, which the
   session keeps apart from the one of the authorization server (`App\Security\PdsNonce`). `/admin/spaces`, for the accounts of `ADMIN_DIDS`, shows
   whether the session holds the access and whether the PDS serves spaces, and runs a round trip in the library of the account.

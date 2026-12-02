@@ -26,7 +26,7 @@ final readonly class VisibilityChange
     public function __construct(
         private Stores $stores,
         private SessionPds $session,
-        private PrivatePlace $privatePlace,
+        private LibraryAccess $library,
         private LoggerInterface $logger,
     ) {}
 
@@ -42,7 +42,7 @@ final readonly class VisibilityChange
     public function makePrivate(Subscription $subscription): Place
     {
         $did = $this->session->did() ?? throw new WriteRefused('The session holds no tokens.');
-        $target = $this->privatePlace->of($did);
+        $target = $this->library->privatePlaceOf($did);
 
         $this->write($subscription, $target);
         $this->move($subscription, from: Place::Repository, to: $target);

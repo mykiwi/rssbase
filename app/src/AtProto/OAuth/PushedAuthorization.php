@@ -12,8 +12,13 @@ use App\AtProto\HttpsUrl;
  */
 final readonly class PushedAuthorization
 {
+    /**
+     * @param bool $spacesRefused whether the server refused the permission of the spaces, so that the request went
+     *                            without it
+     */
     public function __construct(
         public PendingAuthorization $pending,
         public HttpsUrl $redirectUrl,
+        public bool $spacesRefused,
     ) {}
 }

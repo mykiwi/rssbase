@@ -8,9 +8,9 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
-use App\AtProto\Space\SpaceSupport;
 use App\Feed\Feed;
 use App\Subscription\Exception\PrivateUnavailable;
+use App\Subscription\LibraryState;
 use App\Subscription\Place;
 use App\Subscription\SubscriptionDraft;
 use App\Subscription\Subscriptions;
@@ -87,7 +87,7 @@ final readonly class FollowFeed
      */
     private function privateUnavailable(Request $request, PrivateUnavailable $exception, string $typed): Response
     {
-        $askApproval = SpaceSupport::Present === $exception->support;
+        $askApproval = LibraryState::NotGranted === $exception->state;
         if ($askApproval) {
             SubscriptionDraft::keep($request->getSession(), $typed, Visibility::Private);
         }
