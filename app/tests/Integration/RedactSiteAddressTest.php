@@ -8,10 +8,14 @@ use App\Log\RedactSiteAddress;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\LoggerAwareInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
- * The entries are written as the HTTP client of Symfony writes them: the mock client of the tests writes none.
+ * The entries come from the real HTTP client of Symfony, or are written as it writes them: the mock client of the tests
+ * writes none.
  */
 final class RedactSiteAddressTest extends KernelTestCase
 {
@@ -28,6 +32,28 @@ final class RedactSiteAddressTest extends KernelTestCase
         $this->handler = new TestHandler();
         $logger->pushHandler($this->handler);
         $this->logger = $logger;
+    }
+
+    public function testTheRealClientLeavesTheAddressOfAFeedThatFailsOut(): void
+    {
+        $client = HttpClient::create();
+        static::assertInstanceOf(LoggerAwareInterface::class, $client);
+        $client->setLogger($this->logger);
+
+        try {
+            // The discard port, which nothing listens to: the request fails as a feed that does not answer.
+            $client->request('GET', url: 'http://127.0.0.1:9/feed.xml?token=s3cr3t')->getStatusCode();
+            static::fail('Nothing should answer on the discard port.');
+        } catch (TransportExceptionInterface) {
+            static::assertSame('Request: "GET [site address]"', $this->handler->getRecords()[0]->message ?? null);
+            static::assertStringNotContainsString(
+                's3cr3t',
+                (string) json_encode(array_map(
+                    static fn($record): array => $record->toArray(),
+                    $this->handler->getRecords(),
+                )),
+            );
+        }
     }
 
     public function testTheRequestOfAFeedLeavesItsAddressOut(): void
