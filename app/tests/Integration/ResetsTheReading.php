@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\After;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -33,5 +34,21 @@ trait ResetsTheReading
         }
 
         new Filesystem()->remove($directory);
+    }
+
+    /**
+     * The private subscriptions that RssBase keeps leave with the test, before the kernel stops: a later test that resets
+     * nothing would see them move to the library of Alice at her login.
+     */
+    #[After(1)]
+    protected function forgetTheKeptSubscriptions(): void
+    {
+        if (!static::$booted) {
+            return;
+        }
+
+        $connection = self::getContainer()->get(Connection::class);
+        static::assertInstanceOf(Connection::class, $connection);
+        $connection->executeStatement('DELETE FROM private_subscription');
     }
 }
