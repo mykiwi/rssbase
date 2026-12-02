@@ -78,16 +78,14 @@ final readonly class Subscriptions
     public function subscribe(Feed $feed, Visibility $visibility): ?Place
     {
         $did = $this->session->did() ?? throw new WriteRefused('The session holds no tokens.');
-        $place = Visibility::Private === $visibility ? $this->privatePlace->of($did) : Place::Repository;
-        $subscription = Subscription::follow($feed, $this->clock->now(), $place);
-        $followed = array_any(
-            $this->of($did)->subscriptions,
-            static fn(Subscription $known): bool => $known->key() === $subscription->key(),
-        );
+        $key = $feed->address->recordKey();
 
-        if ($followed) {
+        if (array_any($this->of($did)->subscriptions, static fn(Subscription $known): bool => $known->key() === $key)) {
             return null;
         }
+
+        $place = Visibility::Private === $visibility ? $this->privatePlace->of($did) : Place::Repository;
+        $subscription = Subscription::follow($feed, $this->clock->now(), $place);
 
         try {
             $this->store($place)->add([$subscription]);

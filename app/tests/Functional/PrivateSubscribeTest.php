@@ -125,6 +125,20 @@ final class PrivateSubscribeTest extends WebTestCase
         static::assertSame([], FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 
+    public function testAFeedAlreadyFollowedNeedsNoApprovalToSaySo(): void
+    {
+        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), [
+            'feedUrl' => self::FEED,
+            'createdAt' => '2026-11-20T10:00:00.000Z',
+        ]);
+        FakeAuthorizationServer::grantOnly(self::REPOSITORY_ONLY);
+        $this->signIn();
+
+        $this->subscribePrivately();
+
+        self::assertSelectorTextSame('[data-test="subscribe-error"]', text: 'You already follow this feed.');
+    }
+
     public function testTheChoiceAmongSeveralFeedsKeepsPrivate(): void
     {
         FakeWeb::page('https://letters.fake.test/', feeds: [
