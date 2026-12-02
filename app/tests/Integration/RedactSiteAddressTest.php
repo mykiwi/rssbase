@@ -58,6 +58,25 @@ final class RedactSiteAddressTest extends KernelTestCase
         static::assertSame('Redirecting: "301 [site address]"', $this->handler->getRecords()[0]->message);
     }
 
+    #[DataProvider('feedsUnderProtocolDirectories')]
+    public function testAFeedUnderADirectoryOfTheProtocolLeavesItsAddressOut(string $address): void
+    {
+        $this->logger->info(\sprintf('Request: "GET %s"', $address));
+
+        static::assertSame('Request: "GET [site address]"', $this->handler->getRecords()[0]->message);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function feedsUnderProtocolDirectories(): iterable
+    {
+        yield 'oauth' => ['https://letters.example/oauth/feed.xml?token=s3cr3t'];
+        yield 'xrpc' => ['https://letters.example/xrpc/feed.xml?token=s3cr3t'];
+        yield '.well-known' => ['https://letters.example/.well-known/feed?token=s3cr3t'];
+        yield 'deeper than a call' => ['https://letters.example/oauth/token/feed.xml?token=s3cr3t'];
+    }
+
     #[DataProvider('protocolCalls')]
     public function testTheCallsOfAtProtocolKeepTheirAddress(string $address): void
     {
@@ -73,7 +92,12 @@ final class RedactSiteAddressTest extends KernelTestCase
     {
         yield 'XRPC' => ['https://pds.example/xrpc/com.atproto.repo.listRecords?repo=did:plc:abc&limit=100'];
         yield 'DID document of a did:web' => ['https://alice.example/.well-known/did.json'];
-        yield 'authorization server' => ['https://auth.example/oauth/token'];
+        yield 'handle' => ['https://alice.example/.well-known/atproto-did'];
+        yield 'protected resource' => ['https://pds.example/.well-known/oauth-protected-resource'];
+        yield 'authorization server metadata' => ['https://auth.example/.well-known/oauth-authorization-server'];
+        yield 'pushed authorization request' => ['https://auth.example/oauth/par'];
+        yield 'token' => ['https://auth.example/oauth/token'];
+        yield 'hub of RssBase' => ['https://rssbase.example/.well-known/mercure'];
         yield 'PLC directory' => ['https://plc.directory/did:plc:abc'];
     }
 }

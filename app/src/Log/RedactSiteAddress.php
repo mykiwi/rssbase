@@ -12,9 +12,10 @@ use Monolog\Processor\ProcessorInterface;
  * The HTTP client logs the address of each request, response and redirection, in the message and in the context. The
  * address of a feed or of a page may hold a secret, and a private subscription must not show which sites an account
  * reads: the address of a site leaves the logs. The calls of AT Protocol stay, so that a failure of a provider can be
- * followed: their paths are fixed by the specifications.
+ * followed: an XRPC method, a document of the specifications, the endpoints of the reference authorization server, and
+ * the hub of RssBase.
  *
- * A site that serves a feed under one of these paths keeps its address in the logs.
+ * A site that serves a feed at the exact address of one of these calls keeps it in the logs.
  */
 #[AsMonologProcessor(channel: 'http_client')]
 final class RedactSiteAddress implements ProcessorInterface
@@ -23,7 +24,10 @@ final class RedactSiteAddress implements ProcessorInterface
 
     private const string ADDRESS = '~\bhttps?://[^\s"\'<>]+~i';
 
-    private const string PROTOCOL_PATH = '~^https?://[^/?#\s]+/(xrpc|\.well-known|oauth)/~i';
+    private const string PROTOCOL_PATH =
+        '~^https?://[^/?#\s]+/(?:xrpc/[a-z][a-z0-9-]*(?:\.[a-z0-9-]+){2,}'
+            . '|\.well-known/(?:atproto-did|did\.json|oauth-protected-resource|oauth-authorization-server|mercure)'
+            . '|oauth/(?:par|token))(?:\?|$)~i';
 
     private const string PLC_DIRECTORY = 'https://plc.directory/';
 
