@@ -41,19 +41,20 @@ final readonly class OAuthClient
     public function authorize(AuthorizationServer $server, State $state, ?Identity $identity): PushedAuthorization
     {
         $pending = PendingAuthorization::start($state, $server, $identity);
-        $request = FormBody::of(
-            response_type: 'code',
-            code_challenge: $pending->codeChallenge(),
-            code_challenge_method: 'S256',
-            state: $state->value,
-            redirect_uri: $this->clientIdentity->redirectUri(),
-            scope: $this->clientIdentity->scope->value,
-        );
-        $request = null === $identity
-            ? $request->with(prompt: 'create')
-            : $request->with(login_hint: $identity->handle->value);
+        $scope = $this->clientIdentity->scope;
 
-        $response = $this->post($server, $server->pushedAuthorizationRequestEndpoint, $request, $pending->dpopKey);
+        try {
+            $response = $this->push($pending, $scope);
+        } catch (OAuthError $error) {
+            // A provider may refuse a permission that it does not know, or that the document of the client it keeps
+            // in cache does not declare yet: the login never depends on the spaces.
+            if ('invalid_scope' !== $error->error || !$scope->asksForSpaces()) {
+                throw $error;
+            }
+
+            $response = $this->push($pending, $scope->withoutSpaces());
+        }
+
         $requestUri = $response->body->string('request_uri') ?? throw new ProviderUnreachable(\sprintf(
             '"%s" gave no request URI.',
             $server->issuer,
@@ -108,6 +109,32 @@ final readonly class OAuthClient
         }
 
         return $refreshed;
+    }
+
+    /**
+     * @throws OAuthError
+     * @throws ProviderUnreachable
+     */
+    private function push(PendingAuthorization $pending, Scope $scope): DpopResponse
+    {
+        $request = FormBody::of(
+            response_type: 'code',
+            code_challenge: $pending->codeChallenge(),
+            code_challenge_method: 'S256',
+            state: $pending->state->value,
+            redirect_uri: $this->clientIdentity->redirectUri(),
+            scope: $scope->value,
+        );
+        $request = null === $pending->identity
+            ? $request->with(prompt: 'create')
+            : $request->with(login_hint: $pending->identity->handle->value);
+
+        return $this->post(
+            $pending->server,
+            $pending->server->pushedAuthorizationRequestEndpoint,
+            $request,
+            $pending->dpopKey,
+        );
     }
 
     /**

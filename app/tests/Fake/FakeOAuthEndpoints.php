@@ -64,6 +64,10 @@ final readonly class FakeOAuthEndpoints
             throw new FakeOAuthError('invalid_request');
         }
 
+        if ($this->store->refusesSpaces && str_contains(FakeField::text($body, name: 'scope'), 'space:')) {
+            throw new FakeOAuthError('invalid_scope');
+        }
+
         $request = array_filter([...$body->all(), 'jkt' => $jkt], \is_string(...));
 
         return ['request_uri' => $this->store->push($request), 'expires_in' => 300];

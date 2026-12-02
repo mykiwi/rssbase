@@ -29,7 +29,7 @@ final readonly class RepoPermission
     {
         [$resource, $query] = array_pad(explode('?', $permission, limit: 2), length: 2, value: '');
         [$name, $positional] = array_pad(explode(':', $resource, limit: 2), length: 2, value: null);
-        $parameters = self::parameters($query);
+        $parameters = ScopeParameters::of($query);
         $named = $parameters['collection'] ?? [];
 
         // The specification forbids naming a collection both ways.
@@ -72,25 +72,5 @@ final readonly class RepoPermission
                 static fn(string $allowed): bool => self::EVERY_COLLECTION === $allowed || $collection === $allowed,
             )
         );
-    }
-
-    /**
-     * Not parse_str(): it keeps only the last value of a parameter repeated without "[]".
-     *
-     * @return array<string, non-empty-list<string>>
-     */
-    private static function parameters(string $query): array
-    {
-        $parameters = [];
-        foreach (explode('&', $query) as $pair) {
-            if ('' === $pair) {
-                continue;
-            }
-
-            [$name, $value] = array_pad(explode('=', $pair, limit: 2), length: 2, value: '');
-            $parameters[rawurldecode($name)][] = rawurldecode($value);
-        }
-
-        return $parameters;
     }
 }

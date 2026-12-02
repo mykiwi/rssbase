@@ -14,6 +14,9 @@ final class FakeOAuthStore
 
     public ?string $grantedScope = null;
 
+    /** Whether the server refuses a pushed request that asks for spaces, as a provider that does not know them may. */
+    public bool $refusesSpaces = false;
+
     public int $accessTokenLifetime = 300;
 
     /** @var array<string, array<array-key, mixed>> the public key of each confidential client */

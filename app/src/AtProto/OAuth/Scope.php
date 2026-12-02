@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\AtProto\OAuth;
 
+use App\AtProto\Identity\Did;
+
 /**
  * The permissions a client requests, or the ones a provider granted: names separated by spaces.
  *
@@ -53,6 +55,39 @@ final readonly class Scope implements \Stringable
     }
 
     /**
+     * Whether this grant allows every access to spaces that the requested scope asks for.
+     */
+    public function grantsSpacesOf(self $requested, Did $account): bool
+    {
+        $needed = $requested->spacePermissions();
+        $granted = $this->spacePermissions();
+
+        return (
+            [] !== $needed
+            && array_all($needed, static fn(SpacePermission $permission): bool => $permission->isCoveredBy(
+                $granted,
+                $account,
+            ))
+        );
+    }
+
+    public function asksForSpaces(): bool
+    {
+        return [] !== $this->spacePermissions();
+    }
+
+    /**
+     * The same scope without its permissions on spaces, for a provider that refuses them.
+     */
+    public function withoutSpaces(): self
+    {
+        return new self(implode(' ', array_filter(
+            $this->permissions(),
+            static fn(string $permission): bool => null === SpacePermission::tryFrom($permission),
+        )));
+    }
+
+    /**
      * @return list<string>
      */
     private function permissions(): array
@@ -66,6 +101,14 @@ final readonly class Scope implements \Stringable
     private function repoPermissions(): array
     {
         return array_values(array_filter(array_map(RepoPermission::tryFrom(...), $this->permissions())));
+    }
+
+    /**
+     * @return list<SpacePermission>
+     */
+    private function spacePermissions(): array
+    {
+        return array_values(array_filter(array_map(SpacePermission::tryFrom(...), $this->permissions())));
     }
 
     public function __toString(): string

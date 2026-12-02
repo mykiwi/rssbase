@@ -58,8 +58,8 @@ final readonly class FakeClientVerifier
     }
 
     /**
-     * A loopback client declares its redirect URI and its scope in its client_id. The port of a
-     * loopback redirect URI is not matched.
+     * A loopback client declares its redirect URI and its scope in its client_id, and may request less than that scope.
+     * The port of a loopback redirect URI is not matched.
      */
     private static function isLoopbackClient(string $clientId, JsonObject $body): bool
     {
@@ -73,7 +73,11 @@ final readonly class FakeClientVerifier
             null === $body->string('client_assertion'),
             \in_array(parse_url($redirectUri, \PHP_URL_HOST), ['127.0.0.1', '[::1]'], strict: true),
             self::withoutPort($declaredRedirect) === self::withoutPort($redirectUri),
-            null === $body->string('scope') || $body->string('scope') === $declared->string('scope'),
+            [] === array_diff(
+                explode(' ', $body->string('scope') ?? ''),
+                explode(' ', $declared->string('scope') ?? ''),
+                [''],
+            ),
         ];
 
         return !\in_array(false, $checks, strict: true);
