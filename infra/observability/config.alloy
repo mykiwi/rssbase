@@ -1,0 +1,73 @@
+// The logs of every container of the host: the application and its worker of Messenger, Traefik, Dokploy.
+discovery.docker "containers" {
+	host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+	targets = []
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(.*)"
+		target_label  = "container"
+	}
+
+	// The name of a container changes at each deployment, the name of its service of Swarm (an application of
+	// Dokploy) or of Compose does not.
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_swarm_service_name"]
+		regex         = "(.+)"
+		target_label  = "service"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		regex         = "(.+)"
+		target_label  = "service"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_log_stream"]
+		target_label  = "stream"
+	}
+}
+
+loki.source.docker "containers" {
+	host          = "unix:///var/run/docker.sock"
+	targets       = discovery.docker.containers.targets
+	relabel_rules = discovery.relabel.containers.rules
+	forward_to    = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}
+
+// The metrics of Caddy and of the FrankenPHP workers, that the application serves on the network of Dokploy.
+prometheus.scrape "rssbase" {
+	targets         = [{"__address__" = sys.env("RSSBASE_METRICS_ADDRESS")}]
+	job_name        = "rssbase"
+	scrape_interval = "15s"
+	forward_to      = [prometheus.remote_write.prometheus.receiver]
+}
+
+// The processor, the memory and the disks of the host, through the directories that compose.yaml mounts. Their
+// labels are job="integrations/unix" and instance, the host name of the container of Alloy.
+prometheus.exporter.unix "host" {
+	procfs_path = "/host/proc"
+	sysfs_path  = "/host/sys"
+	rootfs_path = "/host/root"
+}
+
+prometheus.scrape "host" {
+	targets    = prometheus.exporter.unix.host.targets
+	forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+prometheus.remote_write "prometheus" {
+	endpoint {
+		url = "http://prometheus:9090/api/v1/write"
+	}
+}

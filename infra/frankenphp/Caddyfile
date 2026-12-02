@@ -60,6 +60,18 @@
 	}
 }
 
+# The metrics of Caddy and of the FrankenPHP workers, for the Prometheus of infra/observability, on a port that the
+# reverse proxy does not route. The admin endpoint serves them too, but it can rewrite the configuration: it stays
+# on localhost.
+(metrics_server) {
+	:9180 {
+		metrics
+	}
+}
+
+# Sites of an environment: "import metrics_server" in the production image.
+{$CADDY_EXTRA_CONFIG}
+
 {$SERVER_NAME:http://localhost:8000} {
 	bind {$SERVER_BIND:127.0.0.1 [::1]}
 

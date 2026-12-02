@@ -14,6 +14,9 @@ Tailwind through AssetMapper. Details: [`forge/stack.md`](forge/stack.md).
   `infra/frankenphp/Caddyfile` is the server configuration.
 - `castor.php` and `.castor/`: the tasks. They ask `app/Makefile` for generated files (vendor, importmap, stylesheet, Chromium, database), which it
   rebuilds only when a source changed.
+- `infra/observability/`: Prometheus, Loki, Grafana and Alloy, that Dokploy deploys as an application of type Compose next to RssBase. Alloy
+  scrapes the metrics of the application on the network of Dokploy and reads the logs of every container through the socket of Docker. The head
+  of `compose.yaml` gives its settings.
 
 ## Commands
 
@@ -36,7 +39,8 @@ Run them from the repository root, through the dev shell:
   `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the contents of the articles (`articles/`), the sessions and the shared cache in `/data`.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
   `castor prod:ember` shows its traffic and the threads and workers of FrankenPHP with Ember, from the admin endpoint and the
-  `metrics` option of Caddy that the image turns on.
+  `metrics` option of Caddy that the image turns on. The image serves the same metrics on port 9180, which the reverse proxy does not route,
+  for the Prometheus of `infra/observability/`.
   Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`), whose
   `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. Without a DSN (dev, CI), the SDK sends nothing. The entries
   of the logs that lead to an error go there too, as logs of Sentry with their level, their channel and their context (DIDs, handles,

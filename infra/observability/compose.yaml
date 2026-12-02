@@ -1,0 +1,80 @@
+# The observability of the host of Dokploy: Alloy collects the metrics and the logs, Prometheus and Loki keep them for 30
+# days, Grafana shows them. Dokploy deploys it as an application of type Compose from this repository (Compose Path
+# ./infra/observability/compose.yaml), with in its Environment tab:
+# - RSSBASE_METRICS_ADDRESS: the App Name of the application in Dokploy and the port of its metrics, <app name>:9180.
+#   Dokploy gives that name, which stays out of this public repository like the other names of the production.
+# - GRAFANA_ADMIN_PASSWORD: the password of the account "admin" of Grafana.
+# Nothing is published on the Internet: Grafana listens on the loopback of the host, for "tailscale serve".
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      # Alloy scrapes and pushes: Prometheus scrapes only itself, with the configuration of its image.
+      - --web.enable-remote-write-receiver
+    volumes:
+      - prometheus:/prometheus
+    networks: [observability]
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.7.10
+    command: -config.file=/etc/loki/loki.yaml
+    volumes:
+      - ./loki.yaml:/etc/loki/loki.yaml:ro
+      - loki:/loki
+    networks: [observability]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?the password of the account admin of Grafana}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - grafana:/var/lib/grafana
+    ports:
+      - 127.0.0.1:${GRAFANA_PORT:-3001}:3000
+    networks: [observability]
+    restart: unless-stopped
+
+  # The only service on the network of Dokploy, where it reaches the application. Loki and Prometheus stay on their
+  # own network, where no other application of the host can write. The socket of Docker gives Alloy the rights of
+  # root on the host, as it gives them to Dokploy: it reads the logs of the containers there.
+  alloy:
+    image: grafana/alloy:v1.22.0
+    # The label instance of the metrics of the host, which would otherwise change with each new container.
+    hostname: vps
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    environment:
+      RSSBASE_METRICS_ADDRESS: ${RSSBASE_METRICS_ADDRESS:?the App Name of the application in Dokploy, then :9180}
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      # The position reached in the log of each container, so that a restart sends no line twice.
+      - alloy:/var/lib/alloy/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro,rslave
+    networks: [observability, dokploy-network]
+    restart: unless-stopped
+
+networks:
+  observability: {}
+  # Created by the installer of Dokploy, attachable: the application and Traefik are on it.
+  dokploy-network:
+    external: true
+
+volumes:
+  prometheus: {}
+  loki: {}
+  grafana: {}
+  alloy: {}

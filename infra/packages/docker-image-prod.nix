@@ -129,6 +129,8 @@ dockerTools.streamLayeredImage {
       # The metrics of HTTP and of the FrankenPHP workers, on the admin endpoint, for Ember:
       # docker exec -it <container> ember
       "CADDY_GLOBAL_OPTIONS=metrics"
+      # And on port 9180, for the Prometheus of infra/observability, which reaches it on the network of Dokploy.
+      "CADDY_EXTRA_CONFIG=import metrics_server"
       "MERCURE_URL=http://127.0.0.1:8080/.well-known/mercure"
     ];
     ExposedPorts."8080/tcp" = { };
