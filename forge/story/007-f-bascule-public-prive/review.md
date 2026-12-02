@@ -58,4 +58,3 @@ _(aucun)_
 
 - Après le déploiement, un essai sur Eurosky : connexion, abonnement privé, bascule dans les deux sens avec Échap, « Annuler », `/admin/spaces`. Les écritures du dépôt passent désormais par `AuthorizedXrpc` (`9dbc925`).
 - Un compte Bluesky (`bsky.social`) : le scope du space est-il accordé ou refusé (`invalid_scope`) ? Refusé, ses abonnements privés restent chez RssBase (`ffae092`).
-- Publication du lexicon (`castor lexicon:publish`) et enregistrement DNS `_lexicon.feed.rssbase.io`, avant que d'autres clients lisent la bibliothèque.

@@ -256,7 +256,7 @@ Tout se fait sur une branche : un push sur `main` déploie. `castor qa` après c
 - [x] Une visite sans changement n'écrit rien en base. → `AccountFeedPlacesTest`, par `total_changes()`.
 - [ ] `EXPLAIN` avant et après consigné pour `follow()`, la purge et le repli. → après seulement, sur 2 000 comptes, 10 000 flux et 60 000 lignes d'index : `follow()` (lecture, écriture, marque), `forgetPlace` et le repli passent tous par un index, sous 0,4 ms. Purge sur 49 000 flux : 8,75 ms sans index, 1,18 ms avec un index partiel, écarté (reconstruction de la table). L'avant n'est mesuré que pour la purge.
 - [x] Migrations jouées sur une copie de base, `down()` compris. → comptes, flux, index et articles conservés.
-- [ ] `_lexicon.feed.rssbase.io` répond et le type est publié avant la fusion. → à faire par l'utilisateur (`castor lexicon:publish`, puis l'enregistrement DNS).
+- [x] `_lexicon.feed.rssbase.io` répond et le type est publié avant la fusion. → le 2026-12-02 : `io.rssbase.feed.subscription` et `io.rssbase.feed.library` publiés sur `did:plc:p6uzv4bkipmkgwvq6xzti4iw` (eurosky.social), enregistrement TXT créé avec flarectl.
 - [x] `CI=1 castor qa` vert.
 
 ## Risques et mitigations
