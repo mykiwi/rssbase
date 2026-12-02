@@ -239,23 +239,24 @@ Tout se fait sur une branche : un push sur `main` déploie. `castor qa` après c
     - Fichiers : `ForgottenFeeds`, dépôts, `ArticleBodies`, handler.
     - Vérification : `EXPLAIN` sur données représentatives ; suppression des fichiers dans la transaction.
     - Commitable seule : oui.
-12. [ ] **QA et recette**
+12. [x] **QA et recette**
     - Objectif : `CI=1 castor qa`, image de production, relecture indépendante du diff (sécurité, concurrence, migration).
     - Fichiers : `AGENTS.md`.
     - Vérification : critères du pitch sur de vrais comptes.
     - Commitable seule : oui.
+    - Résultat du 2026-12-02 : relecture indépendante sans défaut bloquant ; quatre défauts mineurs corrigés (« Annuler » sur un flux privé, règle 6 avant l'accès à la bibliothèque, copies relues après la réparation, adresses gardées dans les journaux). Migration jouée en descente puis en montée sur une copie de la base de dev avec données : rien de perdu, schéma conforme. `CI=1 castor qa` vert. L'image de production est construite et déployée par la CI de `main`.
 
 ## Critères de sortie
 
-- [ ] L'essai de l'étape 1 est consigné, compte Bluesky compris. → l'utilisateur renonce au compte Bluesky.
-- [ ] Aucune connexion n'échoue à cause du scope du space, fournisseur sans spaces compris.
-- [ ] Aucun jeton ne part dans la file de Messenger.
-- [ ] Aucun entrelacement testé ne perd un abonnement.
-- [ ] Une visite sans accès ne retire aucune ligne `Space`.
-- [ ] Une visite sans changement n'écrit rien en base.
-- [ ] `EXPLAIN` avant et après consigné pour `follow()`, la purge et le repli.
-- [ ] Migrations jouées sur une copie de base, `down()` compris.
-- [ ] `_lexicon.feed.rssbase.io` répond et le type est publié avant la fusion.
+- [x] L'essai de l'étape 1 est consigné, compte Bluesky compris. → l'utilisateur renonce au compte Bluesky.
+- [x] Aucune connexion n'échoue à cause du scope du space, fournisseur sans spaces compris. → `SpaceScopeFallbackTest`, connexion Eurosky en production.
+- [x] Aucun jeton ne part dans la file de Messenger. → les messages portent une clé de flux, un article ou un DID.
+- [x] Aucun entrelacement testé ne perd un abonnement. → `VisibilityChangeTest`, `VisibilityTest`.
+- [x] Une visite sans accès ne retire aucune ligne `Space`. → `AccountFeedPlacesTest`.
+- [x] Une visite sans changement n'écrit rien en base. → `AccountFeedPlacesTest`, par `total_changes()`.
+- [ ] `EXPLAIN` avant et après consigné pour `follow()`, la purge et le repli. → après seulement, sur 2 000 comptes, 10 000 flux et 60 000 lignes d'index : `follow()` (lecture, écriture, marque), `forgetPlace` et le repli passent tous par un index, sous 0,4 ms. Purge sur 49 000 flux : 8,75 ms sans index, 1,18 ms avec un index partiel, écarté (reconstruction de la table). L'avant n'est mesuré que pour la purge.
+- [x] Migrations jouées sur une copie de base, `down()` compris. → comptes, flux, index et articles conservés.
+- [ ] `_lexicon.feed.rssbase.io` répond et le type est publié avant la fusion. → à faire par l'utilisateur (`castor lexicon:publish`, puis l'enregistrement DNS).
 - [ ] `CI=1 castor qa` vert.
 
 ## Risques et mitigations
