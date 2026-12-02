@@ -83,11 +83,14 @@ Run them from the repository root, through the dev shell:
   `ADMIN_DIDS` lists, separated by commas, in `app/.env` (`App\Security\AdminVoter`). The tests list Bob instead (`app/.env.test`).
 - The OAuth tokens and the DPoP key live in the PHP session, in `app/var/sessions/<environment>`. The `account` table is only a trace of the logins:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
-- RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`). Every write goes through
-  `com.atproto.repo.applyWrites`, with a DPoP proof bound to the access token and the nonce of the PDS, which the session keeps apart from the one of
-  the authorization server (`App\Security\PdsNonce`).
-- The tests never reach the network: `app/tests/Fake/FakeAtProtoNetwork.php` answers for DNS, DID documents, the PDS (its repositories too) and the
-  authorization server, and publishes the fake sites and feeds of `FakeWeb`. The tests run Messenger with `sync://` and keep the updates of
+- RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`), and for the library of the account:
+  its personal space `io.rssbase.feed.library`, with the collections named (`lexicons/README.md`). A provider that answers `invalid_scope` is asked again
+  without the space: the login never depends on it. Every write goes through `com.atproto.repo.applyWrites` or `com.atproto.space.applyWrites`, and a
+  read of the library goes with the tokens too (`App\AtProto\Space`), with a DPoP proof bound to the access token and the nonce of the PDS, which the
+  session keeps apart from the one of the authorization server (`App\Security\PdsNonce`). `/admin/spaces`, for the accounts of `ADMIN_DIDS`, shows
+  whether the session holds the access and whether the PDS serves spaces, and runs a round trip in the library of the account.
+- The tests never reach the network: `app/tests/Fake/FakeAtProtoNetwork.php` answers for DNS, DID documents, the PDS (its repositories and its spaces too)
+  and the authorization server, and publishes the fake sites and feeds of `FakeWeb`. The tests run Messenger with `sync://` and keep the updates of
   Mercure in `FakeHub`; the browser tests subscribe to `FakeMercureStream`.
 
 ## Domain rules
@@ -101,11 +104,17 @@ Run them from the repository root, through the dev shell:
   not read for 2 hours at the opening of a page, "Refresh"). One worker consumes `async feeds_now scheduler_default feeds` in that order, so a
   reading that a reader waits for passes before the hourly ones. The articles are public content of the sites, shared by their readers, never user data: their rows live in the `article`
   table, their contents in one SQLite file per feed in `ARTICLES_DIR` (`App\Article\ArticleBodies`). `account_feed` is an index of the
-  subscriptions of each account, rebuilt from its PDS at each opening of "Articles", of a feed or of "Subscriptions": the lists join it, so an
+  subscriptions of each account, rebuilt from its PDS and its library at each opening of "Articles", of a feed or of "Subscriptions": the lists join it, so an
   account sees only the articles of its feeds.
 - The content of an article reaches a page only through `App\Article\ArticleContent`, which cleans it, and its images only through the signed
   relay `/images`: the browser of a reader contacts no site but RssBase, YouTube and Vimeo.
-- Subscriptions are public by default and can be switched to private per feed. Read state and favorites are private, stored in spaces.
+- Subscriptions are public by default and can be switched to private per feed. Read state and favorites are private, stored in spaces. A private
+  subscription lives in the library of the account (`App\Subscription\Store`). When the PDS serves no spaces (`App\AtProto\Space\SpaceProbe`, a request
+  without a token), it lives in the `private_subscription` table, which exports as OPML and moves to the library at the first login that grants it
+  (`App\EventListener\SpaceAccessOnLoginListener`). A change of visibility writes the new copy before it deletes the old one, and a visit deletes the
+  public copy of a private subscription (`App\Subscription\VisibilityChange`). `account_feed` keeps the place of each subscription: a session that may
+  not read the library keeps its feeds, and a login that refuses it removes them. A feed followed in private is erased with its articles once nobody
+  follows it (`App\Feed\Refresh\ForgottenFeeds`), and the logs of the HTTP client hold no address of a site (`App\Log\RedactSiteAddress`).
 - Read state is one cursor per feed (date of the last seen article), not a flag per article.
 - Feeds display chronologically. No ranking algorithm.
 
