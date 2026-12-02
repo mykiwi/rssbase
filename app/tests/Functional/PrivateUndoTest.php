@@ -9,6 +9,7 @@ use App\Repository\PrivateSubscriptionRepository;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
+use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSpaces;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\GetsServices;
@@ -36,6 +37,22 @@ final class PrivateUndoTest extends WebTestCase
         $this->client = static::createClient();
         self::resetTheReading();
         FakeWeb::rssFeed(self::FEED, title: 'Letters', site: 'https://letters.fake.test/');
+    }
+
+    public function testUndoPutsASubscriptionOfTheLibraryBackInTheLibrary(): void
+    {
+        $this->signIn();
+        $this->client->request('GET', uri: '/subscriptions');
+        $this->client->submitForm('Subscribe', ['address' => self::FEED, 'private' => '1']);
+
+        $render = $this->feedList()->call('unsubscribe', ['key' => self::key()])->call('restore')->render()->crawler();
+
+        static::assertSame('Private', $render->filter('[data-test="private-badge"]')->text());
+        static::assertSame(
+            [self::key()],
+            array_keys(FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
+        );
+        static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 
     public function testALibraryThatNoLongerGrantsTheAccessAsksForTheApproval(): void
@@ -73,6 +90,7 @@ final class PrivateUndoTest extends WebTestCase
 
         static::assertCount(0, $render->filter('[data-test="feeds-error"]'));
         static::assertCount(1, self::kept());
+        static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 
     private function feedList(): TestLiveComponent
