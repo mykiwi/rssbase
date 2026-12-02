@@ -57,9 +57,9 @@ let
     export MERCURE_PUBLISHER_JWT_KEY
     export MERCURE_SUBSCRIBER_JWT_KEY="$MERCURE_PUBLISHER_JWT_KEY"
 
-    # The worker of Messenger, which imports the subscriptions of Skyreader and reads the feeds: at once for a reader
-    # who waits, then each hour on the beat of the schedule. It takes a message of a transport only when the ones before
-    # it are empty: an import passes before the readings. It stops after an hour,
+    # The worker of Messenger, which reads the feeds: at once for a reader who waits, then each hour on the beat of the
+    # schedule. It takes a message of a transport only when the ones before it are empty: a reading that a reader waits
+    # for passes before the hourly ones. It stops after an hour,
     # as a long-running PHP process should, and after an error: the loop starts it again.
     (
       while :; do
