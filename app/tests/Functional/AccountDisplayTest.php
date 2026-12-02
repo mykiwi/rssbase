@@ -28,9 +28,11 @@ final class AccountDisplayTest extends WebTestCase
         self::assertSelectorExists('details[data-test="account"] > summary [data-test="account-name"]');
         self::assertSelectorExists('details[data-test="account"] > summary [data-test="account-avatar"]');
         self::assertSelectorExists('details[data-test="account"] form button[type="submit"]:contains("Sign out")');
-        // Signed in, the header keeps the account alone: its menu holds a submenu of the languages, which names the
-        // current one, above the sign-out.
-        self::assertSelectorNotExists('header nav > a');
+        // Signed in, the header holds the sections of the reader and the account, without the links of the public
+        // pages to other sites: the menu of the account holds a submenu of the languages, which names the current
+        // one, above the sign-out.
+        self::assertSelectorTextSame('header nav a[aria-current="page"]', text: 'Articles');
+        self::assertSelectorNotExists('header a[href^="http"]');
         self::assertSelectorNotExists('header [data-controller="language-menu"]');
         self::assertSelectorTextContains('[data-test="account-languages"] > summary', text: 'Language');
         self::assertSelectorTextContains('[data-test="account-languages"] > summary', text: 'English');

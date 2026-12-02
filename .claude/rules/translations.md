@@ -19,5 +19,5 @@ paths:
   `castor qa:translations` refuses an ordinary space there, which lets a line start with the sign.
 - A new language also needs its host in the `host` map of `app/config/routes.yaml` (and its
   subdomain in the requirement that excludes language subdomains), its locale in `enabled_locales`
-  (`app/config/packages/framework.yaml`), and its entry in the `languages` map of
-  `app/templates/home/index.html.twig`.
+  (`app/config/packages/framework.yaml`), and its entry in the `app_languages` global of Twig
+  (`app/config/packages/twig.yaml`), which the language menus read.

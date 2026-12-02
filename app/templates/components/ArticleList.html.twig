@@ -1,4 +1,3 @@
-{% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 {% set page = this.page %}
 {% set route = feed ? 'feeds_show' : 'feeds' %}
 {% set listening = this.listening %}
@@ -11,67 +10,93 @@
     }) %}
 {% endif %}
 
-<div {{ attributes.defaults(listener).defaults({class: 'mt-6'}) }} data-test="articles">
-    <div class="mb-4 flex items-center justify-end gap-3">
+{# A link of a meta line: as tall as a finger on a touch screen. #}
+{%
+    set meta_link = 'inline-flex min-w-0 items-center underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11'
+%}
+
+<div {{ attributes.defaults(listener).defaults({class: 'mt-1'}) }} data-test="articles">
+    {# The actions of the page, under its title. #}
+    <div class="mb-4 flex flex-wrap items-center gap-x-4">
         {# Out of the button, which keeps its name: a screen reader reads the message that comes in it. #}
         <span role="status" class="sr-only">{% if listening %}{{ 'articles.refresh.running'|trans }}{% endif %}</span>
         {# The button stays in the page while it works: a disabled button would lose the focus of a keyboard user. #}
-        <button type="button" data-action="live#action" data-live-action-param="refresh" {% if listening %}aria-disabled="true"{% endif %} class="inline-flex min-h-11 items-center gap-2 border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) aria-disabled:cursor-progress aria-disabled:text-(--px-text-2) {{ focus }}" data-test="refresh">
-            <svg viewBox="0 0 24 24" class="size-4 {{ listening ? 'motion-safe:animate-spin' }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
+        <twig:ui:Button
+            variant="link"
+            size="sm"
+            data-action="live#action"
+            data-live-action-param="refresh"
+            :aria-disabled="listening ? 'true' : null"
+            class="px-0 aria-disabled:cursor-progress aria-disabled:text-muted-foreground aria-disabled:no-underline"
+            data-test="refresh"
+        >
+            <svg viewBox="0 0 24 24" class="{{ listening ? 'motion-safe:animate-spin' }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
             {% if listening %}{{ 'articles.refresh.running'|trans }}{% else %}{{ 'articles.refresh.start'|trans }}{% endif %}
-        </button>
+        </twig:ui:Button>
     </div>
 
     {% if unavailable %}
-        <p role="status" class="mb-4 border border-(--px-line) bg-(--px-panel) px-4 py-3 text-sm text-(--px-text-2)" data-test="articles-unavailable">{{ 'articles.unavailable'|trans }}</p>
+        <twig:ui:Alert role="status" class="mb-4" data-test="articles-unavailable">
+            <twig:ui:Alert:Description>{{ 'articles.unavailable'|trans }}</twig:ui:Alert:Description>
+        </twig:ui:Alert>
     {% endif %}
 
     {% if page.lines is empty and not before and not after %}
-        {% if not this.followsAFeed %}
-            <section class="border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="articles-empty">
-                <h2 class="font-medium">{{ 'articles.empty.title'|trans }}</h2>
-                <p class="mt-2 text-sm text-(--px-text-2)">{{ 'articles.empty.text'|trans }}</p>
-                <a href="{{ path('subscriptions') }}" class="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}">{{ 'articles.empty.link'|trans }}</a>
-            </section>
-        {% else %}
-            <section class="border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="articles-waiting">
-                <h2 class="font-medium">{{ 'articles.waiting.title'|trans }}</h2>
-                <p class="mt-2 text-sm text-(--px-text-2)">{{ 'articles.waiting.text'|trans }}</p>
-            </section>
-        {% endif %}
+        {% set following = this.followsAFeed %}
+        <twig:ui:Empty class="border border-dotted" data-test="{{ following ? 'articles-waiting' : 'articles-empty' }}">
+            <twig:ui:Empty:Header>
+                <twig:ui:Empty:Media variant="icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 11.5a6.5 6.5 0 0 1 6.5 6.5"/><path d="M6 5.5A12.5 12.5 0 0 1 18.5 18"/><circle cx="6.75" cy="17.25" r="1.25" fill="currentColor" stroke="none"/></svg>
+                </twig:ui:Empty:Media>
+                {% if following %}
+                    <twig:ui:Empty:Title><h2>{{ 'articles.waiting.title'|trans }}</h2></twig:ui:Empty:Title>
+                    <twig:ui:Empty:Description>{{ 'articles.waiting.text'|trans }}</twig:ui:Empty:Description>
+                {% else %}
+                    <twig:ui:Empty:Title><h2>{{ 'articles.empty.title'|trans }}</h2></twig:ui:Empty:Title>
+                    <twig:ui:Empty:Description>{{ 'articles.empty.text'|trans }}</twig:ui:Empty:Description>
+                {% endif %}
+            </twig:ui:Empty:Header>
+            {% if not following %}
+                <twig:ui:Empty:Content>
+                    <twig:ui:Button as="a" href="{{ path('subscriptions') }}">{{ 'articles.empty.link'|trans }}</twig:ui:Button>
+                </twig:ui:Empty:Content>
+            {% endif %}
+        </twig:ui:Empty>
     {% else %}
-        <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'articles.list.label'|trans }}" data-test="article-list">
+        <twig:ui:Item:Group aria-label="{{ 'articles.list.label'|trans }}" data-test="article-list">
             {% for line in page.lines %}
-                <li class="py-3" data-test="article">
-                    <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(feed ? {from: feed} : {})) }}" class="flex min-h-11 items-center py-1 font-medium break-words underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-title">{{ line.title }}</a>
-                    <div class="flex flex-wrap items-center gap-x-4 text-sm text-(--px-text-2)">
-                        <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-feed">
-                            <twig:FeedIcon :url="line.feed.iconUrl" />
-                            <span class="truncate">{{ line.feed.title }}</span>
-                        </a>
-                        {% set at = line.place.publishedAt %}
-                        <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
-                        {% if line.readingMinutes %}
-                            <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
-                        {% endif %}
-                        {% if line.url %}
-                            <a href="{{ line.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'articles.original.label'|trans({title: line.title}) }}" class="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="article-original">{{ 'articles.original.text'|trans }} <span aria-hidden="true">↗</span></a>
-                        {% endif %}
-                    </div>
-                </li>
+                <twig:ui:Item variant="outline" size="sm" role="listitem" class="border-dotted" data-test="article">
+                    <twig:ui:Item:Content class="min-w-0 gap-0.5">
+                        <twig:ui:Item:Title class="line-clamp-none w-full items-start text-base">
+                            <twig:FeedIcon :url="line.feed.iconUrl" class="align-text-bottom" />
+                            <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(feed ? {from: feed} : {})) }}" class="min-w-0 break-words underline-offset-4 hover:text-primary hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center" data-test="article-title">{{ line.title }}</a>
+                        </twig:ui:Item:Title>
+                        <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&>a]:no-underline">
+                            <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a>
+                            {% set at = line.place.publishedAt %}
+                            <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
+                            {% if line.readingMinutes %}
+                                <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
+                            {% endif %}
+                            {% if line.url %}
+                                <a href="{{ line.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'articles.original.label'|trans({title: line.title}) }}" class="{{ meta_link }} gap-1" data-test="article-original">{{ 'articles.original.text'|trans }} <span aria-hidden="true">↗</span></a>
+                            {% endif %}
+                        </twig:ui:Item:Description>
+                    </twig:ui:Item:Content>
+                </twig:ui:Item>
             {% endfor %}
-        </ul>
+        </twig:ui:Item:Group>
     {% endif %}
 
     {% if page.newer or page.older %}
-        <nav class="mt-6 flex items-center justify-between gap-3" aria-label="{{ 'articles.pages.label'|trans }}" data-test="article-pages">
+        <nav class="mt-6 flex items-center justify-between gap-3 border-t border-dotted pt-3" aria-label="{{ 'articles.pages.label'|trans }}" data-test="article-pages">
             {% if page.newer %}
-                <a href="{{ path(route, this.routeParameters|merge({after: page.newer ~ ''})) }}" class="inline-flex min-h-11 items-center gap-1 border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="newer"><span aria-hidden="true">←</span> {{ 'articles.pages.newer'|trans }}</a>
+                <twig:ui:Button as="a" variant="ghost" size="sm" href="{{ path(route, this.routeParameters|merge({after: page.newer ~ ''})) }}" data-test="newer"><span aria-hidden="true">←</span> {{ 'articles.pages.newer'|trans }}</twig:ui:Button>
             {% else %}
                 <span></span>
             {% endif %}
             {% if page.older %}
-                <a href="{{ path(route, this.routeParameters|merge({before: page.older ~ ''})) }}" class="inline-flex min-h-11 items-center gap-1 border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="older">{{ 'articles.pages.older'|trans }} <span aria-hidden="true">→</span></a>
+                <twig:ui:Button as="a" variant="ghost" size="sm" href="{{ path(route, this.routeParameters|merge({before: page.older ~ ''})) }}" data-test="older">{{ 'articles.pages.older'|trans }} <span aria-hidden="true">→</span></twig:ui:Button>
             {% endif %}
         </nav>
     {% endif %}

@@ -15,6 +15,9 @@ nav.language_none: Aucune langue trouvée
 nav.changelog: Journal des modifications
 nav.source: Code source
 nav.social: Réseaux sociaux
+nav.sections: Rubriques
+nav.articles: Articles
+nav.subscriptions: Abonnements
 
 login.page_title: "Se connecter\u00A0: {app_name}"
 login.title: Se connecter
@@ -66,7 +69,6 @@ providers.sign_in: Se connecter
 
 articles.page_title: "Articles\u00A0: {app_name}"
 articles.title: Articles
-articles.subscriptions: Abonnements
 articles.empty.title: Vous ne suivez encore aucun flux
 articles.empty.text: Suivez les flux des sites que vous lisez, et leurs articles s’afficheront ici.
 articles.empty.link: S’abonner à un flux
@@ -86,7 +88,6 @@ articles.pages.older: Articles plus anciens
 articles.pages.newer: Plus récents
 
 article.page_title: "{title}\u00A0: {app_name}"
-article.back: Articles
 article.author: 'Par {author}'
 article.original: Lire l’original
 article.no_content: Son flux ne publie aucun contenu pour cet article. Lisez-le sur son site.
@@ -103,11 +104,9 @@ article.full.too_many: Vous avez demandé beaucoup d’articles complets en peu 
 article.watch_video: Voir la vidéo
 
 feed.page_title: "{title}\u00A0: {app_name}"
-feed.back: Articles
 
 subscriptions.page_title: "Abonnements\u00A0: {app_name}"
 subscriptions.title: Abonnements
-subscriptions.back: Articles
 subscriptions.empty.title: Vous ne suivez encore aucun flux
 subscriptions.empty.text: Saisissez ci-dessus l’adresse d’un site ou d’un flux pour le suivre.
 subscriptions.empty.text_without_write: Les flux que vous suivez s’afficheront ici.

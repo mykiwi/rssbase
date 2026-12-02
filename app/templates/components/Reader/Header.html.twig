@@ -1,0 +1,88 @@
+{# The header of the pages of a signed-in reader: the sections of the reader on one line, then the account. #}
+{% set route = (app.request.attributes.get('_route') ?? 'feeds')|split('.')|first %}
+{# A language link opens the same page on the site of the other language: the route without its locale suffix.
+   A page answered to a form opens the list of articles, as the route of the form takes no GET. #}
+{% set language_route = app.request.method == 'GET' ? route : 'feeds' %}
+{% set route_params = app.request.attributes.get('_route_params') ?? {} %}
+{% set sections = [
+    {label: 'nav.articles'|trans, route: 'feeds', routes: ['feeds', 'feeds_show', 'article_show'], test: 'to-articles'},
+    {
+        label: 'nav.subscriptions'|trans,
+        route: 'subscriptions',
+        routes: ['subscriptions', 'subscriptions_choose', 'subscriptions_subscribe'],
+        test: 'to-subscriptions'
+    },
+] %}
+
+<header class="mx-auto flex h-14 w-full max-w-3xl items-center gap-1 px-4 sm:px-6">
+    <a href="{{ path('feeds') }}" class="me-2 inline-flex h-11 shrink-0 items-center font-semibold sm:me-4"><span class="text-primary">Rss</span>Base</a>
+
+    <nav aria-label="{{ 'nav.sections'|trans }}" class="flex min-w-0 flex-1 items-center gap-1">
+        {% for section in sections %}
+            {# "page" on the page of the link, "true" on a page under it: an article is in the section of the articles. #}
+            {% set current = route == section.route ? 'page' : (route in section.routes ? 'true' : null) %}
+            <twig:ui:Button
+                as="a"
+                variant="ghost"
+                size="sm"
+                href="{{ path(section.route) }}"
+                :aria-current="current"
+                class="text-muted-foreground [&[aria-current]]:font-semibold [&[aria-current]]:text-foreground"
+                data-test="{{ section.test }}"
+            >{{ section.label }}</twig:ui:Button>
+        {% endfor %}
+    </nav>
+
+    {# Only the avatar shows. Hovering it, focusing it with the keyboard or opening its menu shows the name of the
+       account at its left. The whole account is the button of the menu: a disclosure of HTML, so that signing out
+       works without JavaScript; the controller closes it on Escape and on a press outside of it. #}
+    {%
+        set revealed = 'group-hover/account:max-w-48 group-hover/account:opacity-100 group-focus-within/account:max-w-48 group-focus-within/account:opacity-100 group-open/account:max-w-48 group-open/account:opacity-100'
+    %}
+    {%
+        set menu_item = 'flex h-9 w-full items-center gap-2 rounded-md px-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground pointer-coarse:h-11'
+    %}
+    <details data-controller="disclosure" data-test="account" class="group/account relative -me-2 min-w-0">
+        <summary class="flex h-11 min-w-0 cursor-pointer list-none items-center rounded-md px-2 transition-colors hover:bg-muted group-open/account:bg-muted [&::-webkit-details-marker]:hidden">
+            <span data-test="account-identity" class="flex max-w-0 min-w-0 flex-col items-end overflow-hidden text-right opacity-0 transition-[max-width,opacity] duration-200 motion-reduce:transition-none {{ revealed }}">
+                {% if app.user.displayName %}
+                    <span data-test="account-name" class="max-w-full truncate pr-2.5 text-sm font-medium whitespace-nowrap" title="{{ app.user.displayName }}">{{ app.user.displayName }}</span>
+                {% endif %}
+                <span data-test="account-handle" class="max-w-full truncate pr-2.5 whitespace-nowrap {{ app.user.displayName ? 'text-xs text-muted-foreground' : 'text-sm' }}" title="@{{ app.user.handle }}">@{{ app.user.handle }}</span>
+            </span>
+            {# The name and the handle next to it name the account: the image is decorative. #}
+            {% if app.user.avatar %}
+                <img src="{{ path('avatar', {did: app.user.did.value, cid: app.user.avatar.value}) }}" alt="" width="32" height="32" data-test="account-avatar" class="size-8 shrink-0 rounded-full bg-muted object-cover">
+            {% else %}
+                <svg viewBox="0 0 32 32" data-test="account-avatar-neutral" class="size-8 shrink-0 rounded-full bg-muted fill-muted-foreground" aria-hidden="true"><circle cx="16" cy="12.5" r="5.5"/><path d="M6 27.5c1.6-5 5.5-7.5 10-7.5s8.4 2.5 10 7.5a14 14 0 0 1-20 0Z"/></svg>
+            {% endif %}
+            <span class="sr-only">{{ 'account.menu'|trans }}</span>
+        </summary>
+        <div class="absolute top-full right-0 z-10 mt-1 w-56 rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
+            {# A submenu: at the left of the menu on a wide screen, under its line on a narrow one, whose left has
+               no room for it. #}
+            <details data-controller="disclosure" data-test="account-languages" class="group/language sm:relative">
+                <summary class="{{ menu_item }} cursor-pointer list-none group-open/language:bg-accent [&::-webkit-details-marker]:hidden">
+                    <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-none stroke-current stroke-2 text-muted-foreground transition-transform motion-reduce:transition-none group-open/language:rotate-180 sm:rotate-90 sm:group-open/language:rotate-90" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    {{ 'nav.language'|trans }}
+                    <span class="ml-auto text-muted-foreground">{{ app_languages[app.locale].name }}</span>
+                </summary>
+                <ul class="sm:absolute sm:-top-1 sm:right-full sm:mr-2 sm:w-48 sm:rounded-lg sm:border sm:bg-popover sm:p-1 sm:shadow-md">
+                    {% for locale, language in app_languages %}
+                        {% set current = locale == app.locale %}
+                        <li>
+                            <a href="{{ path(language_route, current ? route_params : route_params|merge({_locale: locale})) }}" lang="{{ locale }}" {% if current %}aria-current="true"{% else %}hreflang="{{ locale }}"{% endif %} class="{{ menu_item }} gap-3 pl-8 sm:pl-2 {{ current ? 'text-primary' }}">
+                                <span aria-hidden="true">{{ language.flag }}</span>
+                                {{ language.name }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+            <form method="post" action="{{ logout_path() }}" class="-mx-1 mt-1 border-t px-1 pt-1">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
+                <button type="submit" class="{{ menu_item }} whitespace-nowrap">{{ 'account.logout'|trans }}</button>
+            </form>
+        </div>
+    </details>
+</header>

@@ -1,16 +1,11 @@
-{% extends 'site.html.twig' %}
+{% extends 'reader.html.twig' %}
 
 {% block title %}{{ 'feed.page_title'|trans({title: feed.title, app_name: app_name}) }}{% endblock %}
 
-{% block main_width %}max-w-3xl{% endblock %}
-
 {% block main %}
-    {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
-
-    <a href="{{ path('feeds') }}" class="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="back-to-articles"><span aria-hidden="true">←</span> {{ 'feed.back'|trans }}</a>
-    <h1 class="mt-2 text-3xl font-semibold tracking-tight break-words" data-test="feed-title">{{ feed.title }}</h1>
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight break-words" data-test="feed-title">{{ feed.title }}</h1>
     {% if feed.siteUrl %}
-        <a href="{{ feed.siteUrl }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex min-h-11 max-w-full items-center truncate text-sm text-(--px-text-2) underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-site">{{ feed.siteUrl|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
+        <a href="{{ feed.siteUrl }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex max-w-full items-center self-start truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11" data-test="feed-site">{{ feed.siteUrl|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
     {% endif %}
 
     <twig:ArticleList :feed="feed.key" :before="before" :after="after" :unavailable="unavailable" />

@@ -1,11 +1,8 @@
-{% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
-{%
-    set button = 'inline-flex min-h-11 shrink-0 items-center border border-(--px-line) px-3 text-sm text-(--px-text-2) transition-colors hover:border-(--px-brand) hover:text-(--px-text) '
-        ~ focus
-%}
 {% set subscriptions = this.subscriptions %}
 {% set failing = this.failing %}
 {% set listening = this.listening %}
+{# Read here: in the content of a component of the kit, "this" is that component. #}
+{% set can_write = this.canWrite %}
 {% set listener = {} %}
 {% if listening %}
     {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
@@ -15,24 +12,38 @@
     }) %}
 {% endif %}
 
-<div {{ attributes.defaults(listener).defaults({class: 'mt-10'}) }} data-test="feeds">
+{# A link of a meta line: as tall as a finger on a touch screen. #}
+{%
+    set meta_link = 'inline-flex min-w-0 items-center underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11'
+%}
+
+<div {{ attributes.defaults(listener).defaults({class: 'mt-8'}) }} data-test="feeds">
     {# Always there, so that a screen reader reads the message that comes in it. #}
     <div role="status" aria-live="polite">
         {% if notice %}
-            <p class="mb-4 max-w-prose text-sm text-(--px-text-2)" data-test="feeds-notice">{{ notice|trans }}</p>
+            <p class="mb-4 max-w-prose text-sm text-muted-foreground" data-test="feeds-notice">{{ notice|trans }}</p>
         {% endif %}
         {% if removed %}
             {# One message per unsubscription: a new id makes a new element, whose controller starts its own delay. #}
-            <div id="unsubscribed-{{ removed.key }}" data-controller="dismiss" data-dismiss-after-undo-value="unsubscribe-{{ removed.key }}" class="mb-4 flex min-h-14 items-center justify-between gap-3 border border-(--px-line) bg-(--px-panel) px-4 py-2" data-test="unsubscribed">
-                <span class="min-w-0 truncate text-sm">{{ 'subscriptions.unsubscribed'|trans({title: removed.displayTitle}) }}</span>
-                <button type="button" data-dismiss-target="undo" data-action="dismiss#undo live#action" data-live-action-param="restore" class="inline-flex min-h-11 shrink-0 items-center px-3 font-medium text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="undo">{{ 'subscriptions.undo'|trans }}</button>
+            <twig:ui:Alert
+                role="note"
+                id="unsubscribed-{{ removed.key }}"
+                data-controller="dismiss"
+                data-dismiss-after-undo-value="unsubscribe-{{ removed.key }}"
+                class="mb-4 items-center"
+                data-test="unsubscribed"
+            >
+                <twig:ui:Alert:Description class="truncate text-card-foreground">{{ 'subscriptions.unsubscribed'|trans({title: removed.displayTitle}) }}</twig:ui:Alert:Description>
+                <twig:ui:Alert:Action class="top-1/2 -translate-y-1/2">
+                    <twig:ui:Button variant="link" size="sm" data-dismiss-target="undo" data-action="dismiss#undo live#action" data-live-action-param="restore" data-test="undo">{{ 'subscriptions.undo'|trans }}</twig:ui:Button>
+                </twig:ui:Alert:Action>
                 <button type="button" hidden data-dismiss-target="forget" data-action="live#action" data-live-action-param="forget"></button>
-            </div>
+            </twig:ui:Alert>
         {% endif %}
     </div>
 
     {% if error %}
-        <p role="alert" class="mb-4 text-sm text-(--px-error)" data-test="feeds-error">{{ error|trans }}</p>
+        <p role="alert" class="mb-4 text-sm text-destructive" data-test="feeds-error">{{ error|trans }}</p>
     {% endif %}
     {% if error == constant('App\\Twig\\Components\\FeedList::WRITE_REFUSED') %}
         {{ include('subscriptions/_reauthorize.html.twig', {class: 'mb-4'}) }}
@@ -41,78 +52,108 @@
     <twig:LibraryNotices :subscriptions="subscriptions ?? []" />
 
     {% if subscriptions is null %}
-        <p role="status" class="border border-(--px-line) bg-(--px-panel) px-6 py-4 text-sm text-(--px-text-2)" data-test="feeds-unavailable">{{ 'subscriptions.unavailable'|trans }}</p>
+        <twig:ui:Alert role="status" data-test="feeds-unavailable">
+            <twig:ui:Alert:Description>{{ 'subscriptions.unavailable'|trans }}</twig:ui:Alert:Description>
+        </twig:ui:Alert>
     {% elseif subscriptions is empty %}
-        <section class="border border-(--px-line) bg-(--px-panel) px-6 py-10 text-center" data-test="feeds-empty">
-            <h2 class="font-medium">{{ 'subscriptions.empty.title'|trans }}</h2>
-            <p class="mt-2 text-sm text-(--px-text-2)">
-                {%- if this.canWrite -%}
-                    {{ 'subscriptions.empty.text'|trans }}
-                {%- else -%}
-                    {{ 'subscriptions.empty.text_without_write'|trans }}
-                {%- endif -%}
-            </p>
-        </section>
+        <twig:ui:Empty class="border border-dotted" data-test="feeds-empty">
+            <twig:ui:Empty:Header>
+                <twig:ui:Empty:Title><h2>{{ 'subscriptions.empty.title'|trans }}</h2></twig:ui:Empty:Title>
+                <twig:ui:Empty:Description>
+                    {%- if can_write -%}
+                        {{ 'subscriptions.empty.text'|trans }}
+                    {%- else -%}
+                        {{ 'subscriptions.empty.text_without_write'|trans }}
+                    {%- endif -%}
+                </twig:ui:Empty:Description>
+            </twig:ui:Empty:Header>
+        </twig:ui:Empty>
     {% else %}
-        <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'subscriptions.list.label'|trans }}" data-test="feed-list">
+        <twig:ui:Item:Group aria-label="{{ 'subscriptions.list.label'|trans }}" data-test="feed-list">
             {% for subscription in subscriptions %}
-                <li class="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 py-3" data-test="feed" data-feed="{{ subscription.feed.value }}" id="feed-{{ subscription.key }}">
-                    <div class="flex min-w-0 basis-full flex-col gap-0.5 sm:basis-0 sm:flex-1">
-                        <a href="{{ path('feeds_show', {key: subscription.key}) }}" class="inline-flex min-h-11 max-w-full items-center truncate font-medium underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-title">{{ subscription.displayTitle }}</a>
-                        <a href="{{ subscription.link }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 max-w-full items-center truncate text-sm text-(--px-text-2) underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-link">{{ subscription.link|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
-                        {% set failure = failing[subscription.key] ?? null %}
-                        {% if failure %}
-                            <span class="text-sm text-(--px-error)" data-test="feed-failure">
-                                {%- if failure.lastSucceededAt -%}
-                                    {{ 'subscriptions.failure.since'|trans({since: failure.lastSucceededAt}) }}
-                                {%- else -%}
-                                    {{ 'subscriptions.failure.never'|trans }}
-                                {%- endif %} · {{ 'subscriptions.failure.reason'|trans({reason: failure.failure.value}) -}}
-                            </span>
-                        {% endif %}
-                    </div>
-                    {% if this.canWrite %}
+                {% set failure = failing[subscription.key] ?? null %}
+                <twig:ui:Item
+                    variant="outline"
+                    size="sm"
+                    role="listitem"
+                    class="border-dotted {{ failure ? 'border-destructive/60 bg-destructive/5' }}"
+                    data-test="feed"
+                    data-feed="{{ subscription.feed.value }}"
+                    id="feed-{{ subscription.key }}"
+                >
+                    <twig:ui:Item:Content class="min-w-0 basis-full gap-0.5 sm:basis-0">
+                        <twig:ui:Item:Title class="line-clamp-none w-full min-w-0 text-base">
+                            <a href="{{ path('feeds_show', {key: subscription.key}) }}" class="inline-flex max-w-full min-w-0 items-center underline-offset-4 hover:text-primary hover:underline pointer-coarse:min-h-11" data-test="feed-title"><span class="truncate">{{ subscription.displayTitle }}</span></a>
+                        </twig:ui:Item:Title>
+                        <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&>a]:no-underline">
+                            <a href="{{ subscription.link }}" target="_blank" rel="noopener noreferrer" class="{{ meta_link }} max-w-full" data-test="feed-link"><span class="truncate">{{ subscription.link|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</span></a>
+                            {% if failure %}
+                                <span class="text-destructive" data-test="feed-failure">
+                                    {%- if failure.lastSucceededAt -%}
+                                        {{ 'subscriptions.failure.since'|trans({since: failure.lastSucceededAt}) }}
+                                    {%- else -%}
+                                        {{ 'subscriptions.failure.never'|trans }}
+                                    {%- endif %} · {{ 'subscriptions.failure.reason'|trans({reason: failure.failure.value}) -}}
+                                </span>
+                            {% endif %}
+                        </twig:ui:Item:Description>
+                    </twig:ui:Item:Content>
+                    {% if can_write %}
                         {% set private = subscription.copies.place.isPrivate %}
                         {% if confirming == subscription.key %}
-                            <section role="alertdialog" aria-labelledby="confirm-title-{{ subscription.key }}" aria-describedby="confirm-text-{{ subscription.key }}" data-controller="confirm" data-confirm-return-to-value="visibility-{{ subscription.key }}" data-action="keydown.esc->confirm#cancel" class="basis-full border border-(--px-line) bg-(--px-panel) px-4 py-3" data-test="confirm-public">
-                                <h3 id="confirm-title-{{ subscription.key }}" class="font-medium">{{ 'subscriptions.visibility.confirm.title'|trans }}</h3>
-                                <p id="confirm-text-{{ subscription.key }}" class="mt-1 text-sm text-(--px-text-2)">{{ 'subscriptions.visibility.confirm.text'|trans }}</p>
-                                <p class="mt-2 font-mono text-sm break-all" data-test="confirm-address">{{ subscription.feed.value }}</p>
-                                <div class="mt-3 flex flex-wrap gap-2">
-                                    <button type="button" data-action="live#action" data-live-action-param="makePublic" data-live-key-param="{{ subscription.key }}" class="{{ button }}" data-test="confirm-public-submit">{{ 'subscriptions.visibility.confirm.submit'|trans }}</button>
-                                    <button type="button" data-action="live#action" data-live-action-param="confirmPublic" data-confirm-target="cancel" class="{{ button }}" data-test="confirm-public-cancel">{{ 'subscriptions.visibility.confirm.cancel'|trans }}</button>
+                            <twig:ui:Alert
+                                role="alertdialog"
+                                aria-labelledby="confirm-title-{{ subscription.key }}"
+                                aria-describedby="confirm-text-{{ subscription.key }}"
+                                data-controller="confirm"
+                                data-confirm-return-to-value="visibility-{{ subscription.key }}"
+                                data-action="keydown.esc->confirm#cancel"
+                                class="basis-full gap-1 px-3 py-2.5"
+                                data-test="confirm-public"
+                            >
+                                <twig:ui:Alert:Title id="confirm-title-{{ subscription.key }}"><h3>{{ 'subscriptions.visibility.confirm.title'|trans }}</h3></twig:ui:Alert:Title>
+                                <twig:ui:Alert:Description id="confirm-text-{{ subscription.key }}">{{ 'subscriptions.visibility.confirm.text'|trans }}</twig:ui:Alert:Description>
+                                <p class="font-mono text-sm break-all" data-test="confirm-address">{{ subscription.feed.value }}</p>
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    <twig:ui:Button size="sm" data-action="live#action" data-live-action-param="makePublic" data-live-key-param="{{ subscription.key }}" data-test="confirm-public-submit">{{ 'subscriptions.visibility.confirm.submit'|trans }}</twig:ui:Button>
+                                    <twig:ui:Button variant="outline" size="sm" data-action="live#action" data-live-action-param="confirmPublic" data-confirm-target="cancel" data-test="confirm-public-cancel">{{ 'subscriptions.visibility.confirm.cancel'|trans }}</twig:ui:Button>
                                 </div>
-                            </section>
-                        {% else %}
-                            <div class="flex shrink-0 items-center gap-2" data-test="visibility">
-                                {% if private %}
-                                    <span class="inline-flex min-h-6 items-center border border-(--px-line) px-2 text-xs text-(--px-text-2)" data-test="private-badge">{{ 'subscriptions.private.badge'|trans }}</span>
-                                {% endif %}
-                                <button
-                                    type="button"
-                                    id="visibility-{{ subscription.key }}"
-                                    data-action="live#action"
-                                    data-live-action-param="{{ private ? 'confirmPublic' : 'makePrivate' }}"
-                                    data-live-key-param="{{ subscription.key }}"
-                                    aria-label="{{ private ? 'subscriptions.visibility.make_public_label'|trans({title: subscription.displayTitle}) : 'subscriptions.visibility.make_private_label'|trans({title: subscription.displayTitle}) }}"
-                                    class="{{ button }}"
-                                    data-test="toggle-visibility"
-                                >{{ private ? 'subscriptions.visibility.make_public'|trans : 'subscriptions.visibility.make_private'|trans }}</button>
-                            </div>
+                            </twig:ui:Alert>
                         {% endif %}
-                        <button
-                            type="button"
-                            id="unsubscribe-{{ subscription.key }}"
-                            data-action="live#action"
-                            data-live-action-param="unsubscribe"
-                            data-live-key-param="{{ subscription.key }}"
-                            aria-label="{{ 'subscriptions.unsubscribe.label'|trans({title: subscription.displayTitle}) }}"
-                            class="{{ button }}"
-                            data-test="unsubscribe"
-                        >{{ 'subscriptions.unsubscribe.submit'|trans }}</button>
+                        <twig:ui:Item:Actions class="flex-wrap gap-1">
+                            {% if confirming != subscription.key %}
+                                <div class="flex items-center gap-1" data-test="visibility">
+                                    {% if private %}
+                                        <twig:ui:Badge variant="outline" class="text-muted-foreground" data-test="private-badge">{{ 'subscriptions.private.badge'|trans }}</twig:ui:Badge>
+                                    {% endif %}
+                                    <twig:ui:Button
+                                        variant="ghost"
+                                        size="sm"
+                                        id="visibility-{{ subscription.key }}"
+                                        data-action="live#action"
+                                        data-live-action-param="{{ private ? 'confirmPublic' : 'makePrivate' }}"
+                                        data-live-key-param="{{ subscription.key }}"
+                                        aria-label="{{ private ? 'subscriptions.visibility.make_public_label'|trans({title: subscription.displayTitle}) : 'subscriptions.visibility.make_private_label'|trans({title: subscription.displayTitle}) }}"
+                                        class="text-muted-foreground"
+                                        data-test="toggle-visibility"
+                                    >{{ private ? 'subscriptions.visibility.make_public'|trans : 'subscriptions.visibility.make_private'|trans }}</twig:ui:Button>
+                                </div>
+                            {% endif %}
+                            <twig:ui:Button
+                                variant="ghost"
+                                size="sm"
+                                id="unsubscribe-{{ subscription.key }}"
+                                data-action="live#action"
+                                data-live-action-param="unsubscribe"
+                                data-live-key-param="{{ subscription.key }}"
+                                aria-label="{{ 'subscriptions.unsubscribe.label'|trans({title: subscription.displayTitle}) }}"
+                                class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                data-test="unsubscribe"
+                            >{{ 'subscriptions.unsubscribe.submit'|trans }}</twig:ui:Button>
+                        </twig:ui:Item:Actions>
                     {% endif %}
-                </li>
+                </twig:ui:Item>
             {% endfor %}
-        </ul>
+        </twig:ui:Item:Group>
     {% endif %}
 </div>

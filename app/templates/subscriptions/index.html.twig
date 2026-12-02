@@ -1,59 +1,57 @@
-{% extends 'site.html.twig' %}
+{% extends 'reader.html.twig' %}
 
 {% block title %}{{ 'subscriptions.page_title'|trans }}{% endblock %}
 
 {% block main %}
-    {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
-    {%
-        set button = 'inline-flex h-12 shrink-0 items-center justify-center bg-(--px-brand) px-8 font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) active:scale-[0.98] '
-            ~ focus
-    %}
-
-    <a href="{{ path('feeds') }}" class="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="back-to-articles"><span aria-hidden="true">←</span> {{ 'subscriptions.back'|trans }}</a>
-    <h1 class="mt-2 text-3xl font-semibold tracking-tight">{{ 'subscriptions.title'|trans }}</h1>
-
     {{ include('subscriptions/_notices.html.twig') }}
 
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'subscriptions.title'|trans }}</h1>
+
     {% if app.user.canWrite and not ask_approval %}
-        <form method="post" action="{{ path('subscriptions_subscribe') }}" class="mt-8 flex flex-col" novalidate data-test="subscribe">
-            <label for="address" class="text-sm font-medium">{{ 'subscriptions.subscribe.label'|trans }}</label>
-            <div class="mt-2 flex flex-col gap-2 sm:flex-row">
-                <input
-                    type="text"
-                    id="address"
-                    name="address"
-                    value="{{ address }}"
-                    placeholder="{{ 'subscriptions.subscribe.placeholder'|trans }}"
-                    inputmode="url"
-                    autocomplete="url"
-                    autocapitalize="none"
-                    autocorrect="off"
-                    spellcheck="false"
-                    required
-                    {% if error %}aria-invalid="true" aria-describedby="address-error"{% endif %}
-                    class="h-12 w-full min-w-0 border border-(--px-line) sm:flex-1 bg-(--px-panel) px-4 text-(--px-text) placeholder:text-(--px-text-2) aria-invalid:border-(--px-error) {{ focus }}"
-                >
-                <button type="submit" class="{{ button }}">{{ 'subscriptions.subscribe.submit'|trans }}</button>
-            </div>
-            <label class="mt-3 flex min-h-11 cursor-pointer items-center gap-3 self-start">
-                <input type="checkbox" name="private" value="1" {{ private ? 'checked' }} aria-describedby="private-hint" class="size-5 shrink-0 accent-(--px-brand) {{ focus }}" data-test="subscribe-private">
-                <span class="text-sm font-medium">{{ 'subscriptions.subscribe.private'|trans }}</span>
-            </label>
-            <p id="private-hint" class="pl-8 text-sm text-(--px-text-2)">{{ 'subscriptions.subscribe.private_hint'|trans }}</p>
-            {% if error %}
-                <p id="address-error" role="alert" class="mt-2 text-sm text-(--px-error)" data-test="subscribe-error">{{ error|trans }}</p>
-            {% endif %}
+        <form method="post" action="{{ path('subscriptions_subscribe') }}" class="mt-4 flex flex-col gap-3" novalidate data-test="subscribe">
+            <twig:ui:Field>
+                <twig:ui:Field:Label for="address">{{ 'subscriptions.subscribe.label'|trans }}</twig:ui:Field:Label>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <twig:ui:Input
+                        type="text"
+                        id="address"
+                        name="address"
+                        value="{{ address }}"
+                        placeholder="{{ 'subscriptions.subscribe.placeholder'|trans }}"
+                        inputmode="url"
+                        autocomplete="url"
+                        autocapitalize="none"
+                        autocorrect="off"
+                        spellcheck="false"
+                        required
+                        :aria-invalid="error ? 'true' : null"
+                        :aria-describedby="error ? 'address-error' : null"
+                        class="h-9 sm:flex-1 pointer-coarse:h-11"
+                    />
+                    <twig:ui:Button type="submit" size="lg">{{ 'subscriptions.subscribe.submit'|trans }}</twig:ui:Button>
+                </div>
+                {% if error %}
+                    <twig:ui:Field:Error id="address-error" data-test="subscribe-error">{{ error|trans }}</twig:ui:Field:Error>
+                {% endif %}
+            </twig:ui:Field>
+            <twig:ui:Field orientation="horizontal">
+                <input type="checkbox" id="private" name="private" value="1" {{ private ? 'checked' }} aria-describedby="private-hint" class="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary" data-test="subscribe-private">
+                <twig:ui:Field:Content>
+                    <twig:ui:Field:Label for="private" class="cursor-pointer">{{ 'subscriptions.subscribe.private'|trans }}</twig:ui:Field:Label>
+                    <twig:ui:Field:Description id="private-hint">{{ 'subscriptions.subscribe.private_hint'|trans }}</twig:ui:Field:Description>
+                </twig:ui:Field:Content>
+            </twig:ui:Field>
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
         </form>
     {% else %}
-        <section class="mt-8 border border-(--px-line) bg-(--px-panel) px-6 py-6" data-test="no-write">
-            <h2 class="font-medium">{{ 'subscriptions.no_write.title'|trans }}</h2>
-            <p class="mt-2 text-sm text-(--px-text-2)">{{ 'subscriptions.no_write.text'|trans }}</p>
-            {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-4'}) }}
+        <twig:ui:Alert role="note" class="mt-4 gap-1 px-3 py-3" data-test="no-write">
+            <twig:ui:Alert:Title><h2>{{ 'subscriptions.no_write.title'|trans }}</h2></twig:ui:Alert:Title>
+            <twig:ui:Alert:Description>{{ 'subscriptions.no_write.text'|trans }}</twig:ui:Alert:Description>
+            {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-2'}) }}
             {% if error %}
-                <p role="alert" class="mt-3 text-sm text-(--px-error)" data-test="reauthorize-error">{{ error|trans }}</p>
+                <p role="alert" class="mt-2 text-sm text-destructive" data-test="reauthorize-error">{{ error|trans }}</p>
             {% endif %}
-        </section>
+        </twig:ui:Alert>
     {% endif %}
 
     <twig:FeedList />

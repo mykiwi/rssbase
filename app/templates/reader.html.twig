@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{# The pages of a signed-in reader: one column, under the sections of the reader. #}
+{% block body %}
+    <div class="flex min-h-svh flex-col">
+        <twig:Reader:Header />
+
+        <main class="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-4 pb-24 sm:px-6">
+            {% block main %}{% endblock %}
+        </main>
+    </div>
+{% endblock %}

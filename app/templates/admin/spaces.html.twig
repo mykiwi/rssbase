@@ -1,26 +1,24 @@
-{% extends 'site.html.twig' %}
+{% extends 'reader.html.twig' %}
 
 {% block title %}{{ 'admin.spaces.page_title'|trans }}{% endblock %}
 
 {% block main %}
-    {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'admin.spaces.title'|trans }}</h1>
+    <p class="mt-3 text-sm text-muted-foreground">{{ 'admin.spaces.text'|trans }}</p>
 
-    <h1 class="text-3xl font-semibold tracking-tight">{{ 'admin.spaces.title'|trans }}</h1>
-    <p class="mt-3 text-(--px-text-2)">{{ 'admin.spaces.text'|trans }}</p>
-
-    <dl class="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2" data-test="spaces-state">
-        <dt class="text-(--px-text-2)">{{ 'admin.spaces.pds'|trans }}</dt>
+    <dl class="mt-6 grid text-sm grid-cols-[auto_1fr] gap-x-6 gap-y-2" data-test="spaces-state">
+        <dt class="text-muted-foreground">{{ 'admin.spaces.pds'|trans }}</dt>
         <dd><code>{{ pds ?? '-' }}</code></dd>
-        <dt class="text-(--px-text-2)">{{ 'admin.spaces.support'|trans }}</dt>
+        <dt class="text-muted-foreground">{{ 'admin.spaces.support'|trans }}</dt>
         <dd data-test="spaces-support">{{ {present: 'admin.spaces.support.present'|trans, absent: 'admin.spaces.support.absent'|trans, unknown: 'admin.spaces.support.unknown'|trans}[support] }}</dd>
-        <dt class="text-(--px-text-2)">{{ 'admin.spaces.access'|trans }}</dt>
+        <dt class="text-muted-foreground">{{ 'admin.spaces.access'|trans }}</dt>
         <dd data-test="spaces-access">{{ granted ? 'admin.spaces.access.granted'|trans : 'admin.spaces.access.missing'|trans }}</dd>
-        <dt class="text-(--px-text-2)">{{ 'admin.spaces.scope'|trans }}</dt>
+        <dt class="text-muted-foreground">{{ 'admin.spaces.scope'|trans }}</dt>
         <dd class="min-w-0 break-all"><code>{{ scope ?? '-' }}</code></dd>
     </dl>
 
     {% if outcomes is not empty %}
-        <ol class="mt-8 flex flex-col gap-2 border-l-2 border-(--px-brand) pl-4" data-test="spaces-outcomes">
+        <ol class="mt-6 flex flex-col gap-2 border-l-2 border-primary pl-4 text-sm" data-test="spaces-outcomes">
             {% for step in steps %}
                 {% set outcome = outcomes[step.value] ?? null %}
                 {% if outcome is not null %}
@@ -33,10 +31,10 @@
         </ol>
     {% endif %}
 
-    <div class="mt-8 flex flex-col gap-4 sm:flex-row">
+    <div class="mt-6 flex flex-col gap-2 sm:flex-row">
         <form method="post" action="{{ path('admin_spaces_trial') }}" data-test="spaces-trial">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_spaces') }}" data-controller="csrf-protection">
-            <button type="submit" class="inline-flex h-12 shrink-0 items-center justify-center bg-(--px-brand) px-8 font-medium text-(--px-brand-ink) transition-colors hover:bg-(--px-brand-high) active:scale-[0.98] {{ focus }}">{{ 'admin.spaces.run'|trans }}</button>
+            <twig:ui:Button type="submit">{{ 'admin.spaces.run'|trans }}</twig:ui:Button>
         </form>
         {{ include('subscriptions/_reauthorize.html.twig') }}
     </div>

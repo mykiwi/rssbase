@@ -1,4 +1,3 @@
-{% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 {% set readable = this.readable %}
 {% set full = readable ? readable.full %}
 {% set under_way = full and this.fullArticles.underWay(full) %}
@@ -15,20 +14,20 @@
 
 <div {{ attributes.defaults(listener).defaults({class: 'mt-6'}) }} data-test="article-reader">
     {% if readable and readable.line.url and not full.fetched %}
-        <div class="mb-6 flex flex-col gap-2 border-y border-(--px-line) py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p role="status" class="text-sm text-(--px-text-2)" data-test="full-status">
+        <div class="mb-6 flex flex-col gap-1 border-b border-dotted pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <p role="status" class="text-sm text-muted-foreground" data-test="full-status">
                 {%- if under_way -%}
                     {{ 'article.full.under_way'|trans }}
                 {%- elseif tooManyRequests -%}
-                    <span class="text-(--px-error)">{{ 'article.full.too_many'|trans }}</span>
+                    <span class="text-destructive">{{ 'article.full.too_many'|trans }}</span>
                 {%- elseif this.fullArticles.failed(full) -%}
-                    <span class="text-(--px-error)" data-test="full-failed">{{ 'article.full.failed'|trans }}</span>
+                    <span class="text-destructive" data-test="full-failed">{{ 'article.full.failed'|trans }}</span>
                 {%- else -%}
                     {{ 'article.full.hint'|trans }}
                 {%- endif -%}
             </p>
             {% if not under_way %}
-                <button type="button" data-action="live#action" data-live-action-param="fetchFull" class="inline-flex min-h-11 shrink-0 items-center border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="fetch-full">{{ 'article.full.fetch'|trans }}</button>
+                <twig:ui:Button variant="outline" size="sm" data-action="live#action" data-live-action-param="fetchFull" class="self-start sm:self-auto" data-test="fetch-full">{{ 'article.full.fetch'|trans }}</twig:ui:Button>
             {% endif %}
         </div>
     {% endif %}
@@ -37,6 +36,8 @@
         {# The only content of a site that reaches a page: App\Article\ArticleContent cleaned it. #}
         <div class="article-body" data-test="article-content">{{ html|raw }}</div>
     {% else %}
-        <p class="border border-(--px-line) bg-(--px-panel) px-4 py-3 text-sm text-(--px-text-2)" data-test="article-no-content">{{ 'article.no_content'|trans }}</p>
+        <twig:ui:Alert role="status" data-test="article-no-content">
+            <twig:ui:Alert:Description>{{ 'article.no_content'|trans }}</twig:ui:Alert:Description>
+        </twig:ui:Alert>
     {% endif %}
 </div>

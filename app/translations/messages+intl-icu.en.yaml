@@ -15,6 +15,9 @@ nav.language_none: No language found
 nav.changelog: Changelog
 nav.source: Source code
 nav.social: Social media
+nav.sections: Sections
+nav.articles: Articles
+nav.subscriptions: Subscriptions
 
 login.page_title: 'Sign in: {app_name}'
 login.title: Sign in
@@ -66,7 +69,6 @@ providers.sign_in: Sign in
 
 articles.page_title: 'Articles: {app_name}'
 articles.title: Articles
-articles.subscriptions: Subscriptions
 articles.empty.title: You don’t follow any feed yet
 articles.empty.text: Follow the feeds of the sites you read, and their articles will show here.
 articles.empty.link: Subscribe to a feed
@@ -86,7 +88,6 @@ articles.pages.older: Older articles
 articles.pages.newer: Newer
 
 article.page_title: '{title}: {app_name}'
-article.back: Articles
 article.author: 'By {author}'
 article.original: Read the original
 article.no_content: Its feed publishes no content for this article. Read it on its site.
@@ -103,11 +104,9 @@ article.full.too_many: You asked for many full articles in a short time. Wait a 
 article.watch_video: Watch the video
 
 feed.page_title: '{title}: {app_name}'
-feed.back: Articles
 
 subscriptions.page_title: 'Subscriptions: {app_name}'
 subscriptions.title: Subscriptions
-subscriptions.back: Articles
 subscriptions.empty.title: You don’t follow any feed yet
 subscriptions.empty.text: Type the address of a site or of a feed above to follow it.
 subscriptions.empty.text_without_write: The feeds you follow will show here.

@@ -1,6 +1,6 @@
 {# 20 pixels square, beside the name of the feed, which says what it is. #}
 {% set source = this.source %}
-<span {{ attributes.defaults({class: 'inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-(--px-surface) text-(--px-text-2)'}) }} aria-hidden="true" data-test="feed-icon">
+<span {{ attributes.defaults({class: 'inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted text-muted-foreground'}) }} aria-hidden="true" data-test="feed-icon">
     {% if source %}
         <img src="{{ source }}" alt="" width="20" height="20" loading="lazy" class="size-5 object-contain">
     {% else %}

@@ -3,6 +3,11 @@ twig:
     file_name_pattern: '*.twig'
     globals:
         app_name: '%app.name%'
+        # The languages of the menus, by locale, each named in its own language. "english" lets a search in English
+        # find them.
+        app_languages:
+            en: { name: English, english: English, flag: '🌐' }
+            fr: { name: Français, english: French, flag: '🇫🇷' }
 
 when@test:
     twig:
