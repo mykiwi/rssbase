@@ -21,7 +21,7 @@ Aucun verrou. Un déplacement écrit la nouvelle copie avant de supprimer l'anci
 - **Scope à collections nommées** : `space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=update&action=delete&manage=create`. Le serveur de référence n'a alors pas besoin de résoudre le type pour connecter. → livré sans `action=update` : RssBase crée ou supprime un abonnement, il ne le modifie jamais (moindre privilège). L'ajouter plus tard redemandera l'accord de chaque compte.
 - **Second essai sans le space** : sur `invalid_scope` à la demande d'autorisation, RssBase redemande le scope actuel. Couvre un fournisseur qui refuse un scope inconnu et un document de client en cache.
 - **`LoginSuccessEvent`** : déplacement du repli vers le space quand l'accès est accordé, retrait des lignes `Space` quand il est refusé. Une panne est journalisée sans adresse et n'empêche pas la connexion.
-- **Live Component** `FeedList` : bascule, confirmation en ligne, retour « Annuler » qui garde l'emplacement.
+- **Live Component** `FeedList` : bascule, confirmation en ligne, retour « Annuler » qui garde l'emplacement. → livré avec ses actions dans le trait `ChangesVisibility` et les bandeaux dans `LibraryNotices` (limites de Mago), après un premier composant par ligne retiré en review.
 - **Session** : la saisie en attente d'approbation. Jamais dans une URL.
 - **Processeur Monolog** sur le canal `http_client`, sur le modèle de `RedactAuthorizationCode`.
 - **Battement `RefreshDueFeeds`** : la purge, dans le worker, seul à écrire les contenus.
@@ -115,6 +115,11 @@ Donnée de l'utilisateur sous le principe 1 : exportable, déplacée à la conne
 | `app/tests/Integration/RedactSiteAddressTest.php` | Adresse absente, appel AT Protocol conservé |
 | `app/tests/Functional/PrivateSubscribeTest.php`, `VisibilityTest.php`, `SpaceAccessTest.php`, `FallbackTest.php` | Parcours du pitch |
 | `app/tests/E2E/VisibilityBrowserTest.php` | Abonnement privé, bascule, confirmation au clavier |
+| *Ajoutés à la livraison* : `app/src/AtProto/OAuth/SpaceSelection.php`, `app/src/AtProto/Space/{SpaceRef,SpaceAnswer}.php`, `app/src/AtProto/Xrpc/{AuthorizedXrpc,XrpcCall,PdsAccess}.php`, `app/src/AtProto/Repo/RecordPages.php` | Appel autorisé commun au dépôt et au space, pages d'une liste (review) |
+| *Ajoutés* : `app/src/Subscription/{Copies,Visibility,ReadSubscriptions,Library,LibraryAccess,LibraryState,PrivateNotice}.php`, `Exception/PrivateUnavailable.php`, `Store/{SessionPds,Stores}.php`, `app/src/Security/SpacesRefusal.php` | Découpage imposé par Mago ; état de la bibliothèque et refus du scope par le fournisseur (review) |
+| *Ajoutés* : `app/src/Controller/{FollowFeed,ExportController,SpacesController}.php`, `app/src/Admin/{SpaceTrial,SpaceTrialStep}.php`, `app/templates/admin/spaces.html.twig` | Essai réel en production (étape 1), export, découpage du contrôleur |
+| *Ajoutés* : `app/src/Twig/Components/{ChangesVisibility,LibraryNotices}.php`, `app/templates/components/LibraryNotices.html.twig`, `app/templates/subscriptions/_notices.html.twig`, `app/assets/controllers/confirm_controller.js` | Visibilité dans `FeedList`, bandeaux de la bibliothèque, messages sur « Articles » |
+| *Tests livrés sous d'autres noms* : `ScopeTest` et `SpaceScopeFallbackTest` (au lieu de `SpacePermissionTest`), `CopiesTest` (au lieu de `SubscriptionMergeTest`), `SpaceClientTest` et `SpaceProbeTest` en unit, `KeptSubscriptionsTest`, `NothingKeptWithoutAccessTest`, `PermissionRefusedByProviderTest`, `PrivateUndoTest`, `OneSubscriptionPerFeedTest`, `PrivateArticlesTest`, `PrivateSubscriptionsListTest`, `SpacesPageTest`, `AccountFeedPlacesTest` (au lieu de `LocalSubscriptionsTest` et `SpaceAccessTest`) | Mêmes cas, regroupés par parcours |
 
 ### Fichiers à modifier
 
@@ -123,15 +128,17 @@ Donnée de l'utilisateur sous le principe 1 : exportable, déplacée à la conne
 | `app/config/services.yaml` | Scope étendu, scope de repli de la connexion |
 | `app/config/packages/cache.yaml` | Pool d'une heure pour la sonde, en mémoire dans les tests |
 | `app/config/packages/messenger.yaml` | Retirer le routage de l'import ; garder `async` pour `FailForSentry` |
-| `app/src/AtProto/OAuth/{RepoPermission,Scope,OAuthClient,ClientIdentity,PendingAuthorization}.php` | Paramètres extraits, `grantsSpace()`, second essai, retenir si l'accès a été demandé |
-| `app/src/Security/{AuthorizationFlow,GrantedAccess,AtProtoAuthenticator}.php` | Accès refusé ou accordé, transmis à la connexion |
+| `app/src/AtProto/OAuth/{RepoPermission,Scope,OAuthClient,ClientIdentity,PendingAuthorization}.php` | Paramètres extraits, `grantsSpace()`, second essai, retenir si l'accès a été demandé → livré : `PushedAuthorization` porte le refus du fournisseur, `PendingAuthorization` et `ClientIdentity` inchangés |
+| `app/src/Security/{AuthorizationFlow,GrantedAccess,AtProtoAuthenticator}.php` | Accès refusé ou accordé, transmis à la connexion → livré : `AuthorizationFlow` range le refus dans la session (`SpacesRefusal`), `GrantedAccess` et `AtProtoAuthenticator` inchangés |
 | `app/src/Subscription/{Subscription,SubscriptionList,Subscriptions,RemovedFeed,FollowedFeeds}.php` | Copies par emplacement, assemblage, emplacements lisibles |
 | `app/src/Repository/AccountFeedRepository.php` | `follow()` limité aux emplacements lus, `place`, `was_private`, retrait des lignes `Space` |
-| `app/src/Repository/{FeedRepository,ArticleRepository}.php` | Sélection et suppression de la purge |
+| `app/src/Repository/{FeedRepository,ArticleRepository}.php` | Sélection et suppression de la purge → livré dans `FeedRepository::eraseForgotten()` seul, sans index (mesuré) |
 | `app/src/Article/ArticleBodies.php` | Suppression des fichiers d'un flux, `-wal` et `-shm` compris |
 | `app/src/Feed/Refresh/RefreshDueFeedsHandler.php` | Appel de la purge après `removeAbsentSince()` |
 | `app/src/Controller/{SubscribeController,SubscriptionsController,SubscriptionsPage}.php` | Choix privé, brouillon, retour sur « Abonnements » après approbation, export |
 | `app/src/Twig/Components/{FeedList,ArticleList}.php` | Bascule et confirmation ; commentaires de l'import retirés |
+| `app/src/AtProto/Repo/{RepoClient,Record,Write}.php`, `app/src/AtProto/Repo/WriteAnswer.php` → `app/src/AtProto/Xrpc/PdsAnswer.php` | Écritures par `AuthorizedXrpc`, lecture d'un record du space, opération nommée par sa méthode |
+| `app/templates/feeds/index.html.twig`, `app/src/Controller/FeedsController.php`, `app/src/Mercure/AccountListening.php` | Bandeau de la bibliothèque sur « Articles », import retiré |
 | `app/templates/subscriptions/{index,choose}.html.twig`, `app/templates/components/FeedList.html.twig` | Case, marque, boutons, messages, export |
 | `app/translations/messages+intl-icu.{en,fr}.yaml` | Libellés |
 | `app/tests/Fake/*` | Nouveau scope, refus, `invalid_scope` |

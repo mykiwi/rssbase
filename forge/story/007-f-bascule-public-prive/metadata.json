@@ -33,6 +33,20 @@
       "date": "2026-12-02",
       "type": "Review",
       "description": "Prêt à commiter ; 6 importants et 14 mineurs corrigés : [PLAN] scope refusé par le fournisseur pris pour un refus, [I18N] aide de « Privé », [A11Y] région de statut et libellé accessible, [DOC] docblocks faux, [TEST] règle 17, [PERF] un composant Live par ligne et sonde « inconnu », [ARCHI] client XRPC commun, [CONV] littéraux, [UX] export et règle 13 sur « Articles », [TEST] vrai client et règles 1, 5, 6, 7, 15, 19, 22 ; écart `action=update` écrit au plan."
+    },
+    {
+      "date": "2026-12-02",
+      "type": "Sync",
+      "description": "12 écarts réalignés dans le plan et le pitch, 24/26 critères cochés, 4 dettes ouvertes ; backlog, vision (H1) et stack à jour."
+    },
+    {
+      "date": "2026-12-02",
+      "type": "Livraison",
+      "description": "Livrée sur main et déployée ; release à venir."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-02",
+    "release": null
+  }
 }

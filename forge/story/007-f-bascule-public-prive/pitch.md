@@ -73,7 +73,7 @@ La reprise des abonnements Skyreader devient un obstacle : elle a lieu quand un 
 
 **Fournisseur sans spaces**
 
-16. Quand le fournisseur n'a pas les spaces, l'abonnement privé est gardé par RssBase, avec ce message : « Votre fournisseur ne prend pas encore en charge les abonnements privés. Celui-ci sera gardé chez RssBase, pas dans votre compte. »
+16. Quand le fournisseur n'a pas les spaces, ou refuse à la connexion l'autorisation du space (`invalid_scope`), l'abonnement privé est gardé par RssBase, avec ce message : « Votre fournisseur ne prend pas encore en charge les abonnements privés. Celui-ci sera gardé chez RssBase, pas dans votre compte. »
 17. Ce repli ne sert jamais à contourner un refus (règle 12).
 18. Les abonnements gardés par RssBase s'exportent en OPML depuis « Abonnements ». L'export n'est proposé que s'il y en a.
 19. À la première connexion où l'accès au space est accordé, ils sont déplacés dans le compte, puis effacés de RssBase une fois leur écriture confirmée. Un message court l'annonce. Un déplacement qui échoue est retenté à la connexion suivante, sans rien perdre.
@@ -93,32 +93,32 @@ La reprise des abonnements Skyreader devient un obstacle : elle a lieu quand un 
 
 ## Critères d'acceptation
 
-- [ ] S'abonner avec « Privé » ajoute le flux, marqué « Privé », et aucun outil tiers ne le lit sans accès dans la partie publique du compte.
+- [x] S'abonner avec « Privé » ajoute le flux, marqué « Privé », et aucun outil tiers ne le lit sans accès dans la partie publique du compte.
 - [ ] Un abonnement privé se lit dans le space de l'utilisateur avec un outil tiers qu'il autorise.
-- [ ] Un abonnement privé apparaît sur un second appareil connecté au même compte, et après une déconnexion puis une reconnexion.
-- [ ] S'abonner sans cocher « Privé » crée un abonnement public, comme avant.
-- [ ] Le choix « Privé » est conservé à travers le choix entre plusieurs flux et après une erreur de saisie.
-- [ ] Passer un abonnement en privé le retire de la partie publique du compte, et il garde son titre, sa date et sa place.
-- [ ] Passer un abonnement en public demande une confirmation qui montre l'adresse ; y renoncer ne change rien.
-- [ ] S'abonner à un flux déjà suivi dans l'autre visibilité affiche le message du flux déjà suivi.
-- [ ] Un flux présent en double dans le compte n'apparaît qu'une fois, privé, et sa copie publique a disparu après la visite suivante.
-- [ ] Les articles d'un flux privé se lisent dans « Articles » et sur la page du flux, et sont introuvables pour un compte qui ne le suit pas.
-- [ ] « Annuler » après le désabonnement d'un flux privé le rétablit en privé.
-- [ ] À la connexion, le fournisseur demande l'accès au space de RssBase avec les autorisations actuelles.
-- [ ] Une session ouverte avant la mise en service demande l'accès au premier usage du privé, et la saisie est conservée au retour.
-- [ ] Refuser l'accès n'enregistre rien, ni dans le compte ni chez RssBase, et affiche un message.
+- [x] Un abonnement privé apparaît sur un second appareil connecté au même compte, et après une déconnexion puis une reconnexion.
+- [x] S'abonner sans cocher « Privé » crée un abonnement public, comme avant.
+- [x] Le choix « Privé » est conservé à travers le choix entre plusieurs flux et après une erreur de saisie.
+- [x] Passer un abonnement en privé le retire de la partie publique du compte, et il garde son titre, sa date et sa place.
+- [x] Passer un abonnement en public demande une confirmation qui montre l'adresse ; y renoncer ne change rien.
+- [x] S'abonner à un flux déjà suivi dans l'autre visibilité affiche le message du flux déjà suivi.
+- [x] Un flux présent en double dans le compte n'apparaît qu'une fois, privé, et sa copie publique a disparu après la visite suivante.
+- [x] Les articles d'un flux privé se lisent dans « Articles » et sur la page du flux, et sont introuvables pour un compte qui ne le suit pas.
+- [x] « Annuler » après le désabonnement d'un flux privé le rétablit en privé.
+- [x] À la connexion, le fournisseur demande l'accès au space de RssBase avec les autorisations actuelles.
+- [x] Une session ouverte avant la mise en service demande l'accès au premier usage du privé, et la saisie est conservée au retour.
+- [x] Refuser l'accès n'enregistre rien, ni dans le compte ni chez RssBase, et affiche un message.
 - [ ] Après un refus, les abonnements privés existants et leurs articles ne s'affichent plus, un message propose « Approuver de nouveau », et ils reviennent après l'accord.
-- [ ] Avec un fournisseur sans spaces, s'abonner en privé affiche le message de la règle 16 et le flux se lit normalement.
-- [ ] L'export OPML contient les abonnements gardés par RssBase, et n'est pas proposé quand il n'y en a aucun.
-- [ ] Quand le fournisseur a les spaces, les abonnements gardés par RssBase passent dans le compte à la connexion, un message l'annonce, et RssBase ne les garde plus.
-- [ ] Un déplacement qui échoue laisse les abonnements utilisables et réussit à une connexion suivante.
-- [ ] Un abonnement gardé par RssBase est toujours là après plus de 30 jours d'absence.
-- [ ] Provoquer une erreur pendant la lecture d'un flux privé ne laisse son adresse ni dans les journaux, ni dans le suivi des erreurs, ni dans l'administration.
-- [ ] Après le désabonnement du dernier abonné d'un flux privé, ses articles ont disparu de RssBase.
-- [ ] La connexion d'un compte qui a des abonnements Skyreader et aucun abonnement RssBase n'ajoute aucun flux.
-- [ ] Les abonnements repris de Skyreader avant le retrait sont toujours là.
-- [ ] Le format et le space des abonnements privés sont documentés publiquement.
-- [ ] Tous les écrans et messages de cette feature existent en français et en anglais.
+- [x] Avec un fournisseur sans spaces, s'abonner en privé affiche le message de la règle 16 et le flux se lit normalement.
+- [x] L'export OPML contient les abonnements gardés par RssBase, et n'est pas proposé quand il n'y en a aucun.
+- [x] Quand le fournisseur a les spaces, les abonnements gardés par RssBase passent dans le compte à la connexion, un message l'annonce, et RssBase ne les garde plus.
+- [x] Un déplacement qui échoue laisse les abonnements utilisables et réussit à une connexion suivante.
+- [x] Un abonnement gardé par RssBase est toujours là après plus de 30 jours d'absence.
+- [x] Provoquer une erreur pendant la lecture d'un flux privé ne laisse son adresse ni dans les journaux, ni dans le suivi des erreurs, ni dans l'administration.
+- [x] Après le désabonnement du dernier abonné d'un flux privé, ses articles ont disparu de RssBase.
+- [x] La connexion d'un compte qui a des abonnements Skyreader et aucun abonnement RssBase n'ajoute aucun flux.
+- [x] Les abonnements repris de Skyreader avant le retrait sont toujours là.
+- [x] Le format et le space des abonnements privés sont documentés publiquement.
+- [x] Tous les écrans et messages de cette feature existent en français et en anglais.
 
 ## Hors scope
 

@@ -2,7 +2,7 @@
 
 > Pitch en une phrase : RssBase est un lecteur RSS ouvert à tout compte AT Protocol, qui résout la captivité des données de lecture en stockant abonnements, état de lecture et favoris dans le PDS AT Protocol de l'utilisateur, via un lexicon ouvert.
 
-_Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot stratégique. Date de dernière mise à jour : 2026-12-01._
+_Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot stratégique. Date de dernière mise à jour : 2026-12-02._
 
 ## Changelog
 
@@ -19,6 +19,7 @@ _Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot str
 | 2026-12-01 | Éditer | Hypothèses critiques | H1 : spaces en bêta publique, vérifiés sur la spec et par sondes anonymes, essai réel à faire. H2 : la copie des abonnements Skyreader est abandonnée, cadrage de la story 007-f-bascule-public-prive |
 | 2026-12-01 | Éditer | Principes produit | Principe 3 : le privé se choisit aussi dès l'abonnement, et « privé » veut dire non public, sans chiffrement |
 | 2026-12-01 | Éditer | Risques externes, Notes pour les features à venir | Le risque des spaces devient leur maturité et leur présence chez les fournisseurs ; pointeurs de la bascule et de la migration annotés de la story 007-f-bascule-public-prive |
+| 2026-12-02 | Éditer | Hypothèses critiques | H1 : essai réel réussi sur Eurosky, Bluesky non essayé, sync post-livraison de la story 007-f-bascule-public-prive |
 
 ## Le problème
 
@@ -97,7 +98,7 @@ L'ancien lecteur est rouvert pour lire au quotidien.
 
 | # | Hypothèse | Comment l'invalider | Statut |
 |---|-----------|---------------------|--------|
-| 1 | Les spaces AT Protocol (données privées) sont disponibles et utilisables depuis PHP dans le délai de la V1 | Vérifier l'état de la spec et des implémentations PDS/SDK avant le premier plan technique. Plan B acté : stockage local temporaire, puis migration | En partie levée le 2026-12-01 : bêta publique ouverte. D'après la spec et le serveur de référence, un espace personnel s'utilise depuis PHP sans nouvelle brique cryptographique. Sondes anonymes : présents chez Eurosky, NPMX et un PDS de Bluesky, non détectés sur `blacksky.app`. Reste à prouver par un essai avec un vrai compte (story 007) |
+| 1 | Les spaces AT Protocol (données privées) sont disponibles et utilisables depuis PHP dans le délai de la V1 | Vérifier l'état de la spec et des implémentations PDS/SDK avant le premier plan technique. Plan B acté : stockage local temporaire, puis migration | En partie levée le 2026-12-01 : bêta publique ouverte. D'après la spec et le serveur de référence, un espace personnel s'utilise depuis PHP sans nouvelle brique cryptographique. Sondes anonymes : présents chez Eurosky, NPMX et un PDS de Bluesky, non détectés sur `blacksky.app`. Essai réel du 2026-12-02 sur un compte Eurosky (story 007) : autorisation accordée, espace créé à la première écriture, écriture, relecture et suppression réussies depuis PHP. Non essayé sur un compte Bluesky ; un fournisseur qui refuse l'autorisation retombe sur le stockage local |
 | 2 | Un lexicon communautaire pour les flux RSS existe et peut être réutilisé | Rechercher les lexicons existants pendant le cadrage technique ; s'aligner dessus plutôt qu'en inventer un | Invalidée au cadrage de la story 003 : aucun format commun adopté, Skyreader et Glean publient chacun le leur. RssBase publie `io.rssbase.feed.subscription`, aux noms de champs de Skyreader, et copie les abonnements Skyreader à la première connexion. Cette copie est abandonnée au cadrage de la story 007, qui porte son retrait |
 | 3 | Le « social » du second temps apporte une valeur réelle. Contenu non défini ; recommandation : parcourir et suivre les abonnements publics des comptes suivis | Définir le contenu après la V1, puis le prototyper | À tester |
 | 4 | L'état de lecture se réduit à un curseur par flux : la date du dernier article vu, au lieu d'un marqueur par article. Une écriture par flux lu garde le volume d'écritures dans le PDS ou le space négligeable. Contrepartie : impossible de garder un article plus ancien en non-lu, les favoris couvrent ce besoin | Pendant la V1, noter chaque fois qu'un article plus ancien que le curseur aurait dû rester non-lu ; si ça arrive régulièrement, revoir le modèle | À tester |

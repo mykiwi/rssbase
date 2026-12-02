@@ -2,7 +2,7 @@
 
 > Carte des capacités fonctionnelles et backlog priorisé dérivé de `forge/vision.md`.
 
-_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-01._
+_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-02._
 
 ## Changelog
 
@@ -16,6 +16,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-11-24 | Enrichir | C2.6, `abonnement-flux`, P3 | Copie des abonnements Skyreader à la première connexion d'un compte sans abonnement RssBase, cadrée et livrée par la story, sync post-livraison de la story 003-f-abonnement-flux |
 | 2026-12-01 | Enrichir | C2.7, `bascule-public-prive`, P5 | Repli chez RssBase quand le fournisseur n'a pas les spaces, avec export et déplacement vers le compte, cadrage de la story 007-f-bascule-public-prive |
 | 2026-12-01 | Éditer | C2.5, C2.6, P3, workflows, notes | Le privé se choisit aussi dès l'abonnement ; retrait décidé de la reprise Skyreader, qui remettrait en public des flux rendus privés. C2.6 reste en service jusqu'à la livraison de la story 007-f-bascule-public-prive |
+| 2026-12-02 | Éditer | notes | H1 levée par l'essai réel d'un espace personnel sur Eurosky, sync post-livraison de la story 007-f-bascule-public-prive |
 
 ## Domaines fonctionnels
 
@@ -182,7 +183,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Pas encore cadrée
   - C1.4 · P2 · dép. `connexion-atproto` · Vision : utilisateurs secondaires (personnes sans compte AT Protocol)
 - [ ] `bascule-public-prive` — Permettre à un utilisateur de suivre un flux en privé et de changer la visibilité d'un abonnement, pour choisir ce que les autres voient de ses lectures.
-  - Story `007-f-bascule-public-prive` · **cadrage fonctionnel fait**
+  - Story `007-f-bascule-public-prive` · **clôture en cours**
   - C2.5, C2.7 · P5 · dép. `abonnement-flux` · Vision : principe 3 / principe 1 (repli exportable et migré) / hypothèse 1
 - [ ] `favoris` — Permettre à un utilisateur de mettre un article de côté, de retrouver ses favoris et d'en retirer, pour garder ce que le curseur de lecture laisse passer.
   - Pas encore cadrée
@@ -225,6 +226,6 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 - **North Star atteinte par étapes** : `abonnement-flux` (MVP) la couvre pour les abonnements, `favoris` (V2) pour les favoris. L'état de lecture n'en fait pas partie : `curseur-lecture` peut le garder hors du PDS. Si une de ces features passe par un stockage temporaire (plan B de H1), la migration vers les spaces devient une ligne à ajouter par un Enrichir ; pour les abonnements privés, elle est dans `bascule-public-prive` (C2.7). La preuve d'interop par un second client reste à l'horizon 1 an de la vision, sans ligne de backlog.
 - **État de lecture hors MVP** : le MVP n'écrit que des abonnements. Le cœur du problème de la vision (état de lecture portable) n'arrive qu'avec `curseur-lecture`, première ligne de la V2.
 - **Références d'écrans pour D1** (captures fournies le 2026-11-21, parcours d'inscription de Colibri et modale d'une autre application) : saisie du handle avec suggestions de comptes ; écran « Est-ce vous ? » avec avatar, nom et handle ; choix d'un fournisseur avec filtre Tous / UE / US, étiquettes « recommandé » et « le plus populaire », liens « tous les fournisseurs » et « héberger le sien » ; variante compacte à un seul champ. L'écran d'annonce du départ chez le fournisseur (« Taking you to... ») a été écarté.
-- **Hypothèses de la vision à lever au cadrage** : H2 (lexicon communautaire existant pour les flux) avant `abonnement-flux` ; H1 (spaces disponibles) avant `curseur-lecture`, `favoris` et `bascule-public-prive`, qui écrivent des données privées. → H1 en partie levée au cadrage de `007-f-bascule-public-prive` (2026-12-01), essai réel à faire avant son plan.
+- **Hypothèses de la vision à lever au cadrage** : H2 (lexicon communautaire existant pour les flux) avant `abonnement-flux` ; H1 (spaces disponibles) avant `curseur-lecture`, `favoris` et `bascule-public-prive`, qui écrivent des données privées. → H1 en partie levée au cadrage de `007-f-bascule-public-prive` (2026-12-01), puis par son essai réel sur Eurosky (2026-12-02).
 - **`import-opml`** : après le retrait de la reprise Skyreader, c'est le seul moyen de reprendre ses flux d'un coup.
 - **`creation-compte-fournisseur`** : qui choisit la liste des fournisseurs et celui mis en avant reste à décider. → tranché dans `002-f-connexion-atproto` : liste éditoriale de RssBase, Eurosky mis en avant ; la capacité est livrée avec `connexion-atproto`.
