@@ -13,7 +13,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * "Articles", where the login leads, and the page of each feed. Opening them reads the subscriptions of the account
- * in its repository: when it does not answer, they show the feeds known at the last visit.
+ * in its repository, its library and RssBase: when a place does not answer, they show the feeds known at the last
+ * visit.
  */
 final class FeedsController extends AbstractController
 {

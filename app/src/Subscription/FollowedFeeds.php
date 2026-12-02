@@ -15,8 +15,8 @@ use App\Repository\AccountRepository;
 use Psr\Clock\ClockInterface;
 
 /**
- * The feeds that an account follows, read in its repository: RssBase keeps an index of them, which the lists of
- * articles join, and reads them while the account comes back. A feed that was never read, or not for a while, is
+ * The feeds that an account follows, read in its repository, its library and RssBase: RssBase keeps an index of
+ * them, which the lists of articles join, and reads them while the account comes back. A feed that was never read, or not for a while, is
  * read at once, and the account hears when the reading ends.
  */
 final readonly class FollowedFeeds
@@ -97,7 +97,7 @@ final readonly class FollowedFeeds
     }
 
     /**
-     * Whether the index of the account holds a feed: an account without one may be waiting for its import.
+     * Whether the index of the account holds a feed: "Articles" invites an account without one to subscribe.
      */
     public function followsAFeed(Did $did): bool
     {

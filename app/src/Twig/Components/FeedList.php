@@ -26,10 +26,10 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * The feeds of the signed-in account, read in its repository at each render, which also brings the index of its
- * feeds up to date (App\Subscription\FollowedFeeds): "Unsubscribe" removes a line, and
- * "Undo" puts it back at its place. While the feeds of the account are read,
- * the list listens on the Mercure hub and reads itself again.
+ * The feeds of the signed-in account, read in its repository, its library and RssBase at each render, which also
+ * brings the index of its feeds up to date (App\Subscription\FollowedFeeds): "Unsubscribe" removes a line, "Undo"
+ * puts it back at its place, and each line changes its visibility (ChangesVisibility). While the feeds of the account
+ * are read, the list listens on the Mercure hub and reads itself again.
  */
 #[AsLiveComponent]
 final class FeedList
@@ -58,7 +58,7 @@ final class FeedList
     ) {}
 
     /**
-     * @return ?Listening null when the page does not listen: no import or reading of the account is under way
+     * @return ?Listening null when the page does not listen: no reading of the feeds of the account is under way
      */
     public function getListening(): ?Listening
     {

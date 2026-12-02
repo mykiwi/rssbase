@@ -11,8 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * A feed that an account follows: an index of its subscriptions, in its repository, its library or RssBase, which the
  * lists join to show an account only the articles of its feeds. Those places stay the source: each row is rebuilt from
- * them at each visit,
- * and the rows of an account that has not come back for 30 days are removed.
+ * them at each visit, and the rows of an account that has not come back for 30 days are removed.
  */
 #[ORM\Entity(repositoryClass: AccountFeedRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_account_feed', columns: ['account_id', 'feed_id'])]
