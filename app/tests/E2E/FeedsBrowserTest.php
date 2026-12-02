@@ -8,7 +8,6 @@ use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeMercureStream;
 use App\Tests\Fake\FakeRepository;
-use App\Tests\Fake\FakeSkyreader;
 use App\Tests\Fake\FakeWeb;
 use Playwright\Symfony\Test\PlaywrightTestCase;
 
@@ -48,23 +47,12 @@ final class FeedsBrowserTest extends PlaywrightTestCase
         self::assertNoBrowserError($page);
     }
 
-    public function testTheFeedsOfSkyreaderAreInMyFeedsAfterTheLoginOfANewAccount(): void
-    {
-        FakeSkyreader::follow(['https://a.example/feed' => null, 'https://b.example/feed' => 'atproto.shares']);
-
-        $page = $this->signIn();
-        self::openSubscriptions($page);
-
-        expect($page->locator('[data-test="feed-link"]'))->toHaveText('a.example/feed');
-        // The page listened to the hub for the end of the import, which the kernel of the tests serves.
-        expect($page->locator('[data-test="feeds"]'))
-            ->toHaveAttribute('data-controller', value: 'account-listener live');
-        self::assertNoBrowserError($page);
-    }
-
     public function testThePageReadsTheListOnceWhenItsSubscriptionOpensAgain(): void
     {
         FakeMercureStream::reopenEvery(300);
+        // The reading of the feed at the opening of "Articles" opens the window in which "Subscriptions" listens.
+        FakeWeb::rssFeed('https://first.fake.test/feed.xml', title: 'First', site: 'https://first.fake.test/');
+        self::follow(key: 'first', title: 'First', createdAt: '2026-11-01T10:00:00.000Z');
         $page = $this->signIn();
         self::openSubscriptions($page);
 
@@ -73,9 +61,9 @@ final class FeedsBrowserTest extends PlaywrightTestCase
             $page->waitForRequest('**/.well-known/mercure**');
         }
 
-        // The end of the import, which reads the imported feeds, the opening of "Articles", the render of
-        // "Subscriptions", then the one of the first opening, for an import that ended before it.
-        static::assertCount(4, array_filter(
+        // The opening of "Articles", the render of "Subscriptions", then the one of the first opening of the stream, for
+        // a reading that ended before it.
+        static::assertCount(3, array_filter(
             FakeAtProtoNetwork::requests(),
             static fn(string $request): bool => (
                 str_contains($request, 'com.atproto.repo.listRecords')

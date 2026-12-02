@@ -8,7 +8,6 @@ use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
 use App\Tests\Fake\FakeRepository;
-use App\Tests\Fake\FakeSkyreader;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ReauthorizeTest extends WebTestCase
@@ -24,7 +23,6 @@ final class ReauthorizeTest extends WebTestCase
     public function testAnAccountWithoutTheWritePermissionApprovesAgainAndComesBackWithIt(): void
     {
         FakeAuthorizationServer::grantOnly('atproto');
-        FakeSkyreader::follow(['https://a.example/feed' => null]);
         $this->signIn();
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
         $this->client->request('GET', uri: '/subscriptions');
@@ -45,8 +43,6 @@ final class ReauthorizeTest extends WebTestCase
         self::assertRouteSame('feeds');
         $this->client->request('GET', uri: '/subscriptions');
         self::assertSelectorExists('form[data-test="subscribe"]');
-        // The login that came back imported the subscriptions of Skyreader.
-        self::assertSelectorTextSame('[data-test="feed-link"]', text: 'a.example/feed');
     }
 
     public function testTheApprovalCannotBeAskedWithoutTheTokenOfTheForm(): void

@@ -75,8 +75,7 @@ final class ArticleList
     }
 
     /**
-     * @return ?Listening null once the page waits for nothing: no reading that a reader asked for is under way, and
-     *                    the account follows a feed, or its import would fill its index
+     * @return ?Listening null once the page waits for nothing: no reading that a reader asked for is under way
      */
     public function getListening(): ?Listening
     {
@@ -86,11 +85,7 @@ final class ArticleList
             return null;
         }
 
-        $waits =
-            $this->followedFeeds->waitsForReadings($user->did, $this->feed)
-            || null === $this->feed && !$this->followedFeeds->followsAFeed($user->did);
-
-        return $waits ? $listening : null;
+        return $this->followedFeeds->waitsForReadings($user->did, $this->feed) ? $listening : null;
     }
 
     public function getFollowsAFeed(): bool

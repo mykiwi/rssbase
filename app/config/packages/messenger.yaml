@@ -4,9 +4,7 @@
 # of App\Feed\Refresh\FeedSchedule, which puts the hourly readings in feeds.
 messenger:
     transports:
-        # The import of the subscriptions of Skyreader (App\Subscription\Import). Its message holds the tokens of the
-        # account: a failure ends it, without a retry or a failure transport that would keep it. The next login of
-        # the account tries again.
+        # The test of /admin/sentry, which must fail in the worker: a failure ends it, without a retry.
         async:
             dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
             retry_strategy:
@@ -27,7 +25,6 @@ messenger:
                 max_retries: 0
 
     routing:
-        App\Subscription\Import\ImportFromSkyreader: async
         # A reading that a reader waits for goes to feeds_now, through a TransportNamesStamp.
         App\Feed\Refresh\RefreshFeed: feeds
         App\Feed\Icon\FindFeedIcon: feeds

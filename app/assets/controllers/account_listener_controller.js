@@ -3,7 +3,7 @@ import { getComponent } from '@symfony/ux-live-component';
 
 /**
  * Listens on the Mercure hub, on the topic of the account, and renders the live component again: when the subscription
- * first opens, as an import or a reading may have ended before the page, then after the updates. The readings of
+ * first opens, as a reading may have ended before the page, then after the updates. The readings of
  * several feeds end one after the other: one render follows the updates of a second. The component ends the listening
  * by rendering without this controller, once it waits for nothing, and renders a last time when the window of the
  * account ends, as a reading that no update announces would leave it waiting. The hub closes the stream before the

@@ -9,8 +9,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
- * "Articles" listens on the hub while it waits for something: the readings that a reader asked for, or the import of
- * an account that follows no feed yet. Otherwise it would wait for an update that never comes.
+ * "Articles" listens on the hub while it waits for the readings that a reader asked for. Otherwise it would wait for an
+ * update that never comes.
  */
 final class ListeningTest extends WebTestCase
 {
@@ -26,7 +26,7 @@ final class ListeningTest extends WebTestCase
         $clock->sleep(1800);
         $this->client->getCookieJar()->clear();
 
-        // The login opens the window of the import, which finds the subscriptions of the account and imports nothing.
+        // The feed was read half an hour ago: the second login asks for no reading.
         $this->client->followRedirects(false);
         $this->signInAndFollow();
 
@@ -38,13 +38,13 @@ final class ListeningTest extends WebTestCase
         );
     }
 
-    public function testAnAccountThatFollowsNoFeedYetListensForItsImport(): void
+    public function testAnAccountThatFollowsNoFeedDoesNotListen(): void
     {
         $this->signInAndFollow();
 
         self::assertRouteSame('feeds');
         static::assertSame(
-            'account-listener live',
+            'live',
             $this->client->getCrawler()->filter('[data-test="articles"]')->attr('data-controller'),
         );
     }

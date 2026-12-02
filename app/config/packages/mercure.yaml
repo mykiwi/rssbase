@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../schema.json
-# The hub of FrankenPHP (infra/frankenphp/Caddyfile), which the worker tells of the end of an import.
+# The hub of FrankenPHP (infra/frankenphp/Caddyfile), which the worker tells of the end of a reading.
 mercure:
     hubs:
         default:

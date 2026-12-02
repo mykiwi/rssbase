@@ -62,9 +62,8 @@ normalized form of `feedUrl`, and keeps the oldest `createdAt`.
 
 ### Compatibility with Skyreader
 
-The fields have the names of the fields of `app.skyreader.feed.subscription`. When an account that has no
-`io.rssbase.feed.subscription` record signs in to RssBase, RssBase copies its Skyreader subscriptions to RSS or Atom
-feeds into this collection, with their Skyreader title and date. RssBase never writes the records of Skyreader.
+The fields have the names of the fields of `app.skyreader.feed.subscription`. RssBase neither reads nor writes the
+records of Skyreader.
 
 ## Versioning
 

@@ -26,7 +26,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 /**
  * The feeds of the signed-in account, read in its repository at each render, which also brings the index of its
  * feeds up to date (App\Subscription\FollowedFeeds): "Unsubscribe" removes a line, and
- * "Undo" puts it back at its place. After a login that started an import, or while the feeds of the account are read,
+ * "Undo" puts it back at its place. While the feeds of the account are read,
  * the list listens on the Mercure hub and reads itself again.
  */
 #[AsLiveComponent]

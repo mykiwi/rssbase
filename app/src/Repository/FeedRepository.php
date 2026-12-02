@@ -18,7 +18,7 @@ use Doctrine\Persistence\ManagerRegistry;
 final class FeedRepository extends ServiceEntityRepository
 {
     /**
-     * The rows that one INSERT writes: an import holds thousands of feeds, and SQLite takes 32766 parameters in a
+     * The rows that one INSERT writes: an account may follow thousands of feeds, and SQLite takes 32766 parameters in a
      * statement.
      */
     public const int ROWS_PER_STATEMENT = 500;

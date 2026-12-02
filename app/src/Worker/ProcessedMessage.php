@@ -9,8 +9,8 @@ use Zenstruck\Messenger\Monitor\History\Model\ProcessedMessage as MonitoredMessa
 
 /**
  * A message that a worker of Messenger handled, as zenstruck/messenger-monitor-bundle keeps it for its dashboard
- * (/admin/messenger): its class, its transport, its times and its result. Not its content: the import of Skyreader
- * holds the tokens of an account. It lives in the database of the workers, with the queue.
+ * (/admin/messenger): its class, its transport, its times and its result. Not its content. It lives in the database of
+ * the workers, with the queue.
  */
 #[ORM\Entity(readOnly: true)]
 #[ORM\Table('processed_messages')]

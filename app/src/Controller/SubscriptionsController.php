@@ -28,7 +28,7 @@ final class SubscriptionsController extends AbstractController
 
     /**
      * The approval of the provider, asked again for the signed-in account: it comes back to "Articles" through the
-     * login, which imports its subscriptions of Skyreader if it has none in RssBase.
+     * login.
      */
     #[Route('/subscriptions/reauthorize', name: 'subscriptions_reauthorize', methods: ['POST'])]
     public function reauthorize(
