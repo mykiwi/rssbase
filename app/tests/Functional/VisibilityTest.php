@@ -71,6 +71,22 @@ final class VisibilityTest extends WebTestCase
         static::assertSame([], FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 
+    public function testAPublicCopyWrittenMeanwhileDoesNotStopThePublication(): void
+    {
+        $this->signIn();
+        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
+        FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
+
+        $render = $this->visibility(private: true)->call('makePublic')->render()->crawler();
+
+        static::assertCount(0, $render->filter('[data-test="private-badge"]'));
+        static::assertSame(
+            [self::key()],
+            array_keys(FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
+        );
+        static::assertSame([], FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+    }
+
     public function testCancellingTheConfirmationChangesNothing(): void
     {
         FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);

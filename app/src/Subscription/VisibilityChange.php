@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Subscription;
 
+use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
@@ -72,38 +73,49 @@ final readonly class VisibilityChange
      * Deletes the public copies of a private subscription: the user wanted the feed private, or a change of
      * visibility stopped half way.
      *
+     * @return Subscription the subscription with the copies that remain
+     *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
      * @throws SpaceRefused
      * @throws WriteRefused
      */
-    public function repair(Subscription $subscription): void
+    public function repair(Subscription $subscription): Subscription
     {
         $place = $subscription->copies->place();
 
-        if ($place->isPrivate() && [] !== $subscription->copies->keysIn(Place::Repository)) {
-            $this->move($subscription, from: Place::Repository, to: $place);
-        }
+        return $place->isPrivate() && $this->move($subscription, from: Place::Repository, to: $place)
+            ? $subscription->without(Place::Repository)
+            : $subscription;
     }
 
     /**
-     * Repairs the subscriptions of the account of the session as a visit reads them. A repair that fails waits for the
-     * next visit: the list shows the subscription once, private, in the meantime.
+     * Repairs the subscriptions of an account as a visit reads them, when it is the account of the session: those of
+     * another account stay as they are. A repair that fails waits for the next visit: the list shows the subscription
+     * once, private, in the meantime.
      *
      * @param list<Subscription> $subscriptions
+     *
+     * @return list<Subscription> the subscriptions with the copies that remain
      */
-    public function repairAll(array $subscriptions): void
+    public function repairAll(Did $did, array $subscriptions): array
     {
-        foreach ($subscriptions as $subscription) {
+        if (true !== $this->session->did()?->equals($did)) {
+            return $subscriptions;
+        }
+
+        return array_map(function (Subscription $subscription): Subscription {
             try {
-                $this->repair($subscription);
+                return $this->repair($subscription);
             } catch (AccountNotFound|ProviderUnreachable|SpaceRefused|WriteRefused $exception) {
                 $this->logger->warning('A public copy of a private subscription stays.', [
                     'did' => $this->session->did()?->value,
                     'exception' => $exception,
                 ]);
+
+                return $subscription;
             }
-        }
+        }, $subscriptions);
     }
 
     /**
@@ -121,18 +133,24 @@ final readonly class VisibilityChange
 
     /**
      * Deletes the copies in one place, then writes them back when the copy in the other place is gone.
+     *
+     * @return bool true when the copies in the first place are gone, false when it had none or they were written back
      */
-    private function move(Subscription $subscription, Place $from, Place $to): void
+    private function move(Subscription $subscription, Place $from, Place $to): bool
     {
         $keys = $subscription->copies->keysIn($from);
         if ([] === $keys) {
-            return;
+            return false;
         }
 
         $this->stores->of($from)->remove($keys);
 
         if (!$this->stores->of($to)->has($subscription->key())) {
             $this->stores->of($from)->add([$subscription->in($from)]);
+
+            return false;
         }
+
+        return true;
     }
 }

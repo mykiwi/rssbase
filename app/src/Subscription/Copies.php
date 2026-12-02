@@ -47,6 +47,23 @@ final readonly class Copies
         ));
     }
 
+    /**
+     * The copies that remain once those in one place are deleted: a private copy remains when the public one goes.
+     */
+    public function without(Place $place): self
+    {
+        $records = array_values(array_filter(
+            $this->records,
+            static fn(StoredRecord $copy): bool => $place !== $copy->place,
+        ));
+
+        if ([] === $records) {
+            throw new \LogicException('A subscription keeps one copy at least.');
+        }
+
+        return new self($records);
+    }
+
     public function with(self $other): self
     {
         return new self(array_values(array_unique([...$this->records, ...$other->records], \SORT_REGULAR)));

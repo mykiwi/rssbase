@@ -76,6 +76,14 @@ final readonly class Subscription
         return new self($this->feed, $this->title, $this->siteUrl, $this->createdAt, Copies::one($place, $this->key()));
     }
 
+    /**
+     * The same subscription, once its copies in one place are deleted.
+     */
+    public function without(Place $place): self
+    {
+        return new self($this->feed, $this->title, $this->siteUrl, $this->createdAt, $this->copies->without($place));
+    }
+
     public function displayTitle(): string
     {
         return $this->title ?? $this->feed->value;

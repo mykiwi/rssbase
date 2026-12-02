@@ -33,7 +33,8 @@ final readonly class Subscriptions
 
     /**
      * The library is read only when the session may: otherwise its subscriptions are left out, and the places read say
-     * so. Reading its own subscriptions, the account of the session deletes the public copies of its private ones.
+     * so. Reading its own subscriptions, the account of the session deletes the public copies of its private ones, and
+     * receives the copies that remain.
      *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
@@ -56,13 +57,10 @@ final readonly class Subscriptions
             }
         }
 
-        $read = new ReadSubscriptions(SubscriptionList::combined($subscriptions), $places);
-
-        if (true === $this->session->did()?->equals($did)) {
-            $this->visibility->repairAll($read->subscriptions);
-        }
-
-        return $read;
+        return new ReadSubscriptions(
+            $this->visibility->repairAll($did, SubscriptionList::combined($subscriptions)),
+            $places,
+        );
     }
 
     /**
