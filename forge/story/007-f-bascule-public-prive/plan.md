@@ -185,55 +185,56 @@ Tout se fait sur une branche : un push sur `main` déploie. `castor qa` après c
 
 1. [ ] **Essai réel, bloquant**
    - Objectif : prouver consentement, création, écriture, lecture et refus sur un compte Eurosky ou NPMX **et** un compte Bluesky ; voir ce que `bsky.social` accorde.
-   - Fichiers : script jetable hors du dépôt ; résultat noté dans ce plan.
+   - Fichiers : page `/admin/spaces` (étape ajoutée après la 6, en production) ; résultat noté dans ce plan.
    - Vérification : scope reçu, record relu par un autre client. Un échec arrête et rouvre le plan.
    - Commitable seule : non.
-2. [ ] **Retrait de l'import Skyreader**
+   - Résultat du 2026-12-02, compte Eurosky : scope accordé, avec `authority` réécrit en DID ; sonde « servis » ; espace créé à la première écriture ; liste, écriture, relecture et suppression réussies. Compte Bluesky : pas encore essayé.
+2. [x] **Retrait de l'import Skyreader**
    - Objectif : plus aucune lecture de Skyreader ; les lectures de flux annoncent toujours sur Mercure.
    - Fichiers : import, listener, fakes, tests, documentation.
    - Vérification : une connexion n'ajoute aucun flux ; les abonnements présents restent.
    - Commitable seule : oui.
-3. [ ] **Adresses des sites hors des journaux**
+3. [x] **Adresses des sites hors des journaux**
    - Objectif : fait avant toute adresse privée.
    - Fichiers : `RedactSiteAddress` et son test.
    - Vérification : test sur le vrai client.
    - Commitable seule : oui.
-4. [ ] **Déclaration du space**
+4. [x] **Déclaration du space**
    - Objectif : type documenté et prêt à publier, nom confirmé.
    - Fichiers : `library.json`, `lexicons/README.md`.
    - Vérification : relecture par un outil de lexicon. Publication et DNS par l'utilisateur.
    - Commitable seule : oui.
-5. [ ] **Scope, accès et second essai**
+5. [x] **Scope, accès et second essai**
    - Objectif : demander l'accès sans jamais bloquer une connexion.
    - Fichiers : `SpacePermission`, `SpaceAccess`, OAuth, sécurité.
    - Vérification : accordé, refusé, `invalid_scope`, session ancienne.
    - Commitable seule : oui.
-6. [ ] **Client du space et sonde**
+6. [x] **Client du space et sonde**
    - Objectif : lire et écrire l'espace personnel.
    - Fichiers : `AtProto/Space`, `FakeSpaces`.
    - Vérification : tests d'intégration.
    - Commitable seule : oui.
-7. [ ] **Modèle, stockages et index**
+7. [x] **Modèle, stockages et index**
    - Objectif : trois emplacements, index par emplacement.
    - Fichiers : entités, migrations, stockages, `Subscriptions`, `FollowedFeeds`, dépôts.
    - Vérification : comportement public inchangé ; `EXPLAIN` avant et après de `follow()` et de la lecture du repli.
    - Commitable seule : oui.
-8. [ ] **Déplacement et réparation**
+8. [x] **Déplacement et réparation**
    - Objectif : changer de visibilité sans perte.
    - Fichiers : `VisibilityChange`.
    - Vérification : tous les entrelacements testés.
    - Commitable seule : oui.
-9. [ ] **Écrans**
+9. [x] **Écrans**
    - Objectif : ajout privé, marque, bascule, confirmation, messages, brouillon.
    - Fichiers : contrôleurs, composant, templates, traductions.
    - Vérification : fonctionnel, E2E, mobile et bureau.
    - Commitable seule : oui.
-10. [ ] **Repli, export et déplacement à la connexion**
+10. [x] **Repli, export et déplacement à la connexion**
     - Objectif : règles 16 à 20.
     - Fichiers : repli, OPML, listener.
     - Vérification : `FallbackTest`.
     - Commitable seule : oui.
-11. [ ] **Purge**
+11. [x] **Purge**
     - Objectif : effacer lignes, articles et fichiers.
     - Fichiers : `ForgottenFeeds`, dépôts, `ArticleBodies`, handler.
     - Vérification : `EXPLAIN` sur données représentatives ; suppression des fichiers dans la transaction.
