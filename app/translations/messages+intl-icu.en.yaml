@@ -194,7 +194,7 @@ admin.spaces.pds: PDS
 admin.spaces.support: Spaces
 admin.spaces.support.present: Served by the PDS
 admin.spaces.support.absent: Not served by the PDS
-admin.spaces.support.unknown: Unknown, the PDS did not answer in a way that tells
+admin.spaces.support.unknown: Unknown, the PDS answered without saying
 admin.spaces.access: Access
 admin.spaces.access.granted: Granted to this session
 admin.spaces.access.missing: Not granted to this session
@@ -205,3 +205,5 @@ admin.spaces.step.write: Written
 admin.spaces.step.read: Read back
 admin.spaces.step.delete: Deleted
 admin.spaces.step.gone: Gone
+admin.spaces.outcome.ok: Yes
+admin.spaces.outcome.no: No

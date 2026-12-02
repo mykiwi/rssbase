@@ -20,13 +20,13 @@
     </dl>
 
     {% if outcomes is not empty %}
-        <ol class="mt-8 flex flex-col gap-2 border-l-2 border-(--px-brand) pl-4" role="status" data-test="spaces-outcomes">
+        <ol class="mt-8 flex flex-col gap-2 border-l-2 border-(--px-brand) pl-4" data-test="spaces-outcomes">
             {% for step in steps %}
                 {% set outcome = outcomes[step.value] ?? null %}
                 {% if outcome is not null %}
                     <li data-test="spaces-outcome" data-step="{{ step.value }}">
                         <span class="font-medium">{{ {list: 'admin.spaces.step.list'|trans, write: 'admin.spaces.step.write'|trans, read: 'admin.spaces.step.read'|trans, delete: 'admin.spaces.step.delete'|trans, gone: 'admin.spaces.step.gone'|trans}[step.value] }}</span>
-                        <span class="break-all">{{ outcome }}</span>
+                        <span class="break-all">{{ {ok: 'admin.spaces.outcome.ok'|trans, no: 'admin.spaces.outcome.no'|trans}[outcome] ?? outcome }}</span>
                     </li>
                 {% endif %}
             {% endfor %}

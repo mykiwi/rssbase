@@ -39,7 +39,7 @@ final class SpacesPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         static::assertSame(
-            ['Records listed 0', 'Written ok', 'Read back ok', 'Deleted ok', 'Gone ok'],
+            ['Records listed 0', 'Written Yes', 'Read back Yes', 'Deleted Yes', 'Gone Yes'],
             $this->client
                 ->getCrawler()
                 ->filter('[data-test="spaces-outcome"]')
