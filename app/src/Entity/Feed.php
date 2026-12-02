@@ -119,6 +119,13 @@ class Feed
     #[ORM\Column(type: Types::SMALLINT, options: ['default' => 0])]
     private int $failures = 0;
 
+    /**
+     * Whether an account followed it in private: once nobody follows it, it is erased with its articles. Written in SQL
+     * only (AccountFeedRepository::follow), and never unset.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $wasPrivate = false;
+
     public function __construct(string $recordKey, string $url, \DateTimeImmutable $nextFetchAt)
     {
         $this->recordKey = $recordKey;

@@ -11,8 +11,9 @@ use App\Feed\FeedAddress;
 use App\Feed\FeedTitle;
 
 /**
- * A line of "Subscriptions": a feed that the account follows, and the keys of the records that say so. A client that does
- * not derive the key from the address may have written a second record for the same feed: unsubscribing deletes all.
+ * A line of "Subscriptions": a feed that the account follows, and the copies that say so. A client that does not derive
+ * the key from the address may have written a second record for the same feed, and a change of visibility that stopped
+ * half way leaves a public copy and a private one: unsubscribing deletes all.
  *
  * @see ../../../lexicons/README.md
  */
@@ -20,23 +21,26 @@ final readonly class Subscription
 {
     public const string COLLECTION = 'io.rssbase.feed.subscription';
 
-    /**
-     * @param non-empty-list<string> $recordKeys
-     */
     public function __construct(
         public FeedAddress $feed,
         public ?string $title,
         public ?string $siteUrl,
         public \DateTimeImmutable $createdAt,
-        public array $recordKeys,
+        public Copies $copies,
     ) {}
 
-    public static function follow(Feed $feed, \DateTimeImmutable $now): self
+    public static function follow(Feed $feed, \DateTimeImmutable $now, Place $place): self
     {
-        return new self($feed->address, $feed->title, $feed->siteUrl, $now, [$feed->address->recordKey()]);
+        return new self(
+            $feed->address,
+            $feed->title,
+            $feed->siteUrl,
+            $now,
+            Copies::one($place, $feed->address->recordKey()),
+        );
     }
 
-    public static function fromRecord(Record $record): ?self
+    public static function fromRecord(Record $record, Place $place): ?self
     {
         $feed = FeedAddress::tryFrom($record->value->string('feedUrl') ?? '');
         $createdAt = RecordDatetime::read($record->value->string('createdAt'));
@@ -47,7 +51,13 @@ final readonly class Subscription
 
         $siteUrl = FeedAddress::tryFrom($record->value->string('siteUrl') ?? '')?->value;
 
-        return new self($feed, FeedTitle::of($record->value->string('title')), $siteUrl, $createdAt, [$record->key]);
+        return new self(
+            $feed,
+            FeedTitle::of($record->value->string('title')),
+            $siteUrl,
+            $createdAt,
+            Copies::one($place, $record->key),
+        );
     }
 
     /**
@@ -56,6 +66,14 @@ final readonly class Subscription
     public function key(): string
     {
         return $this->feed->recordKey();
+    }
+
+    /**
+     * The same subscription, written anew in one place, with its title and its date.
+     */
+    public function in(Place $place): self
+    {
+        return new self($this->feed, $this->title, $this->siteUrl, $this->createdAt, Copies::one($place, $this->key()));
     }
 
     public function displayTitle(): string
@@ -69,7 +87,7 @@ final readonly class Subscription
     }
 
     /**
-     * Two records of one feed make one line, with the oldest date: the account follows the feed since then.
+     * Two copies of one feed make one line, with the oldest date: the account follows the feed since then.
      */
     public function merged(self $other): self
     {
@@ -80,7 +98,7 @@ final readonly class Subscription
             $oldest->title ?? $newest->title,
             $oldest->siteUrl ?? $newest->siteUrl,
             $oldest->createdAt,
-            array_values(array_unique([...$oldest->recordKeys, ...$newest->recordKeys])),
+            $oldest->copies->with($newest->copies),
         );
     }
 

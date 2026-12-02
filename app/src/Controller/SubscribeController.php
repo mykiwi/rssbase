@@ -15,6 +15,7 @@ use App\Feed\FeedAddress;
 use App\Feed\FeedLocator;
 use App\Security\AtProtoUser;
 use App\Subscription\Subscriptions;
+use App\Subscription\Visibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
@@ -101,7 +102,7 @@ final class SubscribeController extends AbstractController
     private function follow(Feed $feed, string $typed, Subscriptions $subscriptions, SubscriptionsPage $page): Response
     {
         try {
-            $followed = $subscriptions->subscribe($feed);
+            $followed = $subscriptions->subscribe($feed, Visibility::Public);
         } catch (WriteRefused) {
             return $page->render(
                 $typed,

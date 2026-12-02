@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Subscription;
 use App\AtProto\Identity\Did;
 use App\AtProto\JsonObject;
 use App\AtProto\Repo\Record;
+use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Subscription\SubscriptionList;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -44,7 +45,7 @@ final class SubscriptionListTest extends TestCase
         static::assertCount(1, $list);
         static::assertSame('2026-11-20T10:00:00+00:00', $list[0]->createdAt->format(\DATE_ATOM));
         static::assertSame('New', $list[0]->title);
-        static::assertSame(['other', '3m6tid2222222'], $list[0]->recordKeys);
+        static::assertSame(['other', '3m6tid2222222'], $list[0]->copies->keysIn(Place::Repository));
     }
 
     public function testAFeedWithoutTitleShowsItsAddress(): void

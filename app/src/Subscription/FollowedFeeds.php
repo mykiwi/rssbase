@@ -44,18 +44,18 @@ final readonly class FollowedFeeds
         $this->accounts->recordVisit($did, $now);
 
         try {
-            $subscriptions = $this->subscriptions->of($did);
+            $read = $this->subscriptions->of($did);
         } catch (AccountNotFound|ProviderUnreachable) {
             return null;
         }
 
-        $this->index->follow($did, $subscriptions, $now);
+        $this->index->follow($did, $read->subscriptions, $read->places, $now);
         $this->readings->now(
             $this->index->takeUnreadSince($did, $now->modify(\sprintf('-%d seconds', self::LATE)), $now, feedKey: null),
             $did,
         );
 
-        return $subscriptions;
+        return $read->subscriptions;
     }
 
     /**

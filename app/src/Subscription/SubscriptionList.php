@@ -7,8 +7,8 @@ namespace App\Subscription;
 use App\AtProto\Repo\Record;
 
 /**
- * The records of the collection as "Subscriptions" shows them: one line per feed, the most recent subscription first.
- * A record that the lexicon does not allow is left out.
+ * The subscriptions as "Subscriptions" shows them: one line per feed, the most recent subscription first. A record that
+ * the lexicon does not allow is left out.
  */
 final class SubscriptionList
 {
@@ -17,20 +17,30 @@ final class SubscriptionList
      *
      * @return list<Subscription>
      */
-    public static function of(array $records): array
+    public static function of(array $records, Place $place = Place::Repository): array
+    {
+        return self::combined(array_values(array_filter(array_map(
+            static fn(Record $record): ?Subscription => Subscription::fromRecord($record, $place),
+            $records,
+        ))));
+    }
+
+    /**
+     * @param list<Subscription> $subscriptions from one place or several
+     *
+     * @return list<Subscription>
+     */
+    public static function combined(array $subscriptions): array
     {
         $byFeed = [];
-        foreach ($records as $record) {
-            $subscription = Subscription::fromRecord($record);
-            if (null !== $subscription) {
-                $known = $byFeed[$subscription->key()] ?? null;
-                $byFeed[$subscription->key()] = null === $known ? $subscription : $known->merged($subscription);
-            }
+        foreach ($subscriptions as $subscription) {
+            $known = $byFeed[$subscription->key()] ?? null;
+            $byFeed[$subscription->key()] = null === $known ? $subscription : $known->merged($subscription);
         }
 
-        $subscriptions = array_values($byFeed);
+        $combined = array_values($byFeed);
         usort(
-            $subscriptions,
+            $combined,
             static fn(Subscription $a, Subscription $b): int => (
                 [$b->createdAt, $a->key()] <=> [
                     $a->createdAt,
@@ -39,6 +49,6 @@ final class SubscriptionList
             ),
         );
 
-        return $subscriptions;
+        return $combined;
     }
 }

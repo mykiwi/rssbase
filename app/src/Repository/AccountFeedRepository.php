@@ -10,9 +10,11 @@ use App\Entity\Feed;
 use App\Feed\FailingFeed;
 use App\Feed\FeedFailure;
 use App\Subscription\FollowedFeed;
+use App\Subscription\Place;
 use App\Subscription\Subscription;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -30,18 +32,20 @@ final class AccountFeedRepository extends ServiceEntityRepository
 
     /**
      * Makes the index of the account match its subscriptions, in one transaction: the feeds that RssBase does not
-     * know yet are added, due now, and the feeds that the account left are removed from its index. A visit that
-     * changes nothing writes nothing.
+     * know yet are added, due now, and the feeds that the account left are removed from its index. Only the places that
+     * were read may lose a feed: a session that may not read the library keeps its feeds in the index. A feed followed
+     * in private is marked, so that it is erased once nobody follows it. A visit that changes nothing writes nothing.
      *
-     * @param list<Subscription> $subscriptions
+     * @param list<Subscription>    $subscriptions
+     * @param non-empty-list<Place> $read          the places that the subscriptions come from
      */
-    public function follow(Did $did, array $subscriptions, \DateTimeImmutable $now): void
+    public function follow(Did $did, array $subscriptions, array $read, \DateTimeImmutable $now): void
     {
         $connection = $this->getEntityManager()->getConnection();
-        /** @var array<string, ?string> $indexed */
-        $indexed = $connection->fetchAllKeyValue(
+        /** @var array<string, array{title: ?string, place: string}> $indexed */
+        $indexed = $connection->fetchAllAssociativeIndexed(
             <<<'SQL'
-                SELECT feed.record_key, account_feed.title FROM account
+                SELECT feed.record_key, account_feed.title, account_feed.place FROM account
                 JOIN account_feed ON account_feed.account_id = account.account_id
                 JOIN feed ON feed.feed_id = account_feed.feed_id
                 WHERE account.did = :did
@@ -58,10 +62,16 @@ final class AccountFeedRepository extends ServiceEntityRepository
             $followed,
             static fn(Subscription $subscription): bool => (
                 !\array_key_exists($subscription->key(), $indexed)
-                || $indexed[$subscription->key()] !== $subscription->title
+                || $indexed[$subscription->key()]['title'] !== $subscription->title
+                || $indexed[$subscription->key()]['place'] !== $subscription->copies->place()->value
             ),
         );
-        $left = array_keys(array_diff_key($indexed, $followed));
+        $readPlaces = array_map(static fn(Place $place): string => $place->value, $read);
+        $left = array_keys(array_filter(array_diff_key($indexed, $followed), static fn(array $row): bool => \in_array(
+            $row['place'],
+            $readPlaces,
+            strict: true,
+        )));
 
         if ([] === $changed && [] === $left) {
             return;
@@ -75,27 +85,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
             $now,
         );
         $connection->transactional(static function () use ($connection, $did, $changed, $left): void {
-            foreach (array_chunk($changed, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
-                $values = [];
-                foreach ($chunk as $subscription) {
-                    array_push($values, $subscription->key(), $subscription->title);
-                }
-
-                // The WHERE ends the SELECT: without it, SQLite would read ON CONFLICT as the constraint of a join.
-                $connection->executeStatement(
-                    'WITH changed (record_key, title) AS (VALUES '
-                    . implode(', ', array_fill(0, \count($chunk), value: '(?, ?)'))
-                    . <<<'SQL'
-                        )
-                        INSERT INTO account_feed (account_id, feed_id, title)
-                        SELECT account.account_id, feed.feed_id, changed.title
-                        FROM changed JOIN feed ON feed.record_key = changed.record_key, account
-                        WHERE account.did = ?
-                        ON CONFLICT (account_id, feed_id) DO UPDATE SET title = excluded.title
-                        SQL,
-                    [...$values, $did->value],
-                );
-            }
+            self::write($connection, $did, $changed);
 
             if ([] !== $left) {
                 $connection->executeStatement(<<<'SQL'
@@ -105,6 +95,23 @@ final class AccountFeedRepository extends ServiceEntityRepository
                     SQL, ['did' => $did->value, 'keys' => $left], ['keys' => ArrayParameterType::STRING]);
             }
         });
+    }
+
+    /**
+     * The feeds that the library lists leave the index of the account, as its provider no longer grants the library.
+     */
+    public function forgetPlace(Did $did, Place $place): void
+    {
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(
+                <<<'SQL'
+                    DELETE FROM account_feed
+                    WHERE account_id = (SELECT account_id FROM account WHERE did = :did) AND place = :place
+                    SQL,
+                ['did' => $did->value, 'place' => $place->value],
+            );
     }
 
     /**
@@ -256,5 +263,47 @@ final class AccountFeedRepository extends ServiceEntityRepository
 
         /** @var array{record_key: string, title: string, site_url: ?string} $row */
         return new FollowedFeed($row['record_key'], $row['title'], $row['site_url']);
+    }
+
+    /**
+     * Writes the rows of the changed subscriptions, and marks the feeds that one of them follows in private.
+     *
+     * @param array<string, Subscription> $changed by the key of the feed
+     */
+    private static function write(Connection $connection, Did $did, array $changed): void
+    {
+        foreach (array_chunk($changed, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
+            $values = [];
+            foreach ($chunk as $subscription) {
+                array_push($values, $subscription->key(), $subscription->title, $subscription->copies->place()->value);
+            }
+
+            // The WHERE ends the SELECT: without it, SQLite would read ON CONFLICT as the constraint of a join.
+            $connection->executeStatement(
+                'WITH changed (record_key, title, place) AS (VALUES '
+                . implode(', ', array_fill(0, \count($chunk), value: '(?, ?, ?)'))
+                . <<<'SQL'
+                    )
+                    INSERT INTO account_feed (account_id, feed_id, title, place)
+                    SELECT account.account_id, feed.feed_id, changed.title, changed.place
+                    FROM changed JOIN feed ON feed.record_key = changed.record_key, account
+                    WHERE account.did = ?
+                    ON CONFLICT (account_id, feed_id) DO UPDATE SET title = excluded.title, place = excluded.place
+                    SQL,
+                [...$values, $did->value],
+            );
+        }
+
+        $private = array_keys(array_filter($changed, static fn(Subscription $subscription): bool => $subscription
+            ->copies
+            ->place()
+            ->isPrivate()));
+        if ([] !== $private) {
+            $connection->executeStatement(
+                'UPDATE feed SET was_private = 1 WHERE was_private = 0 AND record_key IN (:keys)',
+                ['keys' => $private],
+                ['keys' => ArrayParameterType::STRING],
+            );
+        }
     }
 }

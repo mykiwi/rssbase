@@ -10,6 +10,8 @@ use App\Feed\FeedAddress;
 use App\Repository\AccountFeedRepository;
 use App\Repository\AccountRepository;
 use App\Repository\FeedRepository;
+use App\Subscription\Copies;
+use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\GetsServices;
@@ -37,15 +39,14 @@ final class AccountFeedRepositoryTest extends KernelTestCase
                     "Feed {$number}",
                     null,
                     new \DateTimeImmutable('2026-11-01'),
-                    [
-                        $feed->recordKey(),
-                    ],
+                    Copies::one(Place::Repository, $feed->recordKey()),
                 );
             },
             range(start: 1, end: $count),
         );
 
-        self::service(AccountFeedRepository::class)->follow($alice, $subscriptions, new \DateTimeImmutable());
+        self::service(AccountFeedRepository::class)
+            ->follow($alice, $subscriptions, [Place::Repository], new \DateTimeImmutable());
 
         $index = self::service(Connection::class)->fetchAllNumeric(<<<'SQL'
             SELECT feed.url, account_feed.title FROM account_feed JOIN feed ON feed.feed_id = account_feed.feed_id

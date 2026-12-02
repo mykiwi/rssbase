@@ -8,6 +8,8 @@ use App\AtProto\Identity\Did;
 use App\Feed\FeedAddress;
 use App\Repository\AccountFeedRepository;
 use App\Repository\FeedRepository;
+use App\Subscription\Copies;
+use App\Subscription\Place;
 use App\Subscription\Subscription;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -34,10 +36,16 @@ trait AddsArticles
         $subscriptions = [];
         foreach ($feeds as $feed => $title) {
             $address = self::feedAddress($feed);
-            $subscriptions[] = new Subscription($address, $title, null, $now, [$address->recordKey()]);
+            $subscriptions[] = new Subscription(
+                $address,
+                $title,
+                null,
+                $now,
+                Copies::one(Place::Repository, $address->recordKey()),
+            );
         }
 
-        $index->follow(Did::fromString($did), $subscriptions, $now);
+        $index->follow(Did::fromString($did), $subscriptions, [Place::Repository], $now);
     }
 
     /**

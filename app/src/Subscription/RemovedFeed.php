@@ -20,6 +20,9 @@ final class RemovedFeed
     /** RFC 3339, as the record keeps it. */
     public string $createdAt = '';
 
+    /** Where it lived: "Undo" writes it there again. */
+    public string $place = 'repository';
+
     public static function of(Subscription $subscription): self
     {
         $removed = new self();
@@ -27,6 +30,7 @@ final class RemovedFeed
         $removed->title = $subscription->title;
         $removed->siteUrl = $subscription->siteUrl;
         $removed->createdAt = RecordDatetime::write($subscription->createdAt);
+        $removed->place = $subscription->copies->place()->value;
 
         return $removed;
     }
@@ -36,11 +40,15 @@ final class RemovedFeed
         $feed = FeedAddress::tryFrom($this->feedUrl);
         $createdAt = RecordDatetime::read($this->createdAt);
 
-        return (
-            null === $feed || null === $createdAt
-                ? null
-                : new Subscription($feed, $this->title, $this->siteUrl, $createdAt, [$feed->recordKey()])
-        );
+        return null === $feed || null === $createdAt
+            ? null
+            : new Subscription(
+                $feed,
+                $this->title,
+                $this->siteUrl,
+                $createdAt,
+                Copies::one(Place::tryFrom($this->place) ?? Place::Repository, $feed->recordKey()),
+            );
     }
 
     public function displayTitle(): string

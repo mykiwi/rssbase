@@ -8,54 +8,72 @@ use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
-use App\AtProto\Repo\RepoClient;
-use App\AtProto\Repo\Write;
+use App\AtProto\Space\Exception\SpaceRefused;
 use App\Feed\Feed;
-use App\Security\AuthorizationFlow;
-use App\Security\PdsNonce;
-use Symfony\Component\HttpFoundation\RequestStack;
+use App\Subscription\Exception\PrivateUnavailable;
+use App\Subscription\Store\SessionPds;
+use App\Subscription\Store\Stores;
+use App\Subscription\Store\SubscriptionStore;
+use Psr\Clock\ClockInterface;
 
 /**
- * The subscriptions of an account, read and written in its repository. A write goes to the account of the session,
- * with its tokens. When a write fails, the repository is read again: a second device may have made the same change.
+ * The subscriptions of an account, in the places where they live: its repository, its library when the session may
+ * read it, and RssBase. A feed is followed once, whatever its visibility. A write goes to the account of the session.
+ * When a write fails, the place is read again: a second device may have made the same change.
  */
 final readonly class Subscriptions
 {
     public function __construct(
-        private RepoClient $repo,
-        private AccountPds $accountPds,
-        private AuthorizationFlow $flow,
-        private RequestStack $requests,
+        private Stores $stores,
+        private SessionPds $session,
+        private PrivatePlace $privatePlace,
+        private ClockInterface $clock,
     ) {}
 
     /**
-     * @return list<Subscription>
+     * The library is read only when the session may: otherwise its subscriptions are left out, and the places read say
+     * so.
      *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
      */
-    public function of(Did $did): array
+    public function of(Did $did): ReadSubscriptions
     {
-        return SubscriptionList::of($this->repo->listRecords(
-            $this->accountPds->of($did),
-            $did,
-            Subscription::COLLECTION,
-        ));
+        $subscriptions = [
+            ...$this->stores->of(Place::Repository)->of($did),
+            ...$this->stores->of(Place::Local)->of($did),
+        ];
+        $places = [Place::Repository, Place::Local];
+
+        if ($this->session->grantsLibraryOf($did)) {
+            try {
+                $subscriptions = [...$subscriptions, ...$this->stores->of(Place::Space)->of($did)];
+                $places[] = Place::Space;
+            } catch (SpaceRefused|WriteRefused) { // @mago-expect lint:no-empty-catch-clause
+                // The provider no longer grants the library: the session reads what it may, and the index keeps the
+                // feeds of the library.
+            }
+        }
+
+        return new ReadSubscriptions(SubscriptionList::combined($subscriptions), $places);
     }
 
     /**
-     * @return bool false when the account already follows the feed, under any of its addresses
+     * @return bool false when the account already follows the feed, under any of its addresses and in any place
      *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
+     * @throws PrivateUnavailable when the account may not keep a private subscription yet
+     * @throws SpaceRefused
      * @throws WriteRefused
      */
-    public function subscribe(Feed $feed): bool
+    public function subscribe(Feed $feed, Visibility $visibility): bool
     {
-        $subscription = Subscription::follow($feed, new \DateTimeImmutable());
-        $did = $this->did();
+        $did = $this->session->did() ?? throw new WriteRefused('The session holds no tokens.');
+        $place = Visibility::Private === $visibility ? $this->privatePlace->of($did) : Place::Repository;
+        $subscription = Subscription::follow($feed, $this->clock->now(), $place);
         $followed = array_any(
-            $this->of($did),
+            $this->of($did)->subscriptions,
             static fn(Subscription $known): bool => $known->key() === $subscription->key(),
         );
 
@@ -64,86 +82,63 @@ final readonly class Subscriptions
         }
 
         try {
-            $this->write([Write::create(Subscription::COLLECTION, $subscription->key(), $subscription->record())]);
+            $this->store($place)->add([$subscription]);
         } catch (ProviderUnreachable $exception) {
-            return $this->exists($did, $subscription->key()) ? false : throw $exception;
+            return $this->store($place)->has($subscription->key()) ? false : throw $exception;
         }
 
         return true;
     }
 
     /**
+     * Deletes every copy of the subscription, in every place.
+     *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
+     * @throws SpaceRefused
      * @throws WriteRefused
      */
     public function unsubscribe(Subscription $subscription): void
     {
-        try {
-            $this->write(array_map(static fn(string $key): Write => Write::delete(
-                Subscription::COLLECTION,
-                $key,
-            ), $subscription->recordKeys));
-        } catch (ProviderUnreachable $exception) {
-            $did = $this->did();
-            if (array_any($subscription->recordKeys, fn(string $key): bool => $this->exists($did, $key))) {
-                throw $exception;
+        foreach (Place::cases() as $place) {
+            $keys = $subscription->copies->keysIn($place);
+            if ([] === $keys) {
+                continue;
+            }
+
+            try {
+                $this->store($place)->remove($keys);
+            } catch (ProviderUnreachable $exception) {
+                if (array_any($keys, fn(string $key): bool => $this->store($place)->has($key))) {
+                    throw $exception;
+                }
             }
         }
     }
 
     /**
-     * Writes the subscription again, with its first date: it comes back to its place in the list.
+     * Writes the subscription again where it lived, with its first date: it comes back to its place in the list.
      *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
+     * @throws SpaceRefused
      * @throws WriteRefused
      */
     public function restore(Subscription $subscription): void
     {
+        $place = $subscription->copies->place();
+
         try {
-            $this->write([Write::create(Subscription::COLLECTION, $subscription->key(), $subscription->record())]);
+            $this->store($place)->add([$subscription->in($place)]);
         } catch (ProviderUnreachable $exception) {
-            if (!$this->exists($this->did(), $subscription->key())) {
+            if (!$this->store($place)->has($subscription->key())) {
                 throw $exception;
             }
         }
     }
 
-    /**
-     * @param non-empty-list<Write> $writes
-     *
-     * @throws AccountNotFound
-     * @throws ProviderUnreachable
-     * @throws WriteRefused
-     */
-    private function write(array $writes): void
+    private function store(Place $place): SubscriptionStore
     {
-        $session = $this->requests->getSession();
-        $tokens = $this->flow->tokens($session) ?? throw new WriteRefused('The session holds no tokens.');
-        $pds = $this->accountPds->of($tokens->did);
-
-        PdsNonce::keep($session, $this->repo->applyWrites($pds, $tokens, $writes, PdsNonce::of($session)));
-    }
-
-    /**
-     * @throws AccountNotFound
-     * @throws ProviderUnreachable
-     */
-    private function exists(Did $did, string $key): bool
-    {
-        return null !== $this->repo->getRecord($this->accountPds->of($did), $did, Subscription::COLLECTION, $key);
-    }
-
-    /**
-     * @throws WriteRefused
-     */
-    private function did(): Did
-    {
-        return (
-            $this->flow->tokens($this->requests->getSession())->did ?? throw new WriteRefused(
-                'The session holds no tokens.',
-            )
-        );
+        return $this->stores->of($place);
     }
 }

@@ -12,6 +12,8 @@ use App\Feed\Refresh\RefreshDueFeedsHandler;
 use App\Repository\AccountFeedRepository;
 use App\Repository\AccountRepository;
 use App\Repository\FeedRepository;
+use App\Subscription\Copies;
+use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeWeb;
@@ -121,10 +123,11 @@ final class RefreshDueFeedsTest extends KernelTestCase
                         null,
                         null,
                         $now,
-                        ['key'],
+                        Copies::one(Place::Repository, key: 'key'),
                     ),
                     $feeds,
                 ),
+                [Place::Repository],
                 $now,
             );
     }
