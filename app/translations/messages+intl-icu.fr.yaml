@@ -148,7 +148,7 @@ subscriptions.no_write.text: Votre fournisseur n’a pas autorisé {app_name} à
 subscriptions.no_write.reauthorize: Approuver de nouveau
 
 subscriptions.subscribe.private: Privé
-subscriptions.subscribe.private_hint: Vous seul le voyez, dans votre compte.
+subscriptions.subscribe.private_hint: Non public, les autres ne voient pas que vous le suivez.
 subscriptions.private.badge: Privé
 subscriptions.private.kept_locally: Votre fournisseur ne prend pas encore en charge les abonnements privés. Celui-ci sera gardé chez {app_name}, pas dans votre compte.
 subscriptions.private.moved: Vos abonnements privés gardés chez {app_name} sont maintenant dans votre compte.

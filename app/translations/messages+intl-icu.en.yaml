@@ -148,7 +148,7 @@ subscriptions.no_write.text: Your provider didn’t allow {app_name} to write yo
 subscriptions.no_write.reauthorize: Approve again
 
 subscriptions.subscribe.private: Private
-subscriptions.subscribe.private_hint: Only you see it, in your account.
+subscriptions.subscribe.private_hint: Not public, other people don’t see that you follow it.
 subscriptions.private.badge: Private
 subscriptions.private.kept_locally: Your provider doesn’t support private subscriptions yet. This one is kept by {app_name}, not in your account.
 subscriptions.private.moved: Your private subscriptions kept by {app_name} are now in your account.

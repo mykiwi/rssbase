@@ -35,13 +35,11 @@
                 >
                 <button type="submit" class="{{ button }}">{{ 'subscriptions.subscribe.submit'|trans }}</button>
             </div>
-            <label class="mt-3 flex min-h-11 cursor-pointer items-start gap-3 self-start">
-                <input type="checkbox" name="private" value="1" {{ private ? 'checked' }} aria-describedby="private-hint" class="mt-1 size-5 shrink-0 accent-(--px-brand) {{ focus }}" data-test="subscribe-private">
-                <span class="flex flex-col">
-                    <span class="text-sm font-medium">{{ 'subscriptions.subscribe.private'|trans }}</span>
-                    <span id="private-hint" class="text-sm text-(--px-text-2)">{{ 'subscriptions.subscribe.private_hint'|trans }}</span>
-                </span>
+            <label class="mt-3 flex min-h-11 cursor-pointer items-center gap-3 self-start">
+                <input type="checkbox" name="private" value="1" {{ private ? 'checked' }} aria-describedby="private-hint" class="size-5 shrink-0 accent-(--px-brand) {{ focus }}" data-test="subscribe-private">
+                <span class="text-sm font-medium">{{ 'subscriptions.subscribe.private'|trans }}</span>
             </label>
+            <p id="private-hint" class="pl-8 text-sm text-(--px-text-2)">{{ 'subscriptions.subscribe.private_hint'|trans }}</p>
             {% if error %}
                 <p id="address-error" role="alert" class="mt-2 text-sm text-(--px-error)" data-test="subscribe-error">{{ error|trans }}</p>
             {% endif %}
