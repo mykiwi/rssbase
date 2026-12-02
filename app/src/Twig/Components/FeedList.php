@@ -19,6 +19,7 @@ use App\Subscription\RemovedFeed;
 use App\Subscription\Subscription;
 use App\Subscription\Subscriptions;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -155,13 +156,15 @@ final class FeedList
             $change();
         } catch (PrivateUnavailable $exception) {
             // The library is missing: the list already offers to approve RssBase again.
-            $this->error = LibraryState::NotGranted === $exception->state
-                ? 'subscriptions.error.private_needs_approval'
-                : 'subscriptions.error.private_unknown';
+            $this->error = new TranslatableMessage(
+                LibraryState::NotGranted === $exception->state
+                    ? 'subscriptions.error.private_needs_approval'
+                    : 'subscriptions.error.private_unknown',
+            )->getMessage();
         } catch (WriteRefused|SpaceRefused) {
-            $this->error = self::WRITE_REFUSED;
+            $this->error = new TranslatableMessage(self::WRITE_REFUSED)->getMessage();
         } catch (AccountNotFound|ProviderUnreachable) {
-            $this->error = 'subscriptions.error.not_changed';
+            $this->error = new TranslatableMessage('subscriptions.error.not_changed')->getMessage();
         }
     }
 }

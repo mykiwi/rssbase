@@ -7,6 +7,7 @@ namespace App\Twig\Components;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Subscription\VisibilityChange;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -30,7 +31,7 @@ trait ChangesVisibility
     {
         $this->change($key, function (Subscription $subscription) use ($visibility): void {
             if (Place::Local === $visibility->makePrivate($subscription)) {
-                $this->notice = 'subscriptions.private.kept_locally';
+                $this->notice = new TranslatableMessage('subscriptions.private.kept_locally')->getMessage();
             }
         });
     }
