@@ -66,8 +66,8 @@
     {% else %}
         <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'subscriptions.list.label'|trans }}" data-test="feed-list">
             {% for subscription in subscriptions %}
-                <li class="flex min-h-16 flex-wrap items-center gap-3 py-3" data-test="feed" data-feed="{{ subscription.feed.value }}" id="feed-{{ subscription.key }}">
-                    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <li class="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 py-3" data-test="feed" data-feed="{{ subscription.feed.value }}" id="feed-{{ subscription.key }}">
+                    <div class="flex min-w-0 basis-full flex-col gap-0.5 sm:basis-0 sm:flex-1">
                         <a href="{{ path('feeds_show', {key: subscription.key}) }}" class="inline-flex min-h-11 max-w-full items-center truncate font-medium underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-title">{{ subscription.displayTitle }}</a>
                         <a href="{{ subscription.link }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 max-w-full items-center truncate text-sm text-(--px-text-2) underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-link">{{ subscription.link|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
                         {% set failure = failing[subscription.key] ?? null %}
