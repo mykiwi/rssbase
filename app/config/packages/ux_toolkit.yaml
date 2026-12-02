@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../schema.json
+# The UX Toolkit is a dependency of development: its command "ux:install" copies the recipes of a kit.
+when@dev:
+    ux_toolkit:
+        # The components of the kit, apart from those of the application: <twig:ui:Button>.
+        components:
+            subdirectory: ui

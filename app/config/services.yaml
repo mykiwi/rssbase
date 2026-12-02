@@ -70,6 +70,10 @@ services:
             $client: '@feed.public_network_client'
             $maxBytes: 10485760
 
+    # The function html_cva() of the components of the UX Toolkit (templates/components/ui/). twig/html-extra
+    # provides it, without the bundle that would register it.
+    Twig\Extra\Html\HtmlExtension: ~
+
     # The handler "sentry" of config/packages/monolog.yaml. A handler of type "service" takes its level from here.
     # Without $fillExtraContext, the context of an entry stays out of the event: the log of the entry carries it.
     Sentry\Monolog\Handler:
