@@ -183,12 +183,12 @@ Donnée de l'utilisateur sous le principe 1 : exportable, déplacée à la conne
 
 Tout se fait sur une branche : un push sur `main` déploie. `castor qa` après chaque étape.
 
-1. [ ] **Essai réel, bloquant**
+1. [x] **Essai réel, bloquant**
    - Objectif : prouver consentement, création, écriture, lecture et refus sur un compte Eurosky ou NPMX **et** un compte Bluesky ; voir ce que `bsky.social` accorde.
    - Fichiers : page `/admin/spaces` (étape ajoutée après la 6, en production) ; résultat noté dans ce plan.
    - Vérification : scope reçu, record relu par un autre client. Un échec arrête et rouvre le plan.
    - Commitable seule : non.
-   - Résultat du 2026-12-02, compte Eurosky : scope accordé, avec `authority` réécrit en DID ; sonde « servis » ; espace créé à la première écriture ; liste, écriture, relecture et suppression réussies. Compte Bluesky : pas encore essayé.
+   - Résultat du 2026-12-02, compte Eurosky : scope accordé, avec `authority` réécrit en DID ; sonde « servis » ; espace créé à la première écriture ; liste, écriture, relecture et suppression réussies. Compte Bluesky : pas essayé, sur décision de l'utilisateur (l'essai Eurosky suffit).
 2. [x] **Retrait de l'import Skyreader**
    - Objectif : plus aucune lecture de Skyreader ; les lectures de flux annoncent toujours sur Mercure.
    - Fichiers : import, listener, fakes, tests, documentation.
@@ -247,7 +247,7 @@ Tout se fait sur une branche : un push sur `main` déploie. `castor qa` après c
 
 ## Critères de sortie
 
-- [ ] L'essai de l'étape 1 est consigné, compte Bluesky compris.
+- [ ] L'essai de l'étape 1 est consigné, compte Bluesky compris. → l'utilisateur renonce au compte Bluesky.
 - [ ] Aucune connexion n'échoue à cause du scope du space, fournisseur sans spaces compris.
 - [ ] Aucun jeton ne part dans la file de Messenger.
 - [ ] Aucun entrelacement testé ne perd un abonnement.
