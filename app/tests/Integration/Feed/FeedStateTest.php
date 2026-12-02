@@ -73,6 +73,7 @@ final class FeedStateTest extends KernelTestCase
         static::assertCount(1, $this->articles());
         static::assertSame('Wed, 25 Nov 2026 11:00:00 GMT', $this->feed()['last_modified']);
         static::assertSame('2026-11-25 13:00:01', $this->feed()['last_succeeded_at']);
+        static::assertSame(1, $this->feed()['entry_count']);
     }
 
     public function testAPermanentRedirectionMovesTheAddressThatIsRead(): void

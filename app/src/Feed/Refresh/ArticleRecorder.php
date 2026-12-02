@@ -41,10 +41,15 @@ final readonly class ArticleRecorder
         ));
 
         $rows = [];
+        $arrivals = [];
         $contents = [];
         foreach ($entries as $entry) {
             $found = $known[$entry->identity] ?? null;
             $row = new EntryRow($found['id'] ?? Uuid::v7(), $entry, $now);
+            if (null === $found) {
+                $arrivals[] = $row->id;
+            }
+
             if (($found['bodyHash'] ?? null) !== $row->bodyHash) {
                 $contents[] = [$row->id, $entry->content];
             }
@@ -53,7 +58,7 @@ final readonly class ArticleRecorder
         }
 
         $this->bodies->writeContents($feed->getRecordKey(), $contents);
-        $this->articles->record($feedId, $rows);
+        $this->articles->record($feedId, $rows, $arrivals);
 
         if ($feed->needsIcon($now)) {
             $this->bus->dispatch(new FindFeedIcon($feed->getRecordKey()), [new DisableMonitoringStamp()]);

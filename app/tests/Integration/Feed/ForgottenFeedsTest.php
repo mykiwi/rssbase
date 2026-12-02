@@ -19,7 +19,9 @@ use App\Tests\GetsServices;
 use App\Tests\Integration\AddsArticles;
 use App\Tests\Integration\ResetsTheReading;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * A feed that an account followed in private leaves RssBase, with its articles and their contents, once nobody follows
@@ -83,6 +85,43 @@ final class ForgottenFeedsTest extends KernelTestCase
         self::service(ForgottenFeeds::class)->erase();
 
         static::assertSame([self::BLOG], self::feeds());
+    }
+
+    public function testTheReadStateOfAnErasedFeedLeavesWithItAndTheOtherStays(): void
+    {
+        $letters = self::addArticles(self::LETTERS, count: 2, from: '2026-11-20 10:00');
+        $blog = self::addArticles(self::BLOG, count: 2, from: '2026-11-20 10:00');
+        foreach ([$letters, $blog] as [$unread, $read]) {
+            self::state('unread_article', $unread);
+            self::state('read_article', $read);
+        }
+
+        self::follow(FakeAtProtoNetwork::ALICE_DID, self::LETTERS, Place::Space);
+        self::follow(FakeAtProtoNetwork::ALICE_DID, feed: null, place: Place::Space);
+
+        self::service(ForgottenFeeds::class)->erase();
+
+        $connection = self::service(Connection::class);
+        foreach (['unread_article' => $blog[0], 'read_article' => $blog[1]] as $table => $kept) {
+            static::assertSame([$kept->toBinary()], $connection->fetchFirstColumn("SELECT article_id FROM {$table}"));
+        }
+    }
+
+    /**
+     * Alice has this article in this table of the read state.
+     */
+    private static function state(string $table, Uuid $article): void
+    {
+        $readAt = 'read_article' === $table ? ', read_at' : '';
+        $now = 'read_article' === $table ? ', CURRENT_TIMESTAMP' : '';
+        self::service(Connection::class)
+            ->executeStatement(
+                "INSERT INTO {$table} (account_id, article_id, feed_id, published_at{$readAt})
+            SELECT account.account_id, article.article_id, article.feed_id, article.published_at{$now}
+            FROM account, article WHERE account.did = :did AND article.article_id = :article",
+                ['did' => FakeAtProtoNetwork::ALICE_DID, 'article' => $article->toBinary()],
+                ['article' => ParameterType::BINARY],
+            );
     }
 
     /**

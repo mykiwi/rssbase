@@ -118,7 +118,8 @@ final class FeedRepository extends ServiceEntityRepository
 
     /**
      * Erases a batch of the feeds that an account followed in private and that nobody follows anymore, with their
-     * articles. Both statements select the same feeds: the oldest first, in the transaction of the caller. The selection
+     * articles and their read state. All the statements select the same feeds: the oldest first, in the transaction of the
+     * caller. The selection
      * scans the feeds without an index: 9 ms for 50,000 feeds, once a minute in the worker, where an index would cost the
      * rebuild of the table that DBAL generates for SQLite.
      *
@@ -133,6 +134,15 @@ final class FeedRepository extends ServiceEntityRepository
             ORDER BY feed_id
             LIMIT :limit
             SQL;
+
+        // SQLite does not enforce the foreign keys here: the read state of the articles goes first, explicitly.
+        foreach (['unread_article', 'read_article'] as $table) {
+            $connection->executeStatement(
+                "DELETE FROM {$table} WHERE feed_id IN ({$forgotten})",
+                ['limit' => $limit],
+                ['limit' => Types::INTEGER],
+            );
+        }
 
         $connection->executeStatement(
             "DELETE FROM article WHERE feed_id IN ({$forgotten})",

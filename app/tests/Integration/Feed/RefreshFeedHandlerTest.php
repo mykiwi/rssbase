@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Feed;
 
 use App\AtProto\Identity\Did;
+use App\AtProto\Identity\Handle;
 use App\Mercure\AccountListening;
+use App\Repository\AccountRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeHub;
 use App\Tests\Fake\FakeWeb;
+use App\Tests\Integration\AddsArticles;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class RefreshFeedHandlerTest extends KernelTestCase
 {
+    use AddsArticles;
     use RefreshesTheFeed;
 
     public function testAReadingKeepsTheArticlesOfTheFeedAndItsState(): void
@@ -53,6 +57,46 @@ final class RefreshFeedHandlerTest extends KernelTestCase
         static::assertSame('2026-11-25 12:00:00', $feed['last_succeeded_at']);
         static::assertSame('2026-11-25 13:00:00', $feed['next_fetch_at']);
         static::assertNull($feed['failure']);
+        static::assertSame(2, $feed['entry_count']);
+    }
+
+    public function testANewArticleBecomesUnreadForTheAccountsThatFollowTheFeedAndOnePublishedAgainKeepsItsState(): void
+    {
+        foreach ([
+            FakeAtProtoNetwork::ALICE => FakeAtProtoNetwork::ALICE_DID,
+            FakeAtProtoNetwork::BOB => FakeAtProtoNetwork::BOB_DID,
+        ] as $handle => $did) {
+            self::service(AccountRepository::class)->recordLogin(Did::fromString($did), Handle::fromString($handle));
+            self::followInTheIndex($did, [self::FEED => null]);
+        }
+
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [['guid' => 'a', 'title' => 'A']]);
+        $this->refresh();
+        // Bob reads A.
+        $this->connection->executeStatement('DELETE FROM unread_article WHERE account_id = (SELECT account_id FROM account WHERE did = ?)', [
+            FakeAtProtoNetwork::BOB_DID,
+        ]);
+
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [
+            ['guid' => 'b', 'title' => 'B'],
+            ['guid' => 'a', 'title' => 'A'],
+        ]);
+        $this->clock->sleep(3601);
+        $this->refresh();
+
+        static::assertSame(
+            [
+                [FakeAtProtoNetwork::ALICE_DID, 'A'],
+                [FakeAtProtoNetwork::ALICE_DID, 'B'],
+                [FakeAtProtoNetwork::BOB_DID,   'B'],
+            ],
+            $this->connection->fetchAllNumeric(<<<'SQL'
+                SELECT account.did, article.title FROM unread_article
+                JOIN account ON account.account_id = unread_article.account_id
+                JOIN article ON article.article_id = unread_article.article_id
+                ORDER BY account.did, article.title
+                SQL),
+        );
     }
 
     public function testAnArticleThatTheFeedPublishesAgainIsKeptOnceAndKeepsItsPlace(): void

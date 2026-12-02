@@ -10,7 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * The feeds, their articles, the index of the accounts and the private subscriptions that RssBase keeps start empty: each suite has its own database and directory
+ * The feeds, their articles, the read state, the index of the accounts and the private subscriptions that RssBase keeps start empty: each suite has its own database and directory
  * of contents (castor qa runs them at the same time).
  *
  * @require-extends KernelTestCase
@@ -22,7 +22,14 @@ trait ResetsTheReading
         $connection = self::getContainer()->get(Connection::class);
         static::assertInstanceOf(Connection::class, $connection);
 
-        foreach (['account_feed', 'article', 'feed', 'private_subscription'] as $table) {
+        foreach ([
+            'unread_article',
+            'read_article',
+            'account_feed',
+            'article',
+            'feed',
+            'private_subscription',
+        ] as $table) {
             $connection->executeStatement("DELETE FROM {$table}");
         }
 

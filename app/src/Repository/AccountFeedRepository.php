@@ -26,6 +26,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
     public function __construct(
         ManagerRegistry $registry,
         private readonly FeedRepository $feeds,
+        private readonly UnreadArticleRepository $unread,
     ) {
         parent::__construct($registry, AccountFeed::class);
     }
@@ -34,7 +35,8 @@ final class AccountFeedRepository extends ServiceEntityRepository
      * Makes the index of the account match its subscriptions, in one transaction: the feeds that RssBase does not
      * know yet are added, due now, and the feeds that the account left are removed from its index. Only the places that
      * were read may lose a feed: a session that may not read the library keeps its feeds in the index. A feed followed
-     * in private is marked, so that it is erased once nobody follows it. A visit that changes nothing writes nothing.
+     * in private is marked, so that it is erased once nobody follows it. A feed that enters the index brings its most
+     * recent articles unread (UnreadArticleRepository::addRecentOf). A visit that changes nothing writes nothing.
      *
      * @param list<Subscription>    $subscriptions
      * @param non-empty-list<Place> $read          the places that the subscriptions come from
@@ -77,15 +79,14 @@ final class AccountFeedRepository extends ServiceEntityRepository
             return;
         }
 
+        $entering = array_diff_key($changed, $indexed);
         $this->feeds->addMissing(
-            array_values(array_map(
-                static fn(Subscription $subscription) => $subscription->feed,
-                array_diff_key($changed, $indexed),
-            )),
+            array_values(array_map(static fn(Subscription $subscription) => $subscription->feed, $entering)),
             $now,
         );
-        $connection->transactional(static function () use ($connection, $did, $changed, $left): void {
+        $connection->transactional(function () use ($connection, $did, $changed, $entering, $left): void {
             self::write($connection, $did, $changed);
+            $this->unread->addRecentOf($did, array_map(strval(...), array_keys($entering)));
 
             if ([] !== $left) {
                 $connection->executeStatement(<<<'SQL'

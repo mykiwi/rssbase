@@ -26,8 +26,10 @@ use Symfony\Component\Uid\Uuid;
  */
 final class ArticleRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly UnreadArticleRepository $unread,
+    ) {
         parent::__construct($registry, Article::class);
     }
 
@@ -64,14 +66,16 @@ final class ArticleRepository extends ServiceEntityRepository
 
     /**
      * Inserts the new articles and updates the others, in one transaction. The date of an article never changes, and
-     * a row that did not change is not written.
+     * a row that did not change is not written. The new articles become unread for the accounts that follow the feed;
+     * an article that the feed publishes again keeps its state.
      *
      * @param list<EntryRow> $rows
+     * @param list<Uuid>     $arrivals the ids of the rows that are new articles
      */
-    public function record(int $feedId, array $rows): void
+    public function record(int $feedId, array $rows, array $arrivals): void
     {
         $connection = $this->getEntityManager()->getConnection();
-        $connection->transactional(static function () use ($connection, $feedId, $rows): void {
+        $connection->transactional(function () use ($connection, $feedId, $rows, $arrivals): void {
             foreach ($rows as $row) {
                 $connection->executeStatement(<<<'SQL'
                     INSERT INTO article (
@@ -112,6 +116,8 @@ final class ArticleRepository extends ServiceEntityRepository
                     'hash' => ParameterType::BINARY,
                 ]);
             }
+
+            $this->unread->addArrivals($arrivals);
         });
     }
 
