@@ -31,13 +31,18 @@ final readonly class LocalSubscriptions implements SubscriptionStore
         return $this->repository->findOf($did);
     }
 
+    /**
+     * A subscription that RssBase keeps already stays as it is: a second tab kept the same feed.
+     */
     public function add(array $subscriptions): void
     {
         $did = $this->did();
         $this->connection->transactional(function () use ($did, $subscriptions): void {
             foreach ($subscriptions as $subscription) {
-                if (!$this->repository->add($did, $subscription)) {
-                    throw new \RuntimeException(\sprintf('The account already keeps "%s".', $subscription->key()));
+                if (
+                    !$this->repository->add($did, $subscription) && !$this->repository->has($did, $subscription->key())
+                ) {
+                    throw new \RuntimeException(\sprintf('RssBase knows no account "%s".', $did->value));
                 }
             }
         });

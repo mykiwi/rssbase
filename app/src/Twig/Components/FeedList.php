@@ -7,6 +7,7 @@ namespace App\Twig\Components;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
+use App\AtProto\Space\Exception\SpaceRefused;
 use App\Feed\FailingFeed;
 use App\Mercure\AccountListener;
 use App\Mercure\Listening;
@@ -145,13 +146,13 @@ final class FeedList
     }
 
     /**
-     * @param \Closure(): void $change a write in the repository, which throws when the PDS does not apply it
+     * @param \Closure(): void $change a write of the subscription, which throws when its place does not apply it
      */
     private function write(\Closure $change): void
     {
         try {
             $change();
-        } catch (WriteRefused) {
+        } catch (WriteRefused|SpaceRefused) {
             $this->error = new TranslatableMessage(self::WRITE_REFUSED)->getMessage();
         } catch (AccountNotFound|ProviderUnreachable) {
             $this->error = new TranslatableMessage('subscriptions.error.not_changed')->getMessage();

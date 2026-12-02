@@ -29,7 +29,8 @@ interface SubscriptionStore
     public function of(Did $did): array;
 
     /**
-     * Writes the subscriptions in one batch, all of them or none: a key that already exists fails the batch.
+     * Writes the subscriptions in one batch, all of them or none. A key that a PDS holds already fails the batch, and the
+     * caller asks has() what the place holds.
      *
      * @param non-empty-list<Subscription> $subscriptions
      *
