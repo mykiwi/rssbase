@@ -20,8 +20,6 @@ final class FakeRepository
     /** @var array<string, array<string, array<string, array<array-key, mixed>>>> the records by DID, collection and key */
     private static array $records = [];
 
-    private static string $nonce = '';
-
     private static int $writes = 0;
 
     private static ?int $failingWrite = null;
@@ -34,7 +32,7 @@ final class FakeRepository
     public static function reset(): void
     {
         self::$records = [];
-        self::$nonce = 'pds-nonce-' . bin2hex(random_bytes(4));
+        FakePdsNonce::reset();
         self::$writes = 0;
         self::$failingWrite = null;
         self::$lostAnswer = null;
@@ -115,9 +113,15 @@ final class FakeRepository
     private static function apply(string $url, array $options): MockResponse
     {
         try {
-            $grant = new FakeResourceAccess(FakeAuthorizationServer::store())->check($options, $url, self::$nonce);
+            $grant = new FakeResourceAccess(FakeAuthorizationServer::store())->check(
+                $options,
+                $url,
+                FakePdsNonce::value(),
+            );
         } catch (FakeOAuthError $error) {
-            $bare = 'use_dpop_nonce' === $error->getMessage() ? FakeOutages::bareNonceDemand($url, self::$nonce) : null;
+            $bare = 'use_dpop_nonce' === $error->getMessage()
+                ? FakeOutages::bareNonceDemand($url, FakePdsNonce::value())
+                : null;
 
             return $bare ?? self::json(
                 401,
@@ -163,7 +167,11 @@ final class FakeRepository
     {
         return new MockResponse(json_encode($body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES), [
             'http_code' => $status,
-            'response_headers' => ['content-type' => 'application/json', 'dpop-nonce' => self::$nonce, ...$headers],
+            'response_headers' => [
+                'content-type' => 'application/json',
+                'dpop-nonce' => FakePdsNonce::value(),
+                ...$headers,
+            ],
         ]);
     }
 }

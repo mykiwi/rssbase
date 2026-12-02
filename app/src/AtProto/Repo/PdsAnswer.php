@@ -13,16 +13,16 @@ use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * The answer of a PDS to a write, with the nonce it gave.
+ * The answer of a PDS to a request that carries the access token of an account, with the nonce it gave.
  */
-final readonly class WriteAnswer
+final readonly class PdsAnswer
 {
     private const int UNAUTHORIZED = 401;
     private const int FORBIDDEN = 403;
 
     private function __construct(
-        private int $status,
-        private JsonObject $body,
+        public int $status,
+        public JsonObject $body,
         private string $authenticate,
         public ?string $nonce,
     ) {}
@@ -49,6 +49,11 @@ final readonly class WriteAnswer
             $headers['www-authenticate'][0] ?? '',
             $headers['dpop-nonce'][0] ?? $nonce,
         );
+    }
+
+    public function error(): ?string
+    {
+        return $this->body->string('error');
     }
 
     /**

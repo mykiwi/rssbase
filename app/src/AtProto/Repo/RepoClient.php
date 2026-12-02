@@ -48,6 +48,8 @@ final readonly class RepoClient
      */
     public const int MAX_WRITES = 200;
 
+    private const string APPLY_WRITES = 'com.atproto.repo.applyWrites';
+
     public function __construct(
         #[Autowire(service: 'atproto.client')]
         private HttpClientInterface $client,
@@ -136,10 +138,10 @@ final readonly class RepoClient
             throw new \LogicException(\sprintf('A PDS applies %d writes at once at most.', self::MAX_WRITES));
         }
 
-        $url = $pds->url('/xrpc/com.atproto.repo.applyWrites');
+        $url = $pds->url('/xrpc/' . self::APPLY_WRITES);
         $body = [
             'repo' => $tokens->did->value,
-            'writes' => array_map(static fn(Write $write): array => $write->operation(), $writes),
+            'writes' => array_map(static fn(Write $write): array => $write->operation(self::APPLY_WRITES), $writes),
         ];
 
         $answer = $this->post($url, $tokens, $body, $nonce);
@@ -199,7 +201,7 @@ final readonly class RepoClient
      *
      * @throws ProviderUnreachable
      */
-    private function post(HttpsUrl $url, TokenSet $tokens, array $body, ?string $nonce): WriteAnswer
+    private function post(HttpsUrl $url, TokenSet $tokens, array $body, ?string $nonce): PdsAnswer
     {
         try {
             $response = $this->client->request('POST', $url->value, [
@@ -210,7 +212,7 @@ final readonly class RepoClient
                 ],
             ]);
 
-            return WriteAnswer::of($response, $nonce);
+            return PdsAnswer::of($response, $nonce);
         } catch (ExceptionInterface $exception) {
             throw new ProviderUnreachable(\sprintf('"%s" does not answer.', $url), previous: $exception);
         }

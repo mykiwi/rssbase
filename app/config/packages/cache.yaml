@@ -5,6 +5,10 @@ cache:
         cache.account_pds:
             adapter: cache.app
             default_lifetime: 3600
+        # App\AtProto\Space\SpaceProbe: whether the PDS of an account serves spaces, which changes with its software.
+        cache.space_support:
+            adapter: cache.app
+            default_lifetime: 3600
 
 when@test:
     cache:
@@ -14,4 +18,6 @@ when@test:
         pools:
             # The fake network starts again with each test: a PDS kept from a previous test would be wrong.
             cache.account_pds:
+                adapter: cache.adapter.array
+            cache.space_support:
                 adapter: cache.adapter.array

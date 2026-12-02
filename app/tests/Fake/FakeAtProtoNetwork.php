@@ -52,6 +52,7 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
         FakeAuthorizationServer::reset();
         FakeDirectory::reset();
         FakeRepository::reset();
+        FakeSpaces::reset();
         FakeHub::reset();
         FakeSentryTransport::reset();
         FakeMercureStream::reset();
@@ -221,6 +222,10 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
         }
 
         // The documents published above answer first: the profile and the posts of Alice.
+        if (FakeSpaces::handles($url)) {
+            return FakeSpaces::handle($method, $url, $options);
+        }
+
         if (FakeRepository::handles($url)) {
             return FakeRepository::handle($method, $url, $options);
         }

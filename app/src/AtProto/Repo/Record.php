@@ -34,4 +34,19 @@ final readonly class Record
 
         return 1 === preg_match(self::KEY_SYNTAX, $key) && null !== $value ? new self($key, $value) : null;
     }
+
+    /**
+     * A record of com.atproto.space.listRecords, which names its collection and its key instead of giving its URI.
+     */
+    public static function fromSpaceAnswer(JsonObject $answer, string $collection): ?self
+    {
+        $key = $answer->string('rkey') ?? '';
+        $value = $answer->object('value');
+
+        return $collection === $answer->string('collection')
+        && 1 === preg_match(self::KEY_SYNTAX, $key)
+        && null !== $value
+            ? new self($key, $value)
+            : null;
+    }
 }

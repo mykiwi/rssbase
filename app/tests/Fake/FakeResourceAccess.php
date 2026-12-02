@@ -18,12 +18,13 @@ final readonly class FakeResourceAccess
     /**
      * @param array<string, mixed> $options the options of the HTTP request, as the mock client gives them
      * @param string               $nonce   the nonce of the resource server
+     * @param string               $method  the method of the request
      *
      * @return array{did: string, scope: string} what the token grants
      *
      * @throws FakeOAuthError
      */
-    public function check(array $options, string $url, string $nonce): array
+    public function check(array $options, string $url, string $nonce, string $method = 'POST'): array
     {
         $token = substr(FakeField::header($options, name: 'Authorization') ?? '', offset: \strlen('DPoP '));
         $grant = $this->store->accessTokens[$token] ?? null;
@@ -37,6 +38,7 @@ final readonly class FakeResourceAccess
             $url,
             $nonce,
             $token,
+            $method,
         );
 
         return (

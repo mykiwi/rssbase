@@ -20,6 +20,7 @@ final readonly class FakeDpopVerifier
     /**
      * @param string  $nonce       the nonce that the server gave: the authorization server and the PDS give their own
      * @param ?string $accessToken the token that a request to a resource server carries, which the proof must name
+     * @param string  $method      the method of the request, which the proof must name
      *
      * @return string the thumbprint of the key that signed the proof
      *
@@ -31,6 +32,7 @@ final readonly class FakeDpopVerifier
         string $nonce,
         #[\SensitiveParameter]
         ?string $accessToken = null,
+        string $method = 'POST',
     ): string {
         $jws = FakeJwt::parse($proof ?? '') ?? throw new FakeOAuthError('invalid_dpop_proof');
         $header = new JsonObject($jws->getSignature(0)->getProtectedHeader());
@@ -40,7 +42,7 @@ final readonly class FakeDpopVerifier
         $checks = [
             'dpop+jwt' === $header->string('typ'),
             'EC' === $publicKey->string('kty') && null === $publicKey->string('d'),
-            'POST' === $claims->string('htm'),
+            $method === $claims->string('htm'),
             $url === $claims->string('htu'),
             abs(time() - ($claims->int('iat') ?? 0)) < 60,
             null === $accessToken
