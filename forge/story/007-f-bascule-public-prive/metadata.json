@@ -43,6 +43,11 @@
       "date": "2026-12-02",
       "type": "Livraison",
       "description": "Livrée sur main et déployée ; release à venir."
+    },
+    {
+      "date": "2026-12-02",
+      "type": "Sync",
+      "description": "Relance après livraison : ligne du backlog cochée, V2 2/6, couverture et parcours recalculés, C2.6 retirée, pointeurs de la vision livrés."
     }
   ],
   "delivery": {

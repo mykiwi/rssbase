@@ -20,6 +20,7 @@ _Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot str
 | 2026-12-01 | Éditer | Principes produit | Principe 3 : le privé se choisit aussi dès l'abonnement, et « privé » veut dire non public, sans chiffrement |
 | 2026-12-01 | Éditer | Risques externes, Notes pour les features à venir | Le risque des spaces devient leur maturité et leur présence chez les fournisseurs ; pointeurs de la bascule et de la migration annotés de la story 007-f-bascule-public-prive |
 | 2026-12-02 | Éditer | Hypothèses critiques | H1 : essai réel réussi sur Eurosky, Bluesky non essayé, sync post-livraison de la story 007-f-bascule-public-prive |
+| 2026-12-02 | Éditer | Notes pour les features à venir | Pointeurs de la bascule et de la migration annotés livrés, sync post-livraison de la story 007-f-bascule-public-prive |
 
 ## Le problème
 
@@ -127,7 +128,7 @@ Couche sociale, au contenu à définir (hypothèse 3).
 - Login AT Protocol (OAuth). → stories `002-f-connexion-atproto`, `004-f-connexion-guidee` (suggestions de comptes et confirmation)
 - Import OPML depuis FreshRSS ou Miniflux.
 - Lexicon des abonnements, de l'état de lecture (curseur « dernier article vu » par flux) et des favoris. → story `003-f-abonnement-flux` (abonnements)
-- Bascule public/privé par abonnement. → story `007-f-bascule-public-prive` (cadrée)
-- Migration du stockage local temporaire vers les spaces. → story `007-f-bascule-public-prive` (cadrée, pour les abonnements privés)
+- Bascule public/privé par abonnement. → story `007-f-bascule-public-prive` (livrée)
+- Migration du stockage local temporaire vers les spaces. → story `007-f-bascule-public-prive` (livrée, pour les abonnements privés)
 - Script ou client de preuve d'interop.
 - Social : parcourir et suivre les abonnements publics des comptes suivis (à confirmer).

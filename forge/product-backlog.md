@@ -17,6 +17,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-12-01 | Enrichir | C2.7, `bascule-public-prive`, P5 | Repli chez RssBase quand le fournisseur n'a pas les spaces, avec export et déplacement vers le compte, cadrage de la story 007-f-bascule-public-prive |
 | 2026-12-01 | Éditer | C2.5, C2.6, P3, workflows, notes | Le privé se choisit aussi dès l'abonnement ; retrait décidé de la reprise Skyreader, qui remettrait en public des flux rendus privés. C2.6 reste en service jusqu'à la livraison de la story 007-f-bascule-public-prive |
 | 2026-12-02 | Éditer | notes | H1 levée par l'essai réel d'un espace personnel sur Eurosky, sync post-livraison de la story 007-f-bascule-public-prive |
+| 2026-12-02 | Éditer | C2.6 | Reprise Skyreader retirée à la livraison, sync post-livraison de la story 007-f-bascule-public-prive |
 
 ## Domaines fonctionnels
 
@@ -49,7 +50,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - **C2.3** — Un utilisateur peut consulter la liste de ses abonnements.
 - **C2.4** — Un utilisateur peut se désabonner d'un flux.
 - **C2.5** — Un utilisateur peut choisir qu'un abonnement soit public ou privé, dès l'ajout ou ensuite.
-- **C2.6** — Un utilisateur qui arrive de Skyreader retrouve ses abonnements Skyreader dans RssBase dès sa première connexion, sans rien ressaisir. _Retrait décidé le 2026-12-01, porté par `bascule-public-prive` ; en service jusqu'à sa livraison._
+- **C2.6** — Un utilisateur qui arrive de Skyreader retrouve ses abonnements Skyreader dans RssBase dès sa première connexion, sans rien ressaisir. _Retirée le 2026-12-02 par la livraison de `bascule-public-prive`._
 - **C2.7** — Un utilisateur dont le fournisseur n'a pas les spaces peut garder des abonnements privés chez RssBase, les exporter, et les retrouver dans son compte dès que son fournisseur le permet.
 
 ### D3 — Lecture
@@ -168,7 +169,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Story `005-f-lecture-chronologique` · **livrée**
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
 
-### V2 — Court terme post-lancement · `1/6 livrées`
+### V2 — Court terme post-lancement · `2/6 livrées`
 
 - [ ] `curseur-lecture` — Permettre à un utilisateur de distinguer les articles parus depuis sa dernière lecture et de marquer un flux comme vu, pour reprendre là où il s'est arrêté.
   - Pas encore cadrée
@@ -182,8 +183,8 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [ ] `creation-compte-fournisseur` — Permettre à un visiteur sans compte de choisir un fournisseur d'hébergement et d'y créer son compte, pour entrer dans RssBase sans connaître AT Protocol.
   - Pas encore cadrée
   - C1.4 · P2 · dép. `connexion-atproto` · Vision : utilisateurs secondaires (personnes sans compte AT Protocol)
-- [ ] `bascule-public-prive` — Permettre à un utilisateur de suivre un flux en privé et de changer la visibilité d'un abonnement, pour choisir ce que les autres voient de ses lectures.
-  - Story `007-f-bascule-public-prive` · **clôture en cours**
+- [x] `bascule-public-prive` — Permettre à un utilisateur de suivre un flux en privé et de changer la visibilité d'un abonnement, pour choisir ce que les autres voient de ses lectures.
+  - Story `007-f-bascule-public-prive` · **livrée**
   - C2.5, C2.7 · P5 · dép. `abonnement-flux` · Vision : principe 3 / principe 1 (repli exportable et migré) / hypothèse 1
 - [ ] `favoris` — Permettre à un utilisateur de mettre un article de côté, de retrouver ses favoris et d'en retirer, pour garder ce que le curseur de lecture laisse passer.
   - Pas encore cadrée
@@ -204,8 +205,8 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 
 ### Capacités par horizon
 
-- **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6 (retrait décidé), C3.1, C3.2, C3.3 · planifiées : —
-- **V2** — livrées : C1.2, C1.3 · planifiées : C1.4, C2.2, C2.5, C2.7, C3.4, C3.5, C4.1, C4.2, C4.3
+- **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6 (retirée par `bascule-public-prive`), C3.1, C3.2, C3.3 · planifiées : —
+- **V2** — livrées : C1.2, C1.3, C2.5, C2.7 · planifiées : C1.4, C2.2, C3.4, C3.5, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
 ### Capacités non couvertes (à challenger)
@@ -216,9 +217,9 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 
 - **P1** : supporté en MVP par le seul champ handle ; suggestions et confirmation du compte (C1.2, C1.3) livrées en V2 par `connexion-guidee` — **livré**.
 - **P2** : supporté en MVP (C1.4 portée par `connexion-atproto`).
-- **P3** : partiellement supporté en MVP (C2.6 reprend les abonnements de Skyreader jusqu'à la livraison de `bascule-public-prive` ; C2.2 reportée en V2 : depuis un autre lecteur, les flux s'ajoutent un par un). Après ce retrait, non supporté jusqu'à `import-opml`.
+- **P3** : non supporté depuis la livraison de `bascule-public-prive`, qui a retiré C2.6 ; depuis un autre lecteur, les flux s'ajoutent un par un jusqu'à `import-opml` (C2.2).
 - **P4** : partiellement supporté en MVP (C3.4, C3.5 et C4.1 reportées en V2 : lecture sans état de lecture ni favoris).
-- **P5** : partiellement supporté en MVP (C2.5 reportée en V2 : tous les abonnements sont publics).
+- **P5** : supporté en V2 : abonnements privés et bascule de visibilité (C2.5, C2.7) livrés par `bascule-public-prive`.
 - **P6** : non supporté avant la V3.
 
 ## Notes pour `/feature-pitch`
