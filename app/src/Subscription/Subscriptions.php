@@ -66,7 +66,8 @@ final readonly class Subscriptions
     }
 
     /**
-     * @return bool false when the account already follows the feed, under any of its addresses and in any place
+     * @return ?Place where the subscription lives, or null when the account already follows the feed, under any of
+     *                its addresses and in any place
      *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
@@ -74,7 +75,7 @@ final readonly class Subscriptions
      * @throws SpaceRefused
      * @throws WriteRefused
      */
-    public function subscribe(Feed $feed, Visibility $visibility): bool
+    public function subscribe(Feed $feed, Visibility $visibility): ?Place
     {
         $did = $this->session->did() ?? throw new WriteRefused('The session holds no tokens.');
         $place = Visibility::Private === $visibility ? $this->privatePlace->of($did) : Place::Repository;
@@ -85,16 +86,16 @@ final readonly class Subscriptions
         );
 
         if ($followed) {
-            return false;
+            return null;
         }
 
         try {
             $this->store($place)->add([$subscription]);
         } catch (ProviderUnreachable $exception) {
-            return $this->store($place)->has($subscription->key()) ? false : throw $exception;
+            return $this->store($place)->has($subscription->key()) ? null : throw $exception;
         }
 
-        return true;
+        return $place;
     }
 
     /**

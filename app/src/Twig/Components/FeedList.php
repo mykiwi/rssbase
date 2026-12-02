@@ -12,6 +12,7 @@ use App\Mercure\AccountListener;
 use App\Mercure\Listening;
 use App\Security\AtProtoUser;
 use App\Subscription\FollowedFeeds;
+use App\Subscription\LibraryAccess;
 use App\Subscription\RemovedFeed;
 use App\Subscription\Subscription;
 use App\Subscription\Subscriptions;
@@ -52,6 +53,7 @@ final class FeedList
         private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
         private readonly AccountListener $listener,
+        private readonly LibraryAccess $library,
     ) {}
 
     /**
@@ -82,6 +84,17 @@ final class FeedList
         $user = $this->security->getUser();
 
         return $user instanceof AtProtoUser ? $this->followedFeeds->failing($user->did) : [];
+    }
+
+    /**
+     * Whether the session may not read the library that the provider of the account serves: the list may miss
+     * private subscriptions.
+     */
+    public function getLibraryMissing(): bool
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof AtProtoUser && $this->library->isMissing($user->did);
     }
 
     public function canWrite(): bool

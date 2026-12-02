@@ -23,18 +23,21 @@ final readonly class SubscriptionsPage
      * @param ?TranslatableMessage $error       the message that says why nothing changed
      * @param bool                 $askApproval whether the page offers to approve RssBase again, as for an account
      *                                          without the write: the PDS refused a write, or the approval failed
+     * @param bool                 $private     whether the form keeps "Private" checked
      */
     public function render(
         string $typed = '',
         ?TranslatableMessage $error = null,
         int $status = Response::HTTP_UNPROCESSABLE_ENTITY,
         bool $askApproval = false,
+        bool $private = false,
     ): Response {
         return new Response(
             $this->twig->render('subscriptions/index.html.twig', [
                 'address' => $typed,
                 'error' => $error,
                 'ask_approval' => $askApproval,
+                'private' => $private,
             ]),
             null === $error ? Response::HTTP_OK : $status,
         );

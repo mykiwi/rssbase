@@ -147,6 +147,23 @@ subscriptions.no_write.title: '{app_name} can’t save your subscriptions'
 subscriptions.no_write.text: Your provider didn’t allow {app_name} to write your subscriptions in your account. Approve {app_name} again to follow feeds.
 subscriptions.no_write.reauthorize: Approve again
 
+subscriptions.subscribe.private: Private
+subscriptions.subscribe.private_hint: Only you see it, in your account.
+subscriptions.private.badge: Private
+subscriptions.private.kept_locally: Your provider doesn’t support private subscriptions yet. This one is kept by {app_name}, not in your account.
+subscriptions.private.moved: Your private subscriptions kept by {app_name} are now in your account.
+subscriptions.visibility.make_private: Make private
+subscriptions.visibility.make_private_label: Make {title} private
+subscriptions.visibility.make_public: Make public
+subscriptions.visibility.make_public_label: Make {title} public
+subscriptions.visibility.confirm.title: 'Make this subscription public?'
+subscriptions.visibility.confirm.text: Anyone will be able to read this address in your account.
+subscriptions.visibility.confirm.submit: Make public
+subscriptions.visibility.confirm.cancel: Cancel
+subscriptions.library.missing: '{app_name} can’t read your private subscriptions in this session. Approve {app_name} again to see them.'
+subscriptions.error.private_needs_approval: 'To follow feeds in private, approve {app_name} again: your provider asks for your agreement.'
+subscriptions.error.private_unknown: Your provider doesn’t answer clearly right now, so nothing is kept. Try again in a moment.
+
 account.menu: Account options
 account.logout: Sign out
 

@@ -31,6 +31,13 @@
         {{ include('subscriptions/_reauthorize.html.twig', {class: 'mb-4'}) }}
     {% endif %}
 
+    {% if this.libraryMissing %}
+        <section class="mb-4 border border-(--px-line) bg-(--px-panel) px-6 py-4" data-test="library-missing">
+            <p class="text-sm text-(--px-text-2)">{{ 'subscriptions.library.missing'|trans }}</p>
+            {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-3'}) }}
+        </section>
+    {% endif %}
+
     {% if subscriptions is null %}
         <p role="status" class="border border-(--px-line) bg-(--px-panel) px-6 py-4 text-sm text-(--px-text-2)" data-test="feeds-unavailable">{{ 'subscriptions.unavailable'|trans }}</p>
     {% elseif subscriptions is empty %}
@@ -47,7 +54,7 @@
     {% else %}
         <ul class="divide-y divide-(--px-line) border-y border-(--px-line)" aria-label="{{ 'subscriptions.list.label'|trans }}" data-test="feed-list">
             {% for subscription in subscriptions %}
-                <li class="flex min-h-16 items-center gap-3 py-3" data-test="feed" data-feed="{{ subscription.feed.value }}" id="feed-{{ subscription.key }}">
+                <li class="flex min-h-16 flex-wrap items-center gap-3 py-3" data-test="feed" data-feed="{{ subscription.feed.value }}" id="feed-{{ subscription.key }}">
                     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <a href="{{ path('feeds_show', {key: subscription.key}) }}" class="inline-flex min-h-11 max-w-full items-center truncate font-medium underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-title">{{ subscription.displayTitle }}</a>
                         <a href="{{ subscription.link }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 max-w-full items-center truncate text-sm text-(--px-text-2) underline-offset-4 hover:text-(--px-brand) hover:underline {{ focus }}" data-test="feed-link">{{ subscription.link|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
@@ -63,6 +70,13 @@
                         {% endif %}
                     </div>
                     {% if this.canWrite %}
+                        <twig:SubscriptionVisibility
+                            :feedKey="subscription.key"
+                            :title="subscription.displayTitle"
+                            :address="subscription.feed.value"
+                            :private="subscription.copies.place.isPrivate"
+                            :key="'visibility-' ~ subscription.key"
+                        />
                         <button
                             type="button"
                             id="unsubscribe-{{ subscription.key }}"

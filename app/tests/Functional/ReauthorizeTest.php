@@ -40,8 +40,8 @@ final class ReauthorizeTest extends WebTestCase
         FakeAuthorizationServer::store()->grantedScope = null;
         self::answer($this->client, $authorizationUrl, FakeAtProtoNetwork::ALICE_DID);
 
-        self::assertRouteSame('feeds');
-        $this->client->request('GET', uri: '/subscriptions');
+        // The approval comes back to "Subscriptions", where it was asked for.
+        self::assertRouteSame('subscriptions');
         self::assertSelectorExists('form[data-test="subscribe"]');
     }
 

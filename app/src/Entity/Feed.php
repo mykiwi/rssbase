@@ -143,6 +143,11 @@ class Feed
         return new Validators($this->etag, $this->lastModified);
     }
 
+    public function wasPrivate(): bool
+    {
+        return $this->wasPrivate;
+    }
+
     public function wasReadRecently(\DateTimeImmutable $now): bool
     {
         return (

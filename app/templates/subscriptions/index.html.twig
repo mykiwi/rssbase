@@ -12,6 +12,16 @@
     <a href="{{ path('feeds') }}" class="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="back-to-articles"><span aria-hidden="true">←</span> {{ 'subscriptions.back'|trans }}</a>
     <h1 class="mt-2 text-3xl font-semibold tracking-tight">{{ 'subscriptions.title'|trans }}</h1>
 
+    {% for notice in app.flashes('subscriptions') %}
+        <p class="mt-6 border-l-2 border-(--px-brand) pl-4" role="status" data-test="subscriptions-notice">
+            {%- if notice == 'kept_locally' -%}
+                {{ 'subscriptions.private.kept_locally'|trans }}
+            {%- else -%}
+                {{ 'subscriptions.private.moved'|trans }}
+            {%- endif -%}
+        </p>
+    {% endfor %}
+
     {% if app.user.canWrite and not ask_approval %}
         <form method="post" action="{{ path('subscriptions_subscribe') }}" class="mt-8 flex flex-col" novalidate data-test="subscribe">
             <label for="address" class="text-sm font-medium">{{ 'subscriptions.subscribe.label'|trans }}</label>
@@ -33,11 +43,21 @@
                 >
                 <button type="submit" class="{{ button }}">{{ 'subscriptions.subscribe.submit'|trans }}</button>
             </div>
+            <label class="mt-3 flex min-h-11 cursor-pointer items-start gap-3 self-start">
+                <input type="checkbox" name="private" value="1" {{ private ? 'checked' }} aria-describedby="private-hint" class="mt-1 size-5 shrink-0 accent-(--px-brand) {{ focus }}" data-test="subscribe-private">
+                <span class="flex flex-col">
+                    <span class="text-sm font-medium">{{ 'subscriptions.subscribe.private'|trans }}</span>
+                    <span id="private-hint" class="text-sm text-(--px-text-2)">{{ 'subscriptions.subscribe.private_hint'|trans }}</span>
+                </span>
+            </label>
             {% if error %}
                 <p id="address-error" role="alert" class="mt-2 text-sm text-(--px-error)" data-test="subscribe-error">{{ error|trans }}</p>
             {% endif %}
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
         </form>
+        {% if error and error.message == 'subscriptions.error.private_needs_approval' %}
+            {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-3'}) }}
+        {% endif %}
     {% else %}
         <section class="mt-8 border border-(--px-line) bg-(--px-panel) px-6 py-6" data-test="no-write">
             <h2 class="font-medium">{{ 'subscriptions.no_write.title'|trans }}</h2>

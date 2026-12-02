@@ -147,6 +147,23 @@ subscriptions.no_write.title: '{app_name} ne peut pas enregistrer vos abonnement
 subscriptions.no_write.text: Votre fournisseur n’a pas autorisé {app_name} à écrire vos abonnements dans votre compte. Approuvez de nouveau {app_name} pour suivre des flux.
 subscriptions.no_write.reauthorize: Approuver de nouveau
 
+subscriptions.subscribe.private: Privé
+subscriptions.subscribe.private_hint: Vous seul le voyez, dans votre compte.
+subscriptions.private.badge: Privé
+subscriptions.private.kept_locally: Votre fournisseur ne prend pas encore en charge les abonnements privés. Celui-ci sera gardé chez {app_name}, pas dans votre compte.
+subscriptions.private.moved: Vos abonnements privés gardés chez {app_name} sont maintenant dans votre compte.
+subscriptions.visibility.make_private: Rendre privé
+subscriptions.visibility.make_private_label: Rendre {title} privé
+subscriptions.visibility.make_public: Rendre public
+subscriptions.visibility.make_public_label: Rendre {title} public
+subscriptions.visibility.confirm.title: "Rendre cet abonnement public\u202F?"
+subscriptions.visibility.confirm.text: Tout le monde pourra lire cette adresse dans votre compte.
+subscriptions.visibility.confirm.submit: Rendre public
+subscriptions.visibility.confirm.cancel: Annuler
+subscriptions.library.missing: '{app_name} ne peut pas lire vos abonnements privés dans cette session. Approuvez de nouveau {app_name} pour les voir.'
+subscriptions.error.private_needs_approval: "Pour suivre des flux en privé, approuvez de nouveau {app_name}\u00A0: votre fournisseur demande votre accord."
+subscriptions.error.private_unknown: Votre fournisseur ne répond pas clairement pour l’instant, rien n’est enregistré. Réessayez dans un moment.
+
 account.menu: Options du compte
 account.logout: Se déconnecter
 
