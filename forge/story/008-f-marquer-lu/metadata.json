@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "title": "Marquer lus les articles d'une page et retrouver ses articles lus dans l'historique",
+  "created": "2026-12-03",
+  "updated": "2026-12-03",
+  "tags": [
+    "lecture"
+  ],
+  "backlog": "curseur-lecture",
+  "changelog": [
+    {
+      "date": "2026-12-03",
+      "type": "Création",
+      "description": "Pitch rédigé : « Articles » réduit aux non-lus, marque par article gardée chez RssBase, page marquée lue avec « Annuler », lu à l'ouverture, Historique, compteurs ; recherche sortie du périmètre."
+    },
+    {
+      "date": "2026-12-03",
+      "type": "Planification",
+      "description": "Plan technique en 10 étapes : tables des non-lus et des lus par compte, lignes nées à l'arrivée, à l'abonnement et à la mise en service ; pitch précisé (règles 4 et 16, deux questions tranchées)."
+    }
+  ]
+}
