@@ -2,7 +2,7 @@
 
 > Carte des capacités fonctionnelles et backlog priorisé dérivé de `forge/vision.md`.
 
-_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-02._
+_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-03._
 
 _Glossaire des notions de l'interface : [`glossaire.md`](glossaire.md)._
 
@@ -20,6 +20,8 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-12-01 | Éditer | C2.5, C2.6, P3, workflows, notes | Le privé se choisit aussi dès l'abonnement ; retrait décidé de la reprise Skyreader, qui remettrait en public des flux rendus privés. C2.6 reste en service jusqu'à la livraison de la story 007-f-bascule-public-prive |
 | 2026-12-02 | Éditer | notes | H1 levée par l'essai réel d'un espace personnel sur Eurosky, sync post-livraison de la story 007-f-bascule-public-prive |
 | 2026-12-02 | Éditer | C2.6 | Reprise Skyreader retirée à la livraison, sync post-livraison de la story 007-f-bascule-public-prive |
+| 2026-12-03 | Éditer | C3.4, C3.5, `curseur-lecture`, `favoris`, P4, règles transverses, notes | L'état de lecture devient une marque par article gardée chez RssBase, sans curseur ni écriture dans le compte, après l'édition de la vision ; cadrage de la story 008-f-marquer-lu |
+| 2026-12-03 | Enrichir | C3.6, C3.7, `recherche-articles` | Historique des articles lus porté par `curseur-lecture` ; recherche à la Miniflux sortie de la story 008-f-marquer-lu en ligne V2 propre |
 
 ## Domaines fonctionnels
 
@@ -60,8 +62,10 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - **C3.1** — Le système peut récupérer les nouveaux articles des flux suivis.
 - **C3.2** — Un utilisateur peut parcourir les articles par ordre chronologique, tous flux confondus ou flux par flux.
 - **C3.3** — Un utilisateur peut lire un article.
-- **C3.4** — Un utilisateur peut distinguer, flux par flux, les articles parus depuis sa dernière lecture.
-- **C3.5** — Un utilisateur peut marquer un flux comme vu jusqu'à un article donné.
+- **C3.4** — Un utilisateur peut distinguer les articles qu'il n'a pas lus et voir combien il en reste, en tout et flux par flux.
+- **C3.5** — Un utilisateur peut marquer lue une page d'articles d'un coup, ou un article en l'ouvrant, et remettre un article en non-lu.
+- **C3.6** — Un utilisateur peut retrouver les articles qu'il a lus, le dernier lu en tête.
+- **C3.7** — Un utilisateur peut chercher un article parmi ceux de ses flux.
 
 ### D4 — Favoris
 
@@ -104,8 +108,8 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 
 - **Acteur** : utilisateur connecté.
 - **Déclencheur** : ouverture de RssBase pour lire.
-- **Étapes** : C1.6 → C3.4 → C3.2 → C3.3 → C3.5 → C4.1.
-- **État final** : les curseurs de lecture ont avancé, les articles à garder sont en favoris.
+- **Étapes** : C1.6 → C3.4 → C3.2 → C3.3 → C3.5 → C3.6 → C4.1.
+- **État final** : les articles lus sont marqués, les articles à garder sont en favoris.
 - **Fréquence** : tous les jours.
 
 ### P5 — Entretien des abonnements
@@ -136,12 +140,12 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 ### Workflows et états
 
 - Un abonnement naît public, sauf si l'utilisateur choisit le privé à l'ajout, et change de visibilité un par un. Un flux n'est suivi qu'une fois, toutes visibilités confondues.
-- L'état de lecture est un curseur par flux (date du dernier article vu), jamais un marqueur par article.
+- L'état de lecture est une marque par article, gardée par RssBase, jamais écrite dans le compte AT Protocol.
 - L'état de lecture et les favoris sont privés.
 
 ### Contraintes de gestion
 
-- Toute donnée utilisateur (abonnements, état de lecture, favoris) vit dans le compte AT Protocol de l'utilisateur. Un stockage dans RssBase n'est toléré que temporaire, exportable, avec une migration prévue.
+- Toute donnée utilisateur (abonnements, favoris) vit dans le compte AT Protocol de l'utilisateur. Un stockage dans RssBase n'est toléré que temporaire, exportable, avec une migration prévue. Seule exception : l'état de lecture, gardé durablement par RssBase (vision, principe 1).
 - Le lexicon est un contrat public, documenté et versionné : un changement cassant demande une nouvelle version.
 - Toute donnée écrite reste relisible par un autre client sans passer par RssBase.
 - Les articles s'affichent par ordre chronologique. Aucun tri que l'utilisateur ne peut pas expliquer.
@@ -171,11 +175,11 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Story `005-f-lecture-chronologique` · **livrée**
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
 
-### V2 — Court terme post-lancement · `2/6 livrées`
+### V2 — Court terme post-lancement · `2/7 livrées`
 
-- [ ] `curseur-lecture` — Permettre à un utilisateur de distinguer les articles parus depuis sa dernière lecture et de marquer un flux comme vu, pour reprendre là où il s'est arrêté.
-  - Pas encore cadrée
-  - C3.4, C3.5 · P4 · dép. `lecture-chronologique` · Vision : problème central (état de lecture) / hypothèse 4
+- [ ] `curseur-lecture` — Permettre à un utilisateur de ne voir que ses articles non lus, de marquer lue une page ou un article, et de retrouver ses lectures dans un historique, pour reprendre là où il s'est arrêté.
+  - Story `008-f-marquer-lu` · **cadrage fonctionnel fait**
+  - C3.4, C3.5, C3.6 · P4 · dép. `lecture-chronologique` · Vision : signal d'arrêt (ancien lecteur rouvert) / horizon 3-6 mois / principe 1 (exception de l'état de lecture)
 - [ ] `import-opml` — Permettre à un utilisateur d'importer un fichier OPML, pour reprendre d'un coup les abonnements de son ancien lecteur.
   - Pas encore cadrée
   - C2.2 · P3 · dép. `abonnement-flux` · Vision : métrique d'activation
@@ -188,9 +192,12 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [x] `bascule-public-prive` — Permettre à un utilisateur de suivre un flux en privé et de changer la visibilité d'un abonnement, pour choisir ce que les autres voient de ses lectures.
   - Story `007-f-bascule-public-prive` · **livrée**
   - C2.5, C2.7 · P5 · dép. `abonnement-flux` · Vision : principe 3 / principe 1 (repli exportable et migré) / hypothèse 1
-- [ ] `favoris` — Permettre à un utilisateur de mettre un article de côté, de retrouver ses favoris et d'en retirer, pour garder ce que le curseur de lecture laisse passer.
+- [ ] `favoris` — Permettre à un utilisateur de mettre un article de côté, de retrouver ses favoris et d'en retirer, pour garder les articles à relire.
   - Pas encore cadrée
-  - C4.1, C4.2, C4.3 · P4 · dép. `lecture-chronologique` · Vision : North Star (favoris dans le PDS) / problème central / hypothèse 4
+  - C4.1, C4.2, C4.3 · P4 · dép. `lecture-chronologique` · Vision : North Star (favoris dans le PDS) / problème central
+- [ ] `recherche-articles` — Permettre à un utilisateur de chercher un article parmi ceux de ses flux, lus ou non, pour retrouver ce qu'il a lu ou laissé passer.
+  - Pas encore cadrée
+  - C3.7 · P4 · dép. `lecture-chronologique` · Vision : horizon 3-6 mois (remplacer Miniflux au quotidien) / principe 4 (résultats chronologiques)
 
 ### V3 — Long terme · `0/2 livrées`
 
@@ -208,7 +215,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 ### Capacités par horizon
 
 - **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6 (retirée par `bascule-public-prive`), C3.1, C3.2, C3.3 · planifiées : —
-- **V2** — livrées : C1.2, C1.3, C2.5, C2.7 · planifiées : C1.4, C2.2, C3.4, C3.5, C4.1, C4.2, C4.3
+- **V2** — livrées : C1.2, C1.3, C2.5, C2.7 · planifiées : C1.4, C2.2, C3.4, C3.5, C3.6, C3.7, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
 ### Capacités non couvertes (à challenger)
@@ -220,15 +227,15 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 - **P1** : supporté en MVP par le seul champ handle ; suggestions et confirmation du compte (C1.2, C1.3) livrées en V2 par `connexion-guidee` — **livré**.
 - **P2** : supporté en MVP (C1.4 portée par `connexion-atproto`).
 - **P3** : non supporté depuis la livraison de `bascule-public-prive`, qui a retiré C2.6 ; depuis un autre lecteur, les flux s'ajoutent un par un jusqu'à `import-opml` (C2.2).
-- **P4** : partiellement supporté en MVP (C3.4, C3.5 et C4.1 reportées en V2 : lecture sans état de lecture ni favoris).
+- **P4** : partiellement supporté en MVP (C3.4, C3.5, C3.6 et C4.1 reportées en V2 : lecture sans état de lecture ni favoris).
 - **P5** : supporté en V2 : abonnements privés et bascule de visibilité (C2.5, C2.7) livrés par `bascule-public-prive`.
 - **P6** : non supporté avant la V3.
 
 ## Notes pour `/feature-pitch`
 
-- **North Star atteinte par étapes** : `abonnement-flux` (MVP) la couvre pour les abonnements, `favoris` (V2) pour les favoris. L'état de lecture n'en fait pas partie : `curseur-lecture` peut le garder hors du PDS. Si une de ces features passe par un stockage temporaire (plan B de H1), la migration vers les spaces devient une ligne à ajouter par un Enrichir ; pour les abonnements privés, elle est dans `bascule-public-prive` (C2.7). La preuve d'interop par un second client reste à l'horizon 1 an de la vision, sans ligne de backlog.
-- **État de lecture hors MVP** : le MVP n'écrit que des abonnements. Le cœur du problème de la vision (état de lecture portable) n'arrive qu'avec `curseur-lecture`, première ligne de la V2.
+- **North Star atteinte par étapes** : `abonnement-flux` (MVP) la couvre pour les abonnements, `favoris` (V2) pour les favoris. L'état de lecture n'en fait pas partie : `curseur-lecture` le garde chez RssBase, exception durable de la vision depuis le 2026-12-03. Si une de ces features passe par un stockage temporaire (plan B de H1), la migration vers les spaces devient une ligne à ajouter par un Enrichir ; pour les abonnements privés, elle est dans `bascule-public-prive` (C2.7). La preuve d'interop par un second client reste à l'horizon 1 an de la vision, sans ligne de backlog.
+- **État de lecture hors MVP** : le MVP n'écrit que des abonnements. `curseur-lecture`, première ligne de la V2, apporte l'état de lecture, gardé chez RssBase et non portable (vision éditée le 2026-12-03).
 - **Références d'écrans pour D1** (captures fournies le 2026-11-21, parcours d'inscription de Colibri et modale d'une autre application) : saisie du handle avec suggestions de comptes ; écran « Est-ce vous ? » avec avatar, nom et handle ; choix d'un fournisseur avec filtre Tous / UE / US, étiquettes « recommandé » et « le plus populaire », liens « tous les fournisseurs » et « héberger le sien » ; variante compacte à un seul champ. L'écran d'annonce du départ chez le fournisseur (« Taking you to... ») a été écarté.
-- **Hypothèses de la vision à lever au cadrage** : H2 (lexicon communautaire existant pour les flux) avant `abonnement-flux` ; H1 (spaces disponibles) avant `curseur-lecture`, `favoris` et `bascule-public-prive`, qui écrivent des données privées. → H1 en partie levée au cadrage de `007-f-bascule-public-prive` (2026-12-01), puis par son essai réel sur Eurosky (2026-12-02).
+- **Hypothèses de la vision à lever au cadrage** : H2 (lexicon communautaire existant pour les flux) avant `abonnement-flux` ; H1 (spaces disponibles) avant `favoris` et `bascule-public-prive`, qui écrivent des données privées dans le compte ; `curseur-lecture` n'en dépend plus depuis que l'état de lecture reste chez RssBase. → H1 en partie levée au cadrage de `007-f-bascule-public-prive` (2026-12-01), puis par son essai réel sur Eurosky (2026-12-02).
 - **`import-opml`** : après le retrait de la reprise Skyreader, c'est le seul moyen de reprendre ses flux d'un coup.
 - **`creation-compte-fournisseur`** : qui choisit la liste des fournisseurs et celui mis en avant reste à décider. → tranché dans `002-f-connexion-atproto` : liste éditoriale de RssBase, Eurosky mis en avant ; la capacité est livrée avec `connexion-atproto`.
