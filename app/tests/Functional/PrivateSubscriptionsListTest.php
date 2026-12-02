@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\AtProto\Identity\Did;
+use App\AtProto\Space\SpaceSupport;
 use App\Feed\FeedAddress;
 use App\Repository\PrivateSubscriptionRepository;
 use App\Subscription\Copies;
@@ -74,7 +75,7 @@ final class PrivateSubscriptionsListTest extends WebTestCase
 
     public function testTheFeedsThatRssBaseKeepsAreListed(): void
     {
-        FakeSpaces::stopServing();
+        FakeSpaces::serve(SpaceSupport::Absent);
         $this->signIn();
         $feed = FeedAddress::tryFrom(self::PRIVATE_FEED) ?? throw new \LogicException();
         self::service(PrivateSubscriptionRepository::class)->add(

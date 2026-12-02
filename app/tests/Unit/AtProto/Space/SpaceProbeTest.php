@@ -33,7 +33,7 @@ final class SpaceProbeTest extends TestCase
 
     public function testAPdsWithoutSpacesAsksForAToken(): void
     {
-        FakeSpaces::stopServing();
+        FakeSpaces::serve(SpaceSupport::Absent);
 
         static::assertSame(SpaceSupport::Absent, $this->probe->supportOf(FakeAtProtoNetwork::pds()));
     }
@@ -58,7 +58,7 @@ final class SpaceProbeTest extends TestCase
         FakeOutages::reset();
         static::assertSame(SpaceSupport::Present, $this->probe->supportOf(FakeAtProtoNetwork::pds()));
 
-        FakeSpaces::stopServing();
+        FakeSpaces::serve(SpaceSupport::Absent);
         static::assertSame(SpaceSupport::Present, $this->probe->supportOf(FakeAtProtoNetwork::pds()));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\AtProto\Identity\Did;
+use App\AtProto\Space\SpaceSupport;
 use App\Feed\FeedAddress;
 use App\Repository\PrivateSubscriptionRepository;
 use App\Subscription\Subscription;
@@ -30,7 +31,7 @@ trait KeepsAPrivateSubscriptionInRssBase
      */
     private function keepOneInRssBase(): void
     {
-        FakeSpaces::stopServing();
+        FakeSpaces::serve(SpaceSupport::Absent);
         FakeAuthorizationServer::grantOnly(self::REPOSITORY_ONLY);
         $this->signIn();
         $this->client->request('GET', uri: '/subscriptions');

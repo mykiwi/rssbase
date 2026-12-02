@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\AtProto\Space\SpaceSupport;
 use App\Feed\FeedAddress;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
@@ -53,7 +54,7 @@ final class PrivateSubscribeTest extends WebTestCase
 
     public function testAProviderWithoutSpacesKeepsItInRssBaseAndSaysSo(): void
     {
-        FakeSpaces::stopServing();
+        FakeSpaces::serve(SpaceSupport::Absent);
         FakeAuthorizationServer::grantOnly(self::REPOSITORY_ONLY);
         $this->signIn();
 

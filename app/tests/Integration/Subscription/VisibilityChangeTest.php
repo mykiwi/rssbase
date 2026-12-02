@@ -8,6 +8,7 @@ use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Identity\Handle;
 use App\AtProto\OAuth\ClientIdentity;
+use App\AtProto\Space\SpaceSupport;
 use App\Feed\FeedAddress;
 use App\Repository\AccountRepository;
 use App\Security\AuthorizationFlow;
@@ -81,7 +82,7 @@ final class VisibilityChangeTest extends KernelTestCase
 
     public function testAProviderWithoutSpacesKeepsThePrivateSubscriptionInRssBase(): void
     {
-        FakeSpaces::stopServing();
+        FakeSpaces::serve(SpaceSupport::Absent);
         FakeAuthorizationServer::grantOnly('atproto repo:io.rssbase.feed.subscription');
         $this->signIn();
         FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, $this->key, self::VALUE);

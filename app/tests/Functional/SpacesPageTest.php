@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\AtProto\Space\SpaceSupport;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
@@ -67,7 +68,7 @@ final class SpacesPageTest extends WebTestCase
 
     public function testAPdsWithoutSpacesIsShown(): void
     {
-        FakeSpaces::stopServing();
+        FakeSpaces::serve(SpaceSupport::Absent);
         $this->signIn(FakeAtProtoNetwork::BOB, FakeAtProtoNetwork::BOB_DID);
 
         $this->client->request('GET', uri: '/admin/spaces');

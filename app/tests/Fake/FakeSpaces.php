@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Fake;
 
+use App\AtProto\Space\SpaceSupport;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
@@ -20,20 +21,21 @@ final class FakeSpaces
     /** @var array<string, array<string, array<string, array<array-key, mixed>>>> the records by DID, collection and key */
     private static array $records = [];
 
-    private static bool $served = true;
+    private static SpaceSupport $support = SpaceSupport::Present;
 
     public static function reset(): void
     {
         self::$records = [];
-        self::$served = true;
+        self::$support = SpaceSupport::Present;
     }
 
     /**
-     * The PDS does not serve spaces, as one that runs an older software.
+     * The PDS serves spaces (present), runs an older software that asks for a token for any of their methods (absent),
+     * or answers with an error that tells nothing, as behind a failing proxy (unknown).
      */
-    public static function stopServing(): void
+    public static function serve(SpaceSupport $support): void
     {
-        self::$served = false;
+        self::$support = $support;
     }
 
     /**
@@ -79,7 +81,11 @@ final class FakeSpaces
     {
         $route = $method . ' ' . (string) parse_url($url, \PHP_URL_PATH);
 
-        if (!self::$served) {
+        if (SpaceSupport::Unknown === self::$support) {
+            return self::json(502, ['error' => 'UpstreamFailure']);
+        }
+
+        if (SpaceSupport::Absent === self::$support) {
             return self::json(401, ['error' => 'AuthMissing', 'message' => 'Authentication Required']);
         }
 
