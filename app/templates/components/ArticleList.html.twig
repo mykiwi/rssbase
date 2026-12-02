@@ -67,9 +67,11 @@
             {% for line in page.lines %}
                 <twig:ui:Item variant="outline" size="sm" role="listitem" class="border-dotted" data-test="article">
                     <twig:ui:Item:Content class="min-w-0 gap-0.5">
-                        <twig:ui:Item:Title class="line-clamp-none w-full items-start text-base">
+                        {# Text flow, as line-clamp-none makes the title a block: the icon stays at the start of its first line. On
+                           a touch screen, a padding that moves no line makes each line of the link 44 points tall. #}
+                        <twig:ui:Item:Title class="line-clamp-none w-full text-base">
                             <twig:FeedIcon :url="line.feed.iconUrl" class="align-text-bottom" />
-                            <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(feed ? {from: feed} : {})) }}" class="min-w-0 break-words underline-offset-4 hover:text-primary hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center" data-test="article-title">{{ line.title }}</a>
+                            <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(feed ? {from: feed} : {})) }}" class="break-words underline-offset-4 hover:text-primary hover:underline pointer-coarse:py-[11px]" data-test="article-title">{{ line.title }}</a>
                         </twig:ui:Item:Title>
                         <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&>a]:no-underline">
                             <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a>

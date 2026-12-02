@@ -34,12 +34,12 @@
                     <twig:ui:Field:Error id="address-error" data-test="subscribe-error">{{ error|trans }}</twig:ui:Field:Error>
                 {% endif %}
             </twig:ui:Field>
-            <twig:ui:Field orientation="horizontal">
-                <input type="checkbox" id="private" name="private" value="1" {{ private ? 'checked' }} aria-describedby="private-hint" class="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary" data-test="subscribe-private">
-                <twig:ui:Field:Content>
-                    <twig:ui:Field:Label for="private" class="cursor-pointer">{{ 'subscriptions.subscribe.private'|trans }}</twig:ui:Field:Label>
-                    <twig:ui:Field:Description id="private-hint">{{ 'subscriptions.subscribe.private_hint'|trans }}</twig:ui:Field:Description>
-                </twig:ui:Field:Content>
+            <twig:ui:Field class="gap-1">
+                <twig:ui:Label class="cursor-pointer pointer-coarse:min-h-11">
+                    <input type="checkbox" name="private" value="1" {{ private ? 'checked' }} aria-describedby="private-hint" class="size-4 shrink-0 cursor-pointer accent-primary" data-test="subscribe-private">
+                    {{ 'subscriptions.subscribe.private'|trans }}
+                </twig:ui:Label>
+                <twig:ui:Field:Description id="private-hint" class="ps-6">{{ 'subscriptions.subscribe.private_hint'|trans }}</twig:ui:Field:Description>
             </twig:ui:Field>
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
         </form>

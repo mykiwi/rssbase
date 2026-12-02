@@ -12,10 +12,13 @@
     },
 ) -%}
 
+{#- Unlike the recipe, which writes role="alert" before the attributes, the role is a default: a caller replaces it
+    (role="status", "note", "alertdialog"), where the browser would keep the first of two. Not reported to symfony/ux
+    yet, which has the same template in 3.8.0. -#}
 <div
     data-slot="alert"
-    role="alert"
     {{ attributes.defaults({
+        role: 'alert',
         class: style.apply({variant: variant})|tailwind_classes,
     }) }}
 >

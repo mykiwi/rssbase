@@ -39,6 +39,7 @@ final class VisibilityBrowserTest extends PlaywrightTestCase
         static::assertCount(1, FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
         $page->getByRole('button', ['name' => 'Make public: Letters'])->press('Enter');
+        expect($page->getByRole('alertdialog', ['name' => 'Make this subscription public?']))->toBeVisible();
         expect($page->locator('[data-test="confirm-address"]'))
             ->toHaveText('https://letters.fake.test/feed.xml?token=s3cr3t');
         expect($page->getByRole('button', ['name' => 'Cancel']))->toBeFocused();

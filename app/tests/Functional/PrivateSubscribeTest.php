@@ -64,6 +64,8 @@ final class PrivateSubscribeTest extends WebTestCase
             '[data-test="subscriptions-notice"]',
             text: 'kept by RssBase, not in your account',
         );
+        // A message that a screen reader reads when it can, not an alert that interrupts it.
+        self::assertSelectorExists('[data-test="subscriptions-notice"][role="status"]');
         self::assertSelectorTextSame('[data-test="feed-title"]', text: 'Letters');
         self::assertSelectorTextSame('[data-test="private-badge"]', text: 'Private');
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
@@ -108,7 +110,8 @@ final class PrivateSubscribeTest extends WebTestCase
 
         self::assertRouteSame('subscriptions');
         self::assertSelectorTextContains('[data-test="subscribe-error"]', text: 'approve RssBase again');
-        self::assertSelectorExists('[data-test="library-missing"]');
+        // A notice of the page, which no screen reader announces as an alert.
+        self::assertSelectorExists('[data-test="library-missing"][role="note"]');
         static::assertSame([], FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 
