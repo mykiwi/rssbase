@@ -82,6 +82,22 @@ final class AccountFeedPlacesTest extends KernelTestCase
         );
     }
 
+    public function testAVisitThatChangesNothingWritesNothing(): void
+    {
+        $subscriptions = [
+            self::subscription(self::PUBLIC_FEED, Place::Repository),
+            self::subscription(self::PRIVATE_FEED, Place::Space),
+        ];
+        $this->visit([Place::Repository, Place::Local, Place::Space], $subscriptions);
+        $connection = self::service(Connection::class);
+        $changes = $connection->fetchOne('SELECT total_changes()');
+
+        $this->visit([Place::Repository, Place::Local, Place::Space], $subscriptions);
+        $this->visit([Place::Repository, Place::Local], [self::subscription(self::PUBLIC_FEED, Place::Repository)]);
+
+        static::assertSame($changes, $connection->fetchOne('SELECT total_changes()'));
+    }
+
     public function testARefusedLibraryLeavesTheIndex(): void
     {
         $this->visit([Place::Repository, Place::Local, Place::Space], [
