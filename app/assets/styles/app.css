@@ -41,6 +41,7 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -50,73 +51,42 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The only theme, dark: the palette of the site, in the variables of the Shadcn kit. The `dark` class of <html>
+   turns on the `dark:` variants of its components. */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.148 0.004 228.8);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.148 0.004 228.8);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.148 0.004 228.8);
-    --primary: oklch(0.555 0.163 48.998);
-    --primary-foreground: oklch(0.987 0.022 95.277);
-    --secondary: oklch(0.967 0.001 286.375);
-    --secondary-foreground: oklch(0.21 0.006 285.885);
-    --muted: oklch(0.963 0.002 197.1);
-    --muted-foreground: oklch(0.56 0.021 213.5);
-    --accent: oklch(0.963 0.002 197.1);
-    --accent-foreground: oklch(0.218 0.008 223.9);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.925 0.005 214.3);
-    --input: oklch(0.925 0.005 214.3);
-    --ring: oklch(0.723 0.014 214.4);
+    color-scheme: dark;
+    --background: #0e0e14;
+    --foreground: #c0caf5;
+    --card: #1a1b26;
+    --card-foreground: #c0caf5;
+    --popover: #1a1b26;
+    --popover-foreground: #c0caf5;
+    --primary: #ff9e64;
+    --primary-foreground: #0c0e10;
+    --secondary: #24283b;
+    --secondary-foreground: #c0caf5;
+    --muted: #24283b;
+    --muted-foreground: #9aa5ce;
+    --accent: #24283b;
+    --accent-foreground: #c0caf5;
+    --destructive: #f7768e;
+    --border: #414868;
+    --input: #414868;
+    --ring: #ff9e64;
     --chart-1: oklch(0.879 0.169 91.605);
     --chart-2: oklch(0.769 0.188 70.08);
     --chart-3: oklch(0.666 0.179 58.318);
     --chart-4: oklch(0.555 0.163 48.998);
     --chart-5: oklch(0.473 0.137 46.201);
-    --radius: 0.45rem;
-    --sidebar: oklch(0.987 0.002 197.1);
-    --sidebar-foreground: oklch(0.148 0.004 228.8);
-    --sidebar-primary: oklch(0.666 0.179 58.318);
-    --sidebar-primary-foreground: oklch(0.987 0.022 95.277);
-    --sidebar-accent: oklch(0.963 0.002 197.1);
-    --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
-    --sidebar-border: oklch(0.925 0.005 214.3);
-    --sidebar-ring: oklch(0.723 0.014 214.4);
-}
-
-.dark {
-    --background: oklch(0.148 0.004 228.8);
-    --foreground: oklch(0.987 0.002 197.1);
-    --card: oklch(0.218 0.008 223.9);
-    --card-foreground: oklch(0.987 0.002 197.1);
-    --popover: oklch(0.218 0.008 223.9);
-    --popover-foreground: oklch(0.987 0.002 197.1);
-    --primary: oklch(0.473 0.137 46.201);
-    --primary-foreground: oklch(0.987 0.022 95.277);
-    --secondary: oklch(0.274 0.006 286.033);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.275 0.011 216.9);
-    --muted-foreground: oklch(0.723 0.014 214.4);
-    --accent: oklch(0.275 0.011 216.9);
-    --accent-foreground: oklch(0.987 0.002 197.1);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.56 0.021 213.5);
-    --chart-1: oklch(0.879 0.169 91.605);
-    --chart-2: oklch(0.769 0.188 70.08);
-    --chart-3: oklch(0.666 0.179 58.318);
-    --chart-4: oklch(0.555 0.163 48.998);
-    --chart-5: oklch(0.473 0.137 46.201);
-    --sidebar: oklch(0.218 0.008 223.9);
-    --sidebar-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-primary: oklch(0.769 0.188 70.08);
-    --sidebar-primary-foreground: oklch(0.279 0.077 45.635);
-    --sidebar-accent: oklch(0.275 0.011 216.9);
-    --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.56 0.021 213.5);
+    --radius: 0.25rem;
+    --sidebar: #1a1b26;
+    --sidebar-foreground: #c0caf5;
+    --sidebar-primary: #ff9e64;
+    --sidebar-primary-foreground: #0c0e10;
+    --sidebar-accent: #24283b;
+    --sidebar-accent-foreground: #c0caf5;
+    --sidebar-border: #414868;
+    --sidebar-ring: #ff9e64;
 }
 
 @layer base {
@@ -124,7 +94,21 @@
         @apply border-border outline-ring/50;
     }
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-mono text-foreground;
+    }
+    /* The components of the kit draw their own ring, and remove the outline. */
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-ring;
+    }
+}
+
+@layer components {
+    /* Apple asks for 44 points under a finger: the compact controls of the kit grow on a touch screen only. */
+    @media (pointer: coarse) {
+        [data-slot='button'] {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
     }
 }
 
@@ -152,7 +136,7 @@
     }
 
     & a {
-        color: var(--px-brand);
+        color: var(--primary);
         text-decoration: underline;
         text-underline-offset: 3px;
     }
@@ -170,15 +154,15 @@
     }
 
     & blockquote {
-        border-left: 3px solid var(--px-line);
+        border-left: 3px solid var(--border);
         padding-left: 1em;
-        color: var(--px-text-2);
+        color: var(--muted-foreground);
     }
 
     & pre {
         overflow-x: auto;
         padding: 1em;
-        background: var(--px-panel);
+        background: var(--card);
         font-size: 0.875em;
     }
 
@@ -205,11 +189,11 @@
     }
 
     & :is(th, td) {
-        border: 1px solid var(--px-line);
+        border: 1px solid var(--border);
         padding: 0.4em 0.6em;
     }
 
     & hr {
-        border-color: var(--px-line);
+        border-color: var(--border);
     }
 }
