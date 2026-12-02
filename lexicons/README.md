@@ -1,12 +1,13 @@
 # RssBase lexicons
 
-RssBase stores the data of a reader in the AT Protocol repository of each account, so that another reader can read and
-write the same data. This directory holds the public contract of that data: the [Lexicon](https://atproto.com/specs/lexicon)
-schemas, and the rules that a schema cannot express.
+RssBase stores the data of a reader in the AT Protocol repository of each account, or in its personal space for the data
+that is not public, so that another reader can read and write the same data. This directory holds the public contract of
+that data: the [Lexicon](https://atproto.com/specs/lexicon) schemas, and the rules that a schema cannot express.
 
-| NSID | Record | Visibility |
+| NSID | Type | Content |
 |---|---|---|
-| [`io.rssbase.feed.subscription`](io/rssbase/feed/subscription.json) | A feed that the account follows | Public |
+| [`io.rssbase.feed.subscription`](io/rssbase/feed/subscription.json) | Record | A feed that the account follows: public in the repository, private in the space |
+| [`io.rssbase.feed.library`](io/rssbase/feed/library.json) | Space | The private data of the account |
 
 ## `io.rssbase.feed.subscription`
 
@@ -42,7 +43,8 @@ address is the address, serialized as the URL Standard does, with:
 `example.com/feed.xml`. `https://example.com/feed.xml?format=atom` is another feed.
 
 An address that holds credentials (`https://user:password@example.com/feed`) is not a valid `feedUrl`: the record is
-public.
+public, or private but not encrypted. An address that holds a secret in its path or its query is valid: a reader writes
+it in the space only.
 
 ### Key of a record
 
@@ -64,6 +66,26 @@ normalized form of `feedUrl`, and keeps the oldest `createdAt`.
 
 The fields have the names of the fields of `app.skyreader.feed.subscription`. RssBase neither reads nor writes the
 records of Skyreader.
+
+## `io.rssbase.feed.library`
+
+The [space](https://atproto.com/guides/spaces) of the private data of a reader: one per account, with the key `self`,
+under the authority of the account, with the policy `com.atproto.personalspace.policy`. Its address is
+`at:space/<did>/io.rssbase.feed.library/self`. Only the account, and the applications that it authorizes, read it.
+A space controls access: it does not encrypt. The PDS of the account and the authorized applications read its records.
+
+A private subscription is an `io.rssbase.feed.subscription` record of this space, with the fields, the identity and the
+key of a public one. A feed is followed once, in the repository or in the space:
+
+- A reader that makes a subscription private writes the record in the space, then deletes the record of the repository.
+  To make it public, it writes the record in the repository, then deletes the record of the space. It never deletes
+  one copy before the other one exists.
+- A reader that finds a feed in both shows it once, as private. A reader that may write the repository deletes the
+  public record: the user wanted the feed private, or a change of visibility stopped half way.
+
+A reader asks for the space with the OAuth permission
+`space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription`, and with `manage=create` to create the space
+at the first private subscription.
 
 ## Versioning
 
