@@ -164,6 +164,10 @@ subscriptions.library.missing: '{app_name} can’t read your private subscriptio
 subscriptions.error.private_needs_approval: 'To follow feeds in private, approve {app_name} again: your provider asks for your agreement.'
 subscriptions.error.private_unknown: Your provider doesn’t answer clearly right now, so nothing is kept. Try again in a moment.
 
+subscriptions.export.text: '{app_name} keeps your private subscriptions until your provider supports them, then moves them to your account.'
+subscriptions.export.link: 'Export them as OPML'
+subscriptions.export.title: 'Private subscriptions kept by {app_name}'
+
 account.menu: Account options
 account.logout: Sign out
 

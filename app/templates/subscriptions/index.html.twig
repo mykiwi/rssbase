@@ -12,15 +12,7 @@
     <a href="{{ path('feeds') }}" class="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm text-(--px-brand) underline-offset-4 hover:underline {{ focus }}" data-test="back-to-articles"><span aria-hidden="true">←</span> {{ 'subscriptions.back'|trans }}</a>
     <h1 class="mt-2 text-3xl font-semibold tracking-tight">{{ 'subscriptions.title'|trans }}</h1>
 
-    {% for notice in app.flashes('subscriptions') %}
-        <p class="mt-6 border-l-2 border-(--px-brand) pl-4" role="status" data-test="subscriptions-notice">
-            {%- if notice == 'kept_locally' -%}
-                {{ 'subscriptions.private.kept_locally'|trans }}
-            {%- else -%}
-                {{ 'subscriptions.private.moved'|trans }}
-            {%- endif -%}
-        </p>
-    {% endfor %}
+    {{ include('subscriptions/_notices.html.twig') }}
 
     {% if app.user.canWrite and not ask_approval %}
         <form method="post" action="{{ path('subscriptions_subscribe') }}" class="mt-8 flex flex-col" novalidate data-test="subscribe">

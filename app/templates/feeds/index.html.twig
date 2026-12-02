@@ -12,5 +12,7 @@
         <a href="{{ path('subscriptions') }}" class="inline-flex min-h-11 items-center border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="to-subscriptions">{{ 'articles.subscriptions'|trans }}</a>
     </div>
 
+    {{ include('subscriptions/_notices.html.twig') }}
+
     <twig:ArticleList :before="before" :after="after" :unavailable="unavailable" />
 {% endblock %}

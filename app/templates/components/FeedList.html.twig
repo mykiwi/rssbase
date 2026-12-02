@@ -38,6 +38,18 @@
         </section>
     {% endif %}
 
+    {%
+        set kept = subscriptions
+            ? subscriptions|filter((subscription) => subscription.copies.place.value == 'local')
+            : []
+    %}
+    {% if kept is not empty %}
+        <section class="mb-4 border border-(--px-line) bg-(--px-panel) px-6 py-4" data-test="kept">
+            <p class="text-sm text-(--px-text-2)">{{ 'subscriptions.export.text'|trans }}</p>
+            <a href="{{ path('subscriptions_export') }}" class="mt-3 inline-flex min-h-11 items-center border border-(--px-line) px-4 text-sm transition-colors hover:border-(--px-brand) {{ focus }}" data-test="export">{{ 'subscriptions.export.link'|trans }}</a>
+        </section>
+    {% endif %}
+
     {% if subscriptions is null %}
         <p role="status" class="border border-(--px-line) bg-(--px-panel) px-6 py-4 text-sm text-(--px-text-2)" data-test="feeds-unavailable">{{ 'subscriptions.unavailable'|trans }}</p>
     {% elseif subscriptions is empty %}

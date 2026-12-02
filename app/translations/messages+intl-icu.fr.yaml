@@ -164,6 +164,10 @@ subscriptions.library.missing: '{app_name} ne peut pas lire vos abonnements priv
 subscriptions.error.private_needs_approval: "Pour suivre des flux en privé, approuvez de nouveau {app_name}\u00A0: votre fournisseur demande votre accord."
 subscriptions.error.private_unknown: Votre fournisseur ne répond pas clairement pour l’instant, rien n’est enregistré. Réessayez dans un moment.
 
+subscriptions.export.text: '{app_name} garde vos abonnements privés jusqu’à ce que votre fournisseur les prenne en charge, puis les déplace dans votre compte.'
+subscriptions.export.link: 'Les exporter en OPML'
+subscriptions.export.title: 'Abonnements privés gardés chez {app_name}'
+
 account.menu: Options du compte
 account.logout: Se déconnecter
 
