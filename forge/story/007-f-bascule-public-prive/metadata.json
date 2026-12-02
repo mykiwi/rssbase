@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "title": "Suivre un flux en privé et choisir la visibilité de chaque abonnement",
+  "created": "2026-12-01",
+  "updated": "2026-12-02",
+  "tags": [
+    "atproto",
+    "spaces"
+  ],
+  "backlog": "bascule-public-prive",
+  "changelog": [
+    {
+      "date": "2026-12-01",
+      "type": "Création",
+      "description": "Pitch rédigé : abonnements privés dans le space, choix à l'ajout et bascule, repli chez RssBase avec export et déplacement automatique, effacement, retrait de la reprise Skyreader."
+    },
+    {
+      "date": "2026-12-02",
+      "type": "Planification",
+      "description": "Plan technique en 12 étapes : trois emplacements, index par emplacement, essai réel bloquant, purge, retrait de Skyreader ; pitch précisé (règle 13, deux questions)."
+    }
+  ]
+}

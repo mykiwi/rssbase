@@ -2,7 +2,7 @@
 
 > Pitch en une phrase : RssBase est un lecteur RSS ouvert à tout compte AT Protocol, qui résout la captivité des données de lecture en stockant abonnements, état de lecture et favoris dans le PDS AT Protocol de l'utilisateur, via un lexicon ouvert.
 
-_Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot stratégique. Date de dernière mise à jour : 2026-11-24._
+_Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot stratégique. Date de dernière mise à jour : 2026-12-01._
 
 ## Changelog
 
@@ -16,6 +16,9 @@ _Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot str
 | 2026-11-24 | Éditer | Notes pour les features à venir | Pointeur « Login AT Protocol » annoté de la seconde story qui le porte, sync post-livraison de la story 004-f-connexion-guidee |
 | 2026-11-22 | Éditer | Notes pour les features à venir | Pointeur « Lexicon des abonnements » annoté de la story qui le porte, sync post-livraison de la story 003-f-abonnement-flux |
 | 2026-11-24 | Éditer | Hypothèses critiques | Statut de H2 : aucun lexicon communautaire adopté, relevé au cadrage, sync post-livraison de la story 003-f-abonnement-flux |
+| 2026-12-01 | Éditer | Hypothèses critiques | H1 : spaces en bêta publique, vérifiés sur la spec et par sondes anonymes, essai réel à faire. H2 : la copie des abonnements Skyreader est abandonnée, cadrage de la story 007-f-bascule-public-prive |
+| 2026-12-01 | Éditer | Principes produit | Principe 3 : le privé se choisit aussi dès l'abonnement, et « privé » veut dire non public, sans chiffrement |
+| 2026-12-01 | Éditer | Risques externes, Notes pour les features à venir | Le risque des spaces devient leur maturité et leur présence chez les fournisseurs ; pointeurs de la bascule et de la migration annotés de la story 007-f-bascule-public-prive |
 
 ## Le problème
 
@@ -82,7 +85,7 @@ L'ancien lecteur est rouvert pour lire au quotidien.
 
 1. **La donnée appartient au PDS** — une feature qui stocke de la donnée utilisateur ailleurs que dans le PDS ou un space doit avoir un export et une migration prévue, sinon elle ne passe pas.
 2. **Le lexicon est un contrat public** — il est documenté et versionné. Un changement cassant demande une nouvelle version, jamais une modification silencieuse.
-3. **Public ou privé se choisit donnée par donnée** — les abonnements sont publics par défaut, l'utilisateur peut basculer chacun en privé ; l'état de lecture et les favoris sont privés, dans les spaces AT Protocol.
+3. **Public ou privé se choisit donnée par donnée** — les abonnements sont publics par défaut, l'utilisateur peut choisir le privé à l'abonnement ou basculer chacun ensuite ; l'état de lecture et les favoris sont privés, dans les spaces AT Protocol. « Privé » veut dire non public : l'accès est contrôlé, le contenu n'est pas chiffré.
 4. **Chronologique, pas de tri caché** — aucun ordre d'affichage que l'utilisateur ne peut pas expliquer.
 
 ## Anti-objectifs
@@ -94,14 +97,14 @@ L'ancien lecteur est rouvert pour lire au quotidien.
 
 | # | Hypothèse | Comment l'invalider | Statut |
 |---|-----------|---------------------|--------|
-| 1 | Les spaces AT Protocol (données privées) sont disponibles et utilisables depuis PHP dans le délai de la V1 | Vérifier l'état de la spec et des implémentations PDS/SDK avant le premier plan technique. Plan B acté : stockage local temporaire, puis migration | À tester |
-| 2 | Un lexicon communautaire pour les flux RSS existe et peut être réutilisé | Rechercher les lexicons existants pendant le cadrage technique ; s'aligner dessus plutôt qu'en inventer un | Invalidée au cadrage de la story 003 : aucun format commun adopté, Skyreader et Glean publient chacun le leur. RssBase publie `io.rssbase.feed.subscription`, aux noms de champs de Skyreader, et copie les abonnements Skyreader à la première connexion |
+| 1 | Les spaces AT Protocol (données privées) sont disponibles et utilisables depuis PHP dans le délai de la V1 | Vérifier l'état de la spec et des implémentations PDS/SDK avant le premier plan technique. Plan B acté : stockage local temporaire, puis migration | En partie levée le 2026-12-01 : bêta publique ouverte. D'après la spec et le serveur de référence, un espace personnel s'utilise depuis PHP sans nouvelle brique cryptographique. Sondes anonymes : présents chez Eurosky, NPMX et un PDS de Bluesky, non détectés sur `blacksky.app`. Reste à prouver par un essai avec un vrai compte (story 007) |
+| 2 | Un lexicon communautaire pour les flux RSS existe et peut être réutilisé | Rechercher les lexicons existants pendant le cadrage technique ; s'aligner dessus plutôt qu'en inventer un | Invalidée au cadrage de la story 003 : aucun format commun adopté, Skyreader et Glean publient chacun le leur. RssBase publie `io.rssbase.feed.subscription`, aux noms de champs de Skyreader, et copie les abonnements Skyreader à la première connexion. Cette copie est abandonnée au cadrage de la story 007, qui porte son retrait |
 | 3 | Le « social » du second temps apporte une valeur réelle. Contenu non défini ; recommandation : parcourir et suivre les abonnements publics des comptes suivis | Définir le contenu après la V1, puis le prototyper | À tester |
 | 4 | L'état de lecture se réduit à un curseur par flux : la date du dernier article vu, au lieu d'un marqueur par article. Une écriture par flux lu garde le volume d'écritures dans le PDS ou le space négligeable. Contrepartie : impossible de garder un article plus ancien en non-lu, les favoris couvrent ce besoin | Pendant la V1, noter chaque fois qu'un article plus ancien que le curseur aurait dû rester non-lu ; si ça arrive régulièrement, revoir le modèle | À tester |
 
 ## Risques externes
 
-- **Calendrier des spaces AT Protocol** : la V1 dépend d'une brique du protocole qui n'est pas garantie. Mitigation : stockage local temporaire et migration (principe 1).
+- **Maturité des spaces AT Protocol** : la bêta publique a ouvert le 2026-12-01, ses détails peuvent encore changer, et tous les fournisseurs ne l'ont pas. Mitigation : stockage local temporaire, exportable, et migration automatique vers le compte (principe 1).
 - **Évolution du protocole AT** : changements de spec OAuth ou de format des records. Mitigation : lexicon versionné (principe 2).
 
 ## Horizons
@@ -123,7 +126,7 @@ Couche sociale, au contenu à définir (hypothèse 3).
 - Login AT Protocol (OAuth). → stories `002-f-connexion-atproto`, `004-f-connexion-guidee` (suggestions de comptes et confirmation)
 - Import OPML depuis FreshRSS ou Miniflux.
 - Lexicon des abonnements, de l'état de lecture (curseur « dernier article vu » par flux) et des favoris. → story `003-f-abonnement-flux` (abonnements)
-- Bascule public/privé par abonnement.
-- Migration du stockage local temporaire vers les spaces.
+- Bascule public/privé par abonnement. → story `007-f-bascule-public-prive` (cadrée)
+- Migration du stockage local temporaire vers les spaces. → story `007-f-bascule-public-prive` (cadrée, pour les abonnements privés)
 - Script ou client de preuve d'interop.
 - Social : parcourir et suivre les abonnements publics des comptes suivis (à confirmer).

@@ -2,7 +2,7 @@
 
 > Carte des capacités fonctionnelles et backlog priorisé dérivé de `forge/vision.md`.
 
-_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-11-25._
+_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-01._
 
 ## Changelog
 
@@ -14,6 +14,8 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-11-21 | Éditer | Justifications vision, notes | North Star de la vision reformulée : abonnements et favoris dans le PDS via AT Protocol, état de lecture non obligatoire ; audience ouverte à tout compte AT Protocol |
 | 2026-11-22 | Éditer | `connexion-atproto`, note `creation-compte-fournisseur` | La ligne couvre aussi le choix d'un fournisseur pour qui n'a pas de compte (C1.4, P2), livré avec la connexion ; liste des fournisseurs et fournisseur mis en avant tranchés au cadrage, sync post-livraison de la story 002-f-connexion-atproto |
 | 2026-11-24 | Enrichir | C2.6, `abonnement-flux`, P3 | Copie des abonnements Skyreader à la première connexion d'un compte sans abonnement RssBase, cadrée et livrée par la story, sync post-livraison de la story 003-f-abonnement-flux |
+| 2026-12-01 | Enrichir | C2.7, `bascule-public-prive`, P5 | Repli chez RssBase quand le fournisseur n'a pas les spaces, avec export et déplacement vers le compte, cadrage de la story 007-f-bascule-public-prive |
+| 2026-12-01 | Éditer | C2.5, C2.6, P3, workflows, notes | Le privé se choisit aussi dès l'abonnement ; retrait décidé de la reprise Skyreader, qui remettrait en public des flux rendus privés. C2.6 reste en service jusqu'à la livraison de la story 007-f-bascule-public-prive |
 
 ## Domaines fonctionnels
 
@@ -45,8 +47,9 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - **C2.2** — Un utilisateur peut importer ses abonnements depuis un fichier OPML, pour reprendre ceux d'un autre lecteur.
 - **C2.3** — Un utilisateur peut consulter la liste de ses abonnements.
 - **C2.4** — Un utilisateur peut se désabonner d'un flux.
-- **C2.5** — Un utilisateur peut basculer un abonnement entre public et privé.
-- **C2.6** — Un utilisateur qui arrive de Skyreader retrouve ses abonnements Skyreader dans RssBase dès sa première connexion, sans rien ressaisir.
+- **C2.5** — Un utilisateur peut choisir qu'un abonnement soit public ou privé, dès l'ajout ou ensuite.
+- **C2.6** — Un utilisateur qui arrive de Skyreader retrouve ses abonnements Skyreader dans RssBase dès sa première connexion, sans rien ressaisir. _Retrait décidé le 2026-12-01, porté par `bascule-public-prive` ; en service jusqu'à sa livraison._
+- **C2.7** — Un utilisateur dont le fournisseur n'a pas les spaces peut garder des abonnements privés chez RssBase, les exporter, et les retrouver dans son compte dès que son fournisseur le permet.
 
 ### D3 — Lecture
 
@@ -87,9 +90,9 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 
 ### P3 — Reprise depuis un autre lecteur
 
-- **Acteur** : utilisateur qui quitte FreshRSS ou Miniflux, ou qui arrive de Skyreader.
+- **Acteur** : utilisateur qui quitte FreshRSS, Miniflux ou Skyreader.
 - **Déclencheur** : première session après la connexion.
-- **Étapes** : C2.2 ou C2.6 → C2.3 → C3.1 → C3.2.
+- **Étapes** : C2.2 (ou C2.6, jusqu'à son retrait) → C2.3 → C3.1 → C3.2.
 - **État final** : les abonnements sont repris et leurs articles s'affichent.
 - **Fréquence** : une fois.
 
@@ -105,7 +108,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 
 - **Acteur** : utilisateur connecté.
 - **Déclencheur** : découverte d'un flux, ou flux devenu sans intérêt.
-- **Étapes** : C2.1 → C2.5 → C2.4.
+- **Étapes** : C2.1 → C2.5 (C2.7 si le fournisseur n'a pas les spaces) → C2.4.
 - **État final** : la liste d'abonnements est à jour, chaque flux avec la visibilité voulue.
 - **Fréquence** : quelques fois par mois.
 
@@ -128,7 +131,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 
 ### Workflows et états
 
-- Un abonnement naît public et se bascule en privé un par un.
+- Un abonnement naît public, sauf si l'utilisateur choisit le privé à l'ajout, et change de visibilité un par un. Un flux n'est suivi qu'une fois, toutes visibilités confondues.
 - L'état de lecture est un curseur par flux (date du dernier article vu), jamais un marqueur par article.
 - L'état de lecture et les favoris sont privés.
 
@@ -178,9 +181,9 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [ ] `creation-compte-fournisseur` — Permettre à un visiteur sans compte de choisir un fournisseur d'hébergement et d'y créer son compte, pour entrer dans RssBase sans connaître AT Protocol.
   - Pas encore cadrée
   - C1.4 · P2 · dép. `connexion-atproto` · Vision : utilisateurs secondaires (personnes sans compte AT Protocol)
-- [ ] `bascule-public-prive` — Permettre à un utilisateur de rendre un abonnement privé ou public, pour choisir ce que les autres voient de ses lectures.
-  - Pas encore cadrée
-  - C2.5 · P5 · dép. `abonnement-flux` · Vision : principe 3
+- [ ] `bascule-public-prive` — Permettre à un utilisateur de suivre un flux en privé et de changer la visibilité d'un abonnement, pour choisir ce que les autres voient de ses lectures.
+  - Story `007-f-bascule-public-prive` · **cadrage fonctionnel fait**
+  - C2.5, C2.7 · P5 · dép. `abonnement-flux` · Vision : principe 3 / principe 1 (repli exportable et migré) / hypothèse 1
 - [ ] `favoris` — Permettre à un utilisateur de mettre un article de côté, de retrouver ses favoris et d'en retirer, pour garder ce que le curseur de lecture laisse passer.
   - Pas encore cadrée
   - C4.1, C4.2, C4.3 · P4 · dép. `lecture-chronologique` · Vision : North Star (favoris dans le PDS) / problème central / hypothèse 4
@@ -200,8 +203,8 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 
 ### Capacités par horizon
 
-- **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6, C3.1, C3.2, C3.3 · planifiées : —
-- **V2** — livrées : C1.2, C1.3 · planifiées : C1.4, C2.2, C2.5, C3.4, C3.5, C4.1, C4.2, C4.3
+- **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6 (retrait décidé), C3.1, C3.2, C3.3 · planifiées : —
+- **V2** — livrées : C1.2, C1.3 · planifiées : C1.4, C2.2, C2.5, C2.7, C3.4, C3.5, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
 ### Capacités non couvertes (à challenger)
@@ -212,15 +215,16 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 
 - **P1** : supporté en MVP par le seul champ handle ; suggestions et confirmation du compte (C1.2, C1.3) livrées en V2 par `connexion-guidee` — **livré**.
 - **P2** : supporté en MVP (C1.4 portée par `connexion-atproto`).
-- **P3** : partiellement supporté en MVP (C2.6 reprend les abonnements de Skyreader ; C2.2 reportée en V2 : depuis un autre lecteur, les flux s'ajoutent un par un).
+- **P3** : partiellement supporté en MVP (C2.6 reprend les abonnements de Skyreader jusqu'à la livraison de `bascule-public-prive` ; C2.2 reportée en V2 : depuis un autre lecteur, les flux s'ajoutent un par un). Après ce retrait, non supporté jusqu'à `import-opml`.
 - **P4** : partiellement supporté en MVP (C3.4, C3.5 et C4.1 reportées en V2 : lecture sans état de lecture ni favoris).
 - **P5** : partiellement supporté en MVP (C2.5 reportée en V2 : tous les abonnements sont publics).
 - **P6** : non supporté avant la V3.
 
 ## Notes pour `/feature-pitch`
 
-- **North Star atteinte par étapes** : `abonnement-flux` (MVP) la couvre pour les abonnements, `favoris` (V2) pour les favoris. L'état de lecture n'en fait pas partie : `curseur-lecture` peut le garder hors du PDS. Si une de ces features passe par un stockage temporaire (plan B de H1), la migration vers les spaces devient une ligne à ajouter par un Enrichir. La preuve d'interop par un second client reste à l'horizon 1 an de la vision, sans ligne de backlog.
+- **North Star atteinte par étapes** : `abonnement-flux` (MVP) la couvre pour les abonnements, `favoris` (V2) pour les favoris. L'état de lecture n'en fait pas partie : `curseur-lecture` peut le garder hors du PDS. Si une de ces features passe par un stockage temporaire (plan B de H1), la migration vers les spaces devient une ligne à ajouter par un Enrichir ; pour les abonnements privés, elle est dans `bascule-public-prive` (C2.7). La preuve d'interop par un second client reste à l'horizon 1 an de la vision, sans ligne de backlog.
 - **État de lecture hors MVP** : le MVP n'écrit que des abonnements. Le cœur du problème de la vision (état de lecture portable) n'arrive qu'avec `curseur-lecture`, première ligne de la V2.
 - **Références d'écrans pour D1** (captures fournies le 2026-11-21, parcours d'inscription de Colibri et modale d'une autre application) : saisie du handle avec suggestions de comptes ; écran « Est-ce vous ? » avec avatar, nom et handle ; choix d'un fournisseur avec filtre Tous / UE / US, étiquettes « recommandé » et « le plus populaire », liens « tous les fournisseurs » et « héberger le sien » ; variante compacte à un seul champ. L'écran d'annonce du départ chez le fournisseur (« Taking you to... ») a été écarté.
-- **Hypothèses de la vision à lever au cadrage** : H2 (lexicon communautaire existant pour les flux) avant `abonnement-flux` ; H1 (spaces disponibles) avant `curseur-lecture`, `favoris` et `bascule-public-prive`, qui écrivent des données privées.
+- **Hypothèses de la vision à lever au cadrage** : H2 (lexicon communautaire existant pour les flux) avant `abonnement-flux` ; H1 (spaces disponibles) avant `curseur-lecture`, `favoris` et `bascule-public-prive`, qui écrivent des données privées. → H1 en partie levée au cadrage de `007-f-bascule-public-prive` (2026-12-01), essai réel à faire avant son plan.
+- **`import-opml`** : après le retrait de la reprise Skyreader, c'est le seul moyen de reprendre ses flux d'un coup.
 - **`creation-compte-fournisseur`** : qui choisit la liste des fournisseurs et celui mis en avant reste à décider. → tranché dans `002-f-connexion-atproto` : liste éditoriale de RssBase, Eurosky mis en avant ; la capacité est livrée avec `connexion-atproto`.
