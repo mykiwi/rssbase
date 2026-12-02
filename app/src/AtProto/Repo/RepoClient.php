@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\AtProto\Repo;
 
-use App\AtProto\Deadline;
 use App\AtProto\HttpsUrl;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Identity\Pds;
 use App\AtProto\JsonObject;
-use App\AtProto\OAuth\TokenSet;
 use App\AtProto\Repo\Exception\WriteRefused;
+use App\AtProto\Xrpc\AuthorizedXrpc;
+use App\AtProto\Xrpc\PdsAccess;
+use App\AtProto\Xrpc\XrpcCall;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -28,22 +29,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final readonly class RepoClient
 {
     /**
-     * The most that listRecords returns at once.
-     */
-    private const int PAGE_SIZE = 100;
-
-    /**
-     * A PDS could give cursors without end: the reading stops after 10,000 records.
-     */
-    private const int MAX_PAGES = 100;
-
-    /**
-     * Seconds for all the pages of a list: the PDS is the server that an account names, and "Subscriptions" reads the list
-     * at each render.
-     */
-    private const float MAX_LISTING_DURATION = 20.0;
-
-    /**
      * The most that applyWrites accepts in the reference PDS ("Too many writes. Max: 200").
      */
     public const int MAX_WRITES = 200;
@@ -53,6 +38,7 @@ final readonly class RepoClient
     public function __construct(
         #[Autowire(service: 'atproto.client')]
         private HttpClientInterface $client,
+        private AuthorizedXrpc $xrpc,
         private ClockInterface $clock = new NativeClock(),
     ) {}
 
@@ -63,35 +49,17 @@ final readonly class RepoClient
      */
     public function listRecords(Pds $pds, Did $did, string $collection): array
     {
-        $records = [];
-        $cursor = null;
-        $pages = 0;
-        $deadline = Deadline::in(self::MAX_LISTING_DURATION, $this->clock);
-
-        do {
-            $left = $deadline->left();
-            if ($left <= 0) {
-                throw new ProviderUnreachable(\sprintf(
-                    '"%s" took more than %d seconds to list "%s".',
-                    $pds,
-                    self::MAX_LISTING_DURATION,
-                    $collection,
-                ));
-            }
-
-            $page = $this->listPage($pds, $did, $collection, ['limit' => self::PAGE_SIZE, 'cursor' => $cursor], $left);
-            $listed = $page->objects('records');
-            foreach ($listed as $answer) {
-                $record = Record::fromAnswer($answer, $did, $collection);
-                if (null !== $record) {
-                    $records[] = $record;
-                }
-            }
-
-            $cursor = $page->string('cursor');
-        } while (null !== $cursor && [] !== $listed && ++$pages < self::MAX_PAGES);
-
-        return $records;
+        return new RecordPages($this->clock)->read(
+            \sprintf('The list of "%s" at "%s"', $collection, $pds),
+            fn(?string $cursor, float $left): JsonObject => $this->listPage(
+                $pds,
+                $did,
+                $collection,
+                ['limit' => RecordPages::PAGE_SIZE, 'cursor' => $cursor],
+                $left,
+            ),
+            static fn(JsonObject $answer): ?Record => Record::fromAnswer($answer, $did, $collection),
+        );
     }
 
     /**
@@ -122,34 +90,38 @@ final readonly class RepoClient
     }
 
     /**
-     * Applies the writes in one commit, in the repository of the account of the tokens: all of them, or none.
+     * Applies the writes in one commit, in the repository of the account of the tokens: all of them, or none. The
+     * access keeps the last nonce of the PDS.
      *
      * @param non-empty-list<Write> $writes at most MAX_WRITES
-     * @param ?string               $nonce  the last nonce the PDS gave, or null when there is none yet
-     *
-     * @return ?string the last nonce the PDS gave, for the next write
      *
      * @throws WriteRefused        when the PDS refuses the access token
      * @throws ProviderUnreachable when the PDS does not answer, or does not apply the writes
      */
-    public function applyWrites(Pds $pds, TokenSet $tokens, array $writes, ?string $nonce): ?string
+    public function applyWrites(PdsAccess $access, array $writes): void
     {
         if (\count($writes) > self::MAX_WRITES) {
             throw new \LogicException(\sprintf('A PDS applies %d writes at once at most.', self::MAX_WRITES));
         }
 
-        $url = $pds->url('/xrpc/' . self::APPLY_WRITES);
-        $body = [
-            'repo' => $tokens->did->value,
+        $answer = $this->xrpc->send($access, XrpcCall::procedure(nsid: self::APPLY_WRITES, body: [
+            'repo' => $access->tokens->did->value,
             'writes' => array_map(static fn(Write $write): array => $write->operation(self::APPLY_WRITES), $writes),
-        ];
+        ]));
 
-        $answer = $this->post($url, $tokens, $body, $nonce);
-        if ($answer->asksForNonce() && $answer->nonce !== $nonce) {
-            $answer = $this->post($url, $tokens, $body, $answer->nonce);
+        if ($answer->succeeded()) {
+            return;
         }
 
-        return $answer->nonceOrFail($url);
+        if ($answer->refusesAccess()) {
+            throw new WriteRefused(\sprintf(
+                '"%s" refused the write: %s.',
+                $access->pds,
+                $answer->error() ?? $answer->status,
+            ));
+        }
+
+        throw new ProviderUnreachable(\sprintf('"%s" answered %d to the write.', $access->pds, $answer->status));
     }
 
     /**
@@ -191,28 +163,6 @@ final readonly class RepoClient
             ]);
 
             return [$response->getStatusCode(), new JsonObject($response->toArray(throw: false))];
-        } catch (ExceptionInterface $exception) {
-            throw new ProviderUnreachable(\sprintf('"%s" does not answer.', $url), previous: $exception);
-        }
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     *
-     * @throws ProviderUnreachable
-     */
-    private function post(HttpsUrl $url, TokenSet $tokens, array $body, ?string $nonce): PdsAnswer
-    {
-        try {
-            $response = $this->client->request('POST', $url->value, [
-                'json' => $body,
-                'headers' => [
-                    'Authorization' => 'DPoP ' . $tokens->accessToken(),
-                    'DPoP' => $tokens->dpopKey->resourceProof('POST', $url, $tokens->accessToken(), $nonce),
-                ],
-            ]);
-
-            return PdsAnswer::of($response, $nonce);
         } catch (ExceptionInterface $exception) {
             throw new ProviderUnreachable(\sprintf('"%s" does not answer.', $url), previous: $exception);
         }

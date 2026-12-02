@@ -2,12 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\AtProto\Repo;
+namespace App\AtProto\Xrpc;
 
-use App\AtProto\HttpsUrl;
-use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\JsonObject;
-use App\AtProto\Repo\Exception\WriteRefused;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -72,24 +69,16 @@ final readonly class PdsAnswer
         );
     }
 
-    /**
-     * @throws WriteRefused
-     * @throws ProviderUnreachable
-     */
-    public function nonceOrFail(HttpsUrl $url): ?string
+    public function succeeded(): bool
     {
-        if ($this->status >= 200 && $this->status < 300) {
-            return $this->nonce;
-        }
+        return $this->status >= 200 && $this->status < 300;
+    }
 
-        if (!$this->asksForNonce() && \in_array($this->status, [self::UNAUTHORIZED, self::FORBIDDEN], strict: true)) {
-            throw new WriteRefused(\sprintf(
-                '"%s" refused the write: %s.',
-                $url,
-                $this->body->string('error') ?? $this->status,
-            ));
-        }
-
-        throw new ProviderUnreachable(\sprintf('"%s" answered %d to the write.', $url, $this->status));
+    /**
+     * Whether the PDS refuses the access token or its permissions, rather than asking for its nonce.
+     */
+    public function refusesAccess(): bool
+    {
+        return !$this->asksForNonce() && \in_array($this->status, [self::UNAUTHORIZED, self::FORBIDDEN], strict: true);
     }
 }

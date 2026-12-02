@@ -8,6 +8,7 @@ use App\AtProto\BoundedHttpClient;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\RepoClient;
+use App\AtProto\Xrpc\AuthorizedXrpc;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
 use PHPUnit\Framework\TestCase;
@@ -25,7 +26,8 @@ final class RepoClientReadTest extends TestCase
     protected function setUp(): void
     {
         FakeAtProtoNetwork::reset();
-        $this->repo = new RepoClient(new MockHttpClient(new FakeAtProtoNetwork()));
+        $http = new MockHttpClient(new FakeAtProtoNetwork());
+        $this->repo = new RepoClient($http, new AuthorizedXrpc($http));
         $this->alice = Did::fromString(FakeAtProtoNetwork::ALICE_DID);
     }
 
@@ -77,7 +79,7 @@ final class RepoClientReadTest extends TestCase
         });
 
         try {
-            new RepoClient(new BoundedHttpClient($pds), $clock)->listRecords(
+            new RepoClient(new BoundedHttpClient($pds), new AuthorizedXrpc($pds), $clock)->listRecords(
                 FakeAtProtoNetwork::pds(),
                 $this->alice,
                 self::COLLECTION,

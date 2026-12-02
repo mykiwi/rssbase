@@ -59,7 +59,7 @@ final readonly class RepositorySubscriptions implements SubscriptionStore
     private function write(array $writes): void
     {
         $access = $this->session->access();
-        $access->nonce = $this->repo->applyWrites($access->pds, $access->tokens, $writes, $access->nonce);
+        $this->repo->applyWrites($access, $writes);
         $this->session->keep($access);
     }
 }

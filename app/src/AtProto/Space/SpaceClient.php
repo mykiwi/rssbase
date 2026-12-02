@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\AtProto\Space;
 
-use App\AtProto\Deadline;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
+use App\AtProto\JsonObject;
 use App\AtProto\Repo\Record;
+use App\AtProto\Repo\RecordPages;
 use App\AtProto\Repo\Write;
 use App\AtProto\Space\Exception\SpaceRefused;
+use App\AtProto\Xrpc\AuthorizedXrpc;
+use App\AtProto\Xrpc\PdsAccess;
+use App\AtProto\Xrpc\XrpcCall;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
 
@@ -22,18 +26,6 @@ use Symfony\Component\Clock\NativeClock;
 final readonly class SpaceClient
 {
     public const int MAX_WRITES = 200;
-
-    private const int PAGE_SIZE = 100;
-
-    /**
-     * A PDS could give cursors without end: the reading stops after 10,000 records.
-     */
-    private const int MAX_PAGES = 100;
-
-    /**
-     * Seconds for all the pages of a list, as for the repository (App\AtProto\Repo\RepoClient).
-     */
-    private const float MAX_LISTING_DURATION = 20.0;
 
     private const string APPLY_WRITES = 'com.atproto.space.applyWrites';
 
@@ -54,46 +46,25 @@ final readonly class SpaceClient
      */
     public function listRecords(PdsAccess $access, SpaceRef $space, string $collection): array
     {
-        $records = [];
-        $cursor = null;
-        $pages = 0;
-        $deadline = Deadline::in(self::MAX_LISTING_DURATION, $this->clock);
+        return new RecordPages($this->clock)->read(
+            \sprintf('The list of a space at "%s"', $access->pds),
+            function (?string $cursor, float $left) use ($access, $space, $collection): ?JsonObject {
+                $answer = $this->xrpc->send($access, XrpcCall::query(
+                    nsid: 'com.atproto.space.listRecords',
+                    parameters: [
+                        'space' => (string) $space,
+                        'repo' => $access->tokens->did->value,
+                        'collection' => $collection,
+                        'limit' => RecordPages::PAGE_SIZE,
+                        'cursor' => $cursor,
+                    ],
+                    maxDuration: $left,
+                ));
 
-        do {
-            $left = $deadline->left();
-            if ($left <= 0) {
-                throw new ProviderUnreachable(\sprintf('"%s" took too long to list a space.', $access->pds));
-            }
-
-            $answer = $this->xrpc->send($access, XrpcCall::query(
-                nsid: 'com.atproto.space.listRecords',
-                parameters: [
-                    'space' => (string) $space,
-                    'repo' => $access->tokens->did->value,
-                    'collection' => $collection,
-                    'limit' => self::PAGE_SIZE,
-                    'cursor' => $cursor,
-                ],
-                maxDuration: $left,
-            ));
-
-            if ('SpaceNotFound' === $answer->error()) {
-                return [];
-            }
-
-            $page = SpaceAnswer::bodyOf($answer, $access);
-            $listed = $page->objects('records');
-            foreach ($listed as $listedRecord) {
-                $record = Record::fromSpaceAnswer($listedRecord, $collection);
-                if (null !== $record) {
-                    $records[] = $record;
-                }
-            }
-
-            $cursor = $page->string('cursor');
-        } while (null !== $cursor && [] !== $listed && ++$pages < self::MAX_PAGES);
-
-        return $records;
+                return 'SpaceNotFound' === $answer->error() ? null : SpaceAnswer::bodyOf($answer, $access);
+            },
+            static fn(JsonObject $listed): ?Record => Record::fromSpaceAnswer($listed, $collection),
+        );
     }
 
     /**

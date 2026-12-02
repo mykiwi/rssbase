@@ -8,7 +8,7 @@ use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
-use App\AtProto\Space\PdsAccess;
+use App\AtProto\Xrpc\PdsAccess;
 use App\Security\AuthorizationFlow;
 use App\Security\PdsNonce;
 use App\Security\SpaceAccess;

@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Unit\AtProto\Repo;
 
 use App\AtProto\Identity\Exception\ProviderUnreachable;
-use App\AtProto\OAuth\TokenSet;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Repo\RepoClient;
 use App\AtProto\Repo\Write;
+use App\AtProto\Xrpc\AuthorizedXrpc;
+use App\AtProto\Xrpc\PdsAccess;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
 use App\Tests\Fake\FakeOutages;
@@ -29,15 +30,15 @@ final class RepoClientWriteTest extends TestCase
     {
         FakeAtProtoNetwork::reset();
         $this->http = new MockHttpClient(new FakeAtProtoNetwork());
-        $this->repo = new RepoClient($this->http);
+        $this->repo = new RepoClient($this->http, new AuthorizedXrpc($this->http));
     }
 
     public function testAWriteAsksForTheNonceOfThePdsOnceThenKeepsIt(): void
     {
-        $tokens = $this->signIn();
+        $access = $this->signIn();
 
-        $nonce = $this->repo->applyWrites(FakeAtProtoNetwork::pds(), $tokens, [self::create('first')], nonce: null);
-        $this->repo->applyWrites(FakeAtProtoNetwork::pds(), $tokens, [self::create('second')], $nonce);
+        $this->repo->applyWrites($access, [self::create('first')]);
+        $this->repo->applyWrites($access, [self::create('second')]);
 
         static::assertSame(
             ['first', 'second'],
@@ -50,9 +51,9 @@ final class RepoClientWriteTest extends TestCase
     public function testAPdsMayAskForItsNonceWithoutABody(): void
     {
         FakeOutages::askForNoncesWithoutBody((string) parse_url(FakeAtProtoNetwork::PDS, \PHP_URL_HOST));
-        $tokens = $this->signIn();
+        $access = $this->signIn();
 
-        $this->repo->applyWrites(FakeAtProtoNetwork::pds(), $tokens, [self::create('first')], nonce: null);
+        $this->repo->applyWrites($access, [self::create('first')]);
 
         static::assertSame(
             ['first'],
@@ -62,20 +63,15 @@ final class RepoClientWriteTest extends TestCase
 
     public function testTheWritesOfABatchApplyTogether(): void
     {
-        $tokens = $this->signIn();
+        $access = $this->signIn();
         FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, self::COLLECTION, key: 'kept', value: [
             'feedUrl' => 'https://a.test/',
         ]);
 
-        $this->repo->applyWrites(
-            FakeAtProtoNetwork::pds(),
-            $tokens,
-            [
-                self::create('new'),
-                Write::delete(self::COLLECTION, key: 'kept'),
-            ],
-            nonce: null,
-        );
+        $this->repo->applyWrites($access, [
+            self::create('new'),
+            Write::delete(self::COLLECTION, key: 'kept'),
+        ]);
 
         static::assertSame(
             ['new'],
@@ -89,21 +85,16 @@ final class RepoClientWriteTest extends TestCase
 
     public function testABatchWithAFailingWriteLeavesTheRepositoryAsItWas(): void
     {
-        $tokens = $this->signIn();
+        $access = $this->signIn();
         FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, self::COLLECTION, key: 'taken', value: [
             'feedUrl' => 'https://a.test/',
         ]);
 
         try {
-            $this->repo->applyWrites(
-                FakeAtProtoNetwork::pds(),
-                $tokens,
-                [
-                    self::create('new'),
-                    self::create('taken'),
-                ],
-                nonce: null,
-            );
+            $this->repo->applyWrites($access, [
+                self::create('new'),
+                self::create('taken'),
+            ]);
             static::fail('The PDS applied a creation on an existing key.');
         } catch (ProviderUnreachable) {
             static::assertSame(
@@ -116,36 +107,36 @@ final class RepoClientWriteTest extends TestCase
     public function testAProviderThatDidNotGrantTheCollectionRefusesTheWrite(): void
     {
         FakeAuthorizationServer::grantOnly('atproto');
-        $tokens = $this->signIn();
+        $access = $this->signIn();
 
         $this->expectException(WriteRefused::class);
 
-        $this->repo->applyWrites(FakeAtProtoNetwork::pds(), $tokens, [self::create('first')], nonce: null);
+        $this->repo->applyWrites($access, [self::create('first')]);
     }
 
     public function testAnExpiredAccessTokenIsRefused(): void
     {
         FakeAuthorizationServer::issueAccessTokensFor(0);
-        $tokens = $this->signIn();
+        $access = $this->signIn();
 
         $this->expectException(WriteRefused::class);
 
-        $this->repo->applyWrites(FakeAtProtoNetwork::pds(), $tokens, [self::create('first')], nonce: null);
+        $this->repo->applyWrites($access, [self::create('first')]);
     }
 
     public function testAPdsInTroubleIsUnreachable(): void
     {
-        $tokens = $this->signIn();
+        $access = $this->signIn();
         FakeAtProtoNetwork::refuseRequestsTo('pds.fake.test', status: 503, error: 'ServiceUnavailable');
 
         $this->expectException(ProviderUnreachable::class);
 
-        $this->repo->applyWrites(FakeAtProtoNetwork::pds(), $tokens, [self::create('first')], nonce: null);
+        $this->repo->applyWrites($access, [self::create('first')]);
     }
 
-    private function signIn(): TokenSet
+    private function signIn(): PdsAccess
     {
-        return FakeTokens::ofAlice($this->http);
+        return new PdsAccess(FakeAtProtoNetwork::pds(), FakeTokens::ofAlice($this->http), nonce: null);
     }
 
     private static function create(string $key): Write

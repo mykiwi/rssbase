@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\AtProto\Space;
+namespace App\AtProto\Xrpc;
 
 /**
  * A request to an XRPC method: a query, with its parameters, or a procedure, with its body.

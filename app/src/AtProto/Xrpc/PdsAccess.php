@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\AtProto\Space;
+namespace App\AtProto\Xrpc;
 
 use App\AtProto\Identity\Pds;
 use App\AtProto\OAuth\TokenSet;

@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\AtProto\Space;
+namespace App\AtProto\Xrpc;
 
 use App\AtProto\Identity\Exception\ProviderUnreachable;
-use App\AtProto\Repo\PdsAnswer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
