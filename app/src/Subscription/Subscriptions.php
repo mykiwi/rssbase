@@ -27,12 +27,13 @@ final readonly class Subscriptions
         private Stores $stores,
         private SessionPds $session,
         private PrivatePlace $privatePlace,
+        private VisibilityChange $visibility,
         private ClockInterface $clock,
     ) {}
 
     /**
      * The library is read only when the session may: otherwise its subscriptions are left out, and the places read say
-     * so.
+     * so. Reading its own subscriptions, the account of the session deletes the public copies of its private ones.
      *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
@@ -55,7 +56,13 @@ final readonly class Subscriptions
             }
         }
 
-        return new ReadSubscriptions(SubscriptionList::combined($subscriptions), $places);
+        $read = new ReadSubscriptions(SubscriptionList::combined($subscriptions), $places);
+
+        if (true === $this->session->did()?->equals($did)) {
+            $this->visibility->repairAll($read->subscriptions);
+        }
+
+        return $read;
     }
 
     /**

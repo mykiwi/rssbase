@@ -47,6 +47,14 @@ final class FakeSpaces
     }
 
     /**
+     * Another device deletes the record.
+     */
+    public static function remove(string $did, string $collection, string $key): void
+    {
+        unset(self::$records[$did][$collection][$key]);
+    }
+
+    /**
      * @return array<string, array<array-key, mixed>> the records of the collection in the space of the account, by key
      */
     public static function records(string $did, string $collection): array
