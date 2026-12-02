@@ -12,6 +12,7 @@ use App\Tests\Fake\FakeSpaces;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 
 final class SpaceProbeTest extends TestCase
@@ -50,15 +51,20 @@ final class SpaceProbeTest extends TestCase
         static::assertSame($support, $this->probe->supportOf(FakeAtProtoNetwork::pds()));
     }
 
-    public function testAnAnswerIsKeptOnlyWhenItTells(): void
+    public function testAnAnswerThatDoesNotTellIsKeptAMinuteOnly(): void
     {
+        $clock = new MockClock();
+        $probe = new SpaceProbe(new MockHttpClient(new FakeAtProtoNetwork()), new ArrayAdapter(clock: $clock));
         FakeOutages::makeUnreachable($this->host);
-        static::assertSame(SpaceSupport::Unknown, $this->probe->supportOf(FakeAtProtoNetwork::pds()));
+        static::assertSame(SpaceSupport::Unknown, $probe->supportOf(FakeAtProtoNetwork::pds()));
 
         FakeOutages::reset();
-        static::assertSame(SpaceSupport::Present, $this->probe->supportOf(FakeAtProtoNetwork::pds()));
+        static::assertSame(SpaceSupport::Unknown, $probe->supportOf(FakeAtProtoNetwork::pds()));
+
+        $clock->sleep(61);
+        static::assertSame(SpaceSupport::Present, $probe->supportOf(FakeAtProtoNetwork::pds()));
 
         FakeSpaces::serve(SpaceSupport::Absent);
-        static::assertSame(SpaceSupport::Present, $this->probe->supportOf(FakeAtProtoNetwork::pds()));
+        static::assertSame(SpaceSupport::Present, $probe->supportOf(FakeAtProtoNetwork::pds()));
     }
 }

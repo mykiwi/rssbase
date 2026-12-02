@@ -18,13 +18,15 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * a token for any unknown method, or answers that it does not implement it. With a token, both would answer 403.
  *
  * The answer is kept an hour, as the PDS of an account (config/packages/cache.yaml). An answer that does not tell is
- * not kept.
+ * kept a minute: the pages that ask while the PDS is in trouble do not each wait for it.
  */
 final readonly class SpaceProbe
 {
     private const string METHOD = '/xrpc/com.atproto.space.authorizeSpaceSync';
 
     private const float MAX_DURATION = 5.0;
+
+    private const int UNCLEAR_LIFETIME = 60;
 
     private const int INVALID_REQUEST = 400;
 
@@ -42,11 +44,11 @@ final readonly class SpaceProbe
 
     public function supportOf(Pds $pds): SpaceSupport
     {
-        $support = $this->cache->get(hash('sha256', (string) $pds), function (ItemInterface $item, bool &$save) use (
-            $pds,
-        ): string {
+        $support = $this->cache->get(hash('sha256', (string) $pds), function (ItemInterface $item) use ($pds): string {
             $support = $this->probe($pds);
-            $save = SpaceSupport::Unknown !== $support;
+            if (SpaceSupport::Unknown === $support) {
+                $item->expiresAfter(self::UNCLEAR_LIFETIME);
+            }
 
             return $support->value;
         });
