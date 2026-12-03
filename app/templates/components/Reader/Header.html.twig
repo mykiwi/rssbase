@@ -32,7 +32,7 @@
                 :aria-current="current"
                 class="shrink-0 text-muted-foreground max-sm:px-2 [&[aria-current]]:font-semibold [&[aria-current]]:text-foreground"
                 data-test="{{ section.test }}"
-            >{{ section.label }}</twig:ui:Button>
+            >{{ section.label }}{% if section.route == 'feeds' %}<twig:UnreadCount />{% endif %}</twig:ui:Button>
         {% endfor %}
     </nav>
 

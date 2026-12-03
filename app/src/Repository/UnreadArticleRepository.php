@@ -11,6 +11,7 @@ use App\AtProto\Identity\Did;
 use App\Entity\UnreadArticle;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
 
@@ -51,6 +52,50 @@ final class UnreadArticleRepository extends ServiceEntityRepository
             WHERE account.did = :did {$place}
             {$order} LIMIT {$limit}
             SQL, ['did' => $did->value], $before, $after);
+    }
+
+    /**
+     * The unread articles of the account in the feeds that it follows, counted up to the cap: the count stops there.
+     */
+    public function countOf(Did $did, int $cap): int
+    {
+        return (int) $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne(<<<'SQL'
+                SELECT COUNT(*) FROM (
+                    SELECT 1 FROM account
+                    JOIN unread_article ON unread_article.account_id = account.account_id
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                        AND account_feed.feed_id = unread_article.feed_id
+                    WHERE account.did = :did
+                    LIMIT :cap
+                )
+                SQL, ['did' => $did->value, 'cap' => $cap], ['cap' => ParameterType::INTEGER]);
+    }
+
+    /**
+     * @return array<string, int> the unread articles of each feed that the account follows, by the key of the feed;
+     *                            a feed without any is absent
+     */
+    public function countByFeed(Did $did): array
+    {
+        /** @var array<string, int> */
+        return $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllKeyValue(
+                <<<'SQL'
+                    SELECT feed.record_key, COUNT(*) FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    JOIN unread_article ON unread_article.account_id = account.account_id
+                        AND unread_article.feed_id = account_feed.feed_id
+                    JOIN feed ON feed.feed_id = account_feed.feed_id
+                    WHERE account.did = :did
+                    GROUP BY feed.record_key
+                    SQL,
+                ['did' => $did->value],
+            );
     }
 
     /**

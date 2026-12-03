@@ -1,0 +1,15 @@
+{% set count = this.count %}
+<span {{ attributes }} data-test="unread-count">
+    {%- if count > 0 -%}
+        <span aria-hidden="true" class="ms-1.5 rounded-full bg-primary/15 px-1.5 text-xs font-medium text-primary tabular-nums">
+            {{- count >= constant('App\\Twig\\Components\\UnreadCount::CAP') ? '999+' : count -}}
+        </span>
+        <span class="sr-only">
+            {{-
+                count >= constant('App\\Twig\\Components\\UnreadCount::CAP')
+                    ? 'nav.unread_many'|trans
+                    : 'nav.unread'|trans({count: count})
+            -}}
+        </span>
+    {%- endif -%}
+</span>

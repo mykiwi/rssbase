@@ -11,6 +11,7 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -20,6 +21,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[AsLiveComponent]
 final class MarkUnread
 {
+    use ComponentToolsTrait;
     use DefaultActionTrait;
 
     /** The id of the article, in RFC 4122 form. */
@@ -40,6 +42,7 @@ final class MarkUnread
         $user = $this->security->getUser();
         if ($user instanceof AtProtoUser && Uuid::isValid($this->article)) {
             $readState->markUnread($user->did, [Uuid::fromString($this->article)]);
+            $this->emit(UnreadCount::CHANGED);
             $this->done = true;
         }
     }

@@ -15,6 +15,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -24,6 +25,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[AsLiveComponent]
 final class HistoryList
 {
+    use ComponentToolsTrait;
     use DefaultActionTrait;
 
     /** Where the page starts, read before it: the cursor of App\Article\HistoryCursor. */
@@ -66,6 +68,7 @@ final class HistoryList
         $user = $this->security->getUser();
         if ($user instanceof AtProtoUser && Uuid::isValid($id)) {
             $readState->markUnread($user->did, [Uuid::fromString($id)]);
+            $this->emit(UnreadCount::CHANGED);
         }
     }
 }

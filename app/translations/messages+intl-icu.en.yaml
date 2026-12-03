@@ -19,6 +19,8 @@ nav.sections: Sections
 nav.articles: Articles
 nav.subscriptions: Subscriptions
 nav.history: History
+nav.unread: '{count, plural, one {# unread article} other {# unread articles}}'
+nav.unread_many: More than 999 unread articles
 
 login.page_title: 'Sign in: {app_name}'
 login.title: Sign in

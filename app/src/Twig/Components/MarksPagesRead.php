@@ -12,6 +12,7 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\ComponentToolsTrait;
 
 /**
  * Where the page of ArticleList starts, which the address shows, and "Mark this page as read", which moves it, with
@@ -19,6 +20,8 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
  */
 trait MarksPagesRead
 {
+    use ComponentToolsTrait;
+
     /** Where the page starts, older than it: the cursor of App\Article\ListCursor. */
     #[LiveProp(url: true)]
     public ?string $before = null;
@@ -55,6 +58,7 @@ trait MarksPagesRead
         }
 
         $this->marked = MarkedPage::of($marked, $this->before, $this->after);
+        $this->emit(UnreadCount::CHANGED);
         if (null !== $next) {
             [$this->before, $this->after] = [(string) $next, null];
 
@@ -79,6 +83,7 @@ trait MarksPagesRead
         }
 
         $readState->markUnread($did, $marked->ids());
+        $this->emit(UnreadCount::CHANGED);
         [$this->before, $this->after] = [$marked->before, $marked->after];
         $this->marked = null;
     }
