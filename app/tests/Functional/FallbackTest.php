@@ -38,6 +38,7 @@ final class FallbackTest extends WebTestCase
     public function testTheFirstLoginThatGrantsTheLibraryMovesTheKeptSubscriptionsThere(): void
     {
         $this->keepOneInRssBase();
+        $keptOn = self::kept()[0]->createdAt->format('Y-m-d');
         FakeSpaces::reset();
         FakeAuthorizationServer::store()->grantedScope = null;
 
@@ -53,7 +54,7 @@ final class FallbackTest extends WebTestCase
             array_keys(FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
         );
         static::assertSame([], self::kept());
-        static::assertSame('2026-12-02', substr(
+        static::assertSame($keptOn, substr(
             (string) (
                 FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)[self::key()]['createdAt']
                 ?? ''
