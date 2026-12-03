@@ -35,8 +35,9 @@ trait MarksPagesRead
     public ?MarkedPage $marked = null;
 
     /**
-     * The unread articles that the page showed become read. "Articles" then shows the unread articles that followed
-     * them, from its first page when none follows; the page of a feed shows its next page.
+     * The unread articles that the page showed become read, a page of them at most. Then the list shows what followed
+     * the page: the older unread articles of "Articles", or the next page of a feed, and the first page of "Articles"
+     * when nothing follows, as after a page that another tab marked.
      *
      * @param string $ids the articles of the page, in RFC 4122 form, separated by commas
      */
@@ -48,21 +49,24 @@ trait MarksPagesRead
             return;
         }
 
-        $next = $this->listsAFeed() ? $this->getPage()->older : null;
-        $marked = $readState->markRead(
-            $did,
-            array_values(array_map(Uuid::fromString(...), array_filter(explode(',', $ids), Uuid::isValid(...)))),
-        );
-        if ([] === $marked) {
-            return;
+        // A page reached by "Newer" shows the articles just newer than its cursor: the unread articles that followed it
+        // start after its oldest line, as on the page of a feed, which keeps its read articles.
+        $next = $this->listsAFeed() || null !== $this->after ? $this->getPage()->older : null;
+        $marked = $readState->markRead($did, array_map(
+            Uuid::fromString(...),
+            \array_slice(
+                array_values(array_filter(explode(',', $ids), Uuid::isValid(...))),
+                offset: 0,
+                length: ArticlePage::SIZE,
+            ),
+        ));
+        if ([] !== $marked) {
+            $this->marked = MarkedPage::of($marked, $this->before, $this->after);
+            $this->emit(UnreadCount::CHANGED);
         }
 
-        $this->marked = MarkedPage::of($marked, $this->before, $this->after);
-        $this->emit(UnreadCount::CHANGED);
         if (null !== $next) {
             [$this->before, $this->after] = [(string) $next, null];
-
-            return;
         }
 
         if (!$this->listsAFeed() && [] === $this->getPage()->lines) {
