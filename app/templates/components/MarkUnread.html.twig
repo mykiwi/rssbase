@@ -1,8 +1,8 @@
-<div {{ attributes }} data-test="read-state">
+<div {{ attributes.defaults({class: 'inline-flex items-center'}) }} data-test="read-state">
     {# Always there, so that a screen reader reads the message that comes in it. #}
-    <p role="status" class="text-sm text-muted-foreground">
+    <span role="status" class="text-sm text-muted-foreground">
         {%- if done %}<span data-test="marked-unread">{{ 'article.marked_unread'|trans }}</span>{% endif -%}
-    </p>
+    </span>
     {% if not done %}
         <twig:ui:Button variant="link" size="sm" data-action="live#action" data-live-action-param="markUnread" class="px-0" data-test="mark-unread">{{ 'article.mark_unread'|trans }}</twig:ui:Button>
     {% endif %}

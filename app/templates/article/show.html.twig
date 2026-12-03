@@ -32,12 +32,14 @@
                     <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
                 {% endif %}
             </p>
-            {% if line.url %}
-                <twig:ui:Button as="a" variant="link" size="sm" href="{{ path('article_original', {id: line.place.id.toRfc4122}) }}" target="_blank" rel="noopener noreferrer" class="mt-1 px-0" data-test="article-original">{{ 'article.original'|trans }} <span aria-hidden="true">↗</span></twig:ui:Button>
-            {% endif %}
+            <div class="mt-1 flex flex-wrap items-center gap-x-6">
+                {% if line.url %}
+                    <twig:ui:Button as="a" variant="link" size="sm" href="{{ path('article_original', {id: line.place.id.toRfc4122}) }}" target="_blank" rel="noopener noreferrer" class="px-0" data-test="article-original">{{ 'article.original'|trans }} <span aria-hidden="true">↗</span></twig:ui:Button>
+                {% endif %}
+                <twig:MarkUnread :article="line.place.id.toRfc4122" />
+            </div>
         </header>
 
-        <twig:MarkUnread :article="line.place.id.toRfc4122" class="mt-3" />
         <twig:ArticleReader :article="line.place.id.toRfc4122" />
     </article>
 
