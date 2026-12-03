@@ -81,6 +81,7 @@ articles.all_read.text: The new articles of your feeds will show here.
 articles.mark_page: Mark this page as read
 articles.marked: '{count, plural, one {# article marked as read.} other {# articles marked as read.}}'
 articles.undo: Undo
+articles.unread: '(unread)'
 articles.refresh.start: Refresh
 articles.refresh.running: Refreshing…
 articles.list.label: Articles

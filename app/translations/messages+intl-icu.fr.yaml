@@ -81,6 +81,7 @@ articles.all_read.text: Les nouveaux articles de vos flux s’afficheront ici.
 articles.mark_page: Marquer la page comme lue
 articles.marked: '{count, plural, one {# article marqué comme lu.} other {# articles marqués comme lus.}}'
 articles.undo: Annuler
+articles.unread: '(non lu)'
 articles.refresh.start: Actualiser
 articles.refresh.running: Actualisation…
 articles.list.label: Articles

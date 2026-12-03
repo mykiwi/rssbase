@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Article\ArticleLine;
 use App\Article\FeedOfLine;
 use App\Article\ListCursor;
+use App\Article\ReadingState;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
 use Symfony\Component\Uid\Uuid;
@@ -22,7 +23,7 @@ trait ReadsArticleLines
 {
     /**
      * @param string                                         $table      the table whose date and id order the list
-     * @param \Closure(string $place, string $order): string $statement  the SELECT of the columns of a line, with the
+     * @param \Closure(string $place, string $order): string $statement  the SELECT of the columns of a line and its state, with the
      *                                                                   condition of the cursor, the ORDER BY, then
      *                                                                   its LIMIT
      * @param array<string, mixed>                           $parameters
@@ -63,7 +64,7 @@ trait ReadsArticleLines
      */
     private static function line(array $row): ArticleLine
     {
-        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string} $row */
+        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, state: string} $row */
         return new ArticleLine(
             new ListCursor(
                 new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
@@ -73,6 +74,7 @@ trait ReadsArticleLines
             $row['url'],
             $row['reading_minutes'],
             new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url']),
+            ReadingState::from($row['state']),
         );
     }
 }

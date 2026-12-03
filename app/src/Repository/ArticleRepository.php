@@ -27,6 +27,24 @@ final class ArticleRepository extends ServiceEntityRepository
 {
     use ReadsArticleLines;
 
+    /**
+     * The column of the state of an article for the account (App\Article\ReadingState), in a statement that joins
+     * both.
+     */
+    private const string STATE = <<<'SQL'
+        CASE
+            WHEN EXISTS (
+                SELECT 1 FROM unread_article
+                WHERE unread_article.account_id = account.account_id AND unread_article.article_id = article.article_id
+            ) THEN 'unread'
+            WHEN EXISTS (
+                SELECT 1 FROM read_article
+                WHERE read_article.account_id = account.account_id AND read_article.article_id = article.article_id
+            ) THEN 'read'
+            ELSE 'earlier'
+        END AS state
+        SQL;
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly UnreadArticleRepository $unread,
@@ -123,7 +141,8 @@ final class ArticleRepository extends ServiceEntityRepository
     }
 
     /**
-     * A page of the articles of a feed that the account follows (ReadsArticleLines).
+     * A page of the articles of a feed that the account follows, each with its state for the account
+     * (ReadsArticleLines).
      *
      * @return list<ArticleLine>
      */
@@ -134,9 +153,12 @@ final class ArticleRepository extends ServiceEntityRepository
         ?ListCursor $after,
         int $limit = ArticlePage::SIZE + 1,
     ): array {
+        $state = self::STATE;
+
         return $this->pageOf('article', static fn(string $place, string $order): string => <<<SQL
             SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
-                feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url
+                feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
+                {$state}
             FROM account
             JOIN account_feed ON account_feed.account_id = account.account_id
             JOIN feed ON feed.feed_id = account_feed.feed_id
@@ -171,13 +193,15 @@ final class ArticleRepository extends ServiceEntityRepository
      */
     public function findReadable(Did $did, Uuid $id): ?ReadableArticle
     {
+        $state = self::STATE;
         $row = $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAssociative(<<<'SQL'
+            ->fetchAssociative(<<<SQL
                 SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
                     article.author, article.full_state, article.full_requested_at, feed.record_key,
-                    COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url, feed.site_url
+                    COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url, feed.site_url,
+                    {$state}
                 FROM article
                 JOIN feed ON feed.feed_id = article.feed_id
                 JOIN account_feed ON account_feed.feed_id = article.feed_id
