@@ -188,55 +188,55 @@ Pas de cloisonnement à ajouter : chaque requête part du DID de la session, com
 
 Tout se fait sur une branche, car un push sur `main` déploie. `castor qa` après chaque étape.
 
-1. [ ] **Schéma et mise en service**
+1. [x] **Schéma et mise en service**
    - Objectif : tables, index, `feed.entry_count`, remplissage initial.
    - Fichiers : `UnreadArticle`, `ReadArticle`, `Feed`, deux migrations.
    - Vérification : `doctrine:schema:validate` ; migrations jouées et annulées sur une copie de la base de dev, avec le nombre de lignes attendu.
    - Commitable seule : oui.
 
-2. [ ] **Naissance et mort des lignes**
+2. [x] **Naissance et mort des lignes**
    - Objectif : non-lus à l'arrivée et à l'abonnement, `entry_count`, effacement avec les flux oubliés.
    - Fichiers : `ArticleRepository::record`, `ArticleRecorder`, `AccountFeedRepository::follow`, `FeedRepository::eraseForgotten`, `UnreadArticleRepository`, tests d'intégration.
    - Vérification : `RefreshDueFeedsTest`, `FollowedFeedsTest`, `ForgottenFeedsTest`, `UnreadArticleRepositoryTest`.
    - Commitable seule : oui. Rien ne se voit encore.
 
-3. [ ] **Déplacements**
+3. [x] **Déplacements**
    - Objectif : `ReadState`, `ReadArticleRepository`.
    - Fichiers : ces deux classes, `ReadStateTest`.
    - Vérification : `ReadStateTest`.
    - Commitable seule : oui.
 
-4. [ ] **« Articles » non lus et marquage à l'ouverture**
+4. [x] **« Articles » non lus et marquage à l'ouverture**
    - Objectif : liste des non-lus, état « tout est lu », ouverture et « Original » qui marquent, voisins.
    - Fichiers : `ArticleRepository`, `ArticleList`, `ArticleController`, `article/show.html.twig`, ligne partagée, traductions, `ArticlesTest`, `ArticleTest`, `ArticlesBrowserTest`.
    - Vérification : tests fonctionnels et E2E existants adaptés et verts.
    - Commitable seule : oui. À partir d'ici, le comportement change pour l'utilisateur.
 
-5. [ ] **« Marquer la page comme lue » et « Annuler »**
+5. [x] **« Marquer la page comme lue » et « Annuler »**
    - Objectif : règles 6 et 7.
    - Fichiers : `ArticleList` (actions, `MarkedPage`), son template, traductions, `ArticlesTest`.
    - Vérification : identifiant non affiché jamais marqué, « Annuler » exact.
    - Commitable seule : oui.
 
-6. [ ] **Page d'un flux**
+6. [x] **Page d'un flux**
    - Objectif : tous les articles, lus et antérieurs atténués, marquage des non-lus affichés, page suivante dans l'adresse.
    - Fichiers : `ArticleRepository::findLines`, `ArticleLine`, `ReadingState`, `ArticleList`, `FeedPageTest`.
    - Vérification : `FeedPageTest`.
    - Commitable seule : oui.
 
-7. [ ] **Historique et « Marquer comme non lu »**
+7. [x] **Historique et « Marquer comme non lu »**
    - Objectif : règles 10, 12 et 13, voisins depuis l'historique.
    - Fichiers : `HistoryController`, `HistoryList`, `HistoryCursor`, `MarkUnread`, templates, `Header`, traductions, `HistoryTest`, `ArticleTest`.
    - Vérification : `HistoryTest`.
    - Commitable seule : oui.
 
-8. [ ] **Compteurs**
+8. [x] **Compteurs**
    - Objectif : badge de « Articles » prévenu par l'événement, badge par flux sur « Abonnements ».
    - Fichiers : `UnreadCount`, `FeedList`, `Header`, émissions dans `ArticleList`, `HistoryList` et `MarkUnread`.
    - Vérification : tests fonctionnels des deux badges.
    - Commitable seule : oui.
 
-9. [ ] **Preuves de requêtes**
+9. [x] **Preuves de requêtes**
    - Objectif : `EXPLAIN QUERY PLAN`, avec un compte de 200 flux, 400 000 articles, 50 000 lus et 3 000 non lus, sur la page des non-lus, l'historique, les deux compteurs, la création à l'arrivée et à l'abonnement, l'effacement et la migration de mise en service. Mesurer le temps des requêtes de page. Ajuster les index si un plan parcourt la table.
    - Fichiers : index des entités et migration si besoin ; résultats résumés dans ce plan.
    - Vérification : aucun `SCAN` sur `unread_article` ni `read_article` hors de la migration.
@@ -251,7 +251,7 @@ Tout se fait sur une branche, car un push sur `main` déploie. `castor qa` aprè
      - Mise en service : 540 000 lignes non lues (270 abonnements × 2 000 articles) en 12,7 s, le parcours de `account_feed` suivi d'un index de `article`. Six index à tenir sur `unread_article`, dont les deux que Doctrine ajoute pour les clés étrangères, `IDX_…(account_id)` et `IDX_…(article_id)`, qu'aucune requête n'utilise.
      - Aucun `SCAN` sur `unread_article` ni `read_article`.
 
-10. [ ] **Navigateur et documentation**
+10. [x] **Navigateur et documentation**
     - Objectif : parcours complet et règles du projet à jour.
     - Fichiers : `ReadStateBrowserTest`, `AGENTS.md`.
     - Vérification : `CI=1 castor qa` vert.

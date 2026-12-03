@@ -17,6 +17,11 @@
       "date": "2026-12-03",
       "type": "Planification",
       "description": "Plan technique en 10 étapes : tables des non-lus et des lus par compte, lignes nées à l'arrivée, à l'abonnement et à la mise en service ; pitch précisé (règles 4 et 16, deux questions tranchées)."
+    },
+    {
+      "date": "2026-12-03",
+      "type": "Implémentation",
+      "description": "10 étapes livrées, `CI=1 castor qa` vert (570 tests, 16 e2e). Écarts : étapes 3 et 4 dans un commit, ReadState sans appelant étant retiré du conteneur de test ; ArticleLists, ReadsArticleLines, MarksPagesRead et la fonction Twig unread_counts() pour les limites de Mago ; page d'un flux sans fusion (0,4 ms contre 1,4) ; badges par flux comptés flux par flux (4 ms contre 160) ; count() renommé countOf(), pris par Doctrine ; AddsArticles crée les non-lus comme une lecture ; tests dans MarkPageTest et UnreadCountTest ; rubriques sur deux lignes sur téléphone, History n'y tenant pas ; « Marquer comme non lu » à côté de l'original ; lien vers l'historique quand tout est lu ; FallbackTest daté en dur corrigé."
     }
   ]
 }
