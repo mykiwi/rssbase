@@ -101,8 +101,6 @@ history.title: Historique
 history.list.label: Articles lus
 history.empty.title: Aucun article lu
 history.empty.text: Les articles que vous lisez s’afficheront ici, le dernier lu en premier.
-history.mark_unread.text: Marquer comme non lu
-history.mark_unread.label: "Marquer «\u202F{title}\u202F» comme non lu"
 history.pages.newer: Lus après
 history.pages.older: Lus avant
 

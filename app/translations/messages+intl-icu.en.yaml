@@ -101,8 +101,6 @@ history.title: History
 history.list.label: Read articles
 history.empty.title: No article read yet
 history.empty.text: The articles that you read will show here, the last read first.
-history.mark_unread.text: Mark as unread
-history.mark_unread.label: 'Mark “{title}” as unread'
 history.pages.newer: Read after
 history.pages.older: Read before
 

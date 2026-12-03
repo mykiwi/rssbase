@@ -1,6 +1,6 @@
 {# A line of a list of articles. "from" names the list, which "Previous" and "Next" of the article follow. The page of
    a feed mixes the states ("mixes_states"): its read articles and the ones older than the subscription are toned down,
-   and a screen reader hears which are unread. The history offers to mark each one as unread ("mark_unread"). #}
+   and a screen reader hears which are unread. #}
 {# A link of a meta line: as tall as a finger on a touch screen. #}
 {%
     set meta_link = 'inline-flex min-w-0 items-center underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11'
@@ -27,9 +27,4 @@
             {% endif %}
         </twig:ui:Item:Description>
     </twig:ui:Item:Content>
-    {% if mark_unread|default(false) %}
-        <twig:ui:Item:Actions>
-            <twig:ui:Button variant="ghost" size="sm" data-action="live#action" data-live-action-param="markUnread" data-live-id-param="{{ line.place.id.toRfc4122 }}" aria-label="{{ 'history.mark_unread.label'|trans({title: line.title}) }}" data-test="mark-unread">{{ 'history.mark_unread.text'|trans }}</twig:ui:Button>
-        </twig:ui:Item:Actions>
-    {% endif %}
 </twig:ui:Item>

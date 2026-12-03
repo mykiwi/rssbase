@@ -17,7 +17,7 @@ final class ReadStateBrowserTest extends PlaywrightTestCase
 {
     use BrowsesMyFeeds;
 
-    public function testAReaderMarksAPageUndoesItReadsAnArticleAndMarksItUnreadFromTheHistory(): void
+    public function testAReaderMarksAPageUndoesItReadsAnArticleAndMarksItUnreadAgain(): void
     {
         self::follow(key: 'blog', title: 'Blog', createdAt: '2026-11-01T10:00:00.000Z');
         FakeWeb::feed('https://blog.fake.test/feed.xml', title: 'Blog', items: [
@@ -49,10 +49,14 @@ final class ReadStateBrowserTest extends PlaywrightTestCase
         expect($titles)->toHaveText('First post');
         self::expectBadge($page, count: '1');
 
-        $page->getByRole('button', ['name' => 'Mark “First post” as unread'])->click();
+        $page->getByRole('link', ['name' => 'First post'])->click();
+        $page->waitForURL(self::SITE . '/articles/**');
+        $page->getByRole('button', ['name' => 'Mark as unread'])->click();
 
-        expect($page->locator('[data-test="history-empty"]'))->toBeVisible();
+        expect($page->locator('[data-test="marked-unread"]'))->toBeVisible();
         self::expectBadge($page, count: '2');
+        $page->locator('[data-test="to-history"]')->click();
+        expect($page->locator('[data-test="history-empty"]'))->toBeVisible();
         self::assertNoBrowserError($page);
     }
 

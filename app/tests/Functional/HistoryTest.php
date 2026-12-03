@@ -67,25 +67,7 @@ final class HistoryTest extends WebTestCase
         static::assertSame($first, $this->titles());
     }
 
-    public function testAnArticleMarkedAsUnreadLeavesTheHistoryAndComesBackInArticles(): void
-    {
-        $this->readTwoOfThree();
-
-        $render = $this
-            ->createLiveComponent('HistoryList', [], $this->client)
-            ->call('markUnread', ['id' => $this->articles[2]->toRfc4122()])
-            ->render()
-            ->crawler();
-
-        static::assertSame(
-            ['Article 0'],
-            $render->filter('[data-test="article-title"]')->each(static fn($title): string => $title->text()),
-        );
-        $this->client->request('GET', uri: '/feeds');
-        static::assertSame(['Article 2', 'Article 1'], $this->titles());
-    }
-
-    public function testThePageOfAnArticleMarksItAsUnread(): void
+    public function testThePageOfAnArticleMarksItAsUnreadAndItComesBackInArticles(): void
     {
         $this->readTwoOfThree();
 
@@ -98,6 +80,8 @@ final class HistoryTest extends WebTestCase
         static::assertSame('Marked as unread.', $render->filter('[data-test="marked-unread"]')->text());
         $this->client->request('GET', uri: '/history');
         static::assertSame(['Article 2'], $this->titles());
+        $this->client->request('GET', uri: '/feeds');
+        static::assertSame(['Article 1', 'Article 0'], $this->titles());
     }
 
     public function testPreviousAndNextFollowTheOrderOfReadingFromTheHistory(): void
