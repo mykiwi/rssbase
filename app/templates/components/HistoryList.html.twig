@@ -1,0 +1,42 @@
+{% set page = this.page %}
+
+<div {{ attributes.defaults({class: 'mt-4'}) }} data-test="history">
+    {% if unavailable %}
+        <twig:ui:Alert role="status" class="mb-4" data-test="history-unavailable">
+            <twig:ui:Alert:Description>{{ 'articles.unavailable'|trans }}</twig:ui:Alert:Description>
+        </twig:ui:Alert>
+    {% endif %}
+
+    {% if page.lines is empty and not before and not after %}
+        <twig:ui:Empty class="border border-dotted" data-test="history-empty">
+            <twig:ui:Empty:Header>
+                <twig:ui:Empty:Title><h2>{{ 'history.empty.title'|trans }}</h2></twig:ui:Empty:Title>
+                <twig:ui:Empty:Description>{{ 'history.empty.text'|trans }}</twig:ui:Empty:Description>
+            </twig:ui:Empty:Header>
+        </twig:ui:Empty>
+    {% else %}
+        <twig:ui:Item:Group aria-label="{{ 'history.list.label'|trans }}" data-test="article-list">
+            {% for read in page.lines %}
+                {{
+                    include(
+                        'article/_line.html.twig',
+                        {line: read.line, from: constant('App\\Article\\ArticleLists::HISTORY'), mark_unread: true}
+                    )
+                }}
+            {% endfor %}
+        </twig:ui:Item:Group>
+    {% endif %}
+
+    {% if page.newer or page.older %}
+        <nav class="mt-6 flex items-center justify-between gap-3 border-t border-dotted pt-3" aria-label="{{ 'articles.pages.label'|trans }}" data-test="article-pages">
+            {% if page.newer %}
+                <twig:ui:Button as="a" variant="ghost" size="sm" href="{{ path('history', {after: page.newer ~ ''}) }}" data-test="newer"><span aria-hidden="true">←</span> {{ 'history.pages.newer'|trans }}</twig:ui:Button>
+            {% else %}
+                <span></span>
+            {% endif %}
+            {% if page.older %}
+                <twig:ui:Button as="a" variant="ghost" size="sm" href="{{ path('history', {before: page.older ~ ''}) }}" data-test="older">{{ 'history.pages.older'|trans }} <span aria-hidden="true">→</span></twig:ui:Button>
+            {% endif %}
+        </nav>
+    {% endif %}
+</div>

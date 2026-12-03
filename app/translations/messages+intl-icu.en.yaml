@@ -18,6 +18,7 @@ nav.social: Social media
 nav.sections: Sections
 nav.articles: Articles
 nav.subscriptions: Subscriptions
+nav.history: History
 
 login.page_title: 'Sign in: {app_name}'
 login.title: Sign in
@@ -78,6 +79,7 @@ articles.waiting.title: Your articles are on their way
 articles.waiting.text: '{app_name} is reading your feeds. Their articles will show here in a moment.'
 articles.all_read.title: Everything is read
 articles.all_read.text: The new articles of your feeds will show here.
+articles.all_read.link: See the history
 articles.mark_page: Mark this page as read
 articles.marked: '{count, plural, one {# article marked as read.} other {# articles marked as read.}}'
 articles.undo: Undo
@@ -92,6 +94,15 @@ articles.original.label: 'Read “{title}” on its site (opens in a new tab)'
 articles.pages.label: Other pages
 articles.pages.older: Older articles
 articles.pages.newer: Newer
+history.page_title: 'History: {app_name}'
+history.title: History
+history.list.label: Read articles
+history.empty.title: No article read yet
+history.empty.text: The articles that you read will show here, the last read first.
+history.mark_unread.text: Mark as unread
+history.mark_unread.label: 'Mark “{title}” as unread'
+history.pages.newer: Read after
+history.pages.older: Read before
 
 article.page_title: '{title}: {app_name}'
 article.author: 'By {author}'
@@ -108,6 +119,8 @@ article.full.under_way: Getting the full article from its site…
 article.full.failed: The full article couldn’t be got from its site. Here is what its feed publishes.
 article.full.too_many: You asked for many full articles in a short time. Wait a minute, then try again.
 article.watch_video: Watch the video
+article.mark_unread: Mark as unread
+article.marked_unread: Marked as unread.
 
 feed.page_title: '{title}: {app_name}'
 

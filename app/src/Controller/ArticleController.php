@@ -17,8 +17,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * The page of an article, which marks it as read. "Previous" and "Next" follow the list that the reader comes from:
- * the unread articles, or the feed that "from" names. An article of a feed that the account does not follow, or no
- * longer, is not found.
+ * the unread articles, the feed that "from" names, or the history. An article of a feed that the account does not
+ * follow, or no longer, is not found.
  */
 final class ArticleController extends AbstractController
 {
@@ -38,14 +38,14 @@ final class ArticleController extends AbstractController
             'No such article to read.',
         );
         $readState->open($did, $id);
-        $from = $from === $article->line->feed->key ? $from : null;
-        $place = $article->line->place;
+        $from = \in_array($from, [$article->line->feed->key, ArticleLists::HISTORY], strict: true) ? $from : null;
+        [$previous, $next] = $lists->neighbors($did, $article->line, $from);
 
         return $this->render('article/show.html.twig', [
             'article' => $article,
             'from' => $from,
-            'previous' => $lists->lines($did, $from, before: null, after: $place, limit: 1)[0] ?? null,
-            'next' => $lists->lines($did, $from, before: $place, after: null, limit: 1)[0] ?? null,
+            'previous' => $previous,
+            'next' => $next,
         ]);
     }
 

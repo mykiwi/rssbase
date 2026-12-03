@@ -12,12 +12,15 @@
         routes: ['subscriptions', 'subscriptions_choose', 'subscriptions_subscribe'],
         test: 'to-subscriptions'
     },
+    {label: 'nav.history'|trans, route: 'history', routes: ['history'], test: 'to-history'},
 ] %}
 
 <header class="mx-auto flex h-14 w-full max-w-3xl items-center gap-1 px-4 sm:px-6">
     <a href="{{ path('feeds') }}" class="me-2 inline-flex h-11 shrink-0 items-center font-semibold sm:me-4"><span class="text-primary">Rss</span>Base</a>
 
-    <nav aria-label="{{ 'nav.sections'|trans }}" class="flex min-w-0 flex-1 items-center gap-1">
+    {# On a narrow screen that the sections do not fit, they scroll within the bar, never the page. The padding keeps
+       the ring of the focus, which the scrolling box would cut. #}
+    <nav aria-label="{{ 'nav.sections'|trans }}" class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]">
         {% for section in sections %}
             {# "page" on the page of the link, "true" on a page under it: an article is in the section of the articles. #}
             {% set current = route == section.route ? 'page' : (route in section.routes ? 'true' : null) %}
@@ -27,7 +30,7 @@
                 size="sm"
                 href="{{ path(section.route) }}"
                 :aria-current="current"
-                class="text-muted-foreground [&[aria-current]]:font-semibold [&[aria-current]]:text-foreground"
+                class="shrink-0 text-muted-foreground max-sm:px-2 [&[aria-current]]:font-semibold [&[aria-current]]:text-foreground"
                 data-test="{{ section.test }}"
             >{{ section.label }}</twig:ui:Button>
         {% endfor %}

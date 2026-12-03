@@ -6,16 +6,24 @@ namespace App\Article;
 
 use App\AtProto\Identity\Did;
 use App\Repository\ArticleRepository;
+use App\Repository\ReadArticleRepository;
 use App\Repository\UnreadArticleRepository;
 
 /**
- * The lists that a reader browses: the unread articles of the account, or all the articles of one of its feeds.
+ * The lists that a reader browses: the unread articles of the account, all the articles of one of its feeds, or its
+ * history.
  */
 final readonly class ArticleLists
 {
+    /**
+     * The name of the history among the lists that the page of an article follows.
+     */
+    public const string HISTORY = 'history';
+
     public function __construct(
         private ArticleRepository $articles,
         private UnreadArticleRepository $unread,
+        private ReadArticleRepository $read,
     ) {}
 
     /**
@@ -33,6 +41,34 @@ final readonly class ArticleLists
         return null === $feedKey
             ? $this->unread->findLines($did, $before, $after, $limit)
             : $this->articles->findLines($did, $feedKey, $before, $after, $limit);
+    }
+
+    /**
+     * The articles before and after this one in the list that the reader comes from.
+     *
+     * @param ?string $from HISTORY, the key of a feed, or null for the unread articles
+     *
+     * @return array{?ArticleLine, ?ArticleLine} the previous article, then the next one
+     */
+    public function neighbors(Did $did, ArticleLine $line, ?string $from): array
+    {
+        if (self::HISTORY !== $from) {
+            return [
+                $this->lines($did, $from, before: null, after: $line->place, limit: 1)[0] ?? null,
+                $this->lines($did, $from, before: $line->place, after: null, limit: 1)[0] ?? null,
+            ];
+        }
+
+        $place = $this->read->findPlace($did, $line->place->id);
+
+        return (
+            null === $place
+                ? [null, null]
+                : [
+                    ($this->read->findLines($did, before: null, after: $place, limit: 1)[0] ?? null)?->line,
+                    ($this->read->findLines($did, before: $place, after: null, limit: 1)[0] ?? null)?->line,
+                ]
+        );
     }
 
     /**

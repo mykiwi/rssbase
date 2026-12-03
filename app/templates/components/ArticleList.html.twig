@@ -10,11 +10,6 @@
     }) %}
 {% endif %}
 
-{# A link of a meta line: as tall as a finger on a touch screen. #}
-{%
-    set meta_link = 'inline-flex min-w-0 items-center underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11'
-%}
-
 <div {{ attributes.defaults(listener).defaults({class: 'mt-1'}) }} data-test="articles">
     {# The actions of the page, under its title. #}
     <div class="mb-4 flex flex-wrap items-center gap-x-4">
@@ -88,6 +83,9 @@
                 <twig:ui:Empty:Title><h2>{{ 'articles.all_read.title'|trans }}</h2></twig:ui:Empty:Title>
                 <twig:ui:Empty:Description>{{ 'articles.all_read.text'|trans }}</twig:ui:Empty:Description>
             </twig:ui:Empty:Header>
+            <twig:ui:Empty:Content>
+                <twig:ui:Button as="a" variant="outline" href="{{ path('history') }}" data-test="to-history-from-empty">{{ 'articles.all_read.link'|trans }}</twig:ui:Button>
+            </twig:ui:Empty:Content>
         </twig:ui:Empty>
     {% elseif page.lines is empty and not before and not after %}
         {% set following = this.followsAFeed %}
@@ -113,30 +111,7 @@
     {% else %}
         <twig:ui:Item:Group aria-label="{{ 'articles.list.label'|trans }}" data-test="article-list">
             {% for line in page.lines %}
-                {# The page of a feed shows its read articles and the ones older than the subscription too, toned down. #}
-                {% set unread_line = line.state.value == 'unread' %}
-                <twig:ui:Item variant="outline" size="sm" role="listitem" class="border-dotted" data-state="{{ line.state.value }}" data-test="article">
-                    <twig:ui:Item:Content class="min-w-0 gap-0.5">
-                        {# Text flow, as line-clamp-none makes the title a block: the icon stays at the start of its first line. On
-                           a touch screen, a padding that moves no line makes each line of the link 44 points tall. #}
-                        <twig:ui:Item:Title class="line-clamp-none w-full text-base">
-                            <twig:FeedIcon :url="line.feed.iconUrl" class="align-text-bottom" />
-                            <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(feed ? {from: feed} : {})) }}" class="break-words underline-offset-4 hover:text-primary hover:underline pointer-coarse:py-[11px] {{ unread_line ? '' : 'font-normal text-muted-foreground' }}" data-test="article-title">{{ line.title }}</a>
-                            {%- if feed and unread_line %}<span class="sr-only"> {{ 'articles.unread'|trans }}</span>{% endif %}
-                        </twig:ui:Item:Title>
-                        <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&>a]:no-underline">
-                            <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a>
-                            {% set at = line.place.publishedAt %}
-                            <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
-                            {% if line.readingMinutes %}
-                                <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
-                            {% endif %}
-                            {% if line.url %}
-                                <a href="{{ path('article_original', {id: line.place.id.toRfc4122}) }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'articles.original.label'|trans({title: line.title}) }}" class="{{ meta_link }} gap-1" data-test="article-original">{{ 'articles.original.text'|trans }} <span aria-hidden="true">↗</span></a>
-                            {% endif %}
-                        </twig:ui:Item:Description>
-                    </twig:ui:Item:Content>
-                </twig:ui:Item>
+                {{ include('article/_line.html.twig', {line: line, from: feed, mixes_states: feed is not null}) }}
             {% endfor %}
         </twig:ui:Item:Group>
     {% endif %}

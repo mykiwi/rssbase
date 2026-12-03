@@ -18,6 +18,7 @@ nav.social: Réseaux sociaux
 nav.sections: Rubriques
 nav.articles: Articles
 nav.subscriptions: Abonnements
+nav.history: Historique
 
 login.page_title: "Se connecter\u00A0: {app_name}"
 login.title: Se connecter
@@ -78,6 +79,7 @@ articles.waiting.title: Vos articles arrivent
 articles.waiting.text: '{app_name} lit vos flux. Leurs articles s’afficheront ici dans un instant.'
 articles.all_read.title: Tout est lu
 articles.all_read.text: Les nouveaux articles de vos flux s’afficheront ici.
+articles.all_read.link: Voir l’historique
 articles.mark_page: Marquer la page comme lue
 articles.marked: '{count, plural, one {# article marqué comme lu.} other {# articles marqués comme lus.}}'
 articles.undo: Annuler
@@ -92,6 +94,15 @@ articles.original.label: "Lire «\u202F{title}\u202F» sur son site (s’ouvre d
 articles.pages.label: Autres pages
 articles.pages.older: Articles plus anciens
 articles.pages.newer: Plus récents
+history.page_title: "Historique\u00A0: {app_name}"
+history.title: Historique
+history.list.label: Articles lus
+history.empty.title: Aucun article lu
+history.empty.text: Les articles que vous lisez s’afficheront ici, le dernier lu en premier.
+history.mark_unread.text: Marquer comme non lu
+history.mark_unread.label: "Marquer «\u202F{title}\u202F» comme non lu"
+history.pages.newer: Lus après
+history.pages.older: Lus avant
 
 article.page_title: "{title}\u00A0: {app_name}"
 article.author: 'Par {author}'
@@ -108,6 +119,8 @@ article.full.under_way: Récupération de l’article complet sur son site…
 article.full.failed: L’article complet n’a pas pu être récupéré sur son site. Voici ce que publie son flux.
 article.full.too_many: Vous avez demandé beaucoup d’articles complets en peu de temps. Attendez une minute, puis réessayez.
 article.watch_video: Voir la vidéo
+article.mark_unread: Marquer comme non lu
+article.marked_unread: Marqué comme non lu.
 
 feed.page_title: "{title}\u00A0: {app_name}"
 

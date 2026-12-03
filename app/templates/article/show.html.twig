@@ -8,8 +8,10 @@
         set link = 'underline-offset-4 hover:text-foreground hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center'
     %}
 
-    {# Read from the list of a feed: the way back to it. The header leads to the list of all the articles. #}
-    {% if from %}
+    {# Read from the history or the list of a feed: the way back to it. The header leads to the unread articles. #}
+    {% if from == constant('App\\Article\\ArticleLists::HISTORY') %}
+        <a href="{{ path('history') }}" class="inline-flex max-w-full items-center gap-1 self-start text-sm text-muted-foreground {{ link }}" data-test="back-to-list"><span aria-hidden="true">←</span> <span class="truncate">{{ 'history.title'|trans }}</span></a>
+    {% elseif from %}
         <a href="{{ path('feeds_show', {key: from}) }}" class="inline-flex max-w-full items-center gap-1 self-start text-sm text-muted-foreground {{ link }}" data-test="back-to-list"><span aria-hidden="true">←</span> <span class="truncate">{{ line.feed.title }}</span></a>
     {% endif %}
 
@@ -35,6 +37,7 @@
             {% endif %}
         </header>
 
+        <twig:MarkUnread :article="line.place.id.toRfc4122" class="mt-3" />
         <twig:ArticleReader :article="line.place.id.toRfc4122" />
     </article>
 
