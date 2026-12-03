@@ -22,6 +22,30 @@
       "date": "2026-12-03",
       "type": "Implémentation",
       "description": "10 étapes livrées, `CI=1 castor qa` vert (570 tests, 16 e2e). Écarts : étapes 3 et 4 dans un commit, ReadState sans appelant étant retiré du conteneur de test ; ArticleLists, ReadsArticleLines, MarksPagesRead et la fonction Twig unread_counts() pour les limites de Mago ; page d'un flux sans fusion (0,4 ms contre 1,4) ; badges par flux comptés flux par flux (4 ms contre 160) ; count() renommé countOf(), pris par Doctrine ; AddsArticles crée les non-lus comme une lecture ; tests dans MarkPageTest et UnreadCountTest ; rubriques sur deux lignes sur téléphone, History n'y tenant pas ; « Marquer comme non lu » à côté de l'original ; lien vers l'historique quand tout est lu ; FallbackTest daté en dur corrigé."
+    },
+    {
+      "date": "2026-12-03",
+      "type": "Review",
+      "description": "Revue ouverte : CORRECTIONS REQUISES, 0 bloquant, 1 important, 7 mineurs."
+    },
+    {
+      "date": "2026-12-03",
+      "type": "Review",
+      "description": "Prêt à commiter ; 1 important et 6 mineurs corrigés : [BUG] entry_count nul après la mise en service, [MIGRATION] mise en service rejouable, [ROBUSTESSE] entry_count écrit avec les articles, [UX] marquage depuis « Plus récents » et onglet périmé, [ROBUSTESSE] 50 identifiants au plus, [TEST] pages de l'historique, [TEST] ordre de RETURNING ; [A11Y] nom de « Articles » non reproduit."
+    },
+    {
+      "date": "2026-12-03",
+      "type": "Sync",
+      "description": "12 écarts réalignés dans le plan, 16/16 critères d'acceptation et 7/7 critères de sortie cochés, 3 dettes ouvertes dont 1 critique ; backlog, stack et glossaire mis à jour."
+    },
+    {
+      "date": "2026-12-03",
+      "type": "Livraison",
+      "description": "Marquer lus les articles d'une page, avec « Annuler », et retrouver ses articles lus dans l'historique."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-03",
+    "release": null
+  }
 }

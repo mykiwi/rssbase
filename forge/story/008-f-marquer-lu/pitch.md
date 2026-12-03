@@ -88,22 +88,22 @@ La vision prévoyait un curseur par flux : la date du dernier article vu (H4). A
 
 ## Critères d'acceptation
 
-- [ ] « Articles » ne montre que les articles non lus, du plus récent au plus ancien, par pages de 50.
-- [ ] « Marquer la page comme lue » retire de « Articles » les articles affichés, et la liste montre les non-lus qui suivaient.
-- [ ] Un article arrivé en direct sur la page est marqué avec elle ; un article qui n'était pas affiché ne l'est pas.
-- [ ] « Annuler », dans les 8 secondes, remet les articles de la page en non-lus et ramène la page marquée.
-- [ ] Ouvrir la page d'un article, ou cliquer « Original » ou « Lire l'original », le marque lu.
-- [ ] Depuis un article ouvert à partir de « Articles », « Suivant » mène à l'article suivant de cette liste.
-- [ ] « Marquer comme non lu », sur la page d'un article ou dans « Historique », ramène l'article dans « Articles » et le retire de « Historique ».
-- [ ] « Historique » liste les articles lus, le dernier lu en tête, par pages de 50, sans les articles antérieurs à l'abonnement.
-- [ ] La page d'un flux montre tous ses articles, les lus et les antérieurs atténués, et son « Marquer la page comme lue » ne marque que ses non-lus affichés.
-- [ ] S'abonner à un flux déjà suivi dans RssBase ne rend non lus que les articles que le flux publie encore.
-- [ ] Le nombre de non-lus s'affiche sur « Articles » et pour chaque flux sur « Abonnements », et disparaît à zéro.
-- [ ] Quand tout est lu, « Articles » le dit et mène à « Historique ».
-- [ ] Après un désabonnement puis un réabonnement, les articles lus avant le sont toujours et reviennent dans « Historique ».
-- [ ] Un compte ne voit jamais l'état de lecture d'un autre compte.
-- [ ] À la mise en service, tous les articles déjà présents dans les flux suivis sont non lus.
-- [ ] Les nouveaux libellés existent en français et en anglais.
+- [x] « Articles » ne montre que les articles non lus, du plus récent au plus ancien, par pages de 50.
+- [x] « Marquer la page comme lue » retire de « Articles » les articles affichés, et la liste montre les non-lus qui suivaient.
+- [x] Un article arrivé en direct sur la page est marqué avec elle ; un article qui n'était pas affiché ne l'est pas.
+- [x] « Annuler », dans les 8 secondes, remet les articles de la page en non-lus et ramène la page marquée.
+- [x] Ouvrir la page d'un article, ou cliquer « Original » ou « Lire l'original », le marque lu.
+- [x] Depuis un article ouvert à partir de « Articles », « Suivant » mène à l'article suivant de cette liste.
+- [x] « Marquer comme non lu », sur la page d'un article ou dans « Historique », ramène l'article dans « Articles » et le retire de « Historique ».
+- [x] « Historique » liste les articles lus, le dernier lu en tête, par pages de 50, sans les articles antérieurs à l'abonnement.
+- [x] La page d'un flux montre tous ses articles, les lus et les antérieurs atténués, et son « Marquer la page comme lue » ne marque que ses non-lus affichés.
+- [x] S'abonner à un flux déjà suivi dans RssBase ne rend non lus que les articles que le flux publie encore.
+- [x] Le nombre de non-lus s'affiche sur « Articles » et pour chaque flux sur « Abonnements », et disparaît à zéro.
+- [x] Quand tout est lu, « Articles » le dit et mène à « Historique ».
+- [x] Après un désabonnement puis un réabonnement, les articles lus avant le sont toujours et reviennent dans « Historique ».
+- [x] Un compte ne voit jamais l'état de lecture d'un autre compte.
+- [x] À la mise en service, tous les articles déjà présents dans les flux suivis sont non lus.
+- [x] Les nouveaux libellés existent en français et en anglais.
 
 ## Hors scope
 

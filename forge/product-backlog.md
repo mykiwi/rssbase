@@ -178,7 +178,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 ### V2 — Court terme post-lancement · `2/7 livrées`
 
 - [ ] `curseur-lecture` — Permettre à un utilisateur de ne voir que ses articles non lus, de marquer lue une page ou un article, et de retrouver ses lectures dans un historique, pour reprendre là où il s'est arrêté.
-  - Story `008-f-marquer-lu` · **cadrage fonctionnel fait**
+  - Story `008-f-marquer-lu` · **clôture en cours**
   - C3.4, C3.5, C3.6 · P4 · dép. `lecture-chronologique` · Vision : signal d'arrêt (ancien lecteur rouvert) / horizon 3-6 mois / principe 1 (exception de l'état de lecture)
 - [ ] `import-opml` — Permettre à un utilisateur d'importer un fichier OPML, pour reprendre d'un coup les abonnements de son ancien lecteur.
   - Pas encore cadrée

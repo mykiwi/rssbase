@@ -11,16 +11,16 @@ L'état de lecture est matérialisé par compte, dans la base principale, en deu
 
 Les lignes non lues naissent à trois moments :
 - **À l'arrivée d'un article.** `ArticleRecorder` sait déjà quels articles sont nouveaux. Un `INSERT … SELECT` crée une ligne pour chaque compte dont l'index suit le flux, dans la transaction qui écrit les articles. Un article republié n'est pas nouveau, donc il garde son état (règle 5).
-- **À l'abonnement.** Quand `AccountFeedRepository::follow()` ajoute une ligne d'index, les `feed.entry_count` articles les plus récents du flux, sauf ceux déjà lus, deviennent non lus (règle 3). `entry_count` est le nombre d'entrées de la dernière lecture réussie.
-- **À la mise en service**, par une migration de données (règle 4).
+- **À l'abonnement.** Quand `AccountFeedRepository::follow()` ajoute une ligne d'index, les `feed.entry_count` articles les plus récents du flux, sauf ceux déjà lus, deviennent non lus (règle 3). `entry_count` est le nombre d'entrées de la dernière lecture qui a trouvé le document, écrit dans la transaction de ses articles.
+- **À la mise en service**, par une migration de données (règle 4). Elle compte aussi les articles connus de chaque flux dans `entry_count`, comme tous démarrent non lus, et vide ses validateurs HTTP, pour que la lecture suivante recompte ses entrées : une réponse 304 garde le compte.
 
 Les déplacements entre les deux tables passent par un service, dans une transaction courte : marquer une page, annuler, ouvrir un article, remettre en non-lu. Quand un compte ne suit plus un flux, ses lignes restent. Les listes et les compteurs ne prennent que les flux de l'index, ce qui couvre le désabonnement, l'absence et le réabonnement (règle 16 précisée). L'effacement d'un flux oublié supprime ses lignes explicitement, car SQLite n'applique pas les clés étrangères ici : le middleware `EnableForeignKeys` de DBAL n'est pas branché.
 
-Côté pages, `ArticleList` sert deux usages :
-- **« Articles »** lit `unread_article`. « Marquer la page comme lue » est une action qui reçoit les identifiants des lignes rendues (règle 6), avec un « Annuler » calqué sur le désabonnement.
-- **La page d'un flux** garde sa requête actuelle, enrichie de l'état de chaque ligne.
+Côté pages, `ArticleList` sert deux usages, que `App\Article\ArticleLists` départage, et que le trait `ReadsArticleLines` des repositories pagine :
+- **« Articles »** lit `unread_article` (`UnreadArticleRepository::findLines`). « Marquer la page comme lue » est une action du trait `MarksPagesRead`, qui reçoit les identifiants des lignes rendues (règle 6), 50 au plus, avec un « Annuler » calqué sur le désabonnement. Ensuite, la liste montre les non-lus plus anciens que la page marquée, et revient à la première page quand rien ne suit.
+- **La page d'un flux** lit les articles du flux par son index, sans la fusion des lignes de tête de chaque flux devenue inutile pour un seul flux, avec l'état de chaque ligne.
 
-L'historique a sa route et son composant, avec un curseur `(read_at, published_at, article_id)`. La page d'un article marque lu à l'affichage. « Original » passe par une route de RssBase qui marque puis redirige. Le badge de « Articles » est un petit Live Component prévenu par un événement après chaque marquage.
+L'historique a sa route et son composant, avec un curseur `(read_at, published_at, article_id)`. La page d'un article marque lu à l'affichage. « Original » passe par une route de RssBase qui marque puis redirige. Le badge de « Articles » est un petit Live Component prévenu par un événement après chaque marquage ; les badges de « Abonnements » viennent de la fonction Twig `unread_counts()` (`App\Twig\UnreadCounts`).
 
 ### Mécanismes mobilisés
 
@@ -82,7 +82,7 @@ Unicité `(account_id, article_id)`. Index `(account_id, read_at, published_at, 
 
 | Champ | Type | Nullable | Contrainte |
 |---|---|---|---|
-| `entryCount` (`entry_count`) | petit entier | oui | nombre d'entrées de la dernière lecture réussie, écrit par `succeeded()`, inchangé sur un 304 ; nul tant qu'aucune lecture n'a réussi |
+| `entryCount` (`entry_count`) | petit entier | oui | nombre d'entrées de la dernière lecture qui a trouvé le document, écrit en SQL seulement, par `ArticleRepository::record` dans la transaction des articles ; inchangé sur un 304 ; à la mise en service, le nombre d'articles connus du flux ; nul pour un flux jamais lu |
 
 Pas de cloisonnement à ajouter : chaque requête part du DID de la session, comme les listes actuelles.
 
@@ -94,12 +94,18 @@ Pas de cloisonnement à ajouter : chaque requête part du DID de la session, com
 |---|---|
 | `app/src/Entity/UnreadArticle.php` | Ligne d'un article non lu pour un compte. |
 | `app/src/Entity/ReadArticle.php` | Ligne d'un article lu pour un compte, avec sa date de lecture. |
-| `app/src/Repository/UnreadArticleRepository.php` | Création des lignes à l'arrivée et à l'abonnement, compteurs total et par flux. |
-| `app/src/Repository/ReadArticleRepository.php` | Pages de l'historique et voisins dans l'ordre de lecture. |
+| `app/src/Repository/UnreadArticleRepository.php` | Page des non-lus, création des lignes à l'arrivée et à l'abonnement, déplacements, compteurs total et par flux. |
+| `app/src/Repository/ReadsArticleLines.php` | Trait des repositories : pagination par clé d'une liste et lecture d'une ligne. |
+| `app/src/Repository/ReadArticleRepository.php` | Pages de l'historique, place d'un article dans l'ordre de lecture, déplacements. |
 | `app/src/Article/ReadState.php` | Les déplacements en une transaction : marquer des identifiants non lus, annuler, marquer à l'ouverture (non lu ou antérieur vers lu), remettre en non-lu. |
 | `app/src/Article/ReadingState.php` | Enum `Unread`, `Read`, `Earlier`, portée par chaque ligne de la page d'un flux. |
 | `app/src/Article/MarkedPage.php` | Prop d'« Annuler » : identifiants marqués et curseur de la page. |
 | `app/src/Article/HistoryCursor.php` | Place dans l'historique : date de lecture, date de parution, id. |
+| `app/src/Article/HistoryPage.php` | Page de l'historique et ses voisines, comme `ArticlePage`. |
+| `app/src/Article/ReadLine.php` | Ligne de l'historique : la ligne d'article et sa place. |
+| `app/src/Article/ArticleLists.php` | Départage les non-lus, la page d'un flux et l'historique, voisins compris. |
+| `app/src/Twig/Components/MarksPagesRead.php` | Trait d'`ArticleList` : curseurs de la page, « Marquer la page comme lue », « Annuler ». |
+| `app/src/Twig/UnreadCounts.php` | Fonction Twig `unread_counts()` : non-lus de chaque flux pour « Abonnements ». |
 | `app/src/Twig/Components/HistoryList.php` | Live Component de l'historique, avec « Marquer comme non lu » par ligne. |
 | `app/templates/components/HistoryList.html.twig` | Son rendu, avec la ligne partagée. |
 | `app/src/Twig/Components/UnreadCount.php` | Badge de « Articles », recalculé sur l'événement de marquage. |
@@ -109,39 +115,44 @@ Pas de cloisonnement à ajouter : chaque requête part du DID de la session, com
 | `app/src/Controller/HistoryController.php` | Route `history` (`/history`). |
 | `app/templates/history/index.html.twig` | Page « Historique ». |
 | `app/templates/article/_line.html.twig` | Ligne d'article partagée par « Articles », la page d'un flux et l'historique. |
-| `app/src/Migrations/` (schéma, générée) | Tables, index, `feed.entry_count`. |
-| `app/src/Migrations/` (mise en service, générée vide) | Mise en service : une ligne non lue pour chaque couple de l'index et article. |
+| `app/src/Migrations/Version20261202235052.php` | Tables, index, `feed.entry_count`, générée. |
+| `app/src/Migrations/Version20261202235117.php` | Mise en service, générée vide : une ligne non lue pour chaque couple de l'index et article, rejouable ; `entry_count` compté et validateurs vidés. |
 | `app/tests/Integration/Article/ReadStateTest.php` | Marquer, annuler, ouvrir, remettre en non-lu, idempotence, comptes séparés. |
 | `app/tests/Integration/Repository/UnreadArticleRepositoryTest.php` | Lignes à l'arrivée et à l'abonnement, flux non suivis exclus, compteurs. |
 | `app/tests/Functional/HistoryTest.php` | Ordre de lecture, pages de 50, antérieurs absents, flux non suivis absents, « Marquer comme non lu ». |
-| `app/tests/E2E/ReadStateBrowserTest.php` | Page marquée, « Annuler » dans le délai, badge mis à jour, historique. |
+| `app/tests/Functional/MarkPageTest.php` | Page marquée, suite après une page atteinte par « Plus récents », onglet périmé, 50 au plus, article non affiché, « Annuler ». |
+| `app/tests/Functional/UnreadCountTest.php` | Badges de « Articles » et de « Abonnements », rien à zéro, « 999+ », événement après marquage. |
+| `app/tests/E2E/ReadStateBrowserTest.php` | Page marquée, « Annuler » dans le délai, badge mis à jour, nom accessible de « Articles », historique. |
 
 ### Fichiers à modifier
 
 | Fichier | Modification |
 |---|---|
-| `app/src/Entity/Feed.php` | Ajouter `entryCount`, écrit par `succeeded()` quand la lecture a un document. |
-| `app/src/Repository/ArticleRepository.php` | Nouvelle requête de page des non-lus sur `unread_article`. `findLines` par flux renvoie l'état de chaque ligne. `findReadable` renvoie l'état. `record` reçoit les identifiants nouveaux et crée leurs lignes non lues dans sa transaction. |
-| `app/src/Article/ArticleLine.php` | Porter un `ReadingState` optionnel. |
+| `app/src/Entity/Feed.php` | Ajouter `entryCount`, que seul le SQL écrit. |
+| `app/src/Repository/ArticleRepository.php` | `findLines` ne sert plus qu'à la page d'un flux, sans fusion, avec l'état de chaque ligne. `findReadable` renvoie l'état. `hasArticles` distingue « tout est lu ». `record` reçoit les identifiants nouveaux, crée leurs lignes non lues et écrit `entry_count` dans sa transaction. |
+| `app/src/Article/ArticleLine.php` | Porter un `ReadingState`, sixième colonne d'une ligne. |
 | `app/src/Feed/Refresh/ArticleRecorder.php` | Passer les identifiants des articles nouveaux à `record`. |
 | `app/src/Repository/AccountFeedRepository.php` | `follow()` crée les lignes non lues des flux qui entrent dans l'index (règle 3). |
-| `app/src/Repository/FeedRepository.php` | `eraseForgotten()` supprime d'abord les lignes des deux tables pour les flux effacés, et ne fait rien quand aucun flux n'est à effacer. |
-| `app/src/Twig/Components/ArticleList.php` | Liste des non-lus sans `feed`. Actions `markPage`, `restore`, `forget`. Prop `MarkedPage`. Emission de l'événement. Curseur de la page d'un flux suivi dans l'adresse après un marquage. |
+| `app/src/Repository/FeedRepository.php` | `eraseForgotten()` supprime d'abord les lignes des deux tables pour les flux effacés, par leur index `feed_id`. |
+| `app/src/Twig/Components/ArticleList.php` | Liste par `ArticleLists`, « tout est lu ». Le trait `MarksPagesRead` porte les curseurs, suivis dans l'adresse, et les actions `markPage`, `restore`, `forget`, avec l'émission de l'événement. |
 | `app/templates/components/ArticleList.html.twig` | Bouton « Marquer la page comme lue » avec les identifiants rendus, message « Annuler », lignes atténuées, état « tout est lu » menant à l'historique. |
-| `app/src/Controller/ArticleController.php` | Marquer lu à l'affichage. Voisins des non-lus, du flux ou de l'historique (`from=history`). Route `article_original` qui marque puis redirige. |
-| `app/templates/article/show.html.twig` | « Lire l'original » vers `article_original`, `MarkUnread`, voisins de l'historique. |
-| `app/templates/components/Reader/Header.html.twig` | Rubrique « Historique », `UnreadCount` dans « Articles ». |
-| `app/src/Twig/Components/FeedList.php` | Nombre de non-lus par flux. |
-| `app/templates/components/FeedList.html.twig` | Badge par abonnement, rien à zéro. |
+| `app/src/Controller/ArticleController.php` | Marquer lu à l'affichage. Voisins des non-lus, du flux ou de l'historique (`from=history`) par `ArticleLists`. Route `article_original` qui marque puis redirige. |
+| `app/templates/article/show.html.twig` | « Lire l'original » vers `article_original`, `MarkUnread` sur sa ligne, retour vers l'historique. |
+| `app/templates/components/Reader/Header.html.twig` | Rubrique « Historique », `UnreadCount` dans « Articles ». Sur téléphone, les rubriques passent sur une seconde ligne, où elles tiennent toutes. |
+| `app/templates/components/FeedList.html.twig` | Badge par abonnement par `unread_counts()`, rien à zéro. |
 | `app/translations/messages+intl-icu.fr.yaml` | Libellés de la story. |
 | `app/translations/messages+intl-icu.en.yaml` | Les mêmes en anglais. |
 | `app/tests/Integration/Feed/ForgottenFeedsTest.php` | Les lignes de lecture d'un flux effacé disparaissent, celles d'un flux public restent. |
-| `app/tests/Integration/Feed/RefreshDueFeedsTest.php` | `entry_count` écrit, inchangé sur un 304. Un article nouveau devient non lu pour chaque abonné ; un republié non. |
-| `app/tests/Integration/Subscription/FollowedFeedsTest.php` | Abonnement à un flux connu : seuls les `entry_count` plus récents sont non lus, les lus restent lus, les autres sont antérieurs ; retour d'absence. |
-| `app/tests/Functional/ArticlesTest.php` | Seuls les non-lus ; page marquée ; article non affiché jamais marqué ; « Annuler » ; « tout est lu ». |
-| `app/tests/Functional/ArticleTest.php` | Ouvrir marque lu (non lu et antérieur) ; date de lecture inchangée à la réouverture ; « Original » marque et redirige, introuvable pour un flux non suivi ; voisins depuis l'historique. |
+| `app/tests/Integration/Feed/RefreshFeedHandlerTest.php` | `entry_count` écrit avec les articles. Un article nouveau devient non lu pour chaque abonné ; un republié non. |
+| `app/tests/Integration/Feed/FeedStateTest.php` | `entry_count` inchangé sur un 304. |
+| `app/tests/Integration/Repository/ArticleRepositoryTest.php` | Pages des non-lus par `UnreadArticleRepository`. |
+| `app/tests/Integration/AddsArticles.php` | Les articles ajoutés deviennent non lus et comptés, comme après une lecture. |
+| `app/tests/Integration/ResetsTheReading.php` | Vider aussi les deux tables. |
+| `app/tests/Functional/ArticlesTest.php` | Seuls les non-lus ; un article ouvert quitte la liste ; « tout est lu » ; lien « Original » vers RssBase. |
+| `app/tests/Functional/FullArticleTest.php` | La durée de lecture se relit sur la page du flux, l'article ouvert étant lu. |
+| `app/tests/Functional/FallbackTest.php` | Comparer à la date de l'abonnement gardé, non à une date écrite en dur. |
+| `app/tests/Functional/ArticleTest.php` | « Original » marque et redirige, introuvable pour un flux non suivi. |
 | `app/tests/Functional/FeedPageTest.php` | Tous les articles, états des lignes, marquage limité aux non-lus affichés. |
-| `app/tests/E2E/ArticlesBrowserTest.php` | Ajuster les parcours existants : un article ouvert quitte « Articles ». |
 | `AGENTS.md` | Réécrire l'introduction et les règles de domaine sur l'état de lecture : une marque par article chez RssBase, plus de curseur ni de space. |
 
 ## Hors scope
@@ -160,7 +171,7 @@ Pas de cloisonnement à ajouter : chaque requête part du DID de la session, com
 - **API / exposition externe** : non. Rien n'est écrit dans le compte AT Protocol, et le lexicon ne change pas.
 - **Droits d'accès** : pare-feu existant. `history` et `article_original` sont réservés aux comptes connectés comme les autres pages du lecteur. `article_original` est introuvable pour un article d'un flux non suivi.
 - **Emails / notifications** : non.
-- **Migration de données** : deux tables, une colonne et un remplissage initial de `unread_article` depuis `account_feed` × `article`. Un compte sans index à la mise en service (absent depuis plus de 30 jours) suit la règle 3 à son retour (règle 4 précisée). `entry_count` reste nul jusqu'à la première lecture réussie de chaque flux, soit au plus une heure.
+- **Migration de données** : deux tables, une colonne et un remplissage initial de `unread_article` depuis `account_feed` × `article`. Un compte sans index à la mise en service (absent depuis plus de 30 jours) suit la règle 3 à son retour (règle 4 précisée). La mise en service compte les articles connus de chaque flux dans `entry_count` et vide ses validateurs : chaque flux est relu en entier une fois, et sa lecture suivante recompte ses entrées.
 - **Comportement par défaut** : « Articles » ne montre plus que les non-lus pour tous les comptes. Ouvrir un article le retire de la liste.
 
 ## Stratégie de test
@@ -169,17 +180,17 @@ Pas de cloisonnement à ajouter : chaque requête part du DID de la session, com
 |---|---|---|
 | `app/src/Article/ReadState.php` | integration | Marquer des identifiants : seuls les non-lus du compte bougent, avec une même date. Annuler : retour exact. Ouverture : non lu et antérieur deviennent lus, un lu garde sa date. Remettre en non-lu. Deux comptes ne se voient pas. Répéter une action ne change rien. |
 | `app/src/Repository/UnreadArticleRepository.php` | integration | Lignes à l'arrivée pour chaque compte de l'index, aucune pour un republié. Lignes à l'abonnement selon `entry_count`, en excluant les lus. Lignes gardées hors index mais exclues des compteurs. Compteurs total et par flux. |
-| `app/src/Repository/FeedRepository.php` (`eraseForgotten`) | integration | Lignes des flux effacés supprimées, autres intactes ; rien quand rien n'est à effacer. |
-| `app/src/Entity/Feed.php` (`succeeded`) | integration | `entry_count` écrit, inchangé sur un 304. |
+| `app/src/Repository/FeedRepository.php` (`eraseForgotten`) | integration | Lignes des flux effacés supprimées, autres intactes. |
+| `app/src/Repository/ArticleRepository.php` (`record`) | integration | `entry_count` écrit avec les articles, inchangé sur un 304. |
 | `app/src/Controller/ArticleController.php` | functional | Marquage à l'ouverture, `article_original` (302 vers l'adresse en base, 404 sinon), voisins selon `from`. |
-| `app/src/Twig/Components/ArticleList.php` | functional | Non-lus seuls, `markPage` limité aux identifiants reçus et non lus, `restore`, `forget`, « tout est lu », lignes atténuées sur la page d'un flux. |
+| `app/src/Twig/Components/ArticleList.php` | functional | Non-lus seuls, `markPage` limité aux identifiants reçus et non lus, 50 au plus, suite après « Plus récents », onglet périmé, `restore`, « tout est lu », lignes atténuées sur la page d'un flux. |
 | `app/src/Twig/Components/HistoryList.php` | functional | Ordre `(read_at, published_at)`, pages de 50, antérieurs et flux non suivis absents, `markUnread`. |
-| `app/src/Twig/Components/FeedList.php` | functional | Badge par flux, rien à zéro. |
+| `app/src/Twig/UnreadCounts.php` | functional | Badge par flux, rien à zéro. |
 | `app/src/Twig/Components/UnreadCount.php` | functional | Total, rien à zéro, « 999+ ». |
 | `app/tests/E2E/ReadStateBrowserTest.php` | E2E | Page marquée puis « Annuler » dans les 8 secondes, badge mis à jour sans rechargement, article ouvert absent au retour, « Marquer comme non lu » depuis l'historique. |
 
 **Hors scope tests** :
-- Pas de test automatisé de la migration de mise en service : elle est vérifiée à l'étape 9, sur une copie de la base de dev, par le nombre de lignes attendu et `EXPLAIN`. Les tests partent d'un schéma migré vide.
+- Pas de test automatisé de la migration de mise en service : elle est vérifiée à l'étape 9, sur une copie de la base de dev, par le nombre de lignes attendu et `EXPLAIN`, puis à la revue par un retour arrière d'une version et une remontée. Les tests partent d'un schéma migré vide.
 - Pas de test de charge : les plans d'`EXPLAIN QUERY PLAN` sur données représentatives tiennent lieu de preuve, comme l'exige `AGENTS.md`.
 - Pas d'E2E dédié à la page d'un flux : les tests fonctionnels vérifient le rendu et l'action, et le parcours navigateur passe par « Articles ».
 - Pas de preuve d'échec avant correction : c'est une feature, pas un bogue.
@@ -259,19 +270,19 @@ Tout se fait sur une branche, car un push sur `main` déploie. `castor qa` aprè
 
 ## Critères de sortie
 
-- [ ] `doctrine:schema:validate` vert, et les deux migrations jouées puis annulées sur une copie de la base de dev.
-- [ ] Les plans d'`EXPLAIN QUERY PLAN` de l'étape 9 utilisent un index pour chaque lecture de `unread_article` et de `read_article`. Ils sont résumés dans ce plan.
-- [ ] Aucune requête de liste ni de compteur ne parcourt les articles déjà lus d'un flux.
-- [ ] `markPage` ne déplace que des lignes non lues du compte, parmi les identifiants reçus.
-- [ ] L'effacement d'un flux oublié ne laisse aucune ligne dans les deux tables.
-- [ ] `AGENTS.md` ne parle plus de curseur par flux ni d'état de lecture dans les spaces.
-- [ ] `CI=1 castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, suites `default` et `e2e`.
+- [x] `doctrine:schema:validate` vert, et les deux migrations jouées puis annulées sur une copie de la base de dev.
+- [x] Les plans d'`EXPLAIN QUERY PLAN` de l'étape 9 utilisent un index pour chaque lecture de `unread_article` et de `read_article`. Ils sont résumés dans ce plan.
+- [x] Aucune requête de liste ni de compteur ne parcourt les articles déjà lus d'un flux.
+- [x] `markPage` ne déplace que des lignes non lues du compte, parmi les identifiants reçus.
+- [x] L'effacement d'un flux oublié ne laisse aucune ligne dans les deux tables.
+- [x] `AGENTS.md` ne parle plus de curseur par flux ni d'état de lecture dans les spaces.
+- [x] `CI=1 castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, suites `default` et `e2e`.
 
 ## Risques et mitigations
 
 | Risque | Probabilité | Mitigation |
 |---|---|---|
-| Remplissage initial volumineux, joué au démarrage du conteneur | moyenne | Un seul `INSERT … SELECT`, mesuré à l'étape 9 sur une copie de la base de dev. Le nombre de lignes de production (index × articles) est inconnu du dépôt : le relever avant le déploiement. |
+| Remplissage initial volumineux, joué au démarrage du conteneur | moyenne | Un seul `INSERT … SELECT`, mesuré à l'étape 9 : 540 000 lignes en 12,7 s. Le nombre de lignes de production (index × articles) est inconnu du dépôt : le relever avant le déploiement. |
 | Création des lignes à l'arrivée pour un flux très suivi | faible | Un `INSERT … SELECT` par lecture, dans la transaction existante, indexé par `idx_account_feed_feed`. |
 | Les pages marquent lu sur un `GET` (page d'un article, « Original ») : un préchargement marquerait à tort | faible | Pages réservées aux comptes connectés, aucun préchargement de liens dans le projet. À revoir si des règles de spéculation arrivent. |
 | Retour du navigateur sur une liste en cache montrant encore l'article ouvert | moyenne | Accepté, comme Miniflux. La liste se recalcule au prochain rendu. |
