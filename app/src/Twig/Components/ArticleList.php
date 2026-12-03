@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
-use App\Article\ArticleLine;
+use App\Article\ArticleLists;
 use App\Article\ArticlePage;
 use App\Article\ListCursor;
 use App\AtProto\Identity\Did;
 use App\Mercure\AccountListener;
 use App\Mercure\Listening;
-use App\Repository\ArticleRepository;
-use App\Repository\UnreadArticleRepository;
 use App\Security\AtProtoUser;
 use App\Subscription\FollowedFeeds;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -22,35 +20,26 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * A page of the unread articles of the signed-in account, or of all the articles of one of its feeds, the most recent
- * first. The address
- * of the page names where it starts: it stays the same when new articles arrive, and the back button of the browser
- * finds it again. While readings that the account waits for are under way, the list listens on the Mercure hub and
- * reads itself again.
+ * first. The address of the page names where it starts (MarksPagesRead): it stays the same when new articles arrive,
+ * and the back button of the browser finds it again. While readings that the account waits for are under way, the
+ * list listens on the Mercure hub and reads itself again.
  */
 #[AsLiveComponent]
 final class ArticleList
 {
     use DefaultActionTrait;
+    use MarksPagesRead;
 
-    /** The key of the feed whose page this is, or null for the articles of all the feeds. */
+    /** The key of the feed whose page this is, or null for the unread articles of all the feeds. */
     #[LiveProp]
     public ?string $feed = null;
-
-    /** Where the page starts, older than it: the cursor of App\Article\ListCursor. */
-    #[LiveProp]
-    public ?string $before = null;
-
-    /** Where the page ends, newer than it. */
-    #[LiveProp]
-    public ?string $after = null;
 
     /** The repository of the account did not answer: the list shows the feeds known at the last visit. */
     #[LiveProp]
     public bool $unavailable = false;
 
     public function __construct(
-        private readonly ArticleRepository $articles,
-        private readonly UnreadArticleRepository $unread,
+        private readonly ArticleLists $lists,
         private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
         private readonly AccountListener $listener,
@@ -58,19 +47,19 @@ final class ArticleList
 
     public function getPage(): ArticlePage
     {
-        $user = $this->security->getUser();
-        if (!$user instanceof AtProtoUser) {
+        $did = $this->did();
+        if (null === $did) {
             return new ArticlePage([], older: null, newer: null);
         }
 
         $after = ListCursor::tryFrom($this->after);
         if (null !== $after) {
-            return ArticlePage::newerThan($this->lines($user->did, before: null, after: $after), $after);
+            return ArticlePage::newerThan($this->lists->lines($did, $this->feed, before: null, after: $after), $after);
         }
 
         $before = ListCursor::tryFrom($this->before);
 
-        return ArticlePage::olderThan($this->lines($user->did, $before, after: null), $before);
+        return ArticlePage::olderThan($this->lists->lines($did, $this->feed, $before, after: null), $before);
     }
 
     /**
@@ -78,20 +67,20 @@ final class ArticleList
      */
     public function getListening(): ?Listening
     {
-        $user = $this->security->getUser();
+        $did = $this->did();
         $listening = $this->listener->current();
-        if (null === $listening || !$user instanceof AtProtoUser) {
+        if (null === $listening || null === $did) {
             return null;
         }
 
-        return $this->followedFeeds->waitsForReadings($user->did, $this->feed) ? $listening : null;
+        return $this->followedFeeds->waitsForReadings($did, $this->feed) ? $listening : null;
     }
 
     public function getFollowsAFeed(): bool
     {
-        $user = $this->security->getUser();
+        $did = $this->did();
 
-        return $user instanceof AtProtoUser && $this->followedFeeds->followsAFeed($user->did);
+        return null !== $did && $this->followedFeeds->followsAFeed($did);
     }
 
     /**
@@ -99,9 +88,9 @@ final class ArticleList
      */
     public function getHasArticles(): bool
     {
-        $user = $this->security->getUser();
+        $did = $this->did();
 
-        return $user instanceof AtProtoUser && $this->articles->hasArticles($user->did);
+        return null !== $did && $this->lists->hasArticles($did);
     }
 
     /**
@@ -111,20 +100,10 @@ final class ArticleList
     #[LiveAction]
     public function refresh(): void
     {
-        $user = $this->security->getUser();
-        if ($user instanceof AtProtoUser && null === $this->getListening()) {
-            $this->followedFeeds->refresh($user->did, $this->feed);
+        $did = $this->did();
+        if (null !== $did && null === $this->getListening()) {
+            $this->followedFeeds->refresh($did, $this->feed);
         }
-    }
-
-    /**
-     * @return list<ArticleLine>
-     */
-    private function lines(Did $did, ?ListCursor $before, ?ListCursor $after): array
-    {
-        return null === $this->feed
-            ? $this->unread->findLines($did, $before, $after)
-            : $this->articles->findLines($did, $this->feed, $before, $after);
     }
 
     /**
@@ -133,5 +112,17 @@ final class ArticleList
     public function getRouteParameters(): array
     {
         return null === $this->feed ? [] : ['key' => $this->feed];
+    }
+
+    private function did(): ?Did
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof AtProtoUser ? $user->did : null;
+    }
+
+    private function listsAFeed(): bool
+    {
+        return null !== $this->feed;
     }
 }

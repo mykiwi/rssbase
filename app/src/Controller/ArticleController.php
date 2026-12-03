@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Article\ArticleLists;
 use App\Article\ReadState;
 use App\Repository\ArticleRepository;
-use App\Repository\UnreadArticleRepository;
 use App\Security\AtProtoUser;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -28,7 +28,7 @@ final class ArticleController extends AbstractController
     public function show(
         Uuid $id,
         ArticleRepository $articles,
-        UnreadArticleRepository $unread,
+        ArticleLists $lists,
         ReadState $readState,
         #[MapQueryParameter]
         ?string $from = null,
@@ -44,14 +44,8 @@ final class ArticleController extends AbstractController
         return $this->render('article/show.html.twig', [
             'article' => $article,
             'from' => $from,
-            'previous' =>
-                (null === $from
-                    ? $unread->findLines($did, before: null, after: $place, limit: 1)
-                    : $articles->findLines($did, $from, before: null, after: $place, limit: 1))[0] ?? null,
-            'next' =>
-                (null === $from
-                    ? $unread->findLines($did, before: $place, after: null, limit: 1)
-                    : $articles->findLines($did, $from, before: $place, after: null, limit: 1))[0] ?? null,
+            'previous' => $lists->lines($did, $from, before: null, after: $place, limit: 1)[0] ?? null,
+            'next' => $lists->lines($did, $from, before: $place, after: null, limit: 1)[0] ?? null,
         ]);
     }
 

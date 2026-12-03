@@ -78,6 +78,9 @@ articles.waiting.title: Your articles are on their way
 articles.waiting.text: '{app_name} is reading your feeds. Their articles will show here in a moment.'
 articles.all_read.title: Everything is read
 articles.all_read.text: The new articles of your feeds will show here.
+articles.mark_page: Mark this page as read
+articles.marked: '{count, plural, one {# article marked as read.} other {# articles marked as read.}}'
+articles.undo: Undo
 articles.refresh.start: Refresh
 articles.refresh.running: Refreshing…
 articles.list.label: Articles

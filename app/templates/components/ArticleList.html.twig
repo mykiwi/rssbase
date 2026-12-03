@@ -33,6 +33,43 @@
             <svg viewBox="0 0 24 24" class="{{ listening ? 'motion-safe:animate-spin' }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
             {% if listening %}{{ 'articles.refresh.running'|trans }}{% else %}{{ 'articles.refresh.start'|trans }}{% endif %}
         </twig:ui:Button>
+        {# The ids of the lines rendered: an article that arrives after this render is not marked. #}
+        {% if not feed and page.lines is not empty %}
+            <twig:ui:Button
+                variant="link"
+                size="sm"
+                id="mark-page"
+                data-action="live#action"
+                data-live-action-param="markPage"
+                data-live-ids-param="{{ page.lines|map(line => line.place.id.toRfc4122)|join(',') }}"
+                class="px-0"
+                data-test="mark-page"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                {{ 'articles.mark_page'|trans }}
+            </twig:ui:Button>
+        {% endif %}
+    </div>
+
+    {# Always there, so that a screen reader reads the message that comes in it. #}
+    <div role="status" aria-live="polite">
+        {% if marked %}
+            {# One message per marked page: a new id makes a new element, whose controller starts its own delay. #}
+            <twig:ui:Alert
+                role="note"
+                id="marked-{{ marked.articles|first }}"
+                data-controller="dismiss"
+                data-dismiss-after-undo-value="mark-page"
+                class="mb-4 items-center"
+                data-test="marked"
+            >
+                <twig:ui:Alert:Description class="truncate text-card-foreground">{{ 'articles.marked'|trans({count: marked.articles|length}) }}</twig:ui:Alert:Description>
+                <twig:ui:Alert:Action class="top-1/2 -translate-y-1/2">
+                    <twig:ui:Button variant="link" size="sm" data-dismiss-target="undo" data-action="dismiss#undo live#action" data-live-action-param="restore" data-test="undo">{{ 'articles.undo'|trans }}</twig:ui:Button>
+                </twig:ui:Alert:Action>
+                <button type="button" hidden data-dismiss-target="forget" data-action="live#action" data-live-action-param="forget"></button>
+            </twig:ui:Alert>
+        {% endif %}
     </div>
 
     {% if unavailable %}
