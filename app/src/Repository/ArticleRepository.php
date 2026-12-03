@@ -86,7 +86,7 @@ final class ArticleRepository extends ServiceEntityRepository
     /**
      * Inserts the new articles and updates the others, in one transaction. The date of an article never changes, and
      * a row that did not change is not written. The new articles become unread for the accounts that follow the feed;
-     * an article that the feed publishes again keeps its state.
+     * an article that the feed publishes again keeps its state. The feed keeps the number of its entries.
      *
      * @param list<EntryRow> $rows
      * @param list<Uuid>     $arrivals the ids of the rows that are new articles
@@ -136,6 +136,11 @@ final class ArticleRepository extends ServiceEntityRepository
                 ]);
             }
 
+            // In the same transaction: a feed that enters an index meanwhile finds both (UnreadArticleRepository).
+            $connection->executeStatement('UPDATE feed SET entry_count = :count WHERE feed_id = :feed', [
+                'count' => \count($rows),
+                'feed' => $feedId,
+            ]);
             $this->unread->addArrivals($arrivals);
         });
     }

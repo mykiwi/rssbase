@@ -6,14 +6,18 @@ namespace App\Tests\Integration\Feed;
 
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
+use App\Feed\FeedEntry;
+use App\Feed\Refresh\EntryRow;
 use App\Mercure\AccountListening;
 use App\Repository\AccountRepository;
+use App\Repository\ArticleRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeHub;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\Integration\AddsArticles;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Uuid;
 
 final class RefreshFeedHandlerTest extends KernelTestCase
 {
@@ -58,6 +62,29 @@ final class RefreshFeedHandlerTest extends KernelTestCase
         static::assertSame('2026-11-25 13:00:00', $feed['next_fetch_at']);
         static::assertNull($feed['failure']);
         static::assertSame(2, $feed['entry_count']);
+    }
+
+    /**
+     * A subscription that comes between the articles of a reading and the save of the feed finds the count of its
+     * entries, so that the feed brings its most recent articles unread.
+     */
+    public function testTheArticlesOfAReadingAndItsCountOfEntriesAreWrittenTogether(): void
+    {
+        $feedId = (int) $this->connection->fetchOne('SELECT feed_id FROM feed');
+        $now = $this->clock->now();
+        $rows = array_map(
+            static fn(string $guid): EntryRow => new EntryRow(
+                Uuid::v7(),
+                new FeedEntry(hash('sha256', $guid, binary: true), null, $guid, null, null, null),
+                $now,
+            ),
+            ['a', 'b', 'c'],
+        );
+
+        self::service(ArticleRepository::class)
+            ->record($feedId, $rows, array_map(static fn(EntryRow $row): Uuid => $row->id, $rows));
+
+        static::assertSame(3, $this->connection->fetchOne('SELECT entry_count FROM feed'));
     }
 
     public function testANewArticleBecomesUnreadForTheAccountsThatFollowTheFeedAndOnePublishedAgainKeepsItsState(): void
