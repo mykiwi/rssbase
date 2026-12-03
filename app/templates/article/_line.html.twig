@@ -13,10 +13,10 @@
             <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(from ? {from: from} : {})) }}" class="break-words underline-offset-4 hover:text-primary hover:underline pointer-coarse:py-[11px] {{ toned_down ? 'font-normal text-muted-foreground' }}" data-test="article-title">{{ line.title }}</a>
             {%- if mixes_states|default(false) and not toned_down %}<span class="sr-only"> {{ 'articles.unread'|trans }}</span>{% endif %}
         </twig:ui:Item:Title>
-        {# The icon of the site, then the rest of the address: the host shows on the icon. Above the title, but a
-           screen reader starts with the title. #}
+        {# The icon of the site, then the rest of the address: the start of the address shows on the icon. Above the
+           title, but a screen reader starts with the title. #}
         <p class="order-first flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground" data-test="article-address">
-            <span class="inline-flex" data-test="article-site" title="{{ line.feed.title }}{% if line.host %}&#10;{{ line.host }}{% endif %}"><twig:FeedIcon :url="line.feed.iconUrl" :small="true" /></span>
+            <span class="inline-flex" data-test="article-site"{% if line.origin %} title="{{ line.origin }}"{% endif %}><twig:FeedIcon :url="line.feed.iconUrl" :small="true" /></span>
             {% if line.path %}
                 <span class="truncate" title="{{ line.url }}" data-test="article-path">{{ line.path }}</span>
             {% endif %}

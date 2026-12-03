@@ -25,12 +25,13 @@ final class ArticleLineTest extends TestCase
         static::assertSame($path, self::lineOf($url)->path());
     }
 
-    #[TestWith(['https://www.blog.test/a', 'blog.test'])]
-    #[TestWith(['https://news.blog.test/a', 'news.blog.test'])]
+    #[TestWith(['https://www.blog.test/a', 'https://www.blog.test'])]
+    #[TestWith(['http://blog.test:8080/a?p=3', 'http://blog.test:8080'])]
+    #[TestWith(['/a-relative-path', null])]
     #[TestWith([null, null])]
-    public function testTheHostLeavesOutWww(?string $url, ?string $host): void
+    public function testTheOriginKeepsTheSchemeTheHostAndThePortAsWritten(?string $url, ?string $origin): void
     {
-        static::assertSame($host, self::lineOf($url)->host());
+        static::assertSame($origin, self::lineOf($url)->origin());
     }
 
     private static function lineOf(?string $url): ArticleLine

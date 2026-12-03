@@ -38,10 +38,24 @@ final readonly class ArticleLine
         return rawurldecode(($parts['path'] ?? '/') . (null === $query ? '' : "?{$query}"));
     }
 
-    public function host(): ?string
+    /**
+     * The address of the article before its path, as the feed wrote it: "https://www.blog.test".
+     */
+    public function origin(): ?string
     {
-        $host = null === $this->url ? null : parse_url($this->url, \PHP_URL_HOST);
+        $parts = null === $this->url ? false : parse_url($this->url);
+        if (false === $parts) {
+            return null;
+        }
 
-        return \is_string($host) ? preg_replace('/^www\./', replacement: '', subject: $host) : null;
+        $scheme = $parts['scheme'] ?? null;
+        $host = $parts['host'] ?? null;
+        if (null === $scheme || null === $host) {
+            return null;
+        }
+
+        $port = $parts['port'] ?? null;
+
+        return "{$scheme}://{$host}" . (null === $port ? '' : ":{$port}");
     }
 }

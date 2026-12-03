@@ -51,7 +51,7 @@ final class ArticlesTest extends WebTestCase
         static::assertSame('2026-11-23T10:00:00Z', $older->filter('time')->attr('datetime'));
         static::assertSame('1 min read', $older->filter('[data-test="article-reading-time"]')->text());
         static::assertSame('/1', $older->filter('[data-test="article-path"]')->text());
-        static::assertSame("The Blog\nblog.fake.test", $older->filter('[data-test="article-site"]')->attr('title'));
+        static::assertSame('https://blog.fake.test', $older->filter('[data-test="article-site"]')->attr('title'));
         static::assertSame('_blank', $older->filter('[data-test="article-original"]')->attr('target'));
         static::assertMatchesRegularExpression(
             '#^/articles/[0-9a-f-]{36}/original$#',
