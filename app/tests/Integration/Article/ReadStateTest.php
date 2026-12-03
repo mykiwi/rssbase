@@ -63,7 +63,8 @@ final class ReadStateTest extends KernelTestCase
 
         $marked = self::readState()->markRead(self::alice(), [$first, $second, $this->earlier, $this->notFollowed]);
 
-        static::assertEquals([$first, $second], $marked);
+        // RETURNING gives the rows in no set order.
+        static::assertEqualsCanonicalizing([$first, $second], $marked);
         static::assertSame([$third->toRfc4122()], self::rows('unread_article', FakeAtProtoNetwork::ALICE_DID));
         static::assertSame(
             [[$first->toRfc4122(), '2026-12-03 10:00:00'], [$second->toRfc4122(), '2026-12-03 10:00:00']],

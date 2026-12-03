@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Article\ReadState;
+use App\AtProto\Identity\Did;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
+use App\Tests\GetsServices;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -19,6 +22,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 final class HistoryTest extends WebTestCase
 {
     use ClockSensitiveTrait;
+    use GetsServices;
     use InteractsWithLiveComponents;
     use SignsInToRead;
 
@@ -35,6 +39,32 @@ final class HistoryTest extends WebTestCase
 
         self::assertSelectorTextSame('h1', text: 'History');
         static::assertSame(['Article 2', 'Article 0'], $this->titles());
+    }
+
+    public function testTheArticlesReadAtOnceKeepTheOrderOfTheirDatesAcrossPagesOf50(): void
+    {
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        $articles = self::addArticles(self::BLOG, count: 60, from: '2026-11-01 00:00:00');
+        $this->signInAndFollow();
+        self::service(ReadState::class)->markRead(Did::fromString(FakeAtProtoNetwork::ALICE_DID), $articles);
+
+        $this->client->request('GET', uri: '/history');
+
+        $first = $this->titles();
+        static::assertCount(50, $first);
+        static::assertSame(['Article 59', 'Article 10'], [$first[0], $first[49]]);
+        self::assertSelectorNotExists('[data-test="newer"]');
+
+        $this->client->clickLink('Read before');
+
+        static::assertSame('Article 9', $this->titles()[0]);
+        static::assertCount(10, $this->titles());
+        self::assertSelectorNotExists('[data-test="older"]');
+
+        $this->client->clickLink('Read after');
+
+        static::assertSame($first, $this->titles());
     }
 
     public function testAnArticleMarkedAsUnreadLeavesTheHistoryAndComesBackInArticles(): void
