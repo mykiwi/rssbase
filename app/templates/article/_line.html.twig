@@ -21,8 +21,8 @@
                 <span class="truncate" title="{{ line.url }}" data-test="article-path">{{ line.path }}</span>
             {% endif %}
         </p>
-        <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&>a]:no-underline">
-            <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a>
+        <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary">
+            <span class="inline-flex max-w-full min-w-0"><a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a></span>
             {% set at = line.place.publishedAt %}
             <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
             {% if line.readingMinutes %}

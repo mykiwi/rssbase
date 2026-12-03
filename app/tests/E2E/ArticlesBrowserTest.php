@@ -66,9 +66,11 @@ final class ArticlesBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="article-title"]'))->toHaveCount(2);
         expect($page->locator('[data-test="article-title"]')->first())->toHaveText('Second post');
         expect($page->locator('[data-test="article-date"]')->first())->toHaveText('2 hours ago');
+        self::assertNoBarInALink($page);
 
         $page->getByRole('link', ['name' => 'First post', 'exact' => true])->click();
         expect($page->locator('h1'))->toHaveText('First post');
+        self::assertNoBarInALink($page);
         expect($page->getByRole('img', ['name' => 'Cover']))->toBeVisible();
         static::assertTrue($page->getByRole('img', ['name' => 'Cover'])->evaluate(
             '(image) => image.complete && image.naturalWidth > 0',
@@ -125,6 +127,17 @@ final class ArticlesBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="article-content"]'))->toBeVisible();
         self::assertNoHorizontalScroll($page);
         self::assertNoBrowserError($page);
+    }
+
+    /**
+     * The bar between the facts of a meta line stays out of their links: it is neither clickable nor underlined.
+     */
+    private static function assertNoBarInALink(PageInterface $page): void
+    {
+        static::assertGreaterThan(0, $page->locator('.meta-line a')->count());
+        static::assertSame([], $page->evaluate("() => [...document.querySelectorAll('.meta-line a')]
+                .map((link) => getComputedStyle(link, '::after').content)
+                .filter((bar) => bar !== 'none')"));
     }
 
     private static function assertNoHorizontalScroll(PageInterface $page): void

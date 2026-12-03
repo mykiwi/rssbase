@@ -19,10 +19,12 @@
         <header class="border-b border-dotted pb-3">
             <h1 class="text-2xl font-medium tracking-tight break-words sm:text-3xl" data-test="article-title">{{ line.title }}</h1>
             <p class="meta-line mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="inline-flex max-w-full min-w-0 items-center {{ link }}" data-test="article-feed">
-                    <twig:FeedIcon :url="line.feed.iconUrl" class="me-2" />
-                    <span class="truncate">{{ line.feed.title }}</span>
-                </a>
+                <span class="inline-flex max-w-full min-w-0">
+                    <a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="inline-flex max-w-full min-w-0 items-center {{ link }}" data-test="article-feed">
+                        <twig:FeedIcon :url="line.feed.iconUrl" class="me-2" />
+                        <span class="truncate">{{ line.feed.title }}</span>
+                    </a>
+                </span>
                 {% set at = line.place.publishedAt %}
                 <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
                 {% if article.author %}

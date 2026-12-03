@@ -112,7 +112,8 @@
     }
 
     /* The facts of an article or a feed on one line, a bar between them, which stays at the end of a line that
-       wraps. A screen reader skips the bar. The bar is in the entry: an entry that is a flex box adds its gap. */
+       wraps. A screen reader skips the bar. The bar is in the entry: an entry that is a flex box adds its gap. A link
+       sits in a span that carries its bar, which would else be clicked and underlined with it. */
     .meta-line > :not(:last-child)::after {
         content: '|' / '';
         display: inline-block;
