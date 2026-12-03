@@ -1,9 +1,10 @@
-{# 20 pixels square, beside the name of the feed, which says what it is. #}
+{# 20 pixels square, or 16 when small, beside the name of the feed or the address of an article, which say what it is. #}
 {% set source = this.source %}
-<span {{ attributes.defaults({class: 'inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted text-muted-foreground'}) }} aria-hidden="true" data-test="feed-icon">
+{% set size = small ? 'size-4' : 'size-5' %}
+<span {{ attributes.defaults({class: 'inline-flex ' ~ size ~ ' shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted text-muted-foreground'}) }} aria-hidden="true" data-test="feed-icon">
     {% if source %}
-        <img src="{{ source }}" alt="" width="20" height="20" loading="lazy" class="size-5 object-contain">
+        <img src="{{ source }}" alt="" width="{{ small ? 16 : 20 }}" height="{{ small ? 16 : 20 }}" loading="lazy" class="{{ size }} object-contain">
     {% else %}
-        <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 11.5a6.5 6.5 0 0 1 6.5 6.5"/><path d="M6 5.5A12.5 12.5 0 0 1 18.5 18"/><circle cx="6.75" cy="17.25" r="1.25" fill="currentColor" stroke="none"/></svg>
+        <svg viewBox="0 0 24 24" class="{{ small ? 'size-3' : 'size-3.5' }}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 11.5a6.5 6.5 0 0 1 6.5 6.5"/><path d="M6 5.5A12.5 12.5 0 0 1 18.5 18"/><circle cx="6.75" cy="17.25" r="1.25" fill="currentColor" stroke="none"/></svg>
     {% endif %}
 </span>

@@ -109,7 +109,7 @@
             {% endif %}
         </twig:ui:Empty>
     {% else %}
-        <twig:ui:Item:Group aria-label="{{ 'articles.list.label'|trans }}" data-test="article-list">
+        <twig:ui:Item:Group aria-label="{{ 'articles.list.label'|trans }}" class="gap-1.5 has-data-[size=sm]:gap-1.5" data-test="article-list">
             {% for line in page.lines %}
                 {{ include('article/_line.html.twig', {line: line, from: feed, mixes_states: feed is not null}) }}
             {% endfor %}

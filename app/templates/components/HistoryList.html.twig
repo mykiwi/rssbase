@@ -15,7 +15,7 @@
             </twig:ui:Empty:Header>
         </twig:ui:Empty>
     {% else %}
-        <twig:ui:Item:Group aria-label="{{ 'history.list.label'|trans }}" data-test="article-list">
+        <twig:ui:Item:Group aria-label="{{ 'history.list.label'|trans }}" class="gap-1.5 has-data-[size=sm]:gap-1.5" data-test="article-list">
             {% for read in page.lines %}
                 {{
                     include(

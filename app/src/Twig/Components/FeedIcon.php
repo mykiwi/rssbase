@@ -16,6 +16,9 @@ final class FeedIcon
 {
     public ?string $url = null;
 
+    /** 16 pixels instead of 20, as tall as a line of the address of an article. */
+    public bool $small = false;
+
     public function __construct(
         private readonly ImageAddress $images,
     ) {}

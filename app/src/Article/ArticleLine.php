@@ -22,4 +22,26 @@ final readonly class ArticleLine
         public FeedOfLine $feed,
         public ReadingState $state,
     ) {}
+
+    /**
+     * The address of the article after its host, which the icon of the site stands for: "/2026/12/a-post?p=3".
+     */
+    public function path(): ?string
+    {
+        $parts = null === $this->url ? false : parse_url($this->url);
+        if (false === $parts) {
+            return null;
+        }
+
+        $query = $parts['query'] ?? null;
+
+        return rawurldecode(($parts['path'] ?? '/') . (null === $query ? '' : "?{$query}"));
+    }
+
+    public function host(): ?string
+    {
+        $host = null === $this->url ? null : parse_url($this->url, \PHP_URL_HOST);
+
+        return \is_string($host) ? preg_replace('/^www\./', replacement: '', subject: $host) : null;
+    }
 }
