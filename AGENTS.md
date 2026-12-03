@@ -1,7 +1,7 @@
 # Project
 
-RssBase is an RSS reader built on AT Protocol: login and user data (subscriptions, read state, favorites) live in the user's PDS through an open lexicon,
-so switching readers loses nothing. Open to any AT Protocol account, social layer later. Vision: [`forge/vision.md`](forge/vision.md). Glossary of the interface: [`forge/glossaire.md`](forge/glossaire.md).
+RssBase is an RSS reader built on AT Protocol: login and user data (subscriptions, favorites) live in the user's PDS through an open lexicon,
+so switching readers loses neither. The read state stays in RssBase. Open to any AT Protocol account, social layer later. Vision: [`forge/vision.md`](forge/vision.md). Glossary of the interface: [`forge/glossaire.md`](forge/glossaire.md).
 
 ## Stack
 
@@ -100,7 +100,7 @@ Run them from the repository root, through the dev shell:
 ## Domain rules
 
 - No captive data: user data belongs in the PDS or an AT Protocol space. The local database is allowed only as temporary storage with an export and a
-  planned migration.
+  planned migration. The read state is the one lasting exception (principle 1 of the vision): RssBase keeps it, without export or migration.
 - The lexicon is a public, versioned contract. Breaking changes need a new version, never a silent edit. Its schemas and their documentation, with
   the identity of a feed and the key of its record, are in `lexicons/`.
 - RssBase reads the followed feeds once for all their readers, in the worker of Messenger: each hour on the beat of `App\Feed\Refresh\FeedSchedule`,
@@ -108,18 +108,22 @@ Run them from the repository root, through the dev shell:
   not read for 2 hours at the opening of a page, "Refresh"). One worker consumes `async feeds_now scheduler_default feeds` in that order, so a
   reading that a reader waits for passes before the hourly ones. The articles are public content of the sites, shared by their readers, never user data: their rows live in the `article`
   table, their contents in one SQLite file per feed in `ARTICLES_DIR` (`App\Article\ArticleBodies`). `account_feed` is an index of the
-  subscriptions of each account, rebuilt from its PDS and its library at each opening of "Articles", of a feed or of "Subscriptions": the lists join it, so an
+  subscriptions of each account, rebuilt from its PDS and its library at each opening of "Articles", of a feed, of "History" or of "Subscriptions": the lists join it, so an
   account sees only the articles of its feeds.
 - The content of an article reaches a page only through `App\Article\ArticleContent`, which cleans it, and its images only through the signed
   relay `/images`: the browser of a reader contacts no site but RssBase, YouTube and Vimeo.
-- Subscriptions are public by default and can be switched to private per feed. Read state and favorites are private, stored in spaces. A private
+- Subscriptions are public by default and can be switched to private per feed. Favorites are private, stored in spaces. A private
   subscription lives in the library of the account (`App\Subscription\Store`). When the PDS serves no spaces (`App\AtProto\Space\SpaceProbe`, a request
   without a token), it lives in the `private_subscription` table, which exports as OPML and moves to the library at the first login that grants it
   (`App\EventListener\SpaceAccessOnLoginListener`). A change of visibility writes the new copy before it deletes the old one, and a visit deletes the
   public copy of a private subscription (`App\Subscription\VisibilityChange`). `account_feed` keeps the place of each subscription: a session that may
   not read the library keeps its feeds, and a login that refuses it removes them. A feed followed in private is erased with its articles once nobody
   follows it (`App\Feed\Refresh\ForgottenFeeds`), and the logs of the HTTP client hold no address of a site (`App\Log\RedactSiteAddress`).
-- Read state is one cursor per feed (date of the last seen article), not a flag per article.
+- Read state is a mark per article, private to the account, kept in RssBase and never written to the PDS. An article of a followed feed is unread
+  (a row of `unread_article`), read (a row of `read_article`, with the date of reading that orders the history), or older than the subscription
+  (neither). A new article becomes unread for the accounts of the index of its feed, a feed that enters the index brings unread its
+  `feed.entry_count` most recent articles, and the rows stay when the account leaves the feed: the lists and the counters join `account_feed`.
+  `App\Article\ReadState` moves the rows; opening an article, or its original through `/articles/{id}/original`, marks it read.
 - Feeds display chronologically. No ranking algorithm.
 
 ## Pitfalls
