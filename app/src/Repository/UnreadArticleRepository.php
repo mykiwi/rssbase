@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Article\ArticleLine;
+use App\Article\ArticlePage;
+use App\Article\ListCursor;
 use App\AtProto\Identity\Did;
 use App\Entity\UnreadArticle;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -16,9 +19,37 @@ use Symfony\Component\Uid\Uuid;
  */
 final class UnreadArticleRepository extends ServiceEntityRepository
 {
+    use ReadsArticleLines;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, UnreadArticle::class);
+    }
+
+    /**
+     * A page of the unread articles of the account (ReadsArticleLines). The rows of a feed that the account left stay,
+     * out of the list.
+     *
+     * @return list<ArticleLine>
+     */
+    public function findLines(
+        Did $did,
+        ?ListCursor $before,
+        ?ListCursor $after,
+        int $limit = ArticlePage::SIZE + 1,
+    ): array {
+        return $this->pageOf('unread_article', static fn(string $place, string $order): string => <<<SQL
+            SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
+                feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url
+            FROM account
+            JOIN unread_article ON unread_article.account_id = account.account_id
+            JOIN account_feed ON account_feed.account_id = account.account_id
+                AND account_feed.feed_id = unread_article.feed_id
+            JOIN article ON article.article_id = unread_article.article_id
+            JOIN feed ON feed.feed_id = unread_article.feed_id
+            WHERE account.did = :did {$place}
+            {$order} LIMIT {$limit}
+            SQL, ['did' => $did->value], $before, $after);
     }
 
     /**
@@ -42,10 +73,54 @@ final class UnreadArticleRepository extends ServiceEntityRepository
                 FROM article JOIN account_feed ON account_feed.feed_id = article.feed_id
                 WHERE article.article_id IN (:ids)
                 ON CONFLICT (account_id, article_id) DO NOTHING
-                SQL, ['ids' => array_map(
-                static fn(Uuid $id): string => $id->toBinary(),
-                $ids,
-            )], ['ids' => ArrayParameterType::BINARY]);
+                SQL, ['ids' => self::binary($ids)], ['ids' => ArrayParameterType::BINARY]);
+    }
+
+    /**
+     * The read articles of the account among these become unread again.
+     *
+     * @param list<Uuid> $ids
+     *
+     * @return list<Uuid> the articles that became unread
+     */
+    public function addRead(Did $did, array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $moved = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchFirstColumn(<<<'SQL'
+                INSERT INTO unread_article (account_id, article_id, feed_id, published_at)
+                SELECT read_article.account_id, read_article.article_id, read_article.feed_id,
+                    read_article.published_at
+                FROM account JOIN read_article ON read_article.account_id = account.account_id
+                WHERE account.did = :did AND read_article.article_id IN (:ids)
+                ON CONFLICT (account_id, article_id) DO NOTHING
+                RETURNING article_id
+                SQL, ['did' => $did->value, 'ids' => self::binary($ids)], ['ids' => ArrayParameterType::BINARY]);
+
+        return array_map(static fn(mixed $id): Uuid => Uuid::fromBinary(\is_string($id) ? $id : ''), $moved);
+    }
+
+    /**
+     * @param list<Uuid> $ids
+     */
+    public function remove(Did $did, array $ids): void
+    {
+        if ([] === $ids) {
+            return;
+        }
+
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(<<<'SQL'
+                DELETE FROM unread_article
+                WHERE account_id = (SELECT account_id FROM account WHERE did = :did) AND article_id IN (:ids)
+                SQL, ['did' => $did->value, 'ids' => self::binary($ids)], ['ids' => ArrayParameterType::BINARY]);
     }
 
     /**
@@ -82,5 +157,15 @@ final class UnreadArticleRepository extends ServiceEntityRepository
                 )
                 ON CONFLICT (account_id, article_id) DO NOTHING
                 SQL, ['keys' => $feedKeys, 'did' => $did->value], ['keys' => ArrayParameterType::STRING]);
+    }
+
+    /**
+     * @param list<Uuid> $ids
+     *
+     * @return list<string>
+     */
+    private static function binary(array $ids): array
+    {
+        return array_map(static fn(Uuid $id): string => $id->toBinary(), $ids);
     }
 }

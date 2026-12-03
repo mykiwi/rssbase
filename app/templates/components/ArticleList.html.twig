@@ -41,7 +41,17 @@
         </twig:ui:Alert>
     {% endif %}
 
-    {% if page.lines is empty and not before and not after %}
+    {% if page.lines is empty and not before and not after and not feed and this.hasArticles %}
+        <twig:ui:Empty class="border border-dotted" data-test="articles-all-read">
+            <twig:ui:Empty:Header>
+                <twig:ui:Empty:Media variant="icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </twig:ui:Empty:Media>
+                <twig:ui:Empty:Title><h2>{{ 'articles.all_read.title'|trans }}</h2></twig:ui:Empty:Title>
+                <twig:ui:Empty:Description>{{ 'articles.all_read.text'|trans }}</twig:ui:Empty:Description>
+            </twig:ui:Empty:Header>
+        </twig:ui:Empty>
+    {% elseif page.lines is empty and not before and not after %}
         {% set following = this.followsAFeed %}
         <twig:ui:Empty class="border border-dotted" data-test="{{ following ? 'articles-waiting' : 'articles-empty' }}">
             <twig:ui:Empty:Header>
@@ -81,7 +91,7 @@
                                 <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
                             {% endif %}
                             {% if line.url %}
-                                <a href="{{ line.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'articles.original.label'|trans({title: line.title}) }}" class="{{ meta_link }} gap-1" data-test="article-original">{{ 'articles.original.text'|trans }} <span aria-hidden="true">↗</span></a>
+                                <a href="{{ path('article_original', {id: line.place.id.toRfc4122}) }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'articles.original.label'|trans({title: line.title}) }}" class="{{ meta_link }} gap-1" data-test="article-original">{{ 'articles.original.text'|trans }} <span aria-hidden="true">↗</span></a>
                             {% endif %}
                         </twig:ui:Item:Description>
                     </twig:ui:Item:Content>

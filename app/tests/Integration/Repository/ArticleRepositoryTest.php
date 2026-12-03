@@ -11,6 +11,7 @@ use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
 use App\Repository\AccountRepository;
 use App\Repository\ArticleRepository;
+use App\Repository\UnreadArticleRepository;
 use App\Tests\GetsServices;
 use App\Tests\Integration\AddsArticles;
 use App\Tests\Integration\ResetsTheReading;
@@ -38,7 +39,7 @@ final class ArticleRepositoryTest extends KernelTestCase
         self::addArticles(self::NOT_FOLLOWED, count: 10, from: '2026-11-02 00:00:00', prefix: 'C');
     }
 
-    public function testThePagesHoldTheArticlesOfTheFollowedFeedsOnceTheMostRecentFirst(): void
+    public function testThePagesHoldTheUnreadArticlesOfTheFollowedFeedsOnceTheMostRecentFirst(): void
     {
         $first = $this->older(null);
         $second = $this->older($first->older);
@@ -76,8 +77,7 @@ final class ArticleRepositoryTest extends KernelTestCase
         static::assertNotNull($second->newer);
 
         $back = ArticlePage::newerThan(
-            self::service(ArticleRepository::class)
-                ->findLines(self::did(), feedKey: null, before: null, after: $second->newer),
+            self::service(UnreadArticleRepository::class)->findLines(self::did(), before: null, after: $second->newer),
             $second->newer,
         );
 
@@ -107,8 +107,7 @@ final class ArticleRepositoryTest extends KernelTestCase
     private function older(?ListCursor $before): ArticlePage
     {
         return ArticlePage::olderThan(
-            self::service(ArticleRepository::class)
-                ->findLines(self::did(), feedKey: null, before: $before, after: null),
+            self::service(UnreadArticleRepository::class)->findLines(self::did(), $before, after: null),
             $before,
         );
     }

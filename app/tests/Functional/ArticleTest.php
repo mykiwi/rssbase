@@ -33,7 +33,7 @@ final class ArticleTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="article-feed"]', text: 'The Blog');
         self::assertSelectorTextSame('[data-test="article-author"]', text: 'By Ada');
         self::assertSelectorTextSame('[data-test="article-reading-time"]', text: '1 min read');
-        static::assertStringContainsString('https://blog.fake.test/posts/1', $this->attributeOf(
+        static::assertStringEndsWith('/original', $this->attributeOf(
             '[data-test="article-original"]',
             attribute: 'href',
         ));
@@ -83,9 +83,26 @@ final class ArticleTest extends WebTestCase
         $ids = self::addArticles('https://other.fake.test/feed.xml', count: 1, from: '2026-11-24 10:00:00');
         $this->signInAndFollow();
 
-        $this->client->request('GET', uri: \sprintf('/articles/%s', $ids[0]->toRfc4122()));
+        foreach (['/articles/%s', '/articles/%s/original'] as $page) {
+            $this->client->request('GET', uri: \sprintf($page, $ids[0]->toRfc4122()));
 
-        self::assertResponseStatusCodeSame(404);
+            self::assertResponseStatusCodeSame(404);
+        }
+    }
+
+    public function testTheOriginalOfAnArticleSendsToItsSiteAndMarksItRead(): void
+    {
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        $ids = self::addArticles(self::BLOG, count: 1, from: '2026-11-24 10:00:00');
+        $this->signInAndFollow();
+        $this->client->followRedirects(false);
+
+        $this->client->request('GET', uri: \sprintf('/articles/%s/original', $ids[0]->toRfc4122()));
+
+        self::assertResponseRedirects(self::BLOG . '#0', expectedCode: 302);
+        $this->client->request('GET', uri: '/feeds');
+        self::assertSelectorExists('[data-test="articles-all-read"]');
     }
 
     public function testAnArticleIsNotFoundAfterTheUnsubscriptionFromItsFeed(): void

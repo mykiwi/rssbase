@@ -42,7 +42,8 @@ final class FullArticleTest extends WebTestCase
             $again->crawler()->filter('[data-test="article-content"]')->text(),
         );
         static::assertCount(1, array_keys(FakeAtProtoNetwork::requests(), 'GET ' . self::PAGE, strict: true));
-        $this->client->request('GET', uri: '/feeds');
+        // The article is read now: the page of its feed still lists it.
+        $this->client->request('GET', uri: '/feeds/' . self::feedAddress(self::BLOG)->recordKey());
         self::assertSelectorTextSame('[data-test="article-reading-time"]', text: '4 min read');
     }
 

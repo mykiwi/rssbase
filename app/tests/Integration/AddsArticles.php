@@ -8,6 +8,7 @@ use App\AtProto\Identity\Did;
 use App\Feed\FeedAddress;
 use App\Repository\AccountFeedRepository;
 use App\Repository\FeedRepository;
+use App\Repository\UnreadArticleRepository;
 use App\Subscription\Copies;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
@@ -49,7 +50,9 @@ trait AddsArticles
     }
 
     /**
-     * Articles of a feed, one an hour from $from on, the oldest first. A feed that no account follows is added.
+     * Articles of a feed, one an hour from $from on, the oldest first. A feed that no account follows is added. As
+     * after a reading, they become unread for the accounts that follow the feed, and the feed still publishes all its
+     * articles: an account that subscribes later finds them unread.
      *
      * @return list<Uuid> their ids, the oldest first
      */
@@ -81,6 +84,13 @@ trait AddsArticles
             ], ['id' => ParameterType::BINARY, 'identity' => ParameterType::BINARY]);
             $ids[] = $id;
         }
+
+        $connection->executeStatement('UPDATE feed SET entry_count = (SELECT count(*) FROM article WHERE feed_id = :feed) WHERE feed_id = :feed', [
+            'feed' => $feedId,
+        ]);
+        $unread = self::getContainer()->get(UnreadArticleRepository::class);
+        static::assertInstanceOf(UnreadArticleRepository::class, $unread);
+        $unread->addArrivals($ids);
 
         return $ids;
     }

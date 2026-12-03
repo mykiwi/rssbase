@@ -6,7 +6,6 @@ namespace App\Repository;
 
 use App\Article\ArticleLine;
 use App\Article\ArticlePage;
-use App\Article\FeedOfLine;
 use App\Article\Full\FullArticle;
 use App\Article\Full\FullState;
 use App\Article\ListCursor;
@@ -26,6 +25,8 @@ use Symfony\Component\Uid\Uuid;
  */
 final class ArticleRepository extends ServiceEntityRepository
 {
+    use ReadsArticleLines;
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly UnreadArticleRepository $unread,
@@ -122,63 +123,47 @@ final class ArticleRepository extends ServiceEntityRepository
     }
 
     /**
-     * A page of the articles of the feeds that the account follows, or of one of them. Without $after, the most
-     * recent first, older than $before; with it, the oldest first, newer than $after. One more line than a page tells
-     * whether another page follows. A limit of one gives the article next to the cursor.
-     *
-     * The list of all the feeds takes the first lines of each feed, through its index, then merges them: the sort
-     * stays as small as a page per feed, whatever the number of articles of the feeds.
+     * A page of the articles of a feed that the account follows (ReadsArticleLines).
      *
      * @return list<ArticleLine>
      */
     public function findLines(
         Did $did,
-        ?string $feedKey,
+        string $feedKey,
         ?ListCursor $before,
         ?ListCursor $after,
         int $limit = ArticlePage::SIZE + 1,
     ): array {
-        $newer = null !== $after;
-        $cursor = $after ?? $before;
-        $order = $newer ? 'ASC' : 'DESC';
-        $place = null === $cursor
-            ? ''
-            : \sprintf('AND (top.published_at, top.article_id) %s (:at, :id)', $newer ? '>' : '<');
-        $feed = null === $feedKey ? '' : 'AND feed.record_key = :feed';
+        return $this->pageOf('article', static fn(string $place, string $order): string => <<<SQL
+            SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
+                feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url
+            FROM account
+            JOIN account_feed ON account_feed.account_id = account.account_id
+            JOIN feed ON feed.feed_id = account_feed.feed_id
+            JOIN article ON article.feed_id = feed.feed_id
+            WHERE account.did = :did AND feed.record_key = :feed {$place}
+            {$order} LIMIT {$limit}
+            SQL, ['did' => $did->value, 'feed' => $feedKey], $before, $after);
+    }
 
-        $rows = $this
+    /**
+     * Whether a feed that the account follows has an article: when none is unread, everything is read.
+     */
+    public function hasArticles(Did $did): bool
+    {
+        return false !== $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAllAssociative(
-                <<<SQL
-                    SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
-                        feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url
-                    FROM account
+            ->fetchOne(
+                <<<'SQL'
+                    SELECT 1 FROM account
                     JOIN account_feed ON account_feed.account_id = account.account_id
-                    JOIN feed ON feed.feed_id = account_feed.feed_id
-                    JOIN article ON article.rowid IN (
-                        SELECT top.rowid FROM article AS top
-                        WHERE top.feed_id = account_feed.feed_id {$place}
-                        ORDER BY top.published_at {$order}, top.article_id {$order}
-                        LIMIT {$limit}
-                    )
-                    WHERE account.did = :did {$feed}
-                    ORDER BY article.published_at {$order}, article.article_id {$order}
-                    LIMIT {$limit}
+                    JOIN article ON article.feed_id = account_feed.feed_id
+                    WHERE account.did = :did
+                    LIMIT 1
                     SQL,
-                array_filter(
-                    [
-                        'did' => $did->value,
-                        'feed' => $feedKey,
-                        'at' => $cursor?->publishedAt,
-                        'id' => $cursor?->id->toBinary(),
-                    ],
-                    static fn(mixed $value): bool => null !== $value,
-                ),
-                ['at' => Types::DATETIME_IMMUTABLE, 'id' => ParameterType::BINARY],
+                ['did' => $did->value],
             );
-
-        return array_map(self::line(...), $rows);
     }
 
     /**
@@ -273,23 +258,5 @@ final class ArticleRepository extends ServiceEntityRepository
                 'minutes' => $readingMinutes,
                 'id' => $id->toBinary(),
             ], ['id' => ParameterType::BINARY]);
-    }
-
-    /**
-     * @param array<string, mixed> $row
-     */
-    private static function line(array $row): ArticleLine
-    {
-        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string} $row */
-        return new ArticleLine(
-            new ListCursor(
-                new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
-                Uuid::fromBinary($row['article_id']),
-            ),
-            $row['title'],
-            $row['url'],
-            $row['reading_minutes'],
-            new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url']),
-        );
     }
 }

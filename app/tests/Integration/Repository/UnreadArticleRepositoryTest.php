@@ -49,6 +49,7 @@ final class UnreadArticleRepositoryTest extends KernelTestCase
     public function testAFeedNeverReadBringsNothingBeforeItsFirstReading(): void
     {
         self::addArticles(self::FEED, count: 2, from: '2026-11-20 10:00');
+        self::lastReadingFound(null);
 
         self::followInTheIndex(self::READER, [self::FEED => null]);
 
@@ -77,12 +78,13 @@ final class UnreadArticleRepositoryTest extends KernelTestCase
         static::assertSame([$articles[1]->toRfc4122()], self::unread());
 
         $published = self::addArticles(self::FEED, count: 1, from: '2026-11-21 10:00', prefix: 'While away');
+        self::lastReadingFound(2);
         self::followInTheIndex(self::READER, [self::FEED => null]);
 
         static::assertSame([$published[0]->toRfc4122(), $articles[1]->toRfc4122()], self::unread());
     }
 
-    private static function lastReadingFound(int $entries): void
+    private static function lastReadingFound(?int $entries): void
     {
         self::service(Connection::class)->executeStatement('UPDATE feed SET entry_count = ?', [$entries]);
     }

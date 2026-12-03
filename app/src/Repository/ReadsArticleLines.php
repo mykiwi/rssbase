@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\Article\ArticleLine;
+use App\Article\FeedOfLine;
+use App\Article\ListCursor;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Types\Types;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * The pages of a list of articles, which each repository selects in its own table. Without $after, the most recent
+ * first, older than $before; with it, the oldest first, newer than $after. One more line than a page tells whether
+ * another page follows. A limit of one gives the article next to the cursor.
+ *
+ * @require-extends \Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository
+ */
+trait ReadsArticleLines
+{
+    /**
+     * @param string                                         $table      the table whose date and id order the list
+     * @param \Closure(string $place, string $order): string $statement  the SELECT of the columns of a line, with the
+     *                                                                   condition of the cursor, the ORDER BY, then
+     *                                                                   its LIMIT
+     * @param array<string, mixed>                           $parameters
+     *
+     * @return list<ArticleLine>
+     */
+    private function pageOf(
+        string $table,
+        \Closure $statement,
+        array $parameters,
+        ?ListCursor $before,
+        ?ListCursor $after,
+    ): array {
+        $newer = null !== $after;
+        $cursor = $after ?? $before;
+        $direction = $newer ? 'ASC' : 'DESC';
+        $place = null === $cursor
+            ? ''
+            : \sprintf('AND (%1$s.published_at, %1$s.article_id) %2$s (:at, :id)', $table, $newer ? '>' : '<');
+        $order = "ORDER BY {$table}.published_at {$direction}, {$table}.article_id {$direction}";
+
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(
+                $statement($place, $order),
+                null === $cursor
+                    ? $parameters
+                    : [...$parameters, 'at' => $cursor->publishedAt, 'id' => $cursor->id->toBinary()],
+                ['at' => Types::DATETIME_IMMUTABLE, 'id' => ParameterType::BINARY],
+            );
+
+        return array_map(self::line(...), $rows);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function line(array $row): ArticleLine
+    {
+        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string} $row */
+        return new ArticleLine(
+            new ListCursor(
+                new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
+                Uuid::fromBinary($row['article_id']),
+            ),
+            $row['title'],
+            $row['url'],
+            $row['reading_minutes'],
+            new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url']),
+        );
+    }
+}

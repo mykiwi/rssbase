@@ -31,7 +31,7 @@
                 {% endif %}
             </p>
             {% if line.url %}
-                <twig:ui:Button as="a" variant="link" size="sm" href="{{ line.url }}" target="_blank" rel="noopener noreferrer" class="mt-1 px-0" data-test="article-original">{{ 'article.original'|trans }} <span aria-hidden="true">↗</span></twig:ui:Button>
+                <twig:ui:Button as="a" variant="link" size="sm" href="{{ path('article_original', {id: line.place.id.toRfc4122}) }}" target="_blank" rel="noopener noreferrer" class="mt-1 px-0" data-test="article-original">{{ 'article.original'|trans }} <span aria-hidden="true">↗</span></twig:ui:Button>
             {% endif %}
         </header>
 

@@ -51,7 +51,10 @@ final class ArticlesTest extends WebTestCase
         static::assertSame('2026-11-23T10:00:00Z', $older->filter('time')->attr('datetime'));
         static::assertSame('1 min read', $older->filter('[data-test="article-reading-time"]')->text());
         static::assertSame('_blank', $older->filter('[data-test="article-original"]')->attr('target'));
-        static::assertSame('https://blog.fake.test/1', $older->filter('[data-test="article-original"]')->attr('href'));
+        static::assertMatchesRegularExpression(
+            '#^/articles/[0-9a-f-]{36}/original$#',
+            (string) $older->filter('[data-test="article-original"]')->attr('href'),
+        );
         static::assertCount(
             0,
             $crawler->filter('[data-test="article"]')->eq(0)->filter('[data-test="article-reading-time"]'),
@@ -75,6 +78,30 @@ final class ArticlesTest extends WebTestCase
         $this->signInAndFollow();
 
         self::assertSelectorTextSame('[data-test="articles-waiting"] h2', text: 'Your articles are on their way');
+    }
+
+    public function testAnOpenedArticleLeavesArticlesUntilEverythingIsRead(): void
+    {
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        self::addArticles(self::BLOG, count: 2, from: '2026-11-24 10:00:00');
+        $this->signInAndFollow();
+
+        $this->client->clickLink('Article 1');
+        $this->client->request('GET', uri: '/feeds');
+
+        static::assertSame(
+            ['Article 0'],
+            $this->client
+                ->getCrawler()
+                ->filter('[data-test="article-title"]')
+                ->each(static fn($title): string => $title->text()),
+        );
+
+        $this->client->clickLink('Article 0');
+        $this->client->request('GET', uri: '/feeds');
+
+        self::assertSelectorTextSame('[data-test="articles-all-read"] h2', text: 'Everything is read');
     }
 
     public function testThePagesOfArticlesGoBackAndForth(): void
