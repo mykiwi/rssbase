@@ -28,6 +28,7 @@ final class ReadStateBrowserTest extends PlaywrightTestCase
         $titles = $page->locator('[data-test="article-title"]');
         expect($titles)->toHaveCount(2);
         self::expectBadge($page, count: '2');
+        expect($page->getByRole('link', ['name' => 'Articles 2 unread articles', 'exact' => true]))->toBeVisible();
 
         $page->getByRole('button', ['name' => 'Mark this page as read'])->click();
 
