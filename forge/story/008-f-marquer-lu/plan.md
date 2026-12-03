@@ -241,6 +241,15 @@ Tout se fait sur une branche, car un push sur `main` déploie. `castor qa` aprè
    - Fichiers : index des entités et migration si besoin ; résultats résumés dans ce plan.
    - Vérification : aucun `SCAN` sur `unread_article` ni `read_article` hors de la migration.
    - Commitable seule : oui, avec la migration d'index si elle change.
+   - Résultat du 2026-12-03, SQLite 3 sans `ANALYZE`, comme la production : une copie de la base de dev migrée, 3 comptes, 200 flux, 400 000 articles. Le compte mesuré suit les 200 flux, avec 3 000 non-lus et 50 000 lus ; un autre suit 50 flux avec 100 000 non-lus, un troisième en suit 20.
+     - Page des non-lus, première page et après un curseur : `idx_unread_article_account_published` pour l'ordre, puis une recherche par clé pour l'index, l'article et le flux ; 0,7 à 1,5 ms.
+     - Page d'un flux avec l'état : `idx_article_feed_published` avec le curseur, deux sous-requêtes sur les clés uniques `(compte, article)` ; 0,4 ms. Avant la story, la même page fusionnait les lignes de tête du flux et triait dans un B-tree temporaire : 1,4 ms. La requête n'a plus de fusion, puisqu'elle ne sert plus qu'à un flux.
+     - Historique : `idx_read_article_account_read` avec le curseur à trois colonnes ; 0,5 à 0,8 ms.
+     - Badge de « Articles », plafonné à 1 000 : `idx_unread_article_account_feed`, 1 ms, que le compte ait 3 000 ou 100 000 non-lus.
+     - Badges de « Abonnements » : un `GROUP BY` des lignes prenait 160 ms pour 100 000 non-lus, avec un B-tree temporaire. Remplacé par un compte par flux suivi, sur la plage de `idx_unread_article_account_feed` : 4 ms.
+     - Écritures : arrivée de 20 articles par `idx_account_feed_feed`, 1 ms ; abonnement à un flux de 2 000 articles, fenêtre sur `idx_article_feed_published`, 9 ms ; marquage et ouverture par les clés uniques, moins de 0,3 ms ; effacement des flux oubliés par `idx_*_feed`, 0,2 ms. Le `SCAN feed` de la sélection des flux oubliés existait avant la story.
+     - Mise en service : 540 000 lignes non lues (270 abonnements × 2 000 articles) en 12,7 s, le parcours de `account_feed` suivi d'un index de `article`. Six index à tenir sur `unread_article`, dont les deux que Doctrine ajoute pour les clés étrangères, `IDX_…(account_id)` et `IDX_…(article_id)`, qu'aucune requête n'utilise.
+     - Aucun `SCAN` sur `unread_article` ni `read_article`.
 
 10. [ ] **Navigateur et documentation**
     - Objectif : parcours complet et règles du projet à jour.
