@@ -6,7 +6,9 @@ namespace App\Feed\Refresh;
 
 use App\AtProto\Identity\Did;
 use App\Mercure\AccountListener;
+use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Exception\ExceptionInterface as MessengerException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
@@ -22,6 +24,8 @@ final readonly class Readings
         private MessageBusInterface $bus,
         private AccountListener $listener,
         private LoggerInterface $logger,
+        #[Autowire(service: 'doctrine.dbal.workers_connection')]
+        private Connection $queues,
     ) {}
 
     /**
@@ -36,9 +40,10 @@ final readonly class Readings
             $this->listener->open();
         }
 
-        foreach ($feedKeys as $feedKey) {
-            $this->dispatch(new RefreshFeed($feedKey, $announceTo), new TransportNamesStamp(['feeds_now']));
-        }
+        $this->dispatch(
+            array_map(static fn(string $feedKey): RefreshFeed => new RefreshFeed($feedKey, $announceTo), $feedKeys),
+            new TransportNamesStamp(['feeds_now']),
+        );
     }
 
     /**
@@ -48,20 +53,35 @@ final readonly class Readings
      */
     public function hourly(array $feedKeys): void
     {
-        foreach ($feedKeys as $feedKey) {
-            $this->dispatch(new RefreshFeed($feedKey), new DisableMonitoringStamp());
-        }
+        $this->dispatch(
+            array_map(static fn(string $feedKey): RefreshFeed => new RefreshFeed($feedKey), $feedKeys),
+            new DisableMonitoringStamp(),
+        );
     }
 
-    private function dispatch(RefreshFeed $refresh, TransportNamesStamp|DisableMonitoringStamp $stamp): void
+    /**
+     * The queues are in the SQLite database of the workers, where each message alone is a transaction that waits for
+     * the disk: 600 messages take 12 s one by one, and 0.3 s in one transaction. A message that fails leaves the others.
+     *
+     * @param list<RefreshFeed> $refreshes
+     */
+    private function dispatch(array $refreshes, TransportNamesStamp|DisableMonitoringStamp $stamp): void
     {
-        try {
-            $this->bus->dispatch($refresh, [$stamp]);
-        } catch (MessengerException $exception) {
-            $this->logger->warning('A reading of a feed did not start.', [
-                'feed' => $refresh->feedKey,
-                'exception' => $exception,
-            ]);
+        if ([] === $refreshes) {
+            return;
         }
+
+        $this->queues->transactional(function () use ($refreshes, $stamp): void {
+            foreach ($refreshes as $refresh) {
+                try {
+                    $this->bus->dispatch($refresh, [$stamp]);
+                } catch (MessengerException $exception) {
+                    $this->logger->warning('A reading of a feed did not start.', [
+                        'feed' => $refresh->feedKey,
+                        'exception' => $exception,
+                    ]);
+                }
+            }
+        });
     }
 }
