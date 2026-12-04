@@ -43,11 +43,22 @@ Run them from the repository root, through the dev shell:
   for the Prometheus of `infra/observability/`.
   Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`), whose
   `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. Without a DSN (dev, CI), the SDK sends nothing. The entries
-  of the logs that lead to an error go there too, as logs of Sentry with their level, their channel and their context (DIDs, handles,
-  addresses): a `fingers_crossed` handler keeps the last 50 entries of a request or of a message of the worker, outside the channel
-  `deprecation`, and sends them at the first error, then every entry until the end of that request or message. Without an error, Sentry
-  receives none. The SDK sends them at the end of the request and after each message of the worker (`App\EventListener\SendLogsToSentry`),
-  except an entry that carries an exception, which is an event already. The errors that the code logs on the channel `app` also become events, without their context. The 4xx answers do not:
+  of the logs from the level info go there too, outside the channel `deprecation`, as logs of Sentry with their level, their channel and
+  their context (DIDs, handles), except an entry that carries an exception, which is an event already. The SDK sends them at the end of the
+  request and of each message of the worker, and those the worker writes between two messages after each message
+  (`App\EventListener\SendLogsToSentry`). The router logs the address of a request without its query (`App\Log\RedactRequestQuery`).
+  Every request, command and message of the worker is a transaction, with the spans of Doctrine (without the parameters of the queries),
+  the cache, Twig and the HTTP client: the bundle traces the requests and the commands, `App\EventListener\TraceWorkerMessages` the
+  messages, each in its own scope (`isolate_context_by_message`). A span of the HTTP client leaves out the address of a site
+  (`App\Log\RedactSiteAddressInSpans`), no header of an answer is kept, nor the headers that give the address of the visitor, and no
+  request of RssBase carries the headers `sentry-trace` and `baggage`. The counters `feed.reading`, by `result` (`changed`,
+  `unchanged`, `unreachable`, `unreadable`, `not_found`), `article.arrival` and `http.client.request`, by `client` (`atproto`, `feed`,
+  `image`: every request of `App\AtProto\BoundedHttpClient`), count the readings of the feeds, their new articles and the HTTP calls.
+  Each minute, `App\Metrics\RecordGauges` gives the gauges `account.count` (the accounts that signed in once), `account.connected`
+  (the accounts seen in the last hour, as the date of a visit is written once an hour at most) and `feed.count`, by `state` (`ok` or
+  the failure), of the feeds read for an account seen in 30 days. Sentry checks the home page every minute (an uptime monitor of the
+  project).
+  The errors that the code logs on the channel `app` also become events, without their context. The 4xx answers do not:
   `ignore_exceptions` leaves out every `HttpExceptionInterface`, so a 5xx thrown as an `HttpException` would be left out as well. Each event
   carries the commit of the build (`SENTRY_RELEASE`, written by `infra/packages/app.nix`). `/admin/sentry`, for the accounts of `ADMIN_DIDS`, shows the state and the version, and
   triggers an exception, a failure in the worker and a logged error.
