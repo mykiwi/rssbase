@@ -9,8 +9,6 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\Repository\OpmlImportRepository;
 use App\Repository\OpmlReviewRepository;
-use App\Subscription\Subscription;
-use App\Subscription\Subscriptions;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -22,7 +20,7 @@ final readonly class Imports
     public function __construct(
         private OpmlImportRepository $imports,
         private OpmlReviewRepository $lines,
-        private Subscriptions $subscriptions,
+        private FollowedKeys $followed,
         private ImportQueue $queue,
         private ClockInterface $clock,
     ) {}
@@ -54,10 +52,7 @@ final readonly class Imports
             return Deposit::NoFeed;
         }
 
-        $followed = array_flip(array_map(
-            static fn(Subscription $subscription): string => $subscription->key(),
-            $this->subscriptions->of($did)->subscriptions,
-        ));
+        $followed = $this->followed->of($did);
         $feeds = array_values(array_filter(
             $file->feeds,
             static fn(OpmlFeed $feed): bool => !\array_key_exists($feed->address->recordKey(), $followed),

@@ -58,6 +58,26 @@ final readonly class AccountFeedRows
     }
 
     /**
+     * The keys of the feeds that the index of the account holds: those of its library too, which a session without
+     * the access to the library does not read.
+     *
+     * @return list<string>
+     */
+    public function keysOf(Did $did): array
+    {
+        /** @var list<string> */
+        return $this->connection->fetchFirstColumn(
+            <<<'SQL'
+                SELECT feed.record_key FROM account
+                JOIN account_feed ON account_feed.account_id = account.account_id
+                JOIN feed ON feed.feed_id = account_feed.feed_id
+                WHERE account.did = :did
+                SQL,
+            ['did' => $did->value],
+        );
+    }
+
+    /**
      * The subscriptions that an import wrote enter the index of the account without unread articles: the articles that
      * the first reading of their feeds found are older than the subscription. A visit that reads them afterwards finds
      * them indexed, and adds nothing either.

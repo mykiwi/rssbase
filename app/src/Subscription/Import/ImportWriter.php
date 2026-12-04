@@ -15,8 +15,6 @@ use App\Repository\OpmlImportSummaryRepository;
 use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\LibraryState;
 use App\Subscription\Place;
-use App\Subscription\Subscription;
-use App\Subscription\Subscriptions;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -39,7 +37,7 @@ final readonly class ImportWriter
     public function __construct(
         private OpmlImportLineRepository $lines,
         private OpmlImportSummaryRepository $imports,
-        private Subscriptions $subscriptions,
+        private FollowedKeys $followedKeys,
         private ImportedSubscriptions $imported,
         private ClockInterface $clock,
     ) {}
@@ -97,10 +95,7 @@ final readonly class ImportWriter
      */
     private function writeLines(Did $did, array $ready): void
     {
-        $followed = array_flip(array_map(
-            static fn(Subscription $subscription): string => $subscription->key(),
-            $this->subscriptions->of($did)->subscriptions,
-        ));
+        $followed = $this->followedKeys->of($did);
         $new = [];
         $already = [];
         foreach ($ready as $line) {
