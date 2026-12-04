@@ -58,6 +58,22 @@ final class ImportWritingTest extends WebTestCase
         );
     }
 
+    public function testAWriteWhoseAnswerIsLostCountsWhatThePdsKept(): void
+    {
+        $this->signIn();
+        $this->importOpml('<outline text="A" xmlUrl="https://blog-a.fake.test/feed.xml"/>');
+        $this->startImport();
+        // The PDS applies the writes, but its answer never comes back.
+        FakeRepository::loseAnswerOf(1);
+
+        $page = $this->write();
+        $this->client->request('GET', uri: '/subscriptions');
+
+        static::assertSame('Import done', $page->filter('h1')->text());
+        static::assertSame('1 feed followed in public', $page->filter('[data-test="import-summary-public"]')->text());
+        static::assertSame(0, (int) self::connection()->fetchOne('SELECT COUNT(*) FROM unread_article'));
+    }
+
     public function testAnAccountThatDoesNotAnswerKeepsTheLinesAndSaysSo(): void
     {
         $this->signIn();

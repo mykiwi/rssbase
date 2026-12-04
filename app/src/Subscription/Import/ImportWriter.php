@@ -68,8 +68,8 @@ final readonly class ImportWriter
     private function writeReady(Did $did, array $ready): WriteOutcome
     {
         try {
-            if ([] !== $ready) {
-                $this->writeLines($did, $ready);
+            if ([] !== $ready && !$this->writeLines($did, $ready)) {
+                return WriteOutcome::Unreachable;
             }
         } catch (AccountNotFound|ProviderUnreachable) {
             return WriteOutcome::Unreachable;
@@ -87,13 +87,15 @@ final readonly class ImportWriter
     /**
      * @param non-empty-list<ReadyLine> $ready
      *
+     * @return bool false when a place kept only some of the lines, after a write whose answer did not come back
+     *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
      * @throws PrivateUnavailable
      * @throws SpaceRefused
      * @throws WriteRefused
      */
-    private function writeLines(Did $did, array $ready): void
+    private function writeLines(Did $did, array $ready): bool
     {
         $followed = $this->followedKeys->of($did);
         $new = [];
@@ -117,22 +119,26 @@ final readonly class ImportWriter
         }
 
         if ([] === $new) {
-            return;
+            return true;
         }
 
+        $complete = true;
         foreach ($this->imported->byPlace($did, $new) as $place => $lines) {
             $place = Place::from($place);
-            $this->imported->write($did, $place, $lines);
-            $this->lines->remove(array_map(static fn(ReadyLine $line): int => $line->id, $lines));
+            $written = $this->imported->write($did, $place, $lines);
+            $this->lines->remove(array_map(static fn(ReadyLine $line): int => $line->id, $written));
             $this->imports->countWritten(
                 $did,
                 $place,
-                \count($lines),
+                \count($written),
                 array_values(array_map(
                     static fn(ReadyLine $line): string => $line->key(),
-                    array_filter($lines, static fn(ReadyLine $line): bool => $line->failed),
+                    array_filter($written, static fn(ReadyLine $line): bool => $line->failed),
                 )),
             );
+            $complete = $complete && \count($written) === \count($lines);
         }
+
+        return $complete;
     }
 }

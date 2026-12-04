@@ -56,15 +56,46 @@ final readonly class ImportedSubscriptions
     /**
      * @param non-empty-list<ReadyLine> $lines
      *
+     * @return list<ReadyLine> the lines whose subscription the place holds now: all of them, or, when the answer of
+     *                         the write did not come back, those that the place kept all the same
+     *
      * @throws AccountNotFound
-     * @throws ProviderUnreachable
+     * @throws ProviderUnreachable when the place kept none of them, or did not answer when read again
      * @throws SpaceRefused
      * @throws WriteRefused
      */
-    public function write(Did $did, Place $place, array $lines): void
+    public function write(Did $did, Place $place, array $lines): array
     {
-        $subscriptions = array_map(static fn(ReadyLine $line): Subscription => $line->subscriptionIn($place), $lines);
-        $this->stores->of($place)->add($subscriptions);
-        $this->index->addImported($did, $subscriptions, $this->clock->now());
+        $store = $this->stores->of($place);
+        try {
+            $store->add(self::subscriptionsOf($lines, $place));
+        } catch (ProviderUnreachable $exception) {
+            // The PDS may have applied the writes before the answer was lost, as Subscriptions::subscribe() checks.
+            $kept = array_fill_keys(array_map(
+                static fn(Subscription $subscription): string => $subscription->key(),
+                $store->of($did),
+            ), value: true);
+            $lines = array_values(array_filter($lines, static fn(ReadyLine $line): bool => \array_key_exists(
+                $line->key(),
+                $kept,
+            )));
+            if ([] === $lines) {
+                throw $exception;
+            }
+        }
+
+        $this->index->addImported($did, self::subscriptionsOf($lines, $place), $this->clock->now());
+
+        return $lines;
+    }
+
+    /**
+     * @param non-empty-list<ReadyLine> $lines
+     *
+     * @return non-empty-list<Subscription>
+     */
+    private static function subscriptionsOf(array $lines, Place $place): array
+    {
+        return array_map(static fn(ReadyLine $line): Subscription => $line->subscriptionIn($place), $lines);
     }
 }
