@@ -39,6 +39,21 @@ final readonly class OpenImportLineHandler
             return;
         }
 
+        try {
+            $this->openAndRead($line, $address);
+        } catch (\Throwable $exception) {
+            // A line that the worker cannot open stays pending, goes again and fails again: the import would never end,
+            // and the account would never import again. It is written as a feed that does not answer.
+            $this->lines->markFailed($line->id, $address->recordKey(), FeedFailure::Unreadable);
+
+            throw $exception;
+        } finally {
+            $this->accounts->announce($message->account);
+        }
+    }
+
+    private function openAndRead(PendingLine $line, FeedAddress $address): void
+    {
         $opened = $this->open($address);
         $this->reading->apply($opened instanceof Reading ? $opened->document->kept : $address, $line->choice, $opened);
         if ($opened instanceof Reading && null !== $opened->feed) {
@@ -48,8 +63,6 @@ final readonly class OpenImportLineHandler
         if ($opened instanceof FeedFailure) {
             $this->lines->markFailed($line->id, $address->recordKey(), $opened);
         }
-
-        $this->accounts->announce($message->account);
     }
 
     private function open(FeedAddress $address): Reading|FeedFailure
