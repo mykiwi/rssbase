@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Subscription\Import;
 
 use App\AtProto\Identity\Did;
+use App\Repository\OpmlImportLineRepository;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Exception\ExceptionInterface as MessengerException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -16,9 +18,16 @@ use Zenstruck\Messenger\Monitor\Stamp\DisableMonitoringStamp;
  */
 final readonly class ImportQueue
 {
+    /**
+     * Seconds after which a line that the worker did not open goes again: its message was lost.
+     */
+    private const int LOST_AFTER = 600;
+
     public function __construct(
         private MessageBusInterface $bus,
         private LoggerInterface $logger,
+        private OpmlImportLineRepository $lines,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -36,5 +45,17 @@ final readonly class ImportQueue
                 ]);
             }
         }
+    }
+
+    /**
+     * Sends again the lines of the running import of the account that the worker should have opened by now.
+     */
+    public function sendAgain(Did $account): void
+    {
+        $now = $this->clock->now();
+        $this->send(
+            $this->lines->takeLost($account, $now->modify(\sprintf('-%d seconds', self::LOST_AFTER)), $now),
+            $account,
+        );
     }
 }

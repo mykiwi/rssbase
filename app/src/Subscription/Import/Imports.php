@@ -7,8 +7,8 @@ namespace App\Subscription\Import;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
-use App\Repository\OpmlImportLineRepository;
 use App\Repository\OpmlImportRepository;
+use App\Repository\OpmlReviewRepository;
 use App\Subscription\Subscription;
 use App\Subscription\Subscriptions;
 use Psr\Clock\ClockInterface;
@@ -21,7 +21,7 @@ final readonly class Imports
 {
     public function __construct(
         private OpmlImportRepository $imports,
-        private OpmlImportLineRepository $lines,
+        private OpmlReviewRepository $lines,
         private Subscriptions $subscriptions,
         private ImportQueue $queue,
         private ClockInterface $clock,

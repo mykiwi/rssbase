@@ -8,10 +8,11 @@ import { getComponent } from '@symfony/ux-live-component';
  * by rendering without this controller, once it waits for nothing, and renders a last time when the window of the
  * account ends, as a reading that no update announces would leave it waiting. The hub closes the stream before the
  * token of the page expires, and the browser opens it again: a render at each opening would read the page for as long
- * as the token lasts.
+ * as the token lasts. With an action, the component runs it instead of a plain render: the page of an import writes
+ * the feeds that the worker opened.
  */
 export default class extends Controller {
-    static values = { url: String, endsAt: Number };
+    static values = { url: String, endsAt: Number, action: String };
 
     async connect() {
         this.connected = true;
@@ -23,12 +24,16 @@ export default class extends Controller {
 
         this.component = component;
         this.source = new EventSource(this.urlValue, { withCredentials: true });
-        this.source.addEventListener('open', () => this.component.render(), { once: true });
+        this.source.addEventListener('open', () => this.refresh(), { once: true });
         this.source.addEventListener('message', () => {
             clearTimeout(this.pending);
-            this.pending = setTimeout(() => this.component.render(), 1000);
+            this.pending = setTimeout(() => this.refresh(), 1000);
         });
-        this.end = setTimeout(() => this.component.render(), Math.max(this.endsAtValue * 1000 - Date.now() + 1000, 0));
+        this.end = setTimeout(() => this.refresh(), Math.max(this.endsAtValue * 1000 - Date.now() + 1000, 0));
+    }
+
+    refresh() {
+        return this.actionValue ? this.component.action(this.actionValue) : this.component.render();
     }
 
     disconnect() {

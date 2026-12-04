@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\AtProto\Identity\Did;
+use App\Subscription\Subscription;
+use Doctrine\DBAL\Connection;
+
+/**
+ * The rows of the index of the subscriptions of an account (account_feed), as AccountFeedRepository rebuilds them at a
+ * visit and as an import adds them.
+ */
+final readonly class AccountFeedRows
+{
+    public function __construct(
+        private Connection $connection,
+        private FeedRepository $feeds,
+    ) {}
+
+    /**
+     * Writes the rows of the changed subscriptions, and marks the feeds that one of them follows in private.
+     *
+     * @param array<string, Subscription> $changed by the key of the feed
+     */
+    public function write(Did $did, array $changed): void
+    {
+        foreach (array_chunk($changed, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
+            $values = [];
+            foreach ($chunk as $subscription) {
+                array_push($values, $subscription->key(), $subscription->title, $subscription->copies->place()->value);
+            }
+
+            // The WHERE ends the SELECT: without it, SQLite would read ON CONFLICT as the constraint of a join.
+            $this->connection->executeStatement(
+                'WITH changed (record_key, title, place) AS (VALUES '
+                . implode(', ', array_fill(0, \count($chunk), value: '(?, ?, ?)'))
+                . <<<'SQL'
+                    )
+                    INSERT INTO account_feed (account_id, feed_id, title, place)
+                    SELECT account.account_id, feed.feed_id, changed.title, changed.place
+                    FROM changed JOIN feed ON feed.record_key = changed.record_key, account
+                    WHERE account.did = ?
+                    ON CONFLICT (account_id, feed_id) DO UPDATE SET title = excluded.title, place = excluded.place
+                    SQL,
+                [...$values, $did->value],
+            );
+        }
+
+        $private = array_keys(array_filter($changed, static fn(Subscription $subscription): bool => $subscription
+            ->copies
+            ->place()
+            ->isPrivate()));
+        if ([] !== $private) {
+            $this->feeds->markPrivate(array_map(strval(...), $private));
+        }
+    }
+
+    /**
+     * The subscriptions that an import wrote enter the index of the account without unread articles: the articles that
+     * the first reading of their feeds found are older than the subscription. A visit that reads them afterwards finds
+     * them indexed, and adds nothing either.
+     *
+     * @param list<Subscription> $subscriptions
+     */
+    public function addImported(Did $did, array $subscriptions, \DateTimeImmutable $now): void
+    {
+        $changed = [];
+        foreach ($subscriptions as $subscription) {
+            $changed[$subscription->key()] = $subscription;
+        }
+
+        $this->feeds->addMissing(
+            array_values(array_map(static fn(Subscription $subscription) => $subscription->feed, $changed)),
+            $now,
+        );
+        $this->connection->transactional(function () use ($did, $changed): void {
+            $this->write($did, $changed);
+        });
+    }
+}

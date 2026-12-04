@@ -14,7 +14,6 @@ use App\Subscription\Place;
 use App\Subscription\Subscription;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -27,6 +26,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
         ManagerRegistry $registry,
         private readonly FeedRepository $feeds,
         private readonly UnreadArticleRepository $unread,
+        private readonly AccountFeedRows $rows,
     ) {
         parent::__construct($registry, AccountFeed::class);
     }
@@ -85,7 +85,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
             $now,
         );
         $connection->transactional(function () use ($connection, $did, $changed, $entering, $left): void {
-            $this->write($connection, $did, $changed);
+            $this->rows->write($did, $changed);
             $this->unread->addRecentOf($did, array_map(strval(...), array_keys($entering)));
 
             if ([] !== $left) {
@@ -264,43 +264,5 @@ final class AccountFeedRepository extends ServiceEntityRepository
 
         /** @var array{record_key: string, title: string, site_url: ?string} $row */
         return new FollowedFeed($row['record_key'], $row['title'], $row['site_url']);
-    }
-
-    /**
-     * Writes the rows of the changed subscriptions, and marks the feeds that one of them follows in private.
-     *
-     * @param array<string, Subscription> $changed by the key of the feed
-     */
-    private function write(Connection $connection, Did $did, array $changed): void
-    {
-        foreach (array_chunk($changed, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
-            $values = [];
-            foreach ($chunk as $subscription) {
-                array_push($values, $subscription->key(), $subscription->title, $subscription->copies->place()->value);
-            }
-
-            // The WHERE ends the SELECT: without it, SQLite would read ON CONFLICT as the constraint of a join.
-            $connection->executeStatement(
-                'WITH changed (record_key, title, place) AS (VALUES '
-                . implode(', ', array_fill(0, \count($chunk), value: '(?, ?, ?)'))
-                . <<<'SQL'
-                    )
-                    INSERT INTO account_feed (account_id, feed_id, title, place)
-                    SELECT account.account_id, feed.feed_id, changed.title, changed.place
-                    FROM changed JOIN feed ON feed.record_key = changed.record_key, account
-                    WHERE account.did = ?
-                    ON CONFLICT (account_id, feed_id) DO UPDATE SET title = excluded.title, place = excluded.place
-                    SQL,
-                [...$values, $did->value],
-            );
-        }
-
-        $private = array_keys(array_filter($changed, static fn(Subscription $subscription): bool => $subscription
-            ->copies
-            ->place()
-            ->isPrivate()));
-        if ([] !== $private) {
-            $this->feeds->markPrivate(array_map(strval(...), $private));
-        }
     }
 }

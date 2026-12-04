@@ -23,7 +23,7 @@ final class OpmlImportRepository extends ServiceEntityRepository
 {
     public function __construct(
         ManagerRegistry $registry,
-        private readonly OpmlImportLineRepository $lines,
+        private readonly OpmlReviewRepository $lines,
     ) {
         parent::__construct($registry, OpmlImport::class);
     }
@@ -97,18 +97,16 @@ final class OpmlImportRepository extends ServiceEntityRepository
         $connection = $this->getEntityManager()->getConnection();
 
         return $connection->transactional(static function () use ($connection, $did, $now): array {
-            $import = $connection->fetchOne(
-                <<<'SQL'
-                    UPDATE opml_import SET state = :running
-                    WHERE state = :review AND account_id = (SELECT account_id FROM account WHERE did = :did)
-                    RETURNING opml_import_id
-                    SQL,
-                [
-                    'running' => ImportState::Running->value,
-                    'review' => ImportState::Review->value,
-                    'did' => $did->value,
-                ],
-            );
+            $import = $connection->fetchOne(<<<'SQL'
+                UPDATE opml_import SET state = :running, created_at = :now
+                WHERE state = :review AND account_id = (SELECT account_id FROM account WHERE did = :did)
+                RETURNING opml_import_id
+                SQL, [
+                'running' => ImportState::Running->value,
+                'now' => $now,
+                'review' => ImportState::Review->value,
+                'did' => $did->value,
+            ], ['now' => Types::DATETIME_IMMUTABLE]);
             if (false === $import) {
                 return [];
             }
