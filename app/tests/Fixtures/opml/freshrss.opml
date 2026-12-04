@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0" xmlns:frss="https://freshrss.org/opml">
+	<head>
+		<title>FreshRSS</title>
+		<dateCreated>Thu, 04 Dec 2026 05:12:44 +0000</dateCreated>
+	</head>
+	<body>
+		<outline text="Blogs">
+			<outline text="Blog A" type="rss" xmlUrl="https://blog-a.fake.test/feed.xml" htmlUrl="https://blog-a.fake.test/" description="The first blog"/>
+			<outline text="Blog B" type="rss" xmlUrl="https://blog-b.fake.test/atom.xml" htmlUrl="https://blog-b.fake.test/" description="" frss:cssFullContent="article"/>
+		</outline>
+		<outline text="Perso">
+			<outline text="My letter" type="rss" xmlUrl="https://letter.fake.test/feed?token=s3cr3t" htmlUrl="https://letter.fake.test/" description=""/>
+		</outline>
+		<outline text="News">
+			<outline text="A site" type="rss" xmlUrl="https://site.fake.test/" htmlUrl="https://site.fake.test/" description=""/>
+			<outline text="Gone" type="rss" xmlUrl="https://gone.fake.test/feed.xml" htmlUrl="https://gone.fake.test/" description=""/>
+			<outline text="Blog A again" type="rss" xmlUrl="http://blog-a.fake.test/feed.xml/" htmlUrl="https://blog-a.fake.test/" description=""/>
+		</outline>
+	</body>
+</opml>

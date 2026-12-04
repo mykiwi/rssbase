@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+    <head>
+        <title>Miniflux</title>
+        <dateCreated>Thu, 04 Dec 2026 05:12:44 UTC</dateCreated>
+    </head>
+    <body>
+        <outline text="All">
+            <outline title="Blog A" text="Blog A" xmlUrl="https://blog-a.fake.test/feed.xml" htmlUrl="https://blog-a.fake.test/" description="The first blog"></outline>
+            <outline title="Blog B" text="Blog B" xmlUrl="https://blog-b.fake.test/atom.xml" htmlUrl="https://blog-b.fake.test/" description=""></outline>
+        </outline>
+        <outline text="Tech">
+            <outline title="Moved" text="Moved" xmlUrl="https://old.fake.test/feed.xml" htmlUrl="https://new.fake.test/" description=""></outline>
+        </outline>
+    </body>
+</opml>
