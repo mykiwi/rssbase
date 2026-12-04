@@ -19,6 +19,11 @@
       "date": "2026-12-04",
       "type": "Planification",
       "description": "Plan technique en 8 étapes : table temporaire de la revue et de la file, ouverture et première lecture par le worker sur une file après feeds, écriture par la page d'import, purges."
+    },
+    {
+      "date": "2026-12-04",
+      "type": "Implémentation",
+      "description": "8 étapes livrées, `castor qa` vert (622 tests, 17 e2e). Écarts : validation et accord dès l'étape 3, pour un commit qui marche ; clés `opml_import_id` et `opml_import_line_id` (règle doctrine.md) et enum ImportState ; index de `feed_key` sans WHERE, que le diff SQLite de Doctrine n'écrit pas ; contrôleurs, repositories et services découpés pour les limites de Mago (StartImportController, ImportReviewPage, OpmlReviewRepository, OpmlImportSummaryRepository, AccountFeedRows sorti d'AccountFeedRepository, ImportQueue, FirstReading, ImportedSubscriptions, OpenedFeed) ; jetons `import` et `import_start` sans état ; écriture quand 50 lignes attendent ou qu'aucune ne reste à ouvrir, sinon toutes les 30 s, chaque écriture relisant le compte ; `created_at` de l'import posé à la validation pour dater les abonnements ; purge des revues dans ForgottenFeeds, le gestionnaire du battement ayant déjà 5 dépendances ; test e2e qui prépare la revue en base, Chromium n'envoyant pas le contenu d'un fichier aux requêtes interceptées ; EXPLAIN aux étapes 6 et 7, où les requêtes arrivent."
     }
   ]
 }

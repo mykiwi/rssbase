@@ -172,49 +172,49 @@ Une ligne écrite est supprimée aussitôt. Une ligne présente au-delà de la r
 
 ## Ordre d'exécution
 
-1. [ ] **Lecture d'un fichier OPML**
+1. [x] **Lecture d'un fichier OPML**
    - Objectif : `OpmlFile` lit les deux exports, avec dossiers, doublons et lignes invalides, et refuse les entités.
    - Fichiers : `OpmlFile.php`, fixtures, `OpmlFileTest.php`.
    - Vérification : `castor qa:phpunit` sur le test unitaire.
    - Commitable seule : oui.
 
-2. [ ] **Tables de l'import**
+2. [x] **Tables de l'import**
    - Objectif : entités, enums, repositories et migration générée.
    - Fichiers : `OpmlImport.php`, `OpmlImportLine.php`, `ImportChoice.php`, `ImportLineState.php`, les deux repositories, migration.
    - Vérification : `doctrine:migrations:migrate` puis `doctrine:schema:validate` ; `EXPLAIN QUERY PLAN` des requêtes des repositories sur une revue de 1 000 lignes.
    - Commitable seule : oui.
 
-3. [ ] **Dépôt et revue**
+3. [x] **Dépôt et revue**
    - Objectif : formulaire de dépôt dans « Abonnements », lecture du fichier, flux suivis masqués, page de revue groupée, contrôleur Stimulus, `max_input_vars`.
    - Fichiers : `ImportController.php` (dépôt, revue), `Imports.php`, `review.html.twig`, `import_review_controller.js`, `subscriptions/index.html.twig`, `SubscriptionsPage.php`, `Caddyfile`, traductions, `ImportReviewTest.php` (partie dépôt et revue).
    - Vérification : tests fonctionnels du dépôt et de la revue ; revue de 1 500 lignes validée à la main sous `castor start`.
    - Commitable seule : oui.
 
-4. [ ] **Document du flux rendu par le locator, lecture partagée**
+4. [x] **Document du flux rendu par le locator, lecture partagée**
    - Objectif : `locate()` rend le document reçu ; `ReadingResult` applique une lecture pour `RefreshFeedHandler` et l'import.
    - Fichiers : `FeedLocator.php`, `LocatedFeeds.php`, `ReadingResult.php`, `RefreshFeedHandler.php`.
    - Vérification : suites existantes de lecture et d'abonnement vertes, sans changement de comportement.
    - Commitable seule : oui.
 
-5. [ ] **Validation, accord et ouverture par le worker**
+5. [x] **Validation, accord et ouverture par le worker**
    - Objectif : validation qui enregistre les choix, demande l'accord si besoin, met les lignes en file ; handler qui ouvre, crée le flux, applique la lecture, prévient le compte ; transport `imports` et ordre du worker.
    - Fichiers : `ImportController.php` (validation), `Imports.php`, `OpenImportLine.php`, `OpenImportLineHandler.php`, `FeedRepository.php` (marque privée à la création), `messenger.yaml`, `castor.php`, `docker-image-prod.nix`, `ImportReviewTest.php` (partie validation et accord).
    - Vérification : tests fonctionnels de la validation et du handler ; `castor start` consomme `imports` en dernier.
    - Commitable seule : oui.
 
-6. [ ] **Écriture par la page d'import et bilan**
+6. [x] **Écriture par la page d'import et bilan**
    - Objectif : Live Component avec l'action `write`, écriture par lots, index sans non-lus, compteurs, fin de l'import, lien « Import en cours », renvoi des lignes perdues, erreurs d'écriture.
    - Fichiers : `ImportWriter.php`, `ImportProgress.php` et son template, `progress.html.twig`, `account_listener_controller.js`, `AccountFeedRepository.php`, `ImportTest.php`.
    - Vérification : `ImportTest.php` sur les deux exports ; `EXPLAIN QUERY PLAN` de l'indexation et du bilan.
    - Commitable seule : oui.
 
-7. [ ] **Purges**
+7. [x] **Purges**
    - Objectif : revues de plus de 24 h purgées par le battement ; `eraseForgotten()` épargne les flux des lignes en attente.
    - Fichiers : `RefreshDueFeedsHandler.php`, `FeedRepository.php`, `OpmlImportRepository.php`, `ImportPurgeTest.php`.
    - Vérification : test d'intégration ; `EXPLAIN QUERY PLAN` de `eraseForgotten()` avant et après.
    - Commitable seule : oui.
 
-8. [ ] **Parcours navigateur, documentation et QA finale**
+8. [x] **Parcours navigateur, documentation et QA finale**
    - Objectif : test e2e, `AGENTS.md`, contrôle des traductions, vérifications manuelles de la règle 18 et de `max_input_vars`.
    - Fichiers : `ImportBrowserTest.php`, `AGENTS.md`.
    - Vérification : `CI=1 nix develop -c castor qa` vert ; essai manuel sous `castor start` avec deux comptes.
