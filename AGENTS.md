@@ -44,11 +44,12 @@ Run them from the repository root, through the dev shell:
   Its errors, of the requests and of the worker, go to Sentry through sentry/sentry-symfony (`config/packages/sentry.yaml`), whose
   `SENTRY_DSN` is in the vault: `bin/console secrets:set SENTRY_DSN --env=prod`. Without a DSN (dev, CI), the SDK sends nothing. The entries
   of the logs from the level info go there too, outside the channel `deprecation`, as logs of Sentry with their level, their channel and
-  their context (DIDs, handles), except an entry that carries an exception, which is an event already. The SDK sends them at the end of the
+  their context (DIDs, handles), except an entry that carries an exception, which is an event already. The channels `http_client` and
+  `messenger` send theirs from the level warning: the spans and the transaction of each message show each request and each message. The SDK sends them at the end of the
   request and of each message of the worker, and those the worker writes between two messages after each message
   (`App\EventListener\SendLogsToSentry`). The router logs the address of a request without its query (`App\Log\RedactRequestQuery`).
-  Every request, command and message of the worker is a transaction, with the spans of Doctrine (without the parameters of the queries),
-  the cache, Twig and the HTTP client: the bundle traces the requests and the commands, `App\EventListener\TraceWorkerMessages` the
+  Every request, command and message of the worker is a transaction, with the spans of Doctrine (the executions, without the parameters
+  of the queries), the cache and the HTTP client, not of Twig, whose span for each component passes the 1,000 spans of a transaction: the bundle traces the requests and the commands, `App\EventListener\TraceWorkerMessages` the
   messages, each in its own scope (`isolate_context_by_message`). A span of the HTTP client leaves out the address of a site
   (`App\Log\RedactSiteAddressInSpans`), no header of an answer is kept, nor the headers that give the address of the visitor, and no
   request of RssBase carries the headers `sentry-trace` and `baggage`. The counters `feed.reading`, by `result` (`changed`,
