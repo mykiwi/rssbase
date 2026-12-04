@@ -58,7 +58,7 @@ final readonly class FeedLocator
 
         $feed = FeedDocument::read($document->content, $document->kept, $document->location);
         if (null !== $feed) {
-            return LocatedFeeds::feed($feed);
+            return LocatedFeeds::feed(new OpenedFeed($feed, $document));
         }
 
         $candidates = FeedPage::candidates($document->content, $document->location);
@@ -79,7 +79,7 @@ final readonly class FeedLocator
      */
     public function open(FeedAddress $address): Feed
     {
-        return $this->read($address, Deadline::in(self::MAX_DURATION, $this->clock));
+        return $this->read($address, Deadline::in(self::MAX_DURATION, $this->clock))->feed;
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class FeedLocator
      * @throws FeedTooLarge
      * @throws NoFeedFound
      */
-    private function openAnnounced(FeedAddress $address, Deadline $deadline): Feed
+    private function openAnnounced(FeedAddress $address, Deadline $deadline): OpenedFeed
     {
         try {
             return $this->read($address, $deadline);
@@ -102,17 +102,16 @@ final readonly class FeedLocator
      * @throws FeedUnreachable
      * @throws NoFeedFound
      */
-    private function read(FeedAddress $address, Deadline $deadline): Feed
+    private function read(FeedAddress $address, Deadline $deadline): OpenedFeed
     {
         $document = $this->fetch($address, $deadline);
+        $feed = FeedDocument::read(
+            $document->content,
+            $document->kept,
+            $document->location,
+        ) ?? throw new NoFeedFound(\sprintf('"%s" is not a feed.', $document->location));
 
-        return (
-            FeedDocument::read(
-                $document->content,
-                $document->kept,
-                $document->location,
-            ) ?? throw new NoFeedFound(\sprintf('"%s" is not a feed.', $document->location))
-        );
+        return new OpenedFeed($feed, $document);
     }
 
     /**
