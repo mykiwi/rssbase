@@ -258,7 +258,7 @@ import.choice.ignore: Ignore
 import.progress.page_title: 'Import: {app_name}'
 import.progress.title: Import in progress
 import.progress.text: '{app_name} opens your feeds one by one, then saves them in your account.'
-import.progress.count: '{done} of {total} feeds imported'
+import.progress.count: '{done} of {total, plural, one {# feed} other {# feeds}} imported'
 import.error.write_unreachable: Your account doesn’t answer right now. The import goes on as soon as it answers.
 import.error.write_refused: Your provider no longer lets {app_name} save your subscriptions. Approve {app_name} again, then come back to this page.
 

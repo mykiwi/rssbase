@@ -124,6 +124,7 @@ final class ImportWritingTest extends WebTestCase
             $page->filter('[data-test="import-write-error"]')->text(),
         );
         static::assertCount(1, $page->filter('[data-test="import-write-error"] [data-test="reauthorize"]'));
+        static::assertSame('0 of 1 feed imported', $page->filter('[data-test="import-count"]')->text());
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 }

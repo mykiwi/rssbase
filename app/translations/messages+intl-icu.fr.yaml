@@ -258,7 +258,7 @@ import.choice.ignore: Ignorer
 import.progress.page_title: "Import : {app_name}"
 import.progress.title: Import en cours
 import.progress.text: '{app_name} ouvre vos flux un par un, puis les enregistre dans votre compte.'
-import.progress.count: '{done} flux importés sur {total}'
+import.progress.count: '{done, plural, one {# flux importé} other {# flux importés}} sur {total}'
 import.error.write_unreachable: Votre compte ne répond pas pour le moment. L’import reprend dès qu’il répond.
 import.error.write_refused: Votre fournisseur ne permet plus à {app_name} d’enregistrer vos abonnements. Approuvez de nouveau {app_name}, puis revenez sur cette page.
 
