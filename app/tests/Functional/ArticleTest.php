@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
+use App\Tests\Fake\FakeSentryTransport;
 use App\Tests\Fake\FakeWeb;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -103,6 +104,33 @@ final class ArticleTest extends WebTestCase
         self::assertResponseRedirects(self::BLOG . '#0', expectedCode: 302);
         $this->client->request('GET', uri: '/feeds');
         self::assertSelectorExists('[data-test="articles-all-read"]');
+    }
+
+    /**
+     * The answer sends the browser to the site in its header Location, and the reverse proxy gives the address of the
+     * visitor in its headers: neither reaches Sentry with the transaction of the request.
+     */
+    public function testTheTransactionOfTheOriginalHoldsNeitherTheSiteNorTheAddressOfTheVisitor(): void
+    {
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        $ids = self::addArticles(self::BLOG, count: 1, from: '2026-11-24 10:00:00');
+        $this->signInAndFollow();
+        $this->client->followRedirects(false);
+        FakeSentryTransport::reset();
+
+        $this->client->request('GET', uri: \sprintf('/articles/%s/original', $ids[0]->toRfc4122()), server: [
+            'HTTP_X_FORWARDED_FOR' => '203.0.113.7',
+            'HTTP_X_REAL_IP' => '203.0.113.7',
+        ]);
+
+        self::assertResponseRedirects(self::BLOG . '#0', expectedCode: 302);
+        $transactions = FakeSentryTransport::transactions();
+        static::assertCount(1, $transactions);
+        $trace = (string) json_encode($transactions[0]->getContexts()['trace'] ?? [], \JSON_UNESCAPED_SLASHES);
+        static::assertStringContainsString('/original', $trace);
+        static::assertStringNotContainsString('blog.fake.test', $trace);
+        static::assertStringNotContainsString('203.0.113.7', $trace);
     }
 
     public function testAnArticleIsNotFoundAfterTheUnsubscriptionFromItsFeed(): void

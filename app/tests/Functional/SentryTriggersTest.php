@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Admin\FailForSentry;
 use App\Admin\SentryTest;
 use App\Admin\SentryTestException;
 use App\Tests\Fake\FakeAtProtoNetwork;
@@ -57,6 +58,16 @@ final class SentryTriggersTest extends WebTestCase
         $event = $this->theOnlyEvent();
         static::assertContains(SentryTestException::class, self::exceptionTypes($event));
         static::assertSame('test-release', $event->getRelease());
+        // The message has its transaction, failed, and the event of its failure belongs to the trace of the message.
+        $transactions = array_values(array_filter(
+            FakeSentryTransport::transactions(),
+            static fn(Event $transaction): bool => FailForSentry::class === $transaction->getTransaction(),
+        ));
+        static::assertCount(1, $transactions);
+        $trace = $transactions[0]->getContexts()['trace'] ?? [];
+        static::assertSame('queue.process', $trace['op'] ?? null);
+        static::assertSame('internal_error', $trace['status'] ?? null);
+        static::assertSame($trace['trace_id'] ?? null, $event->getContexts()['trace']['trace_id'] ?? null);
         // The command runs without the console application, so only the worker sends the logs: the end of the
         // command does not.
         static::assertContains(

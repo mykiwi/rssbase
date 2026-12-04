@@ -11,6 +11,9 @@ use App\Tests\Fake\FakeSpaces;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\Integration\ResetsTheReading;
 use App\Tests\ResetsRateLimiters;
+use Sentry\Event;
+use Sentry\Logs\Log;
+use Sentry\Tracing\Span;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -67,7 +70,8 @@ final class ImportFailureTest extends WebTestCase
     }
 
     /**
-     * The log file of the tests receives the entries of a request once one is an error, as in production.
+     * The log file of the tests receives the entries of a request once one is an error, as in production. Sentry
+     * receives the logs from the level info, and the transactions, whose spans of Doctrine would hold the parameters.
      */
     private static function assertNoTraceOfTheAddress(): void
     {
@@ -78,13 +82,23 @@ final class ImportFailureTest extends WebTestCase
             's3cr3t-of-an-import',
             is_file($logs) ? (string) file_get_contents($logs) : '',
         );
-        static::assertStringNotContainsString(
-            's3cr3t-of-an-import',
-            serialize([
-                FakeSentryTransport::events(),
-                FakeSentryTransport::logMessages(),
-            ]),
+
+        $sentry = (string) json_encode(
+            [
+                serialize(FakeSentryTransport::events()),
+                array_map(static fn(Log $log): array => [
+                    $log->getBody(),
+                    $log->attributes()->toSimpleArray(),
+                ], FakeSentryTransport::logs()),
+                array_map(static fn(Event $transaction): array => array_map(static fn(Span $span): array => [
+                    $span->getDescription(),
+                    $span->getData(),
+                ], $transaction->getSpans()), FakeSentryTransport::transactions()),
+            ],
+            \JSON_UNESCAPED_SLASHES,
         );
+        static::assertStringNotContainsString('letter.fake.test', $sentry);
+        static::assertStringNotContainsString('s3cr3t-of-an-import', $sentry);
     }
 
     private static function articlesDirectory(): string
