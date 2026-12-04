@@ -1,0 +1,65 @@
+{% extends 'reader.html.twig' %}
+
+{% block title %}{{ 'import.review.page_title'|trans }}{% endblock %}
+
+{% block main %}
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'import.review.title'|trans }}</h1>
+    <p class="mt-3 text-sm text-muted-foreground">{{ 'import.review.text'|trans({count: review.count}) }}</p>
+    {% if review.invalid > 0 %}
+        <p class="mt-2 text-sm text-muted-foreground" data-test="import-invalid">{{ 'import.review.invalid'|trans({count: review.invalid}) }}</p>
+    {% endif %}
+    {% if error %}
+        <twig:ui:Alert role="alert" variant="destructive" class="mt-4" data-test="import-review-error">
+            <twig:ui:Alert:Description>{{ error|trans }}</twig:ui:Alert:Description>
+        </twig:ui:Alert>
+    {% endif %}
+
+    <form method="post" action="{{ path('subscriptions_import_start') }}" class="mt-4" data-controller="import-review" data-test="import-review">
+        <twig:ui:Button type="button" variant="outline" size="sm" data-action="import-review#choose" data-import-review-choice-param="private" data-test="import-all-private">{{ 'import.review.all_private'|trans }}</twig:ui:Button>
+
+        {%
+            set labels = {
+                public: 'import.choice.public'|trans,
+                private: 'import.choice.private'|trans,
+                ignore: 'import.choice.ignore'|trans
+            }
+        %}
+        {% for folder in review.folders %}
+            {% set name = folder.name ?? 'import.review.no_folder'|trans %}
+            <section class="mt-6" aria-labelledby="import-folder-{{ loop.index }}" data-import-review-folder data-test="import-folder">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dotted pb-1">
+                    <h2 id="import-folder-{{ loop.index }}" class="font-medium">{{ name }}</h2>
+                    <div class="flex gap-1">
+                        <twig:ui:Button type="button" variant="ghost" size="sm" data-action="import-review#choose" data-import-review-choice-param="private" aria-label="{{ 'import.review.folder_private_label'|trans({folder: name}) }}" data-test="import-folder-private">{{ 'import.review.folder_private'|trans }}</twig:ui:Button>
+                        <twig:ui:Button type="button" variant="ghost" size="sm" data-action="import-review#choose" data-import-review-choice-param="ignore" aria-label="{{ 'import.review.folder_ignore_label'|trans({folder: name}) }}" data-test="import-folder-ignore">{{ 'import.review.folder_ignore'|trans }}</twig:ui:Button>
+                    </div>
+                </div>
+                <ul class="divide-y divide-dotted">
+                    {% for line in folder.lines %}
+                        <li class="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between" data-test="import-line">
+                            <div class="min-w-0">
+                                <p class="truncate font-medium">{{ line.title ?? line.address }}</p>
+                                <p class="truncate text-xs text-muted-foreground">{{ line.address }}</p>
+                            </div>
+                            <fieldset class="flex shrink-0 gap-1">
+                                <legend class="sr-only">{{ line.title ?? line.address }}</legend>
+                                {% for choice in choices %}
+                                    <label class="flex cursor-pointer items-center gap-1.5 rounded-md border border-dotted px-2 py-1 text-sm has-checked:border-solid has-checked:border-primary/60 has-checked:bg-primary/5 pointer-coarse:min-h-11">
+                                        <input type="radio" name="choice[{{ line.id }}]" value="{{ choice.value }}" {{ line.choice == choice ? 'checked' }} class="size-4 accent-primary" data-test="import-choice-{{ choice.value }}">
+                                        {{ labels[choice.value] }}
+                                    </label>
+                                {% endfor %}
+                            </fieldset>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
+
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('import_start') }}" data-controller="csrf-protection">
+        <div class="sticky bottom-0 mt-6 flex flex-col gap-3 border-t border-dotted bg-background py-3 sm:flex-row sm:items-center">
+            <twig:ui:Button type="submit" size="lg" data-test="import-start">{{ 'import.review.submit'|trans }}</twig:ui:Button>
+            <twig:ui:Button as="a" variant="link" size="sm" href="{{ path('subscriptions') }}" class="self-start px-0 sm:self-auto">{{ 'import.review.back'|trans }}</twig:ui:Button>
+        </div>
+    </form>
+{% endblock %}

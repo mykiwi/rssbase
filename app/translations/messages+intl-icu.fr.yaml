@@ -225,3 +225,36 @@ admin.spaces.step.delete: Supprimé
 admin.spaces.step.gone: Disparu
 admin.spaces.outcome.ok: Oui
 admin.spaces.outcome.no: Non
+
+import.upload.label: Importer un fichier OPML
+import.upload.hint: Exportez vos abonnements en OPML depuis votre ancien lecteur. Vous choisissez ce qui reste privé avant tout enregistrement.
+import.upload.submit: Importer
+import.running_link: Import en cours
+import.error.too_large: "Ce fichier est trop gros : {app_name} lit les fichiers OPML jusqu’à 2 Mo."
+import.error.not_opml: Ce fichier n’est pas un fichier OPML. Exportez vos abonnements en OPML depuis votre ancien lecteur, puis réessayez.
+import.error.no_feed: Ce fichier ne contient aucun flux.
+import.error.all_followed: Vous suivez déjà tous les flux de ce fichier.
+import.error.pds_unreachable: Votre compte ne répond pas pour le moment, rien n’est donc importé. Réessayez dans un instant.
+import.error.private_needs_approval: "Pour importer des flux en privé, approuvez de nouveau {app_name} : votre fournisseur demande votre accord. Vous pouvez aussi rendre ces flux publics, ou les ignorer."
+import.error.private_unknown: Votre fournisseur ne répond pas clairement pour le moment, rien n’est donc importé. Réessayez dans un instant.
+import.error.provider_unreachable: Votre fournisseur est injoignable pour le moment. Réessayez dans un instant.
+
+import.review.page_title: "Import : {app_name}"
+import.review.title: Choisir quoi importer
+import.review.text: '{count, plural, one {# nouveau flux dans ce fichier.} other {# nouveaux flux dans ce fichier.}} Rien n’est enregistré avant votre confirmation. Un flux public est visible de tous sur l’Atmosphere. Un flux privé est rangé dans un espace privé de votre compte.'
+import.review.invalid: '{count, plural, one {# ligne du fichier n’a pas d’adresse de flux valide et est écartée.} other {# lignes du fichier n’ont pas d’adresse de flux valide et sont écartées.}}'
+import.review.all_private: Tout en privé
+import.review.no_folder: Sans dossier
+import.review.folder_private: Tout privé
+import.review.folder_private_label: 'Mettre tout {folder} en privé'
+import.review.folder_ignore: Tout ignorer
+import.review.folder_ignore_label: 'Ignorer tout {folder}'
+import.review.submit: Importer ces flux
+import.review.back: Retour aux abonnements
+import.choice.public: Public
+import.choice.private: Privé
+import.choice.ignore: Ignorer
+
+import.progress.page_title: "Import : {app_name}"
+import.progress.title: Import en cours
+import.progress.text: '{app_name} ouvre vos flux un par un, puis les enregistre dans votre compte.'

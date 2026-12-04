@@ -43,6 +43,36 @@
             </twig:ui:Field>
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
         </form>
+        {% if import_running %}
+            <p class="mt-4 text-sm">
+                <a href="{{ path('subscriptions_import') }}" class="font-medium underline underline-offset-4 pointer-coarse:inline-block pointer-coarse:py-3" data-test="import-running">{{ 'import.running_link'|trans }}</a>
+            </p>
+        {% else %}
+            <form method="post" action="{{ path('subscriptions_import_upload') }}" enctype="multipart/form-data" class="mt-4" novalidate data-test="import">
+                <twig:ui:Field>
+                    <twig:ui:Field:Label for="opml">{{ 'import.upload.label'|trans }}</twig:ui:Field:Label>
+                    <div class="flex flex-col gap-2 sm:flex-row">
+                        <twig:ui:Input
+                            type="file"
+                            id="opml"
+                            name="file"
+                            accept=".opml,.xml,text/x-opml,application/xml,text/xml"
+                            required
+                            :aria-invalid="import_error ? 'true' : null"
+                            aria-describedby="{{ import_error ? 'opml-error' : 'opml-hint' }}"
+                            class="h-9 sm:flex-1 pointer-coarse:h-11"
+                        />
+                        <twig:ui:Button type="submit" variant="outline" size="lg">{{ 'import.upload.submit'|trans }}</twig:ui:Button>
+                    </div>
+                    {% if import_error %}
+                        <twig:ui:Field:Error id="opml-error" data-test="import-error">{{ import_error|trans }}</twig:ui:Field:Error>
+                    {% else %}
+                        <twig:ui:Field:Description id="opml-hint">{{ 'import.upload.hint'|trans }}</twig:ui:Field:Description>
+                    {% endif %}
+                </twig:ui:Field>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('import') }}" data-controller="csrf-protection">
+            </form>
+        {% endif %}
     {% else %}
         <twig:ui:Alert role="note" class="mt-4 gap-1 px-3 py-3" data-test="no-write">
             <twig:ui:Alert:Title><h2>{{ 'subscriptions.no_write.title'|trans }}</h2></twig:ui:Alert:Title>

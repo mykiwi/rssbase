@@ -9,4 +9,6 @@ framework:
             - logout
             - subscribe
             - reauthorize
+            - import
+            - import_start
             - admin_sentry

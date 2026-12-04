@@ -5,6 +5,8 @@
 	{$CADDY_GLOBAL_OPTIONS}
 
 	frankenphp {
+		# The review of an OPML import sends one field per feed, and PHP keeps 1,000 fields by default.
+		php_ini max_input_vars 12000
 		{$FRANKENPHP_CONFIG}
 	}
 }

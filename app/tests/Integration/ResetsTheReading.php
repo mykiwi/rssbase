@@ -10,8 +10,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * The feeds, their articles, the read state, the index of the accounts and the private subscriptions that RssBase keeps start empty: each suite has its own database and directory
- * of contents (castor qa runs them at the same time).
+ * The feeds, their articles, the read state, the index of the accounts, the private subscriptions that RssBase keeps and
+ * the imports start empty: each suite has its own database and directory of contents (castor qa runs them at the same
+ * time).
  *
  * @require-extends KernelTestCase
  */
@@ -29,6 +30,8 @@ trait ResetsTheReading
             'article',
             'feed',
             'private_subscription',
+            'opml_import_line',
+            'opml_import',
         ] as $table) {
             $connection->executeStatement("DELETE FROM {$table}");
         }
@@ -45,7 +48,8 @@ trait ResetsTheReading
 
     /**
      * The private subscriptions that RssBase keeps leave with the test, before the kernel stops: a later test that resets
-     * nothing would see them move to the library of Alice at her login.
+     * nothing would see them move to the library of Alice at her login. Her imports leave too: a running one replaces the
+     * form of the file in "Subscriptions".
      */
     #[After(1)]
     protected function forgetTheKeptSubscriptions(): void
@@ -56,6 +60,8 @@ trait ResetsTheReading
 
         $connection = self::getContainer()->get(Connection::class);
         static::assertInstanceOf(Connection::class, $connection);
-        $connection->executeStatement('DELETE FROM private_subscription');
+        foreach (['private_subscription', 'opml_import_line', 'opml_import'] as $table) {
+            $connection->executeStatement("DELETE FROM {$table}");
+        }
     }
 }

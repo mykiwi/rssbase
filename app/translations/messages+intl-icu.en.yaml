@@ -225,3 +225,36 @@ admin.spaces.step.delete: Deleted
 admin.spaces.step.gone: Gone
 admin.spaces.outcome.ok: Yes
 admin.spaces.outcome.no: No
+
+import.upload.label: Import an OPML file
+import.upload.hint: Export your subscriptions as OPML from your former reader. You choose what stays private before anything is saved.
+import.upload.submit: Import
+import.running_link: Import in progress
+import.error.too_large: 'This file is too large: {app_name} reads OPML files up to 2 MB.'
+import.error.not_opml: This file isn’t an OPML file. Export your subscriptions as OPML from your former reader, then try again.
+import.error.no_feed: This file lists no feed.
+import.error.all_followed: You already follow every feed of this file.
+import.error.pds_unreachable: Your account doesn’t answer right now, so nothing is imported. Try again in a moment.
+import.error.private_needs_approval: 'To import feeds in private, approve {app_name} again: your provider asks for your agreement. You can also make these feeds public, or ignore them.'
+import.error.private_unknown: Your provider doesn’t answer clearly right now, so nothing is imported. Try again in a moment.
+import.error.provider_unreachable: Your provider can’t be reached right now. Try again in a moment.
+
+import.review.page_title: 'Import: {app_name}'
+import.review.title: Choose what to import
+import.review.text: '{count, plural, one {# new feed in this file.} other {# new feeds in this file.}} Nothing is saved before you confirm. A public feed is visible to anyone on the Atmosphere. A private one is stored in a private space of your account.'
+import.review.invalid: '{count, plural, one {# line of the file has no valid feed address and is left out.} other {# lines of the file have no valid feed address and are left out.}}'
+import.review.all_private: Make all private
+import.review.no_folder: Without a folder
+import.review.folder_private: All private
+import.review.folder_private_label: 'Make all of {folder} private'
+import.review.folder_ignore: Ignore all
+import.review.folder_ignore_label: 'Ignore all of {folder}'
+import.review.submit: Import these feeds
+import.review.back: Back to Subscriptions
+import.choice.public: Public
+import.choice.private: Private
+import.choice.ignore: Ignore
+
+import.progress.page_title: 'Import: {app_name}'
+import.progress.title: Import in progress
+import.progress.text: '{app_name} opens your feeds one by one, then saves them in your account.'
