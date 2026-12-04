@@ -63,7 +63,7 @@ let
     # as a long-running PHP process should, and after an error: the loop starts it again.
     (
       while :; do
-        php bin/console messenger:consume async feeds_now scheduler_default feeds --time-limit=3600 --no-interaction || sleep 5
+        php bin/console messenger:consume async feeds_now scheduler_default feeds imports --time-limit=3600 --no-interaction || sleep 5
       done
     ) &
 

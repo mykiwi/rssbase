@@ -6,10 +6,14 @@ namespace App\Repository;
 
 use App\AtProto\Identity\Did;
 use App\Entity\OpmlImportLine;
+use App\Feed\Feed;
+use App\Feed\FeedFailure;
+use App\Feed\FeedTitle;
 use App\Subscription\Import\ImportChoice;
 use App\Subscription\Import\ImportLineState;
 use App\Subscription\Import\ImportState;
 use App\Subscription\Import\OpmlFeed;
+use App\Subscription\Import\PendingLine;
 use App\Subscription\Import\ReviewLine;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -154,5 +158,70 @@ final class OpmlImportLineRepository extends ServiceEntityRepository
                 'review' => ImportState::Review->value,
                 'private' => ImportChoice::Private->value,
             ]);
+    }
+
+    public function findPending(int $line): ?PendingLine
+    {
+        /** @var array{address: string, choice: string}|false $row */
+        $row = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAssociative('SELECT address, choice FROM opml_import_line WHERE opml_import_line_id = :line AND state = :pending', [
+                'line' => $line,
+                'pending' => ImportLineState::Pending->value,
+            ]);
+
+        return false === $row ? null : new PendingLine($line, $row['address'], ImportChoice::from($row['choice']));
+    }
+
+    /**
+     * The feed that the opening found, with its title, or the title of the file when it gives none.
+     */
+    public function markOpened(int $line, Feed $feed): void
+    {
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(
+                <<<'SQL'
+                    UPDATE opml_import_line
+                    SET state = :opened, feed_key = :key, feed_address = :address, feed_title = COALESCE(:title, title),
+                        site_url = :site
+                    WHERE opml_import_line_id = :line AND state = :pending
+                    SQL,
+                [
+                    'opened' => ImportLineState::Opened->value,
+                    'key' => $feed->address->recordKey(),
+                    'address' => $feed->address->value,
+                    'title' => FeedTitle::of($feed->title),
+                    'site' => $feed->siteUrl,
+                    'line' => $line,
+                    'pending' => ImportLineState::Pending->value,
+                ],
+            );
+    }
+
+    /**
+     * The feed did not answer: it is followed all the same, under the address and the title of the file.
+     */
+    public function markFailed(int $line, string $feedKey, FeedFailure $failure): void
+    {
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(
+                <<<'SQL'
+                    UPDATE opml_import_line
+                    SET state = :failed, feed_key = :key, feed_address = address, feed_title = title, failure = :failure
+                    WHERE opml_import_line_id = :line AND state = :pending
+                    SQL,
+                [
+                    'failed' => ImportLineState::Failed->value,
+                    'key' => $feedKey,
+                    'failure' => $failure->value,
+                    'line' => $line,
+                    'pending' => ImportLineState::Pending->value,
+                ],
+            );
     }
 }

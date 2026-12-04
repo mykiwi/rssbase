@@ -46,7 +46,7 @@ function start(): void
                 (
                     trap 'kill $consumer 2>/dev/null; exit' TERM
                     while :; do
-                        bin/console messenger:consume async feeds_now scheduler_default feeds & consumer=$!
+                        bin/console messenger:consume async feeds_now scheduler_default feeds imports & consumer=$!
                         wait $consumer
                         sleep 1
                     done

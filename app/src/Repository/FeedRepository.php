@@ -62,6 +62,23 @@ final class FeedRepository extends ServiceEntityRepository
     }
 
     /**
+     * The feeds that an account follows in private: they are erased once nobody follows them, with their articles.
+     *
+     * @param list<string> $recordKeys
+     */
+    public function markPrivate(array $recordKeys): void
+    {
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(
+                'UPDATE feed SET was_private = 1 WHERE was_private = 0 AND record_key IN (:keys)',
+                ['keys' => $recordKeys],
+                ['keys' => ArrayParameterType::STRING],
+            );
+    }
+
+    /**
      * A reading that a reader asked for ended, or was not needed: the feed may be asked for again.
      */
     public function endReading(string $recordKey): void

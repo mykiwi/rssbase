@@ -23,6 +23,7 @@ final readonly class Imports
         private OpmlImportRepository $imports,
         private OpmlImportLineRepository $lines,
         private Subscriptions $subscriptions,
+        private ImportQueue $queue,
         private ClockInterface $clock,
     ) {}
 
@@ -96,10 +97,10 @@ final readonly class Imports
     }
 
     /**
-     * @return list<int> the lines that go to the worker
+     * Sends the lines of the review to the worker, but the ignored ones.
      */
-    public function start(Did $did): array
+    public function start(Did $did): void
     {
-        return $this->imports->start($did, $this->clock->now());
+        $this->queue->send($this->imports->start($did, $this->clock->now()), $did);
     }
 }

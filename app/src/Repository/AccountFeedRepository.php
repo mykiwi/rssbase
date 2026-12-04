@@ -85,7 +85,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
             $now,
         );
         $connection->transactional(function () use ($connection, $did, $changed, $entering, $left): void {
-            self::write($connection, $did, $changed);
+            $this->write($connection, $did, $changed);
             $this->unread->addRecentOf($did, array_map(strval(...), array_keys($entering)));
 
             if ([] !== $left) {
@@ -271,7 +271,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
      *
      * @param array<string, Subscription> $changed by the key of the feed
      */
-    private static function write(Connection $connection, Did $did, array $changed): void
+    private function write(Connection $connection, Did $did, array $changed): void
     {
         foreach (array_chunk($changed, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
             $values = [];
@@ -300,11 +300,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
             ->place()
             ->isPrivate()));
         if ([] !== $private) {
-            $connection->executeStatement(
-                'UPDATE feed SET was_private = 1 WHERE was_private = 0 AND record_key IN (:keys)',
-                ['keys' => $private],
-                ['keys' => ArrayParameterType::STRING],
-            );
+            $this->feeds->markPrivate(array_map(strval(...), $private));
         }
     }
 }

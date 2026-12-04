@@ -24,7 +24,7 @@ Run them from the repository root, through the dev shell:
 
 - `nix develop -c castor install`: installs the application.
 - `nix develop -c castor start`: serves it in the foreground on `http://localhost:8000`, or the next free port, with the worker of Messenger
-  (`messenger:consume async feeds_now scheduler_default feeds`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
+  (`messenger:consume async feeds_now scheduler_default feeds imports`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
   rebuilds the stylesheet and reloads the browser. The worker of Messenger stops after its message when a file of `src/` or `config/` changes, and starts again with the new code, as after a crash. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
@@ -105,7 +105,7 @@ Run them from the repository root, through the dev shell:
   the identity of a feed and the key of its record, are in `lexicons/`.
 - RssBase reads the followed feeds once for all their readers, in the worker of Messenger: each hour on the beat of `App\Feed\Refresh\FeedSchedule`,
   while an account that follows the feed came back in the last 30 days, and at once when a reader waits (a new subscription, a feed
-  not read for 2 hours at the opening of a page, "Refresh"). One worker consumes `async feeds_now scheduler_default feeds` in that order, so a
+  not read for 2 hours at the opening of a page, "Refresh"). One worker consumes `async feeds_now scheduler_default feeds imports` in that order, so a
   reading that a reader waits for passes before the hourly ones. The articles are public content of the sites, shared by their readers, never user data: their rows live in the `article`
   table, their contents in one SQLite file per feed in `ARTICLES_DIR` (`App\Article\ArticleBodies`). `account_feed` is an index of the
   subscriptions of each account, rebuilt from its PDS and its library at each opening of "Articles", of a feed, of "History" or of "Subscriptions": the lists join it, so an

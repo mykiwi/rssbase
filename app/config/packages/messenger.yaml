@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../schema.json
-# One worker consumes the transports in the order "async feeds_now scheduler_default feeds" (castor.php and the image of
-# production): it takes a message of a transport only when the ones before it are empty. scheduler_default is the beat
-# of App\Feed\Refresh\FeedSchedule, which puts the hourly readings in feeds.
+# One worker consumes the transports in the order "async feeds_now scheduler_default feeds imports" (castor.php and the
+# image of production): it takes a message of a transport only when the ones before it are empty. scheduler_default is
+# the beat of App\Feed\Refresh\FeedSchedule, which puts the hourly readings in feeds. imports comes last: an import
+# never delays a reading that a reader waits for.
 messenger:
     transports:
         # The test of /admin/sentry, which must fail in the worker: a failure ends it, without a retry.
@@ -23,6 +24,14 @@ messenger:
                 queue_name: feeds
             retry_strategy:
                 max_retries: 0
+        # The feeds of the imports, one line by message. A line whose message is lost goes again from the page of
+        # its import.
+        imports:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: imports
+            retry_strategy:
+                max_retries: 0
 
     routing:
         # A reading that a reader waits for goes to feeds_now, through a TransportNamesStamp.
@@ -30,6 +39,7 @@ messenger:
         App\Feed\Icon\FindFeedIcon: feeds
         # A reader waits for it on the page of the article.
         App\Article\Full\FetchFullArticle: feeds_now
+        App\Subscription\Import\OpenImportLine: imports
         # The test of /admin/sentry, on the transport that the worker takes first.
         App\Admin\FailForSentry: async
 
@@ -40,6 +50,7 @@ when@test:
             async: 'sync://'
             feeds_now: 'sync://'
             feeds: 'sync://'
+            imports: 'sync://'
             # The test of /admin/sentry fails in the worker, not in the request: the test consumes it.
             sentry_test:
                 dsn: 'in-memory://'

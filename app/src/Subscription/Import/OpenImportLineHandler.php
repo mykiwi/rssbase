@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Subscription\Import;
+
+use App\Feed\Exception\FeedTooLarge;
+use App\Feed\Exception\FeedUnreachable;
+use App\Feed\Exception\NoFeedFound;
+use App\Feed\FeedAddress;
+use App\Feed\FeedFailure;
+use App\Feed\FeedLocator;
+use App\Feed\Refresh\Reading;
+use App\Mercure\AccountHub;
+use App\Repository\OpmlImportLineRepository;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+/**
+ * Opens a feed of an import as the form of "Subscriptions" would, and reads it at once with the document it received:
+ * its articles exist before the feed enters the index of the account, so that they count as older than the
+ * subscription. A feed that does not answer is kept with the address of the file, and marked as failing. The page of
+ * the import hears of each line, and writes it in the account.
+ */
+#[AsMessageHandler]
+final readonly class OpenImportLineHandler
+{
+    public function __construct(
+        private OpmlImportLineRepository $lines,
+        private FeedLocator $locator,
+        private FirstReading $reading,
+        private AccountHub $accounts,
+    ) {}
+
+    public function __invoke(OpenImportLine $message): void
+    {
+        $line = $this->lines->findPending($message->line);
+        $address = null === $line ? null : FeedAddress::tryFrom($line->address);
+        if (null === $line || null === $address) {
+            return;
+        }
+
+        $opened = $this->open($address);
+        $this->reading->apply($opened instanceof Reading ? $opened->document->kept : $address, $line->choice, $opened);
+        if ($opened instanceof Reading && null !== $opened->feed) {
+            $this->lines->markOpened($line->id, $opened->feed);
+        }
+
+        if ($opened instanceof FeedFailure) {
+            $this->lines->markFailed($line->id, $address->recordKey(), $opened);
+        }
+
+        $this->accounts->announce($message->account);
+    }
+
+    private function open(FeedAddress $address): Reading|FeedFailure
+    {
+        try {
+            $located = $this->locator->locate($address->value);
+        } catch (FeedUnreachable) {
+            return FeedFailure::Unreachable;
+        } catch (FeedTooLarge|NoFeedFound) {
+            return FeedFailure::Unreadable;
+        }
+
+        return null === $located->feed || null === $located->document
+            ? FeedFailure::Unreadable
+            : new Reading($located->document, $located->feed);
+    }
+}
