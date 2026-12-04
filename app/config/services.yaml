@@ -58,6 +58,7 @@ services:
         arguments:
             $client: '@feed.public_network_client'
             $maxBytes: 2097152
+            $name: feed
 
     feed.public_network_client:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
@@ -69,6 +70,7 @@ services:
         arguments:
             $client: '@feed.public_network_client'
             $maxBytes: 10485760
+            $name: image
 
     # The function html_cva() of the components of the UX Toolkit (templates/components/ui/). twig/html-extra
     # provides it, without the bundle that would register it.

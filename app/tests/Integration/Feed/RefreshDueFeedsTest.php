@@ -9,6 +9,8 @@ use App\AtProto\Identity\Handle;
 use App\Feed\FeedAddress;
 use App\Feed\Refresh\RefreshDueFeeds;
 use App\Feed\Refresh\RefreshDueFeedsHandler;
+use App\Metrics\RecordGauges;
+use App\Metrics\RecordGaugesHandler;
 use App\Repository\AccountFeedRepository;
 use App\Repository\AccountRepository;
 use App\Repository\FeedRepository;
@@ -16,6 +18,7 @@ use App\Subscription\Copies;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeSentryTransport;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\GetsServices;
 use App\Tests\Integration\ResetsTheReading;
@@ -106,6 +109,39 @@ final class RefreshDueFeedsTest extends KernelTestCase
         static::assertSame(
             ['https://read.fake.test/feed.xml'],
             $this->connection->fetchFirstColumn('SELECT url FROM feed'),
+        );
+    }
+
+    /**
+     * The tests read the feeds within the beat. In production, the worker reads them after it, and the gauges count
+     * them at the next minute.
+     */
+    public function testTheGaugesCountTheFeedsReadByTheStateOfTheirLastReading(): void
+    {
+        $this->visit(self::ABSENT, ['https://absent.fake.test/feed.xml']);
+        $this->clock->sleep(31 * 86_400);
+        $this->visit(self::READER, ['https://read.fake.test/feed.xml', 'https://down.fake.test/feed.xml']);
+        FakeWeb::feed('https://read.fake.test/feed.xml', title: 'Read', items: [['guid' => 'a', 'title' => 'A']]);
+        FakeAtProtoNetwork::makeUnreachable('down.fake.test');
+        FakeSentryTransport::reset();
+
+        $this->beat();
+        self::service(RecordGaugesHandler::class)(new RecordGauges());
+        \Sentry\traceMetrics()->flush();
+
+        static::assertSame(
+            ['ok' => 1, 'unreachable' => 1, 'unreadable' => 0, 'not_found' => 0],
+            array_map(
+                static fn(string $state): int|float|null => FakeSentryTransport::gauge('feed.count', [
+                    'state' => $state,
+                ]),
+                [
+                    'ok' => 'ok',
+                    'unreachable' => 'unreachable',
+                    'unreadable' => 'unreadable',
+                    'not_found' => 'not_found',
+                ],
+            ),
         );
     }
 

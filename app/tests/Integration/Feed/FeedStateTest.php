@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Feed;
 
 use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeSentryTransport;
 use App\Tests\Fake\FakeWeb;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -74,6 +75,35 @@ final class FeedStateTest extends KernelTestCase
         static::assertSame('Wed, 25 Nov 2026 11:00:00 GMT', $this->feed()['last_modified']);
         static::assertSame('2026-11-25 13:00:01', $this->feed()['last_succeeded_at']);
         static::assertSame(1, $this->feed()['entry_count']);
+    }
+
+    public function testEachReadingCountsInTheMetricsOfSentryByItsResultWithItsNewArticlesAndItsRequests(): void
+    {
+        FakeSentryTransport::reset();
+        FakeWeb::feed(
+            self::FEED,
+            title: 'Blog',
+            items: [['guid' => 'a', 'title' => 'A'], ['guid' => 'b', 'title' => 'B']],
+            headers: ['last-modified' => 'Wed, 25 Nov 2026 11:00:00 GMT'],
+        );
+        $this->refresh();
+        FakeAtProtoNetwork::publish(self::FEED, body: '', status: 304, contentType: 'text/html');
+        $this->clock->sleep(3601);
+        $this->refresh();
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        $this->clock->sleep(3601);
+
+        $this->refresh();
+        \Sentry\traceMetrics()->flush();
+
+        static::assertSame(1, FakeSentryTransport::counter('feed.reading', ['result' => 'changed']));
+        static::assertSame(1, FakeSentryTransport::counter('feed.reading', ['result' => 'unchanged']));
+        static::assertSame(1, FakeSentryTransport::counter('feed.reading', ['result' => 'unreachable']));
+        static::assertSame(2, FakeSentryTransport::counter('article.arrival'));
+        static::assertSame(
+            \count(FakeAtProtoNetwork::requests()),
+            FakeSentryTransport::counter('http.client.request', ['client' => 'feed']),
+        );
     }
 
     public function testAPermanentRedirectionMovesTheAddressThatIsRead(): void

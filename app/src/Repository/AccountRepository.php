@@ -51,6 +51,24 @@ final class AccountRepository extends ServiceEntityRepository
     }
 
     /**
+     * Counts the accounts that signed in once, and those seen since this date. The count scans the accounts.
+     *
+     * @return array{signedIn: int, seen: int}
+     */
+    public function countSignedInAndSeenSince(\DateTimeImmutable $seenSince): array
+    {
+        /** @var array{signedIn: int, seen: int} */
+        return $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAssociative(
+                'SELECT COUNT(*) AS "signedIn", COUNT(CASE WHEN last_seen_at >= :since THEN 1 END) AS seen FROM account',
+                ['since' => $seenSince],
+                ['since' => Types::DATETIME_IMMUTABLE],
+            );
+    }
+
+    /**
      * The account opened its articles, a feed or its subscriptions: its feeds are read while it comes back. The date
      * is written once an hour at most.
      */
