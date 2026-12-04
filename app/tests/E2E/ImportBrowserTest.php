@@ -12,13 +12,14 @@ use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSpaces;
 use App\Tests\Fake\FakeWeb;
+use Playwright\Network\RequestInterface;
 use Playwright\Symfony\Test\PlaywrightTestCase;
 
 use function Playwright\Testing\expect;
 
 /**
  * An OPML file of Miniflux, from its review to the summary of its import: the review sets a folder at once, and the
- * page of the import writes the feeds and sums them up without being reloaded.
+ * page of the import writes the feeds when the Mercure hub tells it, and sums them up without being reloaded.
  */
 final class ImportBrowserTest extends PlaywrightTestCase
 {
@@ -54,11 +55,20 @@ final class ImportBrowserTest extends PlaywrightTestCase
         $page->getByRole('button', ['name' => 'Ignore all of All'])->click();
         $page->getByRole('group', ['name' => 'Blog A'])->getByLabel('Public')->check();
 
+        $requests = [];
+        $page->events()->onRequest(static function (RequestInterface $request) use (&$requests): void {
+            $requests[] = $request->url();
+        });
         $page->getByRole('button', ['name' => 'Import these feeds'])->click();
 
         expect($page->getByRole('heading', ['name' => 'Import done']))->toBeVisible();
         expect($page->locator('[data-test="import-summary-public"]'))->toHaveText('1 feed followed in public');
         expect($page->locator('[data-test="import-summary-private"]'))->toHaveText('1 feed followed in private');
+        // The action that the listener of the Mercure hub calls when its stream opens, apart from the poll of the page.
+        static::assertNotEmpty(array_filter($requests, static fn(string $url): bool => str_ends_with(
+            $url,
+            '/_components/ImportProgress/writeEnough',
+        )));
         static::assertCount(1, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
         static::assertCount(1, FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
         self::assertNoBrowserError($page);
