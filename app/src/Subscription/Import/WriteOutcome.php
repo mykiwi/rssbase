@@ -9,6 +9,9 @@ enum WriteOutcome
     /** The lines that were ready are in the account, or none was. */
     case Written;
 
+    /** The last lines are in the account: this writing ended the import. */
+    case Finished;
+
     /** Few lines are ready while the worker opens others: they wait for more, as each writing reads the account. */
     case Waiting;
 

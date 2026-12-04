@@ -83,8 +83,9 @@ final class ImportController extends AbstractController
                     ? new TranslatableMessage('import.error.private_needs_approval')
                     : null,
             ),
-            ImportState::Running, ImportState::Done => $this->render('subscriptions/import/progress.html.twig'),
-            null => $this->redirectToRoute('subscriptions'),
+            ImportState::Running => $this->render('subscriptions/import/progress.html.twig'),
+            // Its page summed it up on "Articles" as it ended.
+            ImportState::Done, null => $this->redirectToRoute('subscriptions'),
         };
     }
 

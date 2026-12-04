@@ -19,13 +19,13 @@ use function Playwright\Testing\expect;
 
 /**
  * An OPML file of Miniflux, from its review to the summary of its import: the review sets a folder at once, and the
- * page of the import writes the feeds when the Mercure hub tells it, and sums them up without being reloaded.
+ * page of the import writes the feeds when the Mercure hub tells it, then leads to "Articles", which sums them up.
  */
 final class ImportBrowserTest extends PlaywrightTestCase
 {
     use BrowsesMyFeeds;
 
-    public function testAFolderSetAtOnceThenTheImportSumsItselfUpWithoutAReload(): void
+    public function testAFolderSetAtOnceThenTheImportEndsOnArticlesWithItsSummary(): void
     {
         FakeWeb::rssFeed('https://blog-a.fake.test/feed.xml', title: 'Blog A');
         FakeWeb::redirect('https://old.fake.test/feed.xml', to: 'https://new.fake.test/feed.xml');
@@ -61,6 +61,7 @@ final class ImportBrowserTest extends PlaywrightTestCase
         });
         $page->getByRole('button', ['name' => 'Import these feeds'])->click();
 
+        $page->waitForURL(self::SITE . '/feeds');
         expect($page->getByRole('heading', ['name' => 'Import done']))->toBeVisible();
         expect($page->locator('[data-test="import-summary-public"]'))->toHaveText('1 feed followed in public');
         expect($page->locator('[data-test="import-summary-private"]'))->toHaveText('1 feed followed in private');

@@ -12,6 +12,6 @@ enum ImportState: string
     /** The worker opens the feeds, and the page of the import writes them in the account. */
     case Running = 'running';
 
-    /** Every feed is written: the import keeps its summary until the next one. */
+    /** Every feed is written, and "Articles" summed the import up once: it stays until the next one. */
     case Done = 'done';
 }

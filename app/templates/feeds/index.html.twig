@@ -3,6 +3,7 @@
 {% block title %}{{ 'articles.page_title'|trans }}{% endblock %}
 
 {% block main %}
+    {{ include('subscriptions/import/_done.html.twig') }}
     {{ include('subscriptions/_notices.html.twig') }}
     <twig:LibraryNotices />
 

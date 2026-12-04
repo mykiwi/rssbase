@@ -20,9 +20,16 @@ trait WritesTheImport
     use ImportsAFile;
     use InteractsWithLiveComponents;
 
+    /**
+     * The page of the import, or "Articles" where the writing that ends the import leads, as a browser follows it.
+     */
     private function write(): Crawler
     {
-        return $this->createLiveComponent('ImportProgress', client: $this->client)->call('write')->render()->crawler();
+        $component = $this->createLiveComponent('ImportProgress', client: $this->client)->call('write');
+
+        return $this->client->getResponse()->isRedirect()
+            ? $this->client->followRedirect()
+            : $component->render()->crawler();
     }
 
     private static function key(string $address): string

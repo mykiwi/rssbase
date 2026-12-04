@@ -16,42 +16,13 @@
 {% endif %}
 
 <div {{ attributes.defaults(listener).defaults(poll) }} data-test="import-progress">
-    {% if not summary %}
-        <p class="text-sm text-muted-foreground">{{ 'import.summary.none'|trans }}</p>
-    {% elseif summary.running %}
+    {% if summary and summary.running %}
         <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'import.progress.title'|trans }}</h1>
         <div role="status" aria-live="polite">
             <p class="mt-3 text-sm" data-test="import-count">{{ 'import.progress.count'|trans({done: summary.done, total: summary.total}) }}</p>
         </div>
         <progress class="mt-2 h-2 w-full accent-primary" max="{{ summary.total }}" value="{{ summary.done }}" aria-hidden="true"></progress>
         <p class="mt-3 text-sm text-muted-foreground">{{ 'import.progress.text'|trans }}</p>
-    {% else %}
-        <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'import.summary.title'|trans }}</h1>
-        <ul class="mt-3 flex flex-col gap-1 text-sm" data-test="import-summary">
-            <li data-test="import-summary-public">{{ 'import.summary.public'|trans({count: summary.counts.followedPublic}) }}</li>
-            <li data-test="import-summary-private">{{ 'import.summary.private'|trans({count: summary.counts.followedPrivate}) }}</li>
-            {% if summary.counts.keptLocally > 0 %}
-                <li data-test="import-summary-kept">{{ 'import.summary.kept'|trans({count: summary.counts.keptLocally, app_name: app_name}) }}</li>
-            {% endif %}
-            {% if summary.counts.alreadyFollowed > 0 %}
-                <li data-test="import-summary-already">{{ 'import.summary.already'|trans({count: summary.counts.alreadyFollowed}) }}</li>
-            {% endif %}
-        </ul>
-        {% set failing = this.failing(summary) %}
-        {% if failing is not empty %}
-            <section class="mt-6" aria-labelledby="import-failing">
-                <h2 id="import-failing" class="font-medium">{{ 'import.summary.failing_title'|trans({count: failing|length}) }}</h2>
-                <p class="mt-1 text-sm text-muted-foreground">{{ 'import.summary.failing_text'|trans }}</p>
-                <ul class="mt-2 divide-y divide-dotted text-sm">
-                    {% for feed in failing %}
-                        <li class="flex justify-between gap-2 py-1.5" data-test="import-failing">
-                            <span class="min-w-0 truncate">{{ feed.title }}</span>
-                            <span class="shrink-0 text-destructive">{{ 'subscriptions.failure.reason'|trans({reason: feed.failure.value}) }}</span>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </section>
-        {% endif %}
     {% endif %}
 
     {% if error %}
@@ -66,6 +37,6 @@
     {% endif %}
 
     <p class="mt-6 text-sm">
-        <a href="{{ path('subscriptions') }}" class="underline underline-offset-4 pointer-coarse:inline-block pointer-coarse:py-3">{{ 'import.summary.back'|trans }}</a>
+        <a href="{{ path('subscriptions') }}" class="underline underline-offset-4 pointer-coarse:inline-block pointer-coarse:py-3">{{ 'import.progress.back'|trans }}</a>
     </p>
 </div>

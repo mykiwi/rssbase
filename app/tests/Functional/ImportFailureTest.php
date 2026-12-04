@@ -46,7 +46,7 @@ final class ImportFailureTest extends WebTestCase
 
         $page = $this->write();
 
-        static::assertSame('Import done', $page->filter('h1')->text());
+        static::assertSame('Import done', $page->filter('[data-test="import-summary"] h2')->text());
         static::assertSame(
             [self::key(self::LETTER)],
             array_keys(FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),

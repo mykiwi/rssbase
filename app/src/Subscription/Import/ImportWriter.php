@@ -79,9 +79,7 @@ final readonly class ImportWriter
             return WriteOutcome::Refused;
         }
 
-        $this->imports->finishIfDone($did, $this->clock->now());
-
-        return WriteOutcome::Written;
+        return $this->imports->finishIfDone($did, $this->clock->now()) ? WriteOutcome::Finished : WriteOutcome::Written;
     }
 
     /**

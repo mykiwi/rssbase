@@ -259,17 +259,15 @@ import.progress.page_title: "Import : {app_name}"
 import.progress.title: Import en cours
 import.progress.text: '{app_name} ouvre vos flux un par un, puis les enregistre dans votre compte.'
 import.progress.count: '{done, plural, one {# flux importé} other {# flux importés}} sur {total}'
+import.progress.back: Retour aux abonnements
 import.error.write_unreachable: Votre compte ne répond pas pour le moment. L’import reprend dès qu’il répond.
 import.error.write_refused: Votre fournisseur ne permet plus à {app_name} d’enregistrer vos abonnements. Approuvez de nouveau {app_name}, puis revenez sur cette page.
 
 import.summary.title: Import terminé
-import.summary.none: Aucun import à afficher.
-import.summary.public: '{count, plural, =0 {Aucun flux suivi en public} one {# flux suivi en public} other {# flux suivis en public}}'
-import.summary.private: '{count, plural, =0 {Aucun flux suivi en privé} one {# flux suivi en privé} other {# flux suivis en privé}}'
+import.summary.public: '{count, plural, one {# flux suivi en public} other {# flux suivis en public}}'
+import.summary.private: '{count, plural, one {# flux suivi en privé} other {# flux suivis en privé}}'
 import.summary.kept: '{count, plural, one {# flux privé gardé par {app_name}, car votre fournisseur ne prend pas encore en charge les abonnements privés} other {# flux privés gardés par {app_name}, car votre fournisseur ne prend pas encore en charge les abonnements privés}}'
 import.summary.already: '{count, plural, one {# flux que vous suiviez déjà} other {# flux que vous suiviez déjà}}'
-import.summary.failing_title: '{count, plural, one {# flux ne répond pas} other {# flux ne répondent pas}}'
-import.summary.failing_text: Vous les suivez quand même. Vérifiez-les dans Abonnements, où ils sont marqués comme ne répondant pas.
-import.summary.back: Retour aux abonnements
+import.summary.failing: "{count, plural, one {# flux ne répond pas\u00A0: vous le suivez quand même, et Abonnements le marque comme ne répondant pas} other {# flux ne répondent pas\u00A0: vous les suivez quand même, et Abonnements les marque comme ne répondant pas}}"
 import.error.too_many: "Ce fichier contient plus de 10 000 nouveaux flux. Coupez-le, puis importez chaque partie."
 import.error.review_changed: La revue a changé, ou tous vos choix ne sont pas arrivés. Vérifiez-les, puis importez de nouveau.

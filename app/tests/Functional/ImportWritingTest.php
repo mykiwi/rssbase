@@ -69,9 +69,29 @@ final class ImportWritingTest extends WebTestCase
         $page = $this->write();
         $this->client->request('GET', uri: '/subscriptions');
 
-        static::assertSame('Import done', $page->filter('h1')->text());
         static::assertSame('1 feed followed in public', $page->filter('[data-test="import-summary-public"]')->text());
         static::assertSame(0, (int) self::connection()->fetchOne('SELECT COUNT(*) FROM unread_article'));
+    }
+
+    public function testOnlyTheWritingThatEndsTheImportSumsItUpOnArticles(): void
+    {
+        $this->signIn();
+        $this->importOpml('<outline text="A" xmlUrl="https://blog-a.fake.test/feed.xml"/>');
+        $this->startImport();
+
+        $articles = $this->write();
+
+        static::assertSame('/feeds', $this->client->getRequest()->getPathInfo());
+        static::assertSame(
+            '1 feed followed in public',
+            $articles->filter('[data-test="import-summary-public"]')->text(),
+        );
+        static::assertCount(0, $articles->filter('[data-test="import-summary-private"]'));
+        // The page of the import left open in another tab.
+        static::assertCount(0, $this->write()->filter('[data-test="import-summary"]'));
+        static::assertSame('/feeds', $this->client->getRequest()->getPathInfo());
+        $this->client->request('GET', uri: '/subscriptions/import');
+        static::assertResponseRedirects('/subscriptions');
     }
 
     public function testAnAccountThatDoesNotAnswerKeepsTheLinesAndSaysSo(): void
@@ -105,7 +125,7 @@ final class ImportWritingTest extends WebTestCase
         $first = $this->write();
 
         static::assertSame('200 of 210 feeds imported', $first->filter('[data-test="import-count"]')->text());
-        static::assertSame('Import done', $this->write()->filter('h1')->text());
+        static::assertSame('Import done', $this->write()->filter('[data-test="import-summary"] h2')->text());
         static::assertCount(210, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 

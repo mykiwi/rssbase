@@ -1,0 +1,25 @@
+{# The summary of an import, which its page leads to "Articles" with as the import ends (ImportProgress). #}
+{% for counts in app.flashes(constant('App\\Twig\\Components\\ImportProgress::FLASH')) %}
+    <twig:ui:Alert role="status" class="mb-4" data-test="import-summary">
+        <twig:ui:Alert:Title><h2>{{ 'import.summary.title'|trans }}</h2></twig:ui:Alert:Title>
+        <twig:ui:Alert:Description>
+            <ul class="flex flex-col gap-0.5">
+                {% if counts.public > 0 %}
+                    <li data-test="import-summary-public">{{ 'import.summary.public'|trans({count: counts.public}) }}</li>
+                {% endif %}
+                {% if counts.private > 0 %}
+                    <li data-test="import-summary-private">{{ 'import.summary.private'|trans({count: counts.private}) }}</li>
+                {% endif %}
+                {% if counts.kept > 0 %}
+                    <li data-test="import-summary-kept">{{ 'import.summary.kept'|trans({count: counts.kept, app_name: app_name}) }}</li>
+                {% endif %}
+                {% if counts.already > 0 %}
+                    <li data-test="import-summary-already">{{ 'import.summary.already'|trans({count: counts.already}) }}</li>
+                {% endif %}
+                {% if counts.failing > 0 %}
+                    <li data-test="import-summary-failing">{{ 'import.summary.failing'|trans({count: counts.failing}) }}</li>
+                {% endif %}
+            </ul>
+        </twig:ui:Alert:Description>
+    </twig:ui:Alert>
+{% endfor %}

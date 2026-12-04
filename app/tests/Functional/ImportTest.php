@@ -44,7 +44,7 @@ final class ImportTest extends WebTestCase
         FakeWeb::rssFeed(self::MOVED, title: 'Moved', site: 'https://new.fake.test/');
     }
 
-    public function testEachFeedGoesWhereItsChoiceSaysAndTheSummaryListsTheOnesThatDoNotAnswer(): void
+    public function testEachFeedGoesWhereItsChoiceSaysAndArticlesSumsUpTheImport(): void
     {
         $this->signIn();
         $this->importFixture('miniflux.opml');
@@ -60,7 +60,7 @@ final class ImportTest extends WebTestCase
             [self::key(self::MOVED)],
             self::keys(FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
         );
-        static::assertSame('Import done', $summary->filter('h1')->text());
+        static::assertSame('Import done', $summary->filter('[data-test="import-summary"] h2')->text());
         static::assertSame(
             '2 feeds followed in public',
             $summary->filter('[data-test="import-summary-public"]')->text(),
@@ -70,8 +70,8 @@ final class ImportTest extends WebTestCase
             $summary->filter('[data-test="import-summary-private"]')->text(),
         );
         static::assertSame(
-            ['Blog B unreachable'],
-            $summary->filter('[data-test="import-failing"]')->each(static fn(Crawler $line): string => $line->text()),
+            "1 feed doesn\u{2019}t answer: you follow it all the same, and Subscriptions marks it as not responding",
+            $summary->filter('[data-test="import-summary-failing"]')->text(),
         );
         static::assertSame(0, (int) self::connection()->fetchOne('SELECT COUNT(*) FROM opml_import_line'));
     }

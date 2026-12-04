@@ -6,14 +6,12 @@ namespace App\Repository;
 
 use App\AtProto\Identity\Did;
 use App\Entity\OpmlImport;
-use App\Feed\FeedFailure;
 use App\Subscription\Import\ImportCounts;
 use App\Subscription\Import\ImportLineState;
 use App\Subscription\Import\ImportState;
 use App\Subscription\Import\ImportSummary;
 use App\Subscription\Place;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -121,11 +119,13 @@ final class OpmlImportSummaryRepository extends ServiceEntityRepository
     }
 
     /**
-     * The running import of the account ends once it has no line left: it keeps its summary until the next one.
+     * The running import of the account ends once it has no line left.
+     *
+     * @return bool whether this call ended it: two tabs may write at once
      */
-    public function finishIfDone(Did $did, \DateTimeImmutable $now): void
+    public function finishIfDone(Did $did, \DateTimeImmutable $now): bool
     {
-        $this
+        return 0 < (int) $this
             ->getEntityManager()
             ->getConnection()
             ->executeStatement(<<<'SQL'
@@ -140,40 +140,6 @@ final class OpmlImportSummaryRepository extends ServiceEntityRepository
                 'running' => ImportState::Running->value,
                 'did' => $did->value,
             ], ['now' => Types::DATETIME_IMMUTABLE]);
-    }
-
-    /**
-     * The feeds of the account among these whose last reading failed, with their title in the account, as the summary
-     * of an import lists them.
-     *
-     * @param list<string> $feedKeys
-     *
-     * @return list<array{title: string, failure: FeedFailure}>
-     */
-    public function findFailingAmong(Did $did, array $feedKeys): array
-    {
-        if ([] === $feedKeys) {
-            return [];
-        }
-
-        $rows = $this
-            ->getEntityManager()
-            ->getConnection()
-            ->fetchAllAssociative(<<<'SQL'
-                SELECT COALESCE(account_feed.title, feed.title, feed.url) AS title, feed.failure FROM account
-                JOIN account_feed ON account_feed.account_id = account.account_id
-                JOIN feed ON feed.feed_id = account_feed.feed_id
-                WHERE account.did = :did AND feed.record_key IN (:keys) AND feed.failure IS NOT NULL
-                ORDER BY title
-                SQL, ['did' => $did->value, 'keys' => $feedKeys], ['keys' => ArrayParameterType::STRING]);
-
-        $failing = [];
-        foreach ($rows as $row) {
-            /** @var array{title: string, failure: string} $row */
-            $failing[] = ['title' => $row['title'], 'failure' => FeedFailure::from($row['failure'])];
-        }
-
-        return $failing;
     }
 
     /**
