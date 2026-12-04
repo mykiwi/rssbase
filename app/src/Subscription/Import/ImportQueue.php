@@ -8,13 +8,17 @@ use App\AtProto\Identity\Did;
 use App\Repository\OpmlImportLineRepository;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Exception\ExceptionInterface as MessengerException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
+use Symfony\Component\Messenger\Transport\TransportInterface;
 use Zenstruck\Messenger\Monitor\Stamp\DisableMonitoringStamp;
 
 /**
  * Sends the lines of an import to the worker. The messages stay out of the history of the dashboard of the workers:
- * one row per feed. A message that does not leave is sent again from the page of the import.
+ * one row per feed. A line whose message was lost goes again from the page of the import, once the queue of the imports
+ * holds no message: imports comes last, and a line often waits there behind others.
  */
 final readonly class ImportQueue
 {
@@ -28,6 +32,8 @@ final readonly class ImportQueue
         private LoggerInterface $logger,
         private OpmlImportLineRepository $lines,
         private ClockInterface $clock,
+        #[Autowire(service: 'messenger.transport.imports')]
+        private TransportInterface $transport,
     ) {}
 
     /**
@@ -52,6 +58,11 @@ final readonly class ImportQueue
      */
     public function sendAgain(Did $account): void
     {
+        // The transport of the tests handles the messages at once, and keeps none.
+        if ($this->transport instanceof MessageCountAwareInterface && $this->transport->getMessageCount() > 0) {
+            return;
+        }
+
         $now = $this->clock->now();
         $this->send(
             $this->lines->takeLost($account, $now->modify(\sprintf('-%d seconds', self::LOST_AFTER)), $now),
