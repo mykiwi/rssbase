@@ -105,12 +105,14 @@ final class OpmlReviewRepository extends ServiceEntityRepository
     }
 
     /**
-     * Keeps the choices of the user for the lines of the import that the account reviews. A line of another import
-     * keeps its choice.
+     * Keeps the choices of the user for the lines of this import, while the account reviews it. A line of another
+     * import keeps its choice.
      *
      * @param array<int, ImportChoice> $choices by line
+     *
+     * @return int the lines whose choice was kept
      */
-    public function choose(Did $did, array $choices): void
+    public function choose(Did $did, int $import, array $choices): int
     {
         $connection = $this->getEntityManager()->getConnection();
         $byChoice = [];
@@ -118,17 +120,19 @@ final class OpmlReviewRepository extends ServiceEntityRepository
             $byChoice[$choice->value][] = $line;
         }
 
-        $connection->transactional(static function () use ($connection, $did, $byChoice): void {
+        return (int) $connection->transactional(static function () use ($connection, $did, $import, $byChoice): int {
+            $kept = 0;
             foreach ($byChoice as $choice => $lines) {
                 foreach (array_chunk($lines, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
-                    $connection->executeStatement(
+                    $kept += (int) $connection->executeStatement(
                         'UPDATE opml_import_line SET choice = :choice WHERE opml_import_line_id IN (:lines) '
-                        . 'AND opml_import_id = ('
+                        . 'AND opml_import_id = :import AND opml_import_id = ('
                         . self::IMPORT_UNDER_REVIEW
                         . ')',
                         [
                             'choice' => $choice,
                             'lines' => $chunk,
+                            'import' => $import,
                             'did' => $did->value,
                             'review' => ImportState::Review->value,
                         ],
@@ -136,7 +140,36 @@ final class OpmlReviewRepository extends ServiceEntityRepository
                     );
                 }
             }
+
+            return $kept;
         });
+    }
+
+    /**
+     * @return ?int the import that the account reviews, if any
+     */
+    public function reviewOf(Did $did): ?int
+    {
+        $import = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne(self::IMPORT_UNDER_REVIEW, ['did' => $did->value, 'review' => ImportState::Review->value]);
+
+        return false === $import ? null : (int) $import;
+    }
+
+    /**
+     * @return int the lines of this import, or none when it is not the one that the account reviews
+     */
+    public function countReview(Did $did, int $import): int
+    {
+        return (int) $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne('SELECT COUNT(*) FROM opml_import_line WHERE opml_import_id = :import '
+            . 'AND opml_import_id = ('
+            . self::IMPORT_UNDER_REVIEW
+            . ')', ['import' => $import, 'did' => $did->value, 'review' => ImportState::Review->value]);
     }
 
     /**

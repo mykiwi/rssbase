@@ -53,6 +53,7 @@ final class ImportController extends AbstractController
             Deposit::NotOpml => $this->failure(new TranslatableMessage('import.error.not_opml')),
             Deposit::NoFeed => $this->failure(new TranslatableMessage('import.error.no_feed')),
             Deposit::AllFollowed => $this->failure(new TranslatableMessage('import.error.all_followed')),
+            Deposit::TooMany => $this->failure(new TranslatableMessage('import.error.too_many')),
         };
     }
 

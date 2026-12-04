@@ -14,6 +14,7 @@ final readonly class ImportReview
      * @param int                $invalid the outlines of the file whose address names no feed
      */
     public function __construct(
+        public int $id,
         public array $folders,
         public int $count,
         public int $invalid,

@@ -17,6 +17,12 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class Imports
 {
+    /**
+     * The review sends one field per feed, and the server takes 12,000 (max_input_vars in the Caddyfile): beyond, PHP
+     * drops the choices that do not fit.
+     */
+    private const int MAX_FEEDS = 10_000;
+
     public function __construct(
         private OpmlImportRepository $imports,
         private OpmlReviewRepository $lines,
@@ -61,6 +67,10 @@ final readonly class Imports
             return Deposit::AllFollowed;
         }
 
+        if (\count($feeds) > self::MAX_FEEDS) {
+            return Deposit::TooMany;
+        }
+
         $this->imports->review($did, $feeds, $file->invalid, $this->clock->now());
 
         return Deposit::Reviewed;
@@ -68,19 +78,28 @@ final readonly class Imports
 
     public function review(Did $did): ?ImportReview
     {
+        $import = $this->lines->reviewOf($did);
         $lines = $this->lines->findReview($did);
 
-        return [] === $lines
+        return null === $import || [] === $lines
             ? null
-            : new ImportReview(ReviewFolder::of($lines), \count($lines), $this->imports->invalidLinesOf($did));
+            : new ImportReview($import, ReviewFolder::of($lines), \count($lines), $this->imports->invalidLinesOf($did));
     }
 
     /**
+     * Keeps the choices of the review, when they are those of the review that the account sees now, for every one of
+     * its lines: a review that another tab replaced, or choices that the server dropped, would start feeds in public
+     * that the user did not see.
+     *
      * @param array<int, ImportChoice> $choices by line
+     *
+     * @return bool false when nothing may start
      */
-    public function choose(Did $did, array $choices): void
+    public function choose(Did $did, int $import, array $choices): bool
     {
-        $this->lines->choose($did, $choices);
+        $lines = $this->lines->countReview($did, $import);
+
+        return 0 !== $lines && \count($choices) === $lines && $this->lines->choose($did, $import, $choices) === $lines;
     }
 
     /**

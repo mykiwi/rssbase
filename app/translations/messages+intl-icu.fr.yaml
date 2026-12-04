@@ -271,3 +271,5 @@ import.summary.already: '{count, plural, one {# flux que vous suiviez déjà} ot
 import.summary.failing_title: '{count, plural, one {# flux ne répond pas} other {# flux ne répondent pas}}'
 import.summary.failing_text: Vous les suivez quand même. Vérifiez-les dans Abonnements, où ils sont marqués comme ne répondant pas.
 import.summary.back: Retour aux abonnements
+import.error.too_many: "Ce fichier contient plus de 10 000 nouveaux flux. Coupez-le, puis importez chaque partie."
+import.error.review_changed: La revue a changé, ou tous vos choix ne sont pas arrivés. Vérifiez-les, puis importez de nouveau.

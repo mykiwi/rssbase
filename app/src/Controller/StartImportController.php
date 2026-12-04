@@ -46,7 +46,10 @@ final class StartImportController extends AbstractController
     public function __invoke(Request $request, LibraryAccess $library): Response
     {
         $did = $this->writer($request, csrfId: 'import_start');
-        $this->imports->choose($did, ImportChoice::byLine($request->request->all('choice')));
+        $choices = ImportChoice::byLine($request->request->all('choice'));
+        if (!$this->imports->choose($did, $request->request->getInt('import'), $choices)) {
+            return $this->review->render($did, new TranslatableMessage('import.error.review_changed'));
+        }
 
         if ($this->imports->needsLibrary($did)) {
             try {

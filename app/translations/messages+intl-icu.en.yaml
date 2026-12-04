@@ -271,3 +271,5 @@ import.summary.already: '{count, plural, one {# feed you already followed} other
 import.summary.failing_title: '{count, plural, one {# feed doesn’t answer} other {# feeds don’t answer}}'
 import.summary.failing_text: You follow them all the same. Check them in Subscriptions, where they’re marked as not responding.
 import.summary.back: Back to Subscriptions
+import.error.too_many: This file lists more than 10,000 new feeds. Split it, then import each part.
+import.error.review_changed: The review changed, or not all of your choices arrived. Check them, then import again.

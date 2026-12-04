@@ -56,6 +56,7 @@
             </section>
         {% endfor %}
 
+        <input type="hidden" name="import" value="{{ review.id }}">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('import_start') }}" data-controller="csrf-protection">
         <div class="sticky bottom-0 mt-6 flex flex-col gap-3 border-t border-dotted bg-background py-3 sm:flex-row sm:items-center">
             <twig:ui:Button type="submit" size="lg" data-test="import-start">{{ 'import.review.submit'|trans }}</twig:ui:Button>

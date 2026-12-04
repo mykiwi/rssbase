@@ -18,4 +18,7 @@ enum Deposit
     case NotOpml;
     case NoFeed;
     case AllFollowed;
+
+    /** More new feeds than a review sends back. */
+    case TooMany;
 }
