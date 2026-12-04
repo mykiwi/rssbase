@@ -103,8 +103,9 @@ final class UnreadArticleRepository extends ServiceEntityRepository
     }
 
     /**
-     * The new articles of a feed become unread for every account whose index follows the feed. An account absent for
-     * 30 days has no index: it gets the most recent articles when it comes back (addRecentOf).
+     * The new articles of a feed become unread for every account whose index follows the feed, but an account that
+     * imported the feed before any reading of it succeeded (AccountFeed::skipsBacklog()). An account absent for 30 days
+     * has no index: it gets the most recent articles when it comes back (addRecentOf).
      *
      * @param list<Uuid> $ids
      */
@@ -121,7 +122,7 @@ final class UnreadArticleRepository extends ServiceEntityRepository
                 INSERT INTO unread_article (account_id, article_id, feed_id, published_at)
                 SELECT account_feed.account_id, article.article_id, article.feed_id, article.published_at
                 FROM article JOIN account_feed ON account_feed.feed_id = article.feed_id
-                WHERE article.article_id IN (:ids)
+                WHERE article.article_id IN (:ids) AND account_feed.skips_backlog = 0
                 ON CONFLICT (account_id, article_id) DO NOTHING
                 SQL, ['ids' => self::binary($ids)], ['ids' => ArrayParameterType::BINARY]);
     }

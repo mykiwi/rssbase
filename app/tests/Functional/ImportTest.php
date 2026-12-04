@@ -15,6 +15,7 @@ use App\Tests\Fake\FakeSpaces;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\Integration\ResetsTheReading;
 use App\Tests\ResetsRateLimiters;
+use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -105,10 +106,26 @@ final class ImportTest extends WebTestCase
         static::assertSame([0, 0], self::readState());
 
         FakeWeb::feed(self::BLOG_A, title: 'Blog A', items: [['guid' => 'a-3'], ['guid' => 'a-1'], ['guid' => 'a-2']]);
-        self::connection()->executeStatement("UPDATE feed SET last_fetched_at = datetime('now', '-1 hour')");
-        $handler = self::getContainer()->get(RefreshFeedHandler::class);
-        static::assertInstanceOf(RefreshFeedHandler::class, $handler);
-        $handler(new RefreshFeed(self::key(self::BLOG_A)));
+        self::readAgain(self::BLOG_A);
+
+        static::assertSame([1, 0], self::readState());
+    }
+
+    public function testAFeedThatDidNotAnswerBringsNoUnreadArticleOnceItAnswers(): void
+    {
+        $this->signIn();
+        $this->importFixture('miniflux.opml');
+        $this->startImport();
+        $this->write();
+        $this->client->request('GET', uri: '/subscriptions');
+
+        FakeWeb::feed(self::BLOG_B, title: 'Blog B', items: [['guid' => 'b-1'], ['guid' => 'b-2']]);
+        self::readAgain(self::BLOG_B);
+
+        static::assertSame([0, 0], self::readState());
+
+        FakeWeb::feed(self::BLOG_B, title: 'Blog B', items: [['guid' => 'b-3'], ['guid' => 'b-1'], ['guid' => 'b-2']]);
+        self::readAgain(self::BLOG_B);
 
         static::assertSame([1, 0], self::readState());
     }
@@ -131,6 +148,20 @@ final class ImportTest extends WebTestCase
             '1 private feed kept by RssBase',
             $summary->filter('[data-test="import-summary-kept"]')->text(),
         );
+    }
+
+    /**
+     * The hourly reading of the feed, as if the last one was an hour ago, by a worker that loads the feed anew.
+     */
+    private static function readAgain(string $feed): void
+    {
+        self::connection()->executeStatement("UPDATE feed SET last_fetched_at = datetime('now', '-1 hour')");
+        $doctrine = self::getContainer()->get('doctrine');
+        static::assertInstanceOf(ManagerRegistry::class, $doctrine);
+        $doctrine->getManager()->clear();
+        $handler = self::getContainer()->get(RefreshFeedHandler::class);
+        static::assertInstanceOf(RefreshFeedHandler::class, $handler);
+        $handler(new RefreshFeed(self::key($feed)));
     }
 
     /**

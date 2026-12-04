@@ -142,6 +142,9 @@ final class ArticleRepository extends ServiceEntityRepository
                 'feed' => $feedId,
             ]);
             $this->unread->addArrivals($arrivals);
+            $connection->executeStatement('UPDATE account_feed SET skips_backlog = 0 WHERE feed_id = :feed AND skips_backlog = 1', [
+                'feed' => $feedId,
+            ]);
         });
     }
 

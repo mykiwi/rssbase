@@ -43,6 +43,13 @@ class AccountFeed
     #[ORM\Column(length: 16, enumType: Place::class, options: ['default' => 'repository'])]
     private Place $place = Place::Repository;
 
+    /**
+     * The next reading that records articles of the feed makes none of them unread for the account: an import followed
+     * the feed before any reading of it succeeded, and its articles count as older than the subscription.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $skipsBacklog = false;
+
     public function __construct(Account $account, Feed $feed, ?string $title)
     {
         $this->account = $account;
@@ -53,6 +60,11 @@ class AccountFeed
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function skipsBacklog(): bool
+    {
+        return $this->skipsBacklog;
     }
 
     public function getAccount(): Account

@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\AtProto\Identity\Did;
 use App\Subscription\Subscription;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -79,8 +80,9 @@ final readonly class AccountFeedRows
 
     /**
      * The subscriptions that an import wrote enter the index of the account without unread articles: the articles that
-     * the first reading of their feeds found are older than the subscription. A visit that reads them afterwards finds
-     * them indexed, and adds nothing either.
+     * the first reading of their feeds found are older than the subscription. A feed that did not answer at its opening
+     * skips the articles of its first reading that succeeds. A visit that reads them afterwards finds them indexed, and
+     * adds nothing either.
      *
      * @param list<Subscription> $subscriptions
      */
@@ -97,6 +99,12 @@ final readonly class AccountFeedRows
         );
         $this->connection->transactional(function () use ($did, $changed): void {
             $this->write($did, $changed);
+            // A feed that no reading reached yet: its first reading records articles older than the subscription.
+            $this->connection->executeStatement(<<<'SQL'
+                UPDATE account_feed SET skips_backlog = 1
+                WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
+                AND feed_id IN (SELECT feed_id FROM feed WHERE record_key IN (:keys) AND last_succeeded_at IS NULL)
+                SQL, ['did' => $did->value, 'keys' => array_keys($changed)], ['keys' => ArrayParameterType::STRING]);
         });
     }
 }
