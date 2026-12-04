@@ -36,13 +36,21 @@ sentry:
         # the command or of the message of the worker, and App\EventListener\SendLogsToSentry sends those the worker
         # logs between two messages.
         enable_logs: true
-        # Every request, command and message of the worker, with the spans of Doctrine, the cache, Twig and the HTTP
-        # client: the traffic of RssBase is small.
+        # Every request, command and message of the worker, with the spans of Doctrine, the cache and the HTTP client:
+        # the traffic of RssBase is small.
         traces_sample_rate: 1.0
         # The HTTP client would send the headers sentry-trace and baggage, with the release and the public key of the
         # DSN, to every site and PDS that RssBase reads.
         trace_propagation_targets: []
         before_send_transaction: App\Log\RedactSiteAddressInSpans
+    tracing:
+        # A span for each template, block and component: the list of the articles alone passes the 1,000 spans that a
+        # transaction keeps, and the spans after them are lost. The time of the rendering stays in the request.
+        twig:
+            enabled: false
+        # A span for the execution of each query is enough: the one of its preparation doubles every query.
+        dbal:
+            ignore_prepare_spans: true
     messenger:
         # Each message of the worker has its own scope, its transaction (App\EventListener\TraceWorkerMessages), its
         # logs and its metrics, which the bundle sends once the message ends.
