@@ -33,6 +33,15 @@ final class ImportController extends AbstractController
     #[Route('/subscriptions/import', name: 'subscriptions_import_upload', methods: ['POST'])]
     public function upload(Request $request): Response
     {
+        // Beyond post_max_size, PHP empties the whole request, the token of the form included: it says nothing else.
+        if (
+            [] === $request->request->all()
+            && [] === $request->files->all()
+            && $request->server->getInt('CONTENT_LENGTH') > 0
+        ) {
+            return $this->failure(new TranslatableMessage('import.error.too_large'));
+        }
+
         $did = $this->writer($request, csrfId: 'import');
         $content = UploadedOpml::contentOf($request->files->get('file'));
         if (null === $content) {

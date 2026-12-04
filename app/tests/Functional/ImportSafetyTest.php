@@ -88,6 +88,17 @@ final class ImportSafetyTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="import-error"]', text: '10,000');
     }
 
+    public function testAFileLargerThanTheServerTakesSaysSo(): void
+    {
+        $this->signIn();
+
+        // PHP empties the whole request beyond post_max_size, token of the form included.
+        $this->client->request('POST', uri: '/subscriptions/import', server: ['CONTENT_LENGTH' => '9000000']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-test="import-error"]', text: 'This file is too large');
+    }
+
     private static function outlines(): string
     {
         return (
