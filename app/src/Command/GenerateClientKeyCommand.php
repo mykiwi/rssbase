@@ -19,7 +19,7 @@ final class GenerateClientKeyCommand
 {
     public function __invoke(OutputInterface $output): int
     {
-        $key = JWKFactory::createECKey('P-256', ['alg' => 'ES256', 'use' => 'sig']);
+        $key = new JWKFactory()->ec('P-256', ['alg' => 'ES256', 'use' => 'sig']);
         $key = new JWK([...$key->all(), 'kid' => $key->thumbprint('sha256')]);
 
         $output->writeln(json_encode($key, \JSON_THROW_ON_ERROR));

@@ -77,7 +77,7 @@ final class OAuthClientTest extends TestCase
 
     public function testAConfidentialClientSignsInWithItsAssertion(): void
     {
-        $key = JWKFactory::createECKey('P-256', ['kid' => 'key-1']);
+        $key = new JWKFactory()->ec('P-256', ['kid' => 'key-1']);
         $client = $this->client(json_encode($key, \JSON_THROW_ON_ERROR));
         FakeAuthorizationServer::trustClient(
             'https://rssbase.example/oauth-client-metadata.json',

@@ -47,7 +47,7 @@ final class FakeAuthorizationServerTest extends TestCase
 
     public function testARequestWithoutPkceS256IsRefused(): void
     {
-        $proofs = new DpopProofFactory(JWKFactory::createECKey('P-256'));
+        $proofs = new DpopProofFactory(new JWKFactory()->ec('P-256'));
         $nonce = $this->http->request('POST', FakeAuthorizationServer::PAR_ENDPOINT, [
             'headers' => ['DPoP' => $proofs->createProof('POST', FakeAuthorizationServer::PAR_ENDPOINT)],
         ])->getHeaders(throw: false)['dpop-nonce'][0];
@@ -72,14 +72,14 @@ final class FakeAuthorizationServerTest extends TestCase
     {
         $context = new RequestContext(host: 'rssbase.example');
         $clientIdentity = new ClientIdentity(
-            json_encode(JWKFactory::createECKey('P-256'), \JSON_THROW_ON_ERROR),
+            json_encode(new JWKFactory()->ec('P-256'), \JSON_THROW_ON_ERROR),
             'atproto repo:*',
             'RssBase',
             $context,
         );
         FakeAuthorizationServer::trustClient(
             $clientIdentity->clientId(),
-            JWKFactory::createECKey('P-256')->toPublic()->all(),
+            new JWKFactory()->ec('P-256')->toPublic()->all(),
         );
         $server = new AuthorizationServerLocator($this->http)->forPds(FakeAtProtoNetwork::pds());
 

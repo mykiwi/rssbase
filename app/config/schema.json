@@ -2822,7 +2822,7 @@
                         "$ref": "#/$defs/types/variable"
                     },
                     "serializer": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/serializer"
                     },
                     "property_access": {
                         "$ref": "#/$defs/nodes/property_access"
@@ -9340,10 +9340,9 @@
                                                             "minItems": 1,
                                                             "default": [
                                                                 "ES256",
-                                                                "PS256",
                                                                 "RS256"
                                                             ],
-                                                            "description": "The algorithms a proof may be signed with, announced in the challenge."
+                                                            "description": "The algorithms a proof may be signed with, announced in the challenge. \"PS256\", \"PS384\" and \"PS512\" need the GMP or BCMath extension."
                                                         },
                                                         "cache": {
                                                             "$ref": "#/$defs/types/scalar",
@@ -9377,10 +9376,9 @@
                                                                     "minItems": 1,
                                                                     "default": [
                                                                         "ES256",
-                                                                        "PS256",
                                                                         "RS256"
                                                                     ],
-                                                                    "description": "The algorithms a proof may be signed with, announced in the challenge."
+                                                                    "description": "The algorithms a proof may be signed with, announced in the challenge. \"PS256\", \"PS384\" and \"PS512\" need the GMP or BCMath extension."
                                                                 }
                                                             ]
                                                         }
@@ -9397,7 +9395,6 @@
                                                 "enabled": false,
                                                 "algorithms": [
                                                     "ES256",
-                                                    "PS256",
                                                     "RS256"
                                                 ],
                                                 "cache": "cache.security",
@@ -10864,6 +10861,116 @@
                 },
                 "additionalProperties": false
             },
+            "serializer": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "enable_attributes": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "name_converter": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "circular_reference_handler": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "max_depth_handler": {
+                                "$ref": "#/$defs/types/scalar"
+                            },
+                            "mapping": {
+                                "$ref": "#/$defs/types/object_null",
+                                "properties": {
+                                    "paths": {
+                                        "$ref": "#/$defs/types/array_null",
+                                        "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    }
+                                },
+                                "patternProperties": {
+                                    "^path$": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/array_null",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "paths": []
+                                }
+                            },
+                            "default_context": {
+                                "$ref": "#/$defs/types/object_null",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/variable"
+                                }
+                            },
+                            "named_serializers": {
+                                "$ref": "#/$defs/types/object_null",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/object_null",
+                                    "properties": {
+                                        "name_converter": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        },
+                                        "default_context": {
+                                            "$ref": "#/$defs/types/object_null",
+                                            "additionalProperties": {
+                                                "$ref": "#/$defs/types/variable"
+                                            }
+                                        },
+                                        "include_built_in_normalizers": {
+                                            "$ref": "#/$defs/types/boolean",
+                                            "default": true,
+                                            "description": "Whether to include the built-in normalizers"
+                                        },
+                                        "include_built_in_encoders": {
+                                            "$ref": "#/$defs/types/boolean",
+                                            "default": true,
+                                            "description": "Whether to include the built-in encoders"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        "patternProperties": {
+                            "^named_serializer$": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": [
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "enable_attributes": true,
+                    "mapping": {
+                        "paths": []
+                    },
+                    "default_context": [],
+                    "named_serializers": []
+                }
+            },
             "stimulus": {
                 "$ref": "#/$defs/types/object_null",
                 "properties": {
@@ -11786,6 +11893,11 @@
                                 "default": true,
                                 "description": "Whether to add a MonitorStamp when dispatching messages to a transport."
                             },
+                            "store_input": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": false,
+                                "description": "Whether to store message input in history by default."
+                            },
                             "exclude": {
                                 "$ref": "#/$defs/types/array_null",
                                 "items": {
@@ -11799,6 +11911,11 @@
                                     "entity_class": {
                                         "$ref": "#/$defs/types/scalar",
                                         "description": "Your Doctrine entity class that extends \"Zenstruck\\Messenger\\Monitor\\History\\Model\\ProcessedMessage\""
+                                    },
+                                    "entity_manager": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": "default",
+                                        "description": "Doctrine entity manager to use."
                                     }
                                 },
                                 "additionalProperties": false
@@ -11886,6 +12003,9 @@
         },
         "sentry": {
             "$ref": "#/$defs/nodes/sentry"
+        },
+        "serializer": {
+            "$ref": "#/$defs/nodes/serializer"
         },
         "stimulus": {
             "$ref": "#/$defs/nodes/stimulus"
@@ -11975,6 +12095,9 @@
                 },
                 "sentry": {
                     "$ref": "#/$defs/nodes/sentry"
+                },
+                "serializer": {
+                    "$ref": "#/$defs/nodes/serializer"
                 },
                 "services": true,
                 "stimulus": {
@@ -12078,6 +12201,9 @@
                 "sentry": {
                     "$ref": "#/$defs/nodes/sentry"
                 },
+                "serializer": {
+                    "$ref": "#/$defs/nodes/serializer"
+                },
                 "services": true,
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
@@ -12176,6 +12302,9 @@
                 },
                 "sentry": {
                     "$ref": "#/$defs/nodes/sentry"
+                },
+                "serializer": {
+                    "$ref": "#/$defs/nodes/serializer"
                 },
                 "stimulus": {
                     "$ref": "#/$defs/nodes/stimulus"
