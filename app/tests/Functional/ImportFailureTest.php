@@ -54,6 +54,18 @@ final class ImportFailureTest extends WebTestCase
         self::assertNoTraceOfTheAddress();
     }
 
+    public function testAPrivateFeedThatDoesNotAnswerLeavesItsAddressOutOfTheLogsAndOfSentry(): void
+    {
+        $this->signIn();
+        $this->importOpml('<outline text="Letter" xmlUrl="' . self::LETTER . '"/>');
+        $this->startImport([self::LETTER => 'private']);
+
+        $this->write();
+
+        static::assertCount(1, FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+        self::assertNoTraceOfTheAddress();
+    }
+
     /**
      * The log file of the tests receives the entries of a request once one is an error, as in production.
      */
