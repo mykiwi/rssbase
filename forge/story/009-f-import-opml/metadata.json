@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "title": "Importer ses abonnements d'un fichier OPML en choisissant ce qui reste privé",
+  "created": "2026-12-04",
+  "updated": "2026-12-04",
+  "tags": [
+    "abonnements",
+    "import",
+    "v2"
+  ],
+  "backlog": "import-opml",
+  "changelog": [
+    {
+      "date": "2026-12-04",
+      "type": "Création",
+      "description": "Pitch rédigé : revue avant toute écriture (public, privé ou ignorer, par dossier), accord d'abord, import en arrière-plan sur sa page, flux sans réponse suivis et marqués, anciens articles hors non-lus."
+    },
+    {
+      "date": "2026-12-04",
+      "type": "Planification",
+      "description": "Plan technique en 8 étapes : table temporaire de la revue et de la file, ouverture et première lecture par le worker sur une file après feeds, écriture par la page d'import, purges."
+    }
+  ]
+}
