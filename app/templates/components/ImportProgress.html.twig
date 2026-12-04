@@ -31,7 +31,7 @@
             <li data-test="import-summary-public">{{ 'import.summary.public'|trans({count: summary.counts.followedPublic}) }}</li>
             <li data-test="import-summary-private">{{ 'import.summary.private'|trans({count: summary.counts.followedPrivate}) }}</li>
             {% if summary.counts.keptLocally > 0 %}
-                <li data-test="import-summary-kept">{{ 'import.summary.kept'|trans({count: summary.counts.keptLocally}) }}</li>
+                <li data-test="import-summary-kept">{{ 'import.summary.kept'|trans({count: summary.counts.keptLocally, app_name: app_name}) }}</li>
             {% endif %}
             {% if summary.counts.alreadyFollowed > 0 %}
                 <li data-test="import-summary-already">{{ 'import.summary.already'|trans({count: summary.counts.alreadyFollowed}) }}</li>

@@ -119,6 +119,14 @@ Run them from the repository root, through the dev shell:
   public copy of a private subscription (`App\Subscription\VisibilityChange`). `account_feed` keeps the place of each subscription: a session that may
   not read the library keeps its feeds, and a login that refuses it removes them. A feed followed in private is erased with its articles once nobody
   follows it (`App\Feed\Refresh\ForgottenFeeds`), and the logs of the HTTP client hold no address of a site (`App\Log\RedactSiteAddress`).
+- An OPML import (`App\Subscription\Import`) keeps the feeds of the file in temporary tables, `opml_import` and its
+  lines, from the review to their writing in the account: the user chooses public, private or ignored for each feed
+  before anything is written, and a review with a private feed asks for the library first. The worker opens and reads
+  each line on the transport `imports`, which it takes last. It holds no tokens: the page of the import
+  (`App\Twig\Components\ImportProgress`) writes the opened lines with those of the session, and their feeds enter the
+  index without unread articles, as the first reading came before them. A line lives until its feed is written; a
+  review left for a day is erased, and the erasure of the forgotten private feeds spares the feeds of the lines that
+  wait.
 - Read state is a mark per article, private to the account, kept in RssBase and never written to the PDS. An article of a followed feed is unread
   (a row of `unread_article`), read (a row of `read_article`, with the date of reading that orders the history), or older than the subscription
   (neither). A new article becomes unread for the accounts of the index of its feed, a feed that enters the index brings unread its
