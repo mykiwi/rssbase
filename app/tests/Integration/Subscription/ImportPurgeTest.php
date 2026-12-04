@@ -49,7 +49,7 @@ final class ImportPurgeTest extends KernelTestCase
         $address = self::address();
         self::service(OpmlImportRepository::class)
             ->review($alice, [new OpmlFeed($address, 'Letters', null)], invalid: 0, now: new \DateTimeImmutable());
-        [$line] = self::service(OpmlImportRepository::class)->start($alice, new \DateTimeImmutable());
+        [$line] = self::service(OpmlImportRepository::class)->start($alice, new \DateTimeImmutable(), first: 10);
         self::service(FeedRepository::class)->addMissing([$address], new \DateTimeImmutable());
         self::service(FeedRepository::class)->markPrivate([$address->recordKey()]);
         self::service(OpmlImportLineRepository::class)
@@ -73,7 +73,7 @@ final class ImportPurgeTest extends KernelTestCase
         $imports = self::service(OpmlImportRepository::class);
         $imports->review($alice, [new OpmlFeed(self::address(), 'Letters', null)], invalid: 0, now: $dayAndHourAgo);
         $imports->review($bob, [new OpmlFeed(self::address(), 'Letters', null)], invalid: 0, now: $dayAndHourAgo);
-        $imports->start($bob, $dayAndHourAgo);
+        $imports->start($bob, $dayAndHourAgo, first: 10);
 
         self::service(ForgottenFeeds::class)->erase();
 

@@ -88,15 +88,16 @@ final class OpmlImportRepository extends ServiceEntityRepository
     }
 
     /**
-     * Starts the import that the account reviewed: the ignored lines leave, the others go to the worker.
+     * Starts the import that the account reviewed: the ignored lines leave, the others wait for the worker, and the
+     * first of them, in the order of the file, go to it.
      *
      * @return list<int> the lines that go to the worker, or none when the account has no import under review
      */
-    public function start(Did $did, \DateTimeImmutable $now): array
+    public function start(Did $did, \DateTimeImmutable $now, int $first): array
     {
         $connection = $this->getEntityManager()->getConnection();
 
-        return $connection->transactional(static function () use ($connection, $did, $now): array {
+        return $connection->transactional(static function () use ($connection, $did, $now, $first): array {
             $import = $connection->fetchOne(<<<'SQL'
                 UPDATE opml_import SET state = :running, created_at = :now
                 WHERE state = :review AND account_id = (SELECT account_id FROM account WHERE did = :did)
@@ -116,15 +117,23 @@ final class OpmlImportRepository extends ServiceEntityRepository
                 'ignore' => ImportChoice::Ignore->value,
             ]);
 
+            $connection->executeStatement('UPDATE opml_import_line SET state = :pending WHERE opml_import_id = :import', [
+                'pending' => ImportLineState::Pending->value,
+                'import' => $import,
+            ]);
+
             return array_map(intval(...), $connection->fetchFirstColumn(<<<'SQL'
-                UPDATE opml_import_line SET state = :pending, requested_at = :now
-                WHERE opml_import_id = :import
+                UPDATE opml_import_line SET requested_at = :now
+                WHERE opml_import_line_id IN (
+                    SELECT opml_import_line_id FROM opml_import_line WHERE opml_import_id = :import
+                    ORDER BY position LIMIT :first
+                )
                 RETURNING opml_import_line_id
                 SQL, [
-                'pending' => ImportLineState::Pending->value,
                 'now' => $now,
                 'import' => $import,
-            ], ['now' => Types::DATETIME_IMMUTABLE]));
+                'first' => $first,
+            ], ['now' => Types::DATETIME_IMMUTABLE, 'first' => Types::INTEGER]));
         });
     }
 

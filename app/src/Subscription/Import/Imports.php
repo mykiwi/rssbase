@@ -115,6 +115,6 @@ final readonly class Imports
      */
     public function start(Did $did): void
     {
-        $this->queue->send($this->imports->start($did, $this->clock->now()), $did);
+        $this->queue->send($this->imports->start($did, $this->clock->now(), ImportQueue::IN_FLIGHT), $did);
     }
 }

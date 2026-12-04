@@ -18,8 +18,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Opens a feed of an import as the form of "Subscriptions" would, and reads it at once with the document it received:
  * its articles exist before the feed enters the index of the account, so that they count as older than the
- * subscription. A feed that does not answer is kept with the address of the file, and marked as failing. The page of
- * the import hears of each line, and writes it in the account.
+ * subscription. A feed that does not answer is kept with the address of the file, and marked as failing. Each line
+ * sends the next one of its import, and the page of the import hears of it, and writes it in the account.
  */
 #[AsMessageHandler]
 final readonly class OpenImportLineHandler
@@ -29,6 +29,7 @@ final readonly class OpenImportLineHandler
         private FeedLocator $locator,
         private FirstReading $reading,
         private AccountHub $accounts,
+        private ImportQueue $queue,
     ) {}
 
     public function __invoke(OpenImportLine $message): void
@@ -48,6 +49,7 @@ final readonly class OpenImportLineHandler
 
             throw $exception;
         } finally {
+            $this->queue->sendNext($message->account);
             $this->accounts->announce($message->account);
         }
     }

@@ -24,8 +24,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
- * The lines of an import that the worker should have opened go again only once the queue of the imports holds no
- * message: a line that waits behind others is not lost.
+ * An import sends ten lines to the worker at once, and the next one after each line. The lines that the worker should
+ * have opened go again only once the queue of the imports holds no message: a line that waits behind others is not
+ * lost.
  */
 final class ImportQueueTest extends KernelTestCase
 {
@@ -36,6 +37,9 @@ final class ImportQueueTest extends KernelTestCase
 
     /** @var list<object> */
     private array $sent = [];
+
+    /** @var list<int> */
+    private array $started = [];
 
     protected function setUp(): void
     {
@@ -49,10 +53,11 @@ final class ImportQueueTest extends KernelTestCase
                 null,
                 null,
             ),
-            range(start: 1, end: 3),
+            range(start: 1, end: 25),
         );
         self::service(OpmlImportRepository::class)->review($alice, $feeds, invalid: 0, now: $this->clock->now());
-        self::service(OpmlImportRepository::class)->start($alice, $this->clock->now());
+        $this->started = self::service(OpmlImportRepository::class)
+            ->start($alice, $this->clock->now(), first: ImportQueue::IN_FLIGHT);
         $this->clock->modify('+1 hour');
     }
 
@@ -70,8 +75,29 @@ final class ImportQueueTest extends KernelTestCase
     {
         $this->queue(new InMemoryTransport())->sendAgain(Did::fromString(FakeAtProtoNetwork::ALICE_DID));
 
-        static::assertCount(3, $this->sent);
-        static::assertContainsOnlyInstancesOf(OpenImportLine::class, $this->sent);
+        static::assertSame($this->started, self::linesOf($this->sent));
+    }
+
+    public function testAnImportSendsTenLinesAtOnceThenTheNextOneAfterEachLine(): void
+    {
+        static::assertCount(ImportQueue::IN_FLIGHT, $this->started);
+
+        $this->queue(new InMemoryTransport())->sendNext(Did::fromString(FakeAtProtoNetwork::ALICE_DID));
+
+        static::assertCount(1, $this->sent);
+        static::assertNotContains(self::linesOf($this->sent)[0], $this->started);
+    }
+
+    /**
+     * @param list<object> $messages
+     *
+     * @return list<int>
+     */
+    private static function linesOf(array $messages): array
+    {
+        return array_map(static fn(object $message): int => $message instanceof OpenImportLine
+            ? $message->line
+            : 0, $messages);
     }
 
     private function queue(InMemoryTransport $transport): ImportQueue

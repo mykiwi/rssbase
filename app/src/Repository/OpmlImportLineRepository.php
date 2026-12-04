@@ -169,11 +169,40 @@ final class OpmlImportLineRepository extends ServiceEntityRepository
     }
 
     /**
-     * Takes again the lines that the worker should have opened before this date: their message was lost.
+     * Takes the next lines of the running import of the account that have not gone to the worker yet, in the order of
+     * the file.
      *
      * @return list<int>
      */
-    public function takeLost(Did $did, \DateTimeImmutable $before, \DateTimeImmutable $now): array
+    public function takeNext(Did $did, \DateTimeImmutable $now, int $count): array
+    {
+        return $this->take('requested_at IS NULL', ['did' => $did->value, 'now' => $now, 'count' => $count]);
+    }
+
+    /**
+     * Takes again the lines of the running import of the account that wait for the worker, when none went to it after
+     * this date: their messages were lost, or the next ones never left.
+     *
+     * @return list<int>
+     */
+    public function takeLost(Did $did, \DateTimeImmutable $before, \DateTimeImmutable $now, int $count): array
+    {
+        return $this->take('(requested_at IS NULL OR requested_at <= :before) AND NOT EXISTS ('
+        . 'SELECT 1 FROM opml_import_line AS sent WHERE sent.opml_import_id = opml_import_line.opml_import_id '
+        . 'AND sent.state = :pending AND sent.requested_at > :before)', [
+            'did' => $did->value,
+            'now' => $now,
+            'count' => $count,
+            'before' => $before,
+        ]);
+    }
+
+    /**
+     * @param array{did: string, now: \DateTimeImmutable, count: int, before?: \DateTimeImmutable} $parameters
+     *
+     * @return list<int>
+     */
+    private function take(string $condition, array $parameters): array
     {
         return array_map(
             intval(...),
@@ -181,18 +210,21 @@ final class OpmlImportLineRepository extends ServiceEntityRepository
                 ->getEntityManager()
                 ->getConnection()
                 ->fetchFirstColumn(
-                    'UPDATE opml_import_line SET requested_at = :now WHERE opml_import_id = ('
+                    'UPDATE opml_import_line SET requested_at = :now WHERE opml_import_line_id IN ('
+                    . 'SELECT opml_import_line_id FROM opml_import_line WHERE opml_import_id = ('
                     . self::RUNNING_IMPORT
-                    . ') '
-                    . 'AND state = :pending AND requested_at <= :before RETURNING opml_import_line_id',
+                    . ") AND state = :pending AND {$condition} ORDER BY position LIMIT :count"
+                    . ') RETURNING opml_import_line_id',
                     [
-                        'now' => $now,
-                        'did' => $did->value,
+                        ...$parameters,
                         'running' => ImportState::Running->value,
                         'pending' => ImportLineState::Pending->value,
-                        'before' => $before,
                     ],
-                    ['now' => Types::DATETIME_IMMUTABLE, 'before' => Types::DATETIME_IMMUTABLE],
+                    [
+                        'now' => Types::DATETIME_IMMUTABLE,
+                        'before' => Types::DATETIME_IMMUTABLE,
+                        'count' => Types::INTEGER,
+                    ],
                 ),
         );
     }
