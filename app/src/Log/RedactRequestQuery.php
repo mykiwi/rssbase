@@ -9,23 +9,23 @@ use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 
 /**
- * The router logs the URL of each request, and the OAuth callback carries the authorization code in
- * its query: the code stays out of the logs.
+ * The router logs the URL of each request with its query: the OAuth callback carries the authorization code, and the
+ * image relay the address of an image on the site of a feed. The URL keeps its path, and the entry keeps its route
+ * and the parameters of the route.
  */
 #[AsMonologProcessor(channel: 'request')]
-final class RedactAuthorizationCode implements ProcessorInterface
+final class RedactRequestQuery implements ProcessorInterface
 {
     public function __invoke(LogRecord $record): LogRecord
     {
         $uri = \is_string($record->context['request_uri'] ?? null) ? $record->context['request_uri'] : '';
-
-        if (!str_contains($uri, 'code=')) {
+        if (!str_contains($uri, needle: '?')) {
             return $record;
         }
 
         return $record->with(context: [
             ...$record->context,
-            'request_uri' => preg_replace('/([?&]code=)[^&]*/', replacement: '$1[redacted]', subject: $uri),
+            'request_uri' => preg_replace('/\?.*/s', replacement: '', subject: $uri),
         ]);
     }
 }
