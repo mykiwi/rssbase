@@ -12,14 +12,17 @@ use Sentry\Transport\ResultStatus;
 use Sentry\Transport\TransportInterface;
 
 /**
- * The transport of Sentry in the tests (config/packages/sentry.yaml): it keeps the events and the entries of the logs
- * instead of sending them. Its state is static, like the fake network, as the kernel restarts between the requests of
- * a test.
+ * The transport of Sentry in the tests (config/packages/sentry.yaml): it keeps the events, the transactions and the
+ * entries of the logs apart instead of sending them. Its state is static, like the fake network, as the kernel
+ * restarts between the requests of a test.
  */
 final class FakeSentryTransport implements TransportInterface
 {
     /** @var list<Event> */
     private static array $events = [];
+
+    /** @var list<Event> */
+    private static array $transactions = [];
 
     /** @var list<Log> */
     private static array $logs = [];
@@ -32,15 +35,24 @@ final class FakeSentryTransport implements TransportInterface
     {
         \Sentry\logger()->flush();
         self::$events = [];
+        self::$transactions = [];
         self::$logs = [];
     }
 
     /**
-     * @return list<Event> the events sent since the last reset, in order, without the logs
+     * @return list<Event> the events sent since the last reset, in order, without the transactions and the logs
      */
     public static function events(): array
     {
         return self::$events;
+    }
+
+    /**
+     * @return list<Event> the transactions sent since the last reset, in order
+     */
+    public static function transactions(): array
+    {
+        return self::$transactions;
     }
 
     /**
@@ -62,17 +74,13 @@ final class FakeSentryTransport implements TransportInterface
     #[\Override]
     public function send(Event $event): Result
     {
-        $result = new Result(ResultStatus::success(), $event);
+        match ($event->getType()) {
+            EventType::logs() => array_push(self::$logs, ...array_values($event->getLogs())),
+            EventType::transaction() => self::$transactions[] = $event,
+            default => self::$events[] = $event,
+        };
 
-        if (EventType::logs() === $event->getType()) {
-            array_push(self::$logs, ...array_values($event->getLogs()));
-
-            return $result;
-        }
-
-        self::$events[] = $event;
-
-        return $result;
+        return new Result(ResultStatus::success(), $event);
     }
 
     #[\Override]

@@ -41,7 +41,7 @@ final class RedactSiteAddress implements ProcessorInterface
         );
     }
 
-    private static function redact(string $text): string
+    public static function redact(string $text): string
     {
         return (string) preg_replace_callback(
             self::ADDRESS,

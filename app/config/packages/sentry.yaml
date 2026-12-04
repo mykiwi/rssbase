@@ -9,26 +9,44 @@ sentry:
             - Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
             - Symfony\Component\Security\Core\Exception\AccessDeniedException
             - Symfony\Component\Security\Core\Exception\AuthenticationException
-        # The SDK joins by default the address of the request with its query (the code of /oauth/callback), its
-        # body (the handle of a login) and the arguments of each function of the stack trace (DIDs, handles, codes):
-        # PHP keeps them, zend.exception_ignore_args being off. An event keeps the path, the method and the headers
-        # that the SDK does not filter.
+        # The SDK joins by default the address of the request with its query (the code of /oauth/callback, the
+        # address of an image of /images), its body (the handle of a login) and the arguments of each function of the
+        # stack trace (DIDs, handles, codes): PHP keeps them, zend.exception_ignore_args being off. A span of Doctrine
+        # would keep the parameters of its query (DIDs, addresses of feeds). The reverse proxy gives the address of
+        # the visitor in the headers of the request, and a request to a PDS carries a DPoP proof, bound to its token.
+        # The header Location of an answer can name a site (/articles/{id}/original, a redirection of a feed, even
+        # relative) or carry the code of an OAuth callback. An event or a transaction keeps the path, the method and
+        # the headers of the request that the SDK does not filter.
         data_collection:
             user_info: false
             cookies:
                 mode: off
+            http_headers:
+                request:
+                    terms: [dpop, forwarded, real-ip, client-ip, connecting-ip]
+                response:
+                    mode: off
             url_query_params:
                 mode: off
             http_bodies: []
+            database_query_data: false
             stack_frame_variables: false
-        # The entries of the logs that lead to an error, with their context, which can hold DIDs, handles and the
-        # addresses of the feeds: the handler "sentry_logs" of config/packages/monolog.yaml. The SDK keeps the entries
-        # until the end of the request or of the command, and the worker sends them after each message
-        # (App\EventListener\SendLogsToSentry).
+        # The entries of the logs from the level info, with their context, which can hold DIDs and handles: the
+        # handler "sentry_logs" of config/packages/monolog.yaml. The SDK keeps them until the end of the request, of
+        # the command or of the message of the worker, and App\EventListener\SendLogsToSentry sends those the worker
+        # logs between two messages.
         enable_logs: true
-    # Errors only: tracing would wrap Doctrine, the cache, Twig and the HTTP client of every request.
-    tracing:
-        enabled: false
+        # Every request, command and message of the worker, with the spans of Doctrine, the cache, Twig and the HTTP
+        # client: the traffic of RssBase is small.
+        traces_sample_rate: 1.0
+        # The HTTP client would send the headers sentry-trace and baggage, with the release and the public key of the
+        # DSN, to every site and PDS that RssBase reads.
+        trace_propagation_targets: []
+        before_send_transaction: App\Log\RedactSiteAddressInSpans
+    messenger:
+        # Each message of the worker has its own scope, its transaction (App\EventListener\TraceWorkerMessages), its
+        # logs and its metrics, which the bundle sends once the message ends.
+        isolate_context_by_message: true
 
 when@test:
     sentry:

@@ -8,20 +8,12 @@ monolog:
             type: service
             id: Sentry\Monolog\Handler
             channels: [app]
-        # The entries that lead to an error, as logs of Sentry: the handler keeps the last 50 entries of a request or of
-        # a message of the worker, and at the first error sends them, then every entry until the services reset
-        # between two requests or two messages. Without an error, Sentry receives none. The deprecations would push
-        # the entries of the request out of the buffer.
+        # The entries from the level info, as logs of Sentry, except the deprecations. It leaves out an entry that
+        # carries an exception, which the listeners of the bundle capture as an event.
         sentry_logs:
-            type: fingers_crossed
-            action_level: error
-            handler: sentry_logs_nested
-            buffer_size: 50
-            channels: ["!deprecation"]
-        # It leaves out an entry that carries an exception, which the listeners of the bundle capture as an event.
-        sentry_logs_nested:
             type: service
             id: Sentry\SentryBundle\Monolog\LogsHandler
+            channels: ["!deprecation"]
 
 when@dev:
     monolog:
