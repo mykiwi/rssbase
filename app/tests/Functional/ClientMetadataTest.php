@@ -18,7 +18,7 @@ final class ClientMetadataTest extends WebTestCase
 
     public function testAConfidentialClientPublishesItsMetadataWithItsPublicKeyOnly(): void
     {
-        $key = JWKFactory::createECKey('P-256', ['kid' => 'key-1']);
+        $key = new JWKFactory()->ec('P-256', ['kid' => 'key-1']);
         self::useClientKey(json_encode($key, \JSON_THROW_ON_ERROR));
 
         $client = static::createClient();

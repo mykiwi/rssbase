@@ -25,7 +25,7 @@ final readonly class DpopKey
 
     public static function generate(): self
     {
-        return new self(json_encode(JWKFactory::createECKey('P-256'), \JSON_THROW_ON_ERROR), nonce: null);
+        return new self(json_encode(new JWKFactory()->ec('P-256'), \JSON_THROW_ON_ERROR), nonce: null);
     }
 
     public function withNonce(string $nonce): self

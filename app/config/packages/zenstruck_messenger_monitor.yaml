@@ -1,10 +1,8 @@
 # yaml-language-server: $schema=../schema.json
 # The dashboard of the workers of Messenger (App\Controller\MessengerMonitorController) and the history it reads.
-parameters:
-    # The entity manager of the database of the workers (config/packages/doctrine.yaml).
-    zenstruck_messenger_monitor.history.orm_manager: workers
-
 zenstruck_messenger_monitor:
     storage:
         orm:
             entity_class: App\Worker\ProcessedMessage
+            # The entity manager of the database of the workers (config/packages/doctrine.yaml).
+            entity_manager: workers

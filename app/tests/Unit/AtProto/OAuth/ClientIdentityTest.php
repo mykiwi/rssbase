@@ -43,7 +43,7 @@ final class ClientIdentityTest extends TestCase
 
     public function testAConfidentialClientPublishesItsPublicKeyInItsMetadata(): void
     {
-        $key = JWKFactory::createECKey('P-256');
+        $key = new JWKFactory()->ec('P-256');
         $client = self::client(json_encode($key, \JSON_THROW_ON_ERROR), port: 8001);
 
         static::assertTrue($client->isConfidential());
@@ -75,7 +75,7 @@ final class ClientIdentityTest extends TestCase
 
     public function testAConfidentialClientSignsAnAssertionForTheIssuer(): void
     {
-        $key = JWKFactory::createECKey('P-256', ['kid' => 'key-1']);
+        $key = new JWKFactory()->ec('P-256', ['kid' => 'key-1']);
         $client = self::client(json_encode($key, \JSON_THROW_ON_ERROR), port: 443);
 
         $issuer = Issuer::fromString('https://auth.fake.test');
@@ -104,10 +104,7 @@ final class ClientIdentityTest extends TestCase
 
     public function testAKeyThatIsNotAnEs256PrivateKeyIsRefused(): void
     {
-        $client = self::client(
-            json_encode(JWKFactory::createECKey('P-256')->toPublic(), \JSON_THROW_ON_ERROR),
-            port: 443,
-        );
+        $client = self::client(json_encode(new JWKFactory()->ec('P-256')->toPublic(), \JSON_THROW_ON_ERROR), port: 443);
 
         $this->expectException(\InvalidArgumentException::class);
 

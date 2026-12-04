@@ -71,7 +71,7 @@ final class RefreshFailureTest extends WebTestCase
 
     public function testAProviderThatNoLongerKnowsTheKeyOfTheClientEndsTheSession(): void
     {
-        $key = JWKFactory::createECKey('P-256', ['kid' => 'key-1']);
+        $key = new JWKFactory()->ec('P-256', ['kid' => 'key-1']);
         self::useClientKey(json_encode($key, \JSON_THROW_ON_ERROR));
         FakeAuthorizationServer::trustClient(self::CLIENT_ID, $key->toPublic()->all());
         $client = static::createClient();
@@ -85,7 +85,7 @@ final class RefreshFailureTest extends WebTestCase
 
         FakeAuthorizationServer::trustClient(
             self::CLIENT_ID,
-            JWKFactory::createECKey('P-256', ['kid' => 'key-2'])->toPublic()->all(),
+            new JWKFactory()->ec('P-256', ['kid' => 'key-2'])->toPublic()->all(),
         );
         $client->request('GET', uri: 'https://rssbase.example/feeds');
 
