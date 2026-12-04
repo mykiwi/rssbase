@@ -6,12 +6,16 @@ namespace App\Feed\Refresh;
 
 use App\Article\ArticleBodies;
 use App\Repository\FeedRepository;
+use App\Repository\OpmlImportRepository;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 
 /**
  * Erases the feeds that an account followed in private once nobody follows them, after an unsubscription or 30 days
  * of absence, with their articles and their contents: their address may hold a secret, and their articles are no
- * public content of a site anymore. A feed that only public subscriptions ever followed keeps its history.
+ * public content of a site anymore. A feed that only public subscriptions ever followed keeps its history. A feed that
+ * a line of an import still has to write is spared. The reviews of imports that their account left for a day go too,
+ * for the same secrets.
  *
  * The files go in the transaction that erases the rows: when the transaction fails, the rows come back without their
  * contents, and the next beat erases them again.
@@ -23,10 +27,17 @@ final readonly class ForgottenFeeds
      */
     private const int BATCH = 200;
 
+    /**
+     * Hours after which a review that its account did not validate is removed.
+     */
+    private const int ABANDONED_REVIEW_HOURS = 24;
+
     public function __construct(
         private FeedRepository $feeds,
         private ArticleBodies $bodies,
         private Connection $connection,
+        private OpmlImportRepository $imports,
+        private ClockInterface $clock,
     ) {}
 
     public function erase(): void
@@ -36,5 +47,10 @@ final readonly class ForgottenFeeds
                 $this->bodies->forget($feedKey);
             }
         });
+
+        $this->imports->removeReviewsBefore($this->clock->now()->modify(\sprintf(
+            '-%d hours',
+            self::ABANDONED_REVIEW_HOURS,
+        )));
     }
 }

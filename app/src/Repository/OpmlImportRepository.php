@@ -129,6 +129,30 @@ final class OpmlImportRepository extends ServiceEntityRepository
     }
 
     /**
+     * Removes the reviews created before this date, which their account did not validate, with their lines.
+     */
+    public function removeReviewsBefore(\DateTimeImmutable $before): void
+    {
+        $connection = $this->getEntityManager()->getConnection();
+        $abandoned = 'SELECT opml_import_id FROM opml_import WHERE state = :review AND created_at < :before';
+        $parameters = ['review' => ImportState::Review->value, 'before' => $before];
+        $types = ['before' => Types::DATETIME_IMMUTABLE];
+
+        $connection->transactional(static function () use ($connection, $abandoned, $parameters, $types): void {
+            $connection->executeStatement(
+                "DELETE FROM opml_import_line WHERE opml_import_id IN ({$abandoned})",
+                $parameters,
+                $types,
+            );
+            $connection->executeStatement(
+                "DELETE FROM opml_import WHERE opml_import_id IN ({$abandoned})",
+                $parameters,
+                $types,
+            );
+        });
+    }
+
+    /**
      * Removes the import of the account and its lines. SQLite does not enforce the foreign keys here: the lines go
      * first, explicitly.
      */

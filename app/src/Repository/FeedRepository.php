@@ -135,7 +135,7 @@ final class FeedRepository extends ServiceEntityRepository
 
     /**
      * Erases a batch of the feeds that an account followed in private and that nobody follows anymore, with their
-     * articles and their read state. All the statements select the same feeds: the oldest first, in the transaction of the
+     * articles and their read state. A feed that a line of an import still has to write in an account is spared. All the statements select the same feeds: the oldest first, in the transaction of the
      * caller. The selection
      * scans the feeds without an index: 9 ms for 50,000 feeds, once a minute in the worker, where an index would cost the
      * rebuild of the table that DBAL generates for SQLite.
@@ -148,6 +148,7 @@ final class FeedRepository extends ServiceEntityRepository
         $forgotten = <<<'SQL'
             SELECT feed_id FROM feed
             WHERE was_private = 1 AND NOT EXISTS (SELECT 1 FROM account_feed WHERE account_feed.feed_id = feed.feed_id)
+            AND NOT EXISTS (SELECT 1 FROM opml_import_line WHERE opml_import_line.feed_key = feed.record_key)
             ORDER BY feed_id
             LIMIT :limit
             SQL;
