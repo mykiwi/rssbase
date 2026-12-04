@@ -9,6 +9,10 @@ use Psr\Log\LoggerInterface;
 use Sentry\Logs\LogLevel;
 use Sentry\Severity;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Event\WorkerRunningEvent;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Worker;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The entries of the logs that reach Sentry, kept by FakeSentryTransport.
@@ -60,6 +64,39 @@ final class SentryLogsTest extends KernelTestCase
 
         static::assertSame([], FakeSentryTransport::events());
         static::assertSame([], FakeSentryTransport::logs());
+    }
+
+    /**
+     * Their spans and the transaction of each message show each request and each message.
+     */
+    public function testTheEntriesOfTheHttpClientAndOfMessengerReachSentryFromTheLevelWarning(): void
+    {
+        foreach (['monolog.logger.http_client', 'monolog.logger.messenger'] as $logger) {
+            $this->logger($logger)->info("An info of {$logger}.");
+            $this->logger($logger)->warning("A warning of {$logger}.");
+        }
+        $this->sendTheLogs();
+
+        static::assertSame(
+            ['A warning of monolog.logger.http_client.', 'A warning of monolog.logger.messenger.'],
+            FakeSentryTransport::logMessages(),
+        );
+    }
+
+    /**
+     * The worker runs for an hour: what it logs between two messages leaves after each of them, not at its end.
+     */
+    public function testTheWorkerSendsTheEntriesItLogsBetweenTwoMessages(): void
+    {
+        $this->logger('monolog.logger.messenger')->warning('The worker cannot reach its transport.');
+
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        static::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        static::assertInstanceOf(MessageBusInterface::class, $bus);
+        $dispatcher->dispatch(new WorkerRunningEvent(new Worker([], $bus), isWorkerIdle: true));
+
+        static::assertSame(['The worker cannot reach its transport.'], FakeSentryTransport::logMessages());
     }
 
     public function testAnErrorOfAnotherChannelIsLeftToTheListenersOfTheBundle(): void

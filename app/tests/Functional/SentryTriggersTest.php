@@ -68,12 +68,6 @@ final class SentryTriggersTest extends WebTestCase
         static::assertSame('queue.process', $trace['op'] ?? null);
         static::assertSame('internal_error', $trace['status'] ?? null);
         static::assertSame($trace['trace_id'] ?? null, $event->getContexts()['trace']['trace_id'] ?? null);
-        // The command runs without the console application, so only the worker sends the logs: the end of the
-        // command does not.
-        static::assertContains(
-            'Worker stopped due to maximum count of {count} messages processed',
-            FakeSentryTransport::logMessages(),
-        );
 
         $this->client->followRedirect();
         self::assertSelectorTextSame(

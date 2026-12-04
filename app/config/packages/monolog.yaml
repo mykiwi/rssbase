@@ -13,7 +13,18 @@ monolog:
         sentry_logs:
             type: service
             id: Sentry\SentryBundle\Monolog\LogsHandler
-            channels: ["!deprecation"]
+            channels: ["!deprecation", "!http_client", "!messenger"]
+        # The HTTP client logs each request and its answer, and Messenger each message it sends, receives and handles:
+        # half of the logs, that the spans of the HTTP client and the transaction of each message already show. Their
+        # warnings and errors stay.
+        sentry_logs_from_warning:
+            type: filter
+            min_level: warning
+            handler: sentry_logs_nested
+            channels: [http_client, messenger]
+        sentry_logs_nested:
+            type: service
+            id: Sentry\SentryBundle\Monolog\LogsHandler
 
 when@dev:
     monolog:
