@@ -2,7 +2,7 @@
 
 > Pitch en une phrase : RssBase est un lecteur RSS ouvert à tout compte AT Protocol, qui résout la captivité des abonnements et des favoris en les stockant dans le PDS AT Protocol de l'utilisateur, via un lexicon ouvert.
 
-_Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot stratégique. Date de dernière mise à jour : 2026-12-03._
+_Document vivant — enrichi au fil du cycle de vie, refondu lors d'un pivot stratégique. Date de dernière mise à jour : 2026-12-04._
 
 _Glossaire des notions de l'interface : [`glossaire.md`](glossaire.md)._
 
@@ -24,6 +24,7 @@ _Glossaire des notions de l'interface : [`glossaire.md`](glossaire.md)._
 | 2026-12-02 | Éditer | Hypothèses critiques | H1 : essai réel réussi sur Eurosky, Bluesky non essayé, sync post-livraison de la story 007-f-bascule-public-prive |
 | 2026-12-02 | Éditer | Notes pour les features à venir | Pointeurs de la bascule et de la migration annotés livrés, sync post-livraison de la story 007-f-bascule-public-prive |
 | 2026-12-03 | Éditer | Pitch, Problème, Proposition de valeur, Métriques, Principes produit, Anti-objectifs, Hypothèses critiques, Notes pour les features à venir | L'état de lecture reste chez RssBase, une marque par article, sans export ni migration : exception durable aux principes 1 et 3 et à l'anti-objectif « pas de donnée captive », H4 invalidée, cadrage de la story 008-f-marquer-lu |
+| 2026-12-04 | Éditer | Notes pour les features à venir | Pointeur « Import OPML » annoté de la story qui le porte, sync post-livraison de la story 009-f-import-opml |
 
 ## Le problème
 
@@ -129,7 +130,7 @@ Couche sociale, au contenu à définir (hypothèse 3).
 ## Notes pour les features à venir
 
 - Login AT Protocol (OAuth). → stories `002-f-connexion-atproto`, `004-f-connexion-guidee` (suggestions de comptes et confirmation)
-- Import OPML depuis FreshRSS ou Miniflux.
+- Import OPML depuis FreshRSS ou Miniflux. → story `009-f-import-opml`
 - Lexicon des abonnements et des favoris. → story `003-f-abonnement-flux` (abonnements)
 - Bascule public/privé par abonnement. → story `007-f-bascule-public-prive` (livrée)
 - Migration du stockage local temporaire vers les spaces. → story `007-f-bascule-public-prive` (livrée, pour les abonnements privés)

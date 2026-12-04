@@ -24,6 +24,30 @@
       "date": "2026-12-04",
       "type": "Implémentation",
       "description": "8 étapes livrées, `castor qa` vert (622 tests, 17 e2e). Écarts : validation et accord dès l'étape 3, pour un commit qui marche ; clés `opml_import_id` et `opml_import_line_id` (règle doctrine.md) et enum ImportState ; index de `feed_key` sans WHERE, que le diff SQLite de Doctrine n'écrit pas ; contrôleurs, repositories et services découpés pour les limites de Mago (StartImportController, ImportReviewPage, OpmlReviewRepository, OpmlImportSummaryRepository, AccountFeedRows sorti d'AccountFeedRepository, ImportQueue, FirstReading, ImportedSubscriptions, OpenedFeed) ; jetons `import` et `import_start` sans état ; écriture quand 50 lignes attendent ou qu'aucune ne reste à ouvrir, sinon toutes les 30 s, chaque écriture relisant le compte ; `created_at` de l'import posé à la validation pour dater les abonnements ; purge des revues dans ForgottenFeeds, le gestionnaire du battement ayant déjà 5 dépendances ; test e2e qui prépare la revue en base, Chromium n'envoyant pas le contenu d'un fichier aux requêtes interceptées ; EXPLAIN aux étapes 6 et 7, où les requêtes arrivent."
+    },
+    {
+      "date": "2026-12-04",
+      "type": "Review",
+      "description": "Revue ouverte : CORRECTIONS REQUISES, 2 bloquants, 5 importants, 4 mineurs."
+    },
+    {
+      "date": "2026-12-04",
+      "type": "Review",
+      "description": "Prêt à commiter ; 2 bloquants, 5 importants et 4 mineurs corrigés : [SECU] flux de la bibliothèque comptés comme suivis, [SECU] validation de la seule revue affichée et de toutes ses lignes, plafond de 10 000 flux au dépôt, [BUG] première lecture sans non-lus d'un flux importé en échec (`account_feed.skips_backlog`), [BUG] réponse d'écriture perdue, [ROBUSTESSE] ligne qui lève une exception, [PERF] renvoi file vide seulement, [TEST] règle 27, [ROBUSTESSE] 10 lignes en vol par import, [TEST] chemin Mercure en navigateur, [UX] fichier au-delà de post_max_size, [I18N] pluriel du compte ; règle 3 du pitch à réaligner (plafond)."
+    },
+    {
+      "date": "2026-12-04",
+      "type": "Sync",
+      "description": "14 écarts réalignés dans le pitch et le plan, 20/22 critères d'acceptation et 7/10 critères de sortie cochés, 7 dettes ouvertes dont 1 critique ; backlog, vision, stack et glossaire mis à jour."
+    },
+    {
+      "date": "2026-12-04",
+      "type": "Livraison",
+      "description": "Importer d'un coup les abonnements d'un fichier OPML, en choisissant pour chaque flux public, privé ou ignoré avant toute écriture, puis suivre l'import en arrière-plan jusqu'à son bilan."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-04",
+    "release": null
+  }
 }
