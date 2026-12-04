@@ -26,12 +26,14 @@ final readonly class BoundedHttpClient implements HttpClientInterface
     private const float MAX_DURATION = 10.0;
 
     /**
-     * @param int $maxBytes the largest answer read: DID documents, server metadata, profile records and token
-     *                      answers are a few kilobytes
+     * @param int    $maxBytes the largest answer read: DID documents, server metadata, profile records and token
+     *                         answers are a few kilobytes
+     * @param string $name     the client that counts each request in the metric "http.client.request" of Sentry
      */
     public function __construct(
         private HttpClientInterface $client,
         private int $maxBytes = 256 * 1024,
+        private string $name = 'atproto',
     ) {}
 
     #[\Override]
@@ -48,6 +50,8 @@ final readonly class BoundedHttpClient implements HttpClientInterface
                 throw new AnswerTooLarge(\sprintf('The answer is larger than %d bytes.', $maxBytes));
             }
         };
+
+        \Sentry\traceMetrics()->count('http.client.request', value: 1, attributes: ['client' => $this->name]);
 
         return $this->client->request($method, $url, $options);
     }
@@ -73,6 +77,6 @@ final readonly class BoundedHttpClient implements HttpClientInterface
     #[\Override]
     public function withOptions(array $options): static
     {
-        return new self($this->client->withOptions($options), $this->maxBytes);
+        return new self($this->client->withOptions($options), $this->maxBytes, $this->name);
     }
 }

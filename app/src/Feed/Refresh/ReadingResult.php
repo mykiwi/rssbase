@@ -9,7 +9,7 @@ use App\Feed\FeedFailure;
 
 /**
  * What a reading leaves on a feed: its state, then the articles it found. The hourly readings and the opening of an
- * imported feed apply it the same way.
+ * imported feed apply it the same way. Each reading counts in the metric "feed.reading" of Sentry, by its result.
  */
 final readonly class ReadingResult
 {
@@ -19,6 +19,8 @@ final readonly class ReadingResult
 
     public function apply(Feed $feed, Reading|FeedFailure $reading, \DateTimeImmutable $now): void
     {
+        \Sentry\traceMetrics()->count('feed.reading', value: 1, attributes: ['result' => self::result($reading)]);
+
         if ($reading instanceof FeedFailure) {
             $feed->failed($reading, $now);
 
@@ -31,5 +33,14 @@ final readonly class ReadingResult
         if (null !== $reading->feed) {
             $this->recorder->record($feed, $reading->feed, $now);
         }
+    }
+
+    private static function result(Reading|FeedFailure $reading): string
+    {
+        return match (true) {
+            $reading instanceof FeedFailure => $reading->value,
+            null === $reading->feed => 'unchanged',
+            default => 'changed',
+        };
     }
 }
