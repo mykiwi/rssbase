@@ -21,13 +21,21 @@ final readonly class Subscription
 {
     public const string COLLECTION = 'io.rssbase.feed.subscription';
 
+    /**
+     * Computed once: sorting and indexing the hundreds of subscriptions of an account ask for it thousands of times, and
+     * its digest costs tens of microseconds.
+     */
+    private string $key;
+
     public function __construct(
         public FeedAddress $feed,
         public ?string $title,
         public ?string $siteUrl,
         public \DateTimeImmutable $createdAt,
         public Copies $copies,
-    ) {}
+    ) {
+        $this->key = $feed->recordKey();
+    }
 
     public static function follow(Feed $feed, \DateTimeImmutable $now, Place $place): self
     {
@@ -65,7 +73,7 @@ final readonly class Subscription
      */
     public function key(): string
     {
-        return $this->feed->recordKey();
+        return $this->key;
     }
 
     /**
