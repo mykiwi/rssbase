@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6654e1bfb7836c897ccbc1a87299485a",
+    "content-hash": "710d3487ea7b644aad9ace9b4e4b8256",
     "packages": [
         {
             "name": "brick/math",
@@ -9664,6 +9664,71 @@
             ],
             "time": "2026-12-02T09:50:32+00:00",
             "published-time": "2026-12-02T09:53:45+00:00"
+        },
+        {
+            "name": "igor-php/igor-php",
+            "version": "v0.12.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/igor-php/igor-php.git",
+                "reference": "556d4a041fc9e016118a6c8f2ac3f9ab5d25c3be"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/igor-php/igor-php/zipball/556d4a041fc9e016118a6c8f2ac3f9ab5d25c3be",
+                "reference": "556d4a041fc9e016118a6c8f2ac3f9ab5d25c3be",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1"
+            },
+            "bin": [
+                "bin/igor-php"
+            ],
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "IgorPhp\\Laravel\\IgorServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "IgorPhp\\Laravel\\": "src/laravel/",
+                    "IgorPhp\\IgorBundle\\": "src/php/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Kevin MARTINS",
+                    "email": "kevin.martins@me.com"
+                }
+            ],
+            "description": "The faithful assistant for your FrankenPHP Workers: finds the state that leaks between requests in Symfony and Laravel Octane apps, from the CLI, PhpStorm, Claude Code or any MCP client.",
+            "homepage": "https://igor-php.dev",
+            "keywords": [
+                "frankenphp",
+                "laravel",
+                "linter",
+                "mcp",
+                "memory-leak",
+                "octane",
+                "static analysis",
+                "symfony",
+                "worker"
+            ],
+            "support": {
+                "docs": "https://igor-php.dev",
+                "issues": "https://github.com/igor-php/igor-php/issues",
+                "source": "https://github.com/igor-php/igor-php"
+            },
+            "time": "2026-12-02T11:13:07+00:00",
+            "published-time": "2026-12-02T13:10:33+00:00"
         },
         {
             "name": "myclabs/deep-copy",

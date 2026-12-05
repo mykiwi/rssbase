@@ -38,6 +38,7 @@ function all(
         'analyze' => fail_on_exit_code(analyze(...)),
         'symfony_lsp' => fail_on_exit_code(symfony_lsp(...)),
         'console_lint' => fail_on_exit_code(console_lint(...)),
+        'igor' => fail_on_exit_code(igor(...)),
         'translations' => fail_on_exit_code(translations(...)),
         'phpunit' => fail_on_exit_code(static fn(): int => default_suite([], $coverage)),
         'e2e' => fail_on_exit_code(static fn(): int => e2e_suite([], $coverage)),
@@ -108,6 +109,19 @@ function symfony_lsp(): int
     \make('vendor');
 
     return exit_code(['symfony-lsp', 'check']);
+}
+
+#[AsTask(description: 'Audits with Igor the state that the services keep from one request of a worker to the next')]
+function igor(): int
+{
+    io()->section('Auditing the state of the services with Igor...');
+
+    \make('vendor');
+
+    // Igor reads the map of the services that the bundle of igor-php/igor-php writes when the dev container compiles.
+    exit_code(['bin/console', 'cache:warmup', '--env=dev', '--quiet']);
+
+    return exit_code(['igor', '.']);
 }
 
 #[AsTask(description: 'Lints the container, the templates and the YAML files with the Symfony console')]

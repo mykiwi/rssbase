@@ -29,6 +29,7 @@
       };
       frankenphp = pkgs.callPackage ./infra/packages/frankenphp.nix { inherit php; };
       mago = pkgs.callPackage ./infra/packages/mago.nix { };
+      igor = pkgs.callPackage ./infra/packages/igor.nix { };
       symfony-lsp = pkgs.callPackage ./infra/packages/symfony-lsp.nix { };
       flarectl = pkgs.callPackage ./infra/packages/flarectl.nix { };
       ember = pkgs.callPackage ./infra/packages/ember.nix { };
@@ -64,6 +65,7 @@
           turbocov
           frankenphp
           mago
+          igor
           symfony-lsp
           flarectl
           ember
@@ -81,6 +83,7 @@
           php-dev.packages.castor
           frankenphp
           mago
+          igor
           symfony-lsp
           flarectl
           pins.nodejs_26
@@ -107,6 +110,7 @@
           turbocov
           frankenphp
           mago
+          igor
           symfony-lsp
           flarectl
           ember
