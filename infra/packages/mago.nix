@@ -4,15 +4,15 @@
   versionCheckHook,
 }:
 
-# Upstream's static binary: building 1.60.2 from source needs rustc 1.100, which nixpkgs does not ship yet.
-# Replace this file with a multiverse pin once the index has mago 1.60.2.
+# Upstream's static binary: building 1.64.0 from source needs rustc 1.100, which nixpkgs does not ship yet.
+# Replace this file with a multiverse pin once the index has mago 1.64.0.
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "mago";
-  version = "1.60.2";
+  version = "1.64.0";
 
   src = fetchurl {
     url = "https://github.com/carthage-software/mago/releases/download/${finalAttrs.version}/mago-${finalAttrs.version}-x86_64-unknown-linux-musl.tar.gz";
-    hash = "sha256-KgSkmmwQWvCr+taEH1oWUb6TZDC1nx2F0THGiy88ee4=";
+    hash = "sha256-IML1g3axF5+BES/wFk4wp2NtWhvT11f7pQvRStOvmSo=";
   };
 
   installPhase = ''
