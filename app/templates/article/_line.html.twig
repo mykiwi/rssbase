@@ -14,11 +14,30 @@
             {%- if mixes_states|default(false) and not toned_down %}<span class="sr-only"> {{ 'articles.unread'|trans }}</span>{% endif %}
         </twig:ui:Item:Title>
         {# The icon of the site, then the rest of the address: the start of the address shows on the icon. Above the
-           title, but a screen reader starts with the title. #}
-        <p class="order-first flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground" data-test="article-address">
-            <span class="inline-flex" data-test="article-site"{% if line.origin %} title="{{ line.origin }}"{% endif %}><twig:FeedIcon :url="line.feed.iconUrl" :small="true" /></span>
-            {% if line.path %}
-                <span class="truncate" title="{{ line.url }}" data-test="article-path">{{ line.path }}</span>
+           title, but a screen reader starts with the title. The link holds the address of the original, which the
+           browser shows on hover, and a click goes through "article_original", which marks the article as read. #}
+        <p class="order-first flex min-w-0 text-sm text-muted-foreground" data-test="article-address">
+            {% if line.url %}
+                <a
+                    href="{{ line.url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex max-w-full min-w-0 items-center gap-1.5 underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
+                    {{
+                        stimulus_controller(
+                            'original-link',
+                            {via: path('article_original', {id: line.place.id.toRfc4122})}
+                        )
+                    }}
+                    data-action="click->original-link#click mousedown->original-link#press auxclick->original-link#release mouseleave->original-link#release"
+                    data-test="article-original"
+                >
+                    <span class="inline-flex" data-test="article-site"{% if line.origin %} title="{{ line.origin }}"{% endif %}><twig:FeedIcon :url="line.feed.iconUrl" :small="true" /></span>
+                    <span class="truncate" data-test="article-path">{{ line.path }}</span>
+                    <span class="sr-only">{{ 'articles.original.new_tab'|trans }}</span>
+                </a>
+            {% else %}
+                <span class="inline-flex" data-test="article-site"><twig:FeedIcon :url="line.feed.iconUrl" :small="true" /></span>
             {% endif %}
         </p>
         <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary">
@@ -30,11 +49,4 @@
             {% endif %}
         </twig:ui:Item:Description>
     </twig:ui:Item:Content>
-    {% if line.url %}
-        <twig:ui:Item:Actions class="self-center text-muted-foreground">
-            <twig:ui:Button as="a" variant="ghost" size="icon" href="{{ path('article_original', {id: line.place.id.toRfc4122}) }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'articles.original.label'|trans({title: line.title}) }}" title="{{ 'articles.original.title'|trans }}" data-test="article-original">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
-            </twig:ui:Button>
-        </twig:ui:Item:Actions>
-    {% endif %}
 </twig:ui:Item>
