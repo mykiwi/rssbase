@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Admin\AccountList;
 use App\Admin\SqliteFiles;
 use App\Feed\Refresh\RefreshDueFeedsHandler;
 use App\Repository\AccountFeedRepository;
@@ -14,6 +15,7 @@ use App\Security\AdminVoter;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -26,6 +28,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted(AdminVoter::ADMIN)]
 final class AdminController extends AbstractController
 {
+    private const int ACCOUNTS_PER_PAGE = 50;
+
     // One source for each part of the page: a service that would gather them would only move the list.
     // @mago-expect lint:excessive-parameter-list
     public function __construct(
@@ -52,6 +56,24 @@ final class AdminController extends AbstractController
             'databases' => $this->files->databases(),
             'article_contents' => $this->files->articleContents(),
             'absence_days' => RefreshDueFeedsHandler::ABSENCE_DAYS,
+        ]);
+    }
+
+    /**
+     * The accounts, a page at a time, with their public subscriptions.
+     */
+    #[Route('/accounts', name: 'admin_accounts', methods: ['GET'])]
+    public function accounts(AccountList $list, #[MapQueryParameter] ?int $before = null): Response
+    {
+        // One more than a page: whether a next page exists.
+        $accounts = $list->page($before, self::ACCOUNTS_PER_PAGE + 1);
+        $next = \count($accounts) > self::ACCOUNTS_PER_PAGE ? $accounts[self::ACCOUNTS_PER_PAGE - 1]['id'] : null;
+        $accounts = \array_slice($accounts, offset: 0, length: self::ACCOUNTS_PER_PAGE);
+
+        return $this->render('admin/accounts.html.twig', [
+            'accounts' => $accounts,
+            'public_feeds' => $list->publicFeedsOf(array_column($accounts, 'id')),
+            'next' => $next,
         ]);
     }
 

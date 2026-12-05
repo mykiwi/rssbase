@@ -229,6 +229,7 @@ admin.spaces.outcome.no: Non
 
 admin.nav.label: Outils d’administration
 admin.nav.stats: Statistiques
+admin.nav.accounts: Comptes
 admin.nav.messenger: Messenger
 admin.nav.sentry: Tests Sentry
 admin.nav.spaces: Espaces
@@ -267,6 +268,15 @@ admin.stats.sqlite.files: Fichiers des contenus
 
 admin.messenger.page_title: "Messenger : {app_name}"
 admin.messenger.frame: Tableau de bord des workers de Messenger
+
+admin.accounts.page_title: "Comptes : {app_name}"
+admin.accounts.title: Comptes
+admin.accounts.text: Les comptes qui se sont connectés, les plus récents d’abord, avec leurs abonnements publics tels que leur dernière visite les a lus. Leurs abonnements privés n’apparaissent pas.
+admin.accounts.none: Aucun compte connecté pour l’instant.
+admin.accounts.feeds: '{count, plural, =0 {Aucun flux public} one {# flux public} other {# flux publics}}'
+admin.accounts.seen: 'Vu le {at, date, medium}'
+admin.accounts.never_seen: Jamais vu
+admin.accounts.next: Comptes suivants
 
 import.upload.label: Importer un fichier OPML
 import.upload.hint: Exportez vos abonnements en OPML depuis votre ancien lecteur. Vous choisissez ce qui reste privé avant tout enregistrement.

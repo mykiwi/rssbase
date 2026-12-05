@@ -229,6 +229,7 @@ admin.spaces.outcome.no: No
 
 admin.nav.label: Administration tools
 admin.nav.stats: Statistics
+admin.nav.accounts: Accounts
 admin.nav.messenger: Messenger
 admin.nav.sentry: Sentry tests
 admin.nav.spaces: Spaces
@@ -267,6 +268,15 @@ admin.stats.sqlite.files: Files of the contents
 
 admin.messenger.page_title: 'Messenger: {app_name}'
 admin.messenger.frame: Dashboard of the Messenger workers
+
+admin.accounts.page_title: 'Accounts: {app_name}'
+admin.accounts.title: Accounts
+admin.accounts.text: The accounts that signed in, the newest first, with their public subscriptions as their last visit read them. Their private subscriptions do not show.
+admin.accounts.none: No account signed in yet.
+admin.accounts.feeds: '{count, plural, =0 {No public feed} one {# public feed} other {# public feeds}}'
+admin.accounts.seen: 'Seen {at, date, medium}'
+admin.accounts.never_seen: Never seen
+admin.accounts.next: Next accounts
 
 import.upload.label: Import an OPML file
 import.upload.hint: Export your subscriptions as OPML from your former reader. You choose what stays private before anything is saved.
