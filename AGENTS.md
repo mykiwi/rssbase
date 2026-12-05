@@ -30,6 +30,8 @@ Run them from the repository root, through the dev shell:
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, audits with
   Igor the state that the services keep from one request of a worker to the next, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
   it checks the formatting instead of fixing it and runs `composer audit`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
+  The tasks that run tests take `app/var/qa.lock`: a second run waits for the first, as two runs at once share the test databases and
+  fail each other's tests.
 - `nix develop -c castor qa:igor`: the audit of Igor alone. The binary `igor` of the dev shell (`infra/packages/igor.nix`) reads the map of the
   services that the bundle of `igor-php/igor-php` writes in `var/cache/dev` when the container compiles: both stay at the same version. Not
   `vendor/bin/igor-php`, which downloads the binary from GitHub with no hash to check. `app/igor.json` leaves out the code of `vendor/`.
