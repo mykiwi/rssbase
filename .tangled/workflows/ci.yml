@@ -20,10 +20,17 @@ when:
 engine: microvm
 image: nixos
 
-# What the steps need outside the dev shell: cachix watches it being built, tailscale reaches the tailnet.
+# What the steps need outside the dev shell: cachix watches it being built, tailscale reaches the tailnet,
+# git finds the changes of a pull request.
 dependencies:
   - cachix
   - tailscale
+  - git
+
+# The whole history of the commit, not only the commit: the coverage of a pull request compares it with the
+# point where it left its target branch. The repository is a few MB.
+clone:
+  depth: full
 
 # The project's own builds of PHP and FrankenPHP, which Cachix holds. Without them, each run compiles both
 # for 8 minutes. Not through the substituters key: the read proxy of the spindle refuses the nar names of
@@ -69,6 +76,12 @@ steps:
         push:refs/heads/main | manual:*)
           : "${CACHIX_AUTH_TOKEN:?add it to the secrets of the repository}"
           exec cachix watch-exec rssbase -- nix develop -c castor qa
+          ;;
+        # The log ends with the lines of src/ that the pull request changes and that no test runs. The checkout
+        # is its source commit: its target branch comes from the repository.
+        pull_request:*)
+          git fetch --quiet "${TANGLED_REPO_URL}" "${TANGLED_PR_TARGET_BRANCH}"
+          exec nix develop -c castor qa --coverage-since="$(git rev-parse FETCH_HEAD)"
           ;;
       esac
 
