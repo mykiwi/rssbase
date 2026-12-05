@@ -1,16 +1,12 @@
 {# A line of a list of articles. "from" names the list, which "Previous" and "Next" of the article follow. The page of
    a feed mixes the states ("mixes_states"): its read articles and the ones older than the subscription are toned down,
    and a screen reader hears which are unread. #}
-{# A link of a meta line: as tall as a finger on a touch screen. #}
-{%
-    set meta_link = 'inline-flex min-w-0 items-center underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11'
-%}
+{% set meta_link = 'inline-flex min-w-0 items-center underline-offset-4 hover:text-foreground hover:underline' %}
 {% set toned_down = mixes_states|default(false) and line.state.value != 'unread' %}
 <twig:ui:Item variant="outline" size="sm" role="listitem" class="flex-nowrap gap-2 border-dotted px-3 py-2" data-state="{{ line.state.value }}" data-test="article">
     <twig:ui:Item:Content class="min-w-0 gap-0.5">
-        {# On a touch screen, a padding that moves no line makes each line of the link 44 points tall. #}
         <twig:ui:Item:Title class="line-clamp-none w-full text-base">
-            <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(from ? {from: from} : {})) }}" class="break-words underline-offset-4 hover:text-primary hover:underline pointer-coarse:py-[11px] {{ toned_down ? 'font-normal text-muted-foreground' }}" data-test="article-title">{{ line.title }}</a>
+            <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(from ? {from: from} : {})) }}" class="break-words underline-offset-4 hover:text-primary hover:underline {{ toned_down ? 'font-normal text-muted-foreground' }}" data-test="article-title">{{ line.title }}</a>
             {%- if mixes_states|default(false) and not toned_down %}<span class="sr-only"> {{ 'articles.unread'|trans }}</span>{% endif %}
         </twig:ui:Item:Title>
         {# The icon of the site, then the rest of the address: the start of the address shows on the icon. Above the
@@ -22,7 +18,7 @@
                     href="{{ line.url }}"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex max-w-full min-w-0 items-center gap-1.5 underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
+                    class="inline-flex max-w-full min-w-0 items-center gap-1.5 underline-offset-4 hover:text-foreground hover:underline"
                     {{
                         stimulus_controller(
                             'original-link',
