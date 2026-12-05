@@ -116,8 +116,12 @@ Run them from the repository root, through the dev shell:
   `app/config/secrets/prod/`, with `APP_SECRET`. Replace it with `bin/console app:atproto:generate-client-key | bin/console secrets:set ATPROTO_CLIENT_PRIVATE_JWK - --env=prod`.
   The decryption key of the vault, `prod.decrypt.private.php`, stays out of Git: production receives it as `SYMFONY_DECRYPTION_SECRET`, the output of
   `php -r 'echo base64_encode(require "config/secrets/prod/prod.decrypt.private.php");'`. A real environment variable wins over the vault.
-- The dashboard of the workers of Messenger (zenstruck/messenger-monitor-bundle), on `/admin/messenger`, is for the accounts whose DID
-  `ADMIN_DIDS` lists, separated by commas, in `app/.env` (`App\Security\AdminVoter`). The tests list Bob instead (`app/.env.test`).
+- The pages under `/admin` are for the accounts whose DID `ADMIN_DIDS` lists, separated by commas, in `app/.env`
+  (`App\Security\AdminVoter`). The tests list Bob instead (`app/.env.test`). The menu of their account leads to `/admin`, whose
+  menu leads to each tool. `/admin` shows the numbers of RssBase: the accounts (those of the gauges of Sentry and the readers of
+  30 days), the subscriptions by place, the feeds by the result of their last reading, the articles, and the SQLite files
+  (`App\Admin\SqliteFiles`). `/admin/messenger` frames the dashboard of the workers of Messenger
+  (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`.
 - The OAuth tokens and the DPoP key live in the PHP session, in `app/var/sessions/<environment>`. The `account` table is only a trace of the logins:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
 - RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`), and for the library of the account:

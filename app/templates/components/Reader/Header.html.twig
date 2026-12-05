@@ -83,6 +83,12 @@
                     {% endfor %}
                 </ul>
             </details>
+            {% if is_granted('ADMIN') %}
+                <a href="{{ path('admin') }}" class="{{ menu_item }}" data-test="account-admin">
+                    <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-none stroke-current stroke-2 text-muted-foreground" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                    {{ 'account.admin'|trans }}
+                </a>
+            {% endif %}
             <form method="post" action="{{ logout_path() }}" class="-mx-1 mt-1 border-t px-1 pt-1">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
                 <button type="submit" class="{{ menu_item }} whitespace-nowrap">{{ 'account.logout'|trans }}</button>

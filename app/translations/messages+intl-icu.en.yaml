@@ -188,6 +188,7 @@ subscriptions.export.title: 'Private subscriptions kept by {app_name}'
 
 account.menu: Account options
 account.logout: Sign out
+account.admin: Administration
 
 admin.sentry.page_title: 'Sentry: {app_name}'
 admin.sentry.title: Sentry
@@ -225,6 +226,44 @@ admin.spaces.step.delete: Deleted
 admin.spaces.step.gone: Gone
 admin.spaces.outcome.ok: Yes
 admin.spaces.outcome.no: No
+
+admin.nav.label: Administration tools
+admin.nav.stats: Statistics
+admin.nav.messenger: Messenger
+admin.nav.sentry: Sentry
+admin.nav.spaces: Spaces
+
+admin.stats.page_title: 'Statistics: {app_name}'
+admin.stats.title: Statistics
+admin.stats.number: '{count, number}'
+admin.stats.accounts: Accounts
+admin.stats.accounts.signed_in: Signed in once
+admin.stats.accounts.seen_last_hour: Seen in the last hour
+admin.stats.accounts.readers: '{days, plural, one {Seen in the last day} other {Seen in the last # days}}'
+admin.stats.subscriptions: Subscriptions
+admin.stats.subscriptions.all: All
+admin.stats.subscriptions.repository: Public
+admin.stats.subscriptions.space: Private, in the library
+admin.stats.subscriptions.local: Private, kept by {app_name}
+admin.stats.feeds: Feeds
+admin.stats.feeds.text: '{app_name} reads the feeds of the accounts seen in the last {days, plural, one {day} other {# days}}: these are the feeds read, by the result of their last reading.'
+admin.stats.feeds.known: Known
+admin.stats.feeds.read: Read
+admin.stats.feeds.state: '{state, select, ok {Working} unreachable {Unreachable} unreadable {Unreadable} other {Not found}}'
+admin.stats.articles: Articles
+admin.stats.articles.stored: Stored
+admin.stats.bytes: '{unit, select, terabyte {{size, number, :: measure-unit/digital-terabyte unit-width-short .#}} gigabyte {{size, number, :: measure-unit/digital-gigabyte unit-width-short .#}} megabyte {{size, number, :: measure-unit/digital-megabyte unit-width-short .#}} kilobyte {{size, number, :: measure-unit/digital-kilobyte unit-width-short .#}} other {{size, number, :: measure-unit/digital-byte unit-width-full-name}}}'
+admin.stats.sqlite: SQLite databases
+admin.stats.sqlite.text: Their files on disk, write-ahead log included. A VACUUM gives back the free space of a database.
+admin.stats.sqlite.application: Application
+admin.stats.sqlite.workers: Workers
+admin.stats.sqlite.articles: Contents of the articles
+admin.stats.sqlite.application_free: Free space, application
+admin.stats.sqlite.workers_free: Free space, workers
+admin.stats.sqlite.files: Files of the contents
+
+admin.messenger.page_title: 'Messenger: {app_name}'
+admin.messenger.frame: Dashboard of the Messenger workers
 
 import.upload.label: Import an OPML file
 import.upload.hint: Export your subscriptions as OPML from your former reader. You choose what stays private before anything is saved.

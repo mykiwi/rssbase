@@ -1,0 +1,29 @@
+{# The links of the menu of the tools of the operator, the one of the page marked. #}
+{% set route = app.request.attributes.get('_route')|split('.')|first %}
+{% set tools = [
+    {label: 'admin.nav.stats'|trans, route: 'admin', routes: ['admin'], test: 'admin-stats'},
+    {
+        label: 'admin.nav.messenger'|trans,
+        route: 'admin_messenger',
+        routes: ['admin_messenger'],
+        test: 'admin-messenger'
+    },
+    {label: 'admin.nav.sentry'|trans, route: 'admin_sentry', routes: ['admin_sentry'], test: 'admin-sentry'},
+    {
+        label: 'admin.nav.spaces'|trans,
+        route: 'admin_spaces',
+        routes: ['admin_spaces', 'admin_spaces_trial'],
+        test: 'admin-spaces'
+    },
+] %}
+{% for tool in tools %}
+    <twig:ui:Button
+        as="a"
+        variant="ghost"
+        size="sm"
+        href="{{ path(tool.route) }}"
+        :aria-current="route in tool.routes ? 'page' : null"
+        class="shrink-0 text-muted-foreground [&[aria-current]]:bg-muted [&[aria-current]]:font-semibold [&[aria-current]]:text-foreground"
+        data-test="{{ tool.test }}"
+    >{{ tool.label }}</twig:ui:Button>
+{% endfor %}

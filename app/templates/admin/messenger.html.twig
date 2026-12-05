@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'admin.messenger.page_title'|trans }}{% endblock %}
+
+{# The dashboard of the workers takes the whole window, under one line: the logo, back to the articles, and the menu
+   of the tools. #}
+{% block body %}
+    <div class="flex h-svh flex-col">
+        <header class="flex h-12 shrink-0 items-center gap-3 border-b border-dotted px-4 sm:px-6">
+            <a href="{{ path('feeds') }}" class="inline-flex h-11 shrink-0 items-center font-semibold"><span class="text-primary">Rss</span>Base</a>
+            <nav aria-label="{{ 'admin.nav.label'|trans }}" class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]" data-test="admin-nav">
+                {{ include('admin/_tools.html.twig') }}
+            </nav>
+        </header>
+        <iframe
+            src="{{ path('zenstruck_messenger_monitor_dashboard') }}"
+            title="{{ 'admin.messenger.frame'|trans }}"
+            class="min-h-0 w-full flex-1 border-0"
+            data-test="messenger-frame"
+        ></iframe>
+    </div>
+{% endblock %}
