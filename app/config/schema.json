@@ -10305,7 +10305,7 @@
                                 "default": [
                                     "%kernel.project_dir%",
                                     ".",
-                                    "/nix/store/5kpcrxphm0ycf92vhypng533b8z9grkz-php-8.6.0/lib/php"
+                                    "/nix/store/i3dnvwzfwz9186fig00zs9bkjjhikwhg-php-8.6.0/lib/php"
                                 ]
                             },
                             "sample_rate": {
@@ -10595,7 +10595,7 @@
                                         "default": [
                                             "%kernel.project_dir%",
                                             ".",
-                                            "/nix/store/5kpcrxphm0ycf92vhypng533b8z9grkz-php-8.6.0/lib/php"
+                                            "/nix/store/i3dnvwzfwz9186fig00zs9bkjjhikwhg-php-8.6.0/lib/php"
                                         ]
                                     }
                                 ]
@@ -10607,7 +10607,7 @@
                             "prefixes": [
                                 "%kernel.project_dir%",
                                 ".",
-                                "/nix/store/5kpcrxphm0ycf92vhypng533b8z9grkz-php-8.6.0/lib/php"
+                                "/nix/store/i3dnvwzfwz9186fig00zs9bkjjhikwhg-php-8.6.0/lib/php"
                             ],
                             "log_flush_threshold": null,
                             "metric_flush_threshold": null,
