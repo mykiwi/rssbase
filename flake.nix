@@ -9,11 +9,10 @@
       system = "x86_64-linux";
       mv = multiverse.multiverse.${system};
 
-      pkgs = mv.at "2026-11-19";
+      pkgs = mv.at "2026-12-01";
       pins = mv.solvePins {
-        # Only the recipe: infra/packages/php.nix builds 8.6.0 from it until the index ships 8.6.0.
-        php86 = "8.6.0RC4";
-        nodejs_26 = "26.13.1";
+        php86 = "8.6.0";
+        nodejs_26 = "26.14.0";
       };
 
       php = import ./infra/packages/php.nix {
