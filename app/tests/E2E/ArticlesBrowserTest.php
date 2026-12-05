@@ -68,6 +68,12 @@ final class ArticlesBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="article-date"]')->first())->toHaveText('2 hours ago');
         self::assertNoBarInALink($page);
 
+        // A render of the list writes the exact date of the server again: the date that the browser writes follows it.
+        $star = $page->getByRole('button', ['name' => 'Favorite: Second post']);
+        $star->click();
+        expect($star)->toHaveAttribute('aria-pressed', 'true');
+        expect($page->locator('[data-test="article-date"]')->first())->toHaveText('2 hours ago');
+
         $page->getByRole('link', ['name' => 'First post', 'exact' => true])->click();
         expect($page->locator('h1'))->toHaveText('First post');
         self::assertNoBarInALink($page);
