@@ -10,7 +10,7 @@ Tailwind through AssetMapper. Details: [`forge/stack.md`](forge/stack.md).
 
 - `app/`: the Symfony application. [`app/AGENTS.md`](app/AGENTS.md) gives its Symfony conventions.
 - `flake.nix`: the dev shell. It pins tool versions through `nixpkgs-multiverse`, except for the packages of `infra/packages/`, which pin their own
-  source or binary (PHP, turbocov, FrankenPHP, Mago, symfony-lsp, flarectl, Ember, the Chromium of the e2e suite, the development image).
+  source or binary (PHP, turbocov, Igor, FrankenPHP, Mago, symfony-lsp, flarectl, Ember, the Chromium of the e2e suite, the development image).
   `infra/frankenphp/Caddyfile` is the server configuration.
 - `castor.php` and `.castor/`: the tasks. They ask `app/Makefile` for generated files (vendor, importmap, stylesheet, Chromium, database), which it
   rebuilds only when a source changed.
@@ -27,8 +27,16 @@ Run them from the repository root, through the dev shell:
   (`messenger:consume async feeds_now scheduler_default feeds imports`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
   rebuilds the stylesheet and reloads the browser. The worker of Messenger stops after its message when a file of `src/` or `config/` changes, and starts again with the new code, as after a crash. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
-- `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
+- `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, audits with
+  Igor the state that the services keep from one request of a worker to the next, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
   it checks the formatting instead of fixing it and runs `composer audit`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
+- `nix develop -c castor qa:igor`: the audit of Igor alone. The binary `igor` of the dev shell (`infra/packages/igor.nix`) reads the map of the
+  services that the bundle of `igor-php/igor-php` writes in `var/cache/dev` when the container compiles: both stay at the same version. Not
+  `vendor/bin/igor-php`, which downloads the binary from GitHub with no hash to check. `app/igor.json` leaves out the code of `vendor/`.
+  `app/igor-baseline.json` lists the findings checked and found safe, each with its reason: Igor ignores a finding of a file whose message
+  the baseline lists for that file, whatever its line, so a new finding with the same message in the same file passes too. A new
+  finding fails the QA: fix it, or add its entry by hand with its reason. `igor --generate-baseline .` writes the file again from scratch,
+  every reason replaced by a placeholder.
 - `nix develop -c castor qa:coverage`: measures the line coverage of `src/` by the `default` and `e2e` suites, run at once, and merges them
   with phpcov into `app/var/coverage/html/index.html`, with a summary. `--since=<revision>` measures only the PHP files of `src/` changed
   since the merge base of HEAD and the revision, with the working tree and the untracked files, and lists their changed lines that no
