@@ -21,6 +21,8 @@ function all(
     #[AsOption(description: 'Also list the lines of src/ changed since the merge base of HEAD and this revision that no test runs, as qa:coverage --since does')]
     ?string $coverageSince = null,
 ): int {
+    one_run_at_a_time();
+
     $inCi = false !== getenv('CI');
 
     // The formatter writes the files that the other jobs read, the stylesheet included, so it runs
@@ -51,6 +53,28 @@ function all(
     parallel(...$jobs);
 
     return max($format, null === $coverage ? 0 : patch_coverage($coverageSince));
+}
+
+/**
+ * Two runs of the tests at once share the copies of the test databases, which app/Makefile may rebuild during the
+ * other run, the counters of the rate limiters and the logs of var/phpunit: each fails tests of the other. The second
+ * one waits for the first. The lock lasts until the process of castor ends.
+ */
+function one_run_at_a_time(): void
+{
+    /** @var resource|null $lock */
+    static $lock = null;
+    if (null !== $lock) {
+        return;
+    }
+
+    // A fresh clone has no var/ yet.
+    fs()->mkdir(context()->workingDirectory . '/var');
+    $lock = fopen(context()->workingDirectory . '/var/qa.lock', 'c') ?: throw new \RuntimeException('Cannot open var/qa.lock.');
+    if (!flock($lock, \LOCK_EX | \LOCK_NB)) {
+        io()->note('Another run of the tests is in progress: waiting for its end.');
+        flock($lock, \LOCK_EX);
+    }
 }
 
 /**
@@ -204,6 +228,8 @@ function french_spaces(): int
 #[AsTask(description: 'Runs the PHPUnit "default" suite', aliases: ['phpunit'])]
 function phpunit(#[AsRawTokens] array $rawTokens = []): int
 {
+    one_run_at_a_time();
+
     return default_suite($rawTokens);
 }
 
@@ -266,6 +292,8 @@ function slow_tests(string $log, float $limit = 0.5): void
 #[AsTask(description: 'Runs the PHPUnit "e2e" suite in Chromium, with requests handled by the test kernel', aliases: ['e2e'])]
 function e2e(#[AsRawTokens] array $rawTokens = []): int
 {
+    one_run_at_a_time();
+
     return e2e_suite($rawTokens);
 }
 
@@ -343,6 +371,8 @@ function coverage(
     #[AsOption(description: 'List instead the lines changed since the merge base of HEAD and this revision, with the working tree and the untracked files, that no test runs. HEAD: the current changes, HEAD~: with the last commit, main: the branch')]
     ?string $since = null,
 ): int {
+    one_run_at_a_time();
+
     \make('stylesheet', 'chromium', 'test-database', 'e2e-database');
 
     $coverage = prepare_coverage($since);
