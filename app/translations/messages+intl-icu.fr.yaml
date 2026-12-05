@@ -265,6 +265,9 @@ admin.stats.sqlite.articles: Contenus des articles
 admin.stats.sqlite.application_free: Espace libre, application
 admin.stats.sqlite.workers_free: Espace libre, workers
 admin.stats.sqlite.files: Fichiers des contenus
+admin.stats.largest: Plus gros contenus
+admin.stats.largest.text: Les flux dont les contenus prennent le plus de place, avec leur site.
+admin.stats.largest.unknown: Aucun flux pour ce fichier
 
 admin.messenger.page_title: "Messenger : {app_name}"
 admin.messenger.frame: Tableau de bord des workers de Messenger

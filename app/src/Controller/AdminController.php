@@ -28,6 +28,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted(AdminVoter::ADMIN)]
 final class AdminController extends AbstractController
 {
+    private const int LARGEST_CONTENTS = 20;
     private const int ACCOUNTS_PER_PAGE = 50;
 
     // One source for each part of the page: a service that would gather them would only move the list.
@@ -46,6 +47,7 @@ final class AdminController extends AbstractController
     {
         $now = $this->clock->now();
         $readerSince = $now->modify(\sprintf('-%d days', RefreshDueFeedsHandler::ABSENCE_DAYS));
+        $contents = $this->files->articleContents(largest: self::LARGEST_CONTENTS);
 
         return $this->render('admin/stats.html.twig', [
             'accounts' => $this->accounts->countSignedInAndSeen($now, $readerSince),
@@ -54,7 +56,8 @@ final class AdminController extends AbstractController
             'read_feeds' => $this->feeds->countReadByState($readerSince),
             'articles' => $this->articles->count(),
             'databases' => $this->files->databases(),
-            'article_contents' => $this->files->articleContents(),
+            'article_contents' => $contents,
+            'largest_sites' => $this->feeds->findSitesByKey(array_map(strval(...), array_keys($contents['largest']))),
             'absence_days' => RefreshDueFeedsHandler::ABSENCE_DAYS,
         ]);
     }

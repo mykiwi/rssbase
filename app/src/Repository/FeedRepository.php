@@ -29,6 +29,41 @@ final class FeedRepository extends ServiceEntityRepository
         parent::__construct($registry, Feed::class);
     }
 
+    /**
+     * The title and the addresses of the feeds of these keys, by key. A key without a feed is left out.
+     *
+     * @param list<string> $keys
+     *
+     * @return array<string, array{title: ?string, site_url: ?string, url: string}>
+     */
+    public function findSitesByKey(array $keys): array
+    {
+        if ([] === $keys) {
+            return [];
+        }
+
+        /** @var list<array{record_key: string, title: ?string, site_url: ?string, url: string}> $rows */
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(
+                'SELECT record_key, title, site_url, url FROM feed WHERE record_key IN (:keys)',
+                ['keys' => $keys],
+                ['keys' => ArrayParameterType::STRING],
+            );
+
+        $sites = [];
+        foreach ($rows as $row) {
+            $sites[$row['record_key']] = [
+                'title' => $row['title'],
+                'site_url' => $row['site_url'],
+                'url' => $row['url'],
+            ];
+        }
+
+        return $sites;
+    }
+
     public function findOneByKey(string $recordKey): ?Feed
     {
         return $this->findOneBy(['recordKey' => $recordKey]);

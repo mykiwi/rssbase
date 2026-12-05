@@ -265,6 +265,9 @@ admin.stats.sqlite.articles: Contents of the articles
 admin.stats.sqlite.application_free: Free space, application
 admin.stats.sqlite.workers_free: Free space, workers
 admin.stats.sqlite.files: Files of the contents
+admin.stats.largest: Largest contents
+admin.stats.largest.text: The feeds whose contents take the most room, with their site.
+admin.stats.largest.unknown: No feed for this file
 
 admin.messenger.page_title: 'Messenger: {app_name}'
 admin.messenger.frame: Dashboard of the Messenger workers
