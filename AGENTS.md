@@ -10,7 +10,7 @@ Tailwind through AssetMapper. Details: [`forge/stack.md`](forge/stack.md).
 
 - `app/`: the Symfony application. [`app/AGENTS.md`](app/AGENTS.md) gives its Symfony conventions.
 - `flake.nix`: the dev shell. It pins tool versions through `nixpkgs-multiverse`, except for the packages of `infra/packages/`, which pin their own
-  source or binary (PHP, FrankenPHP, Mago, symfony-lsp, flarectl, Ember, the Chromium of the e2e suite, the development image).
+  source or binary (PHP, turbocov, FrankenPHP, Mago, symfony-lsp, flarectl, Ember, the Chromium of the e2e suite, the development image).
   `infra/frankenphp/Caddyfile` is the server configuration.
 - `castor.php` and `.castor/`: the tasks. They ask `app/Makefile` for generated files (vendor, importmap, stylesheet, Chromium, database), which it
   rebuilds only when a source changed.
@@ -29,6 +29,15 @@ Run them from the repository root, through the dev shell:
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
   it checks the formatting instead of fixing it and runs `composer audit`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
+- `nix develop -c castor qa:coverage`: measures the line coverage of `src/` by the `default` and `e2e` suites, run at once, and merges them
+  with phpcov into `app/var/coverage/html/index.html`, with a summary. `--since=<revision>` measures only the PHP files of `src/` changed
+  since the merge base of HEAD and the revision, with the working tree and the untracked files, and lists their changed lines that no
+  test runs (`phpcov patch-coverage`): `--since=HEAD` for the current changes, `--since=HEAD~` with the last commit, `--since=main` for a
+  branch. It is a report: an uncovered line does not fail it. `castor qa --coverage-since=<revision>` adds the same list to the QA. The
+  driver is the turbocov extension (`infra/packages/turbocov.nix`, with `shipmonk/turbocov-phpunit`), which adds about 30 % to the time
+  of the `default` suite when it measures all of `src/`. The files it does not measure get no probes and run at full speed. The PHP of
+  the dev shell loads it switched off (`turbocov.enabled = 0` in `flake.nix`): the tasks turn it on for paratest and its processes.
+  FrankenPHP and the production image do not load it.
 - `nix develop -c castor docker:up`: serves `app/` mounted in the development image on `http://localhost:8080`, or the next free port. When the code
   changes, it restarts the workers and reloads the browser, but only `castor start` rebuilds the stylesheet. It runs no worker of Messenger and its
   Mercure hub has no JWT key: the readings of the feeds do not run there. Its messages wait in the database of the workers until a worker

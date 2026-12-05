@@ -48,6 +48,9 @@
         </deprecationTrigger>
     </source>
 
+    <!-- Only when a report is asked for: castor qa:coverage. -->
+    <coverage driver="ShipMonk\Turbocov\TurbocovDriver"/>
+
     <extensions>
         <bootstrap class="Ergebnis\PHPUnit\SlowTestDetector\Extension"/>
     </extensions>
