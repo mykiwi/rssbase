@@ -187,7 +187,6 @@ Run them from the repository root, through the dev shell:
   compiles PHP and FrankenPHP again.
 - Symfony AI Mate is in beta (`symfony/ai-mate` 1.0.0-BETA1): `app/composer.json` keeps `minimum-stability: beta` until its stable
   release.
-- PHPUnit stays on 13.4 (`~13.4.8`): ParaTest 7.30 fails on PHPUnit 13.5 (paratestphp/paratest#1179, fixed by #1181, not released).
 - Tailwind generates only the classes it finds in `app/assets`, `app/templates` and `app/src` (the `@source` lines of `app/assets/styles/app.css`).
 - `infra/packages/app.nix` pins by hash what Composer and the importmap download. After a change of `app/composer.lock` or `app/importmap.php`, `nix build
   .#docker-image-prod` stops on a hash mismatch. `castor prod:build` writes the new hash to `vendorHash` or `outputHash` before it builds.
