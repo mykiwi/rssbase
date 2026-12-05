@@ -120,7 +120,7 @@ Run them from the repository root, through the dev shell:
   (`App\Security\AdminVoter`). The tests list Bob instead (`app/.env.test`). The menu of their account leads to `/admin`, whose
   menu leads to each tool. `/admin` shows the numbers of RssBase: the accounts (those of the gauges of Sentry and the readers of
   30 days), the subscriptions by place, the feeds by the result of their last reading, the articles, and the SQLite files
-  (`App\Admin\SqliteFiles`). `/admin/accounts` lists the accounts, the
+  (`App\Admin\SqliteFiles`), with the 20 feeds whose contents take the most room. `/admin/accounts` lists the accounts, the
   newest first, 50 a page, with their public subscriptions as their last visit left the index, never their private ones
   (`App\Admin\AccountList`). `/admin/messenger` frames the dashboard of the workers of Messenger
   (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`. The menu ends with links, in a tab of their own, to

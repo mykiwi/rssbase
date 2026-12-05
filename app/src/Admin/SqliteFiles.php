@@ -30,27 +30,44 @@ final readonly class SqliteFiles
     }
 
     /**
-     * Counts the files of the contents and adds up their sizes, the logs that SQLite keeps beside them included. A walk
-     * of the directory: 80 to 240 ms for 50,000 feeds, whether the system holds their sizes in memory or not.
+     * Counts the files of the contents and adds up their sizes, the logs that SQLite keeps beside them included, and
+     * keeps the feeds whose files take the most room. A walk of the directory: 80 to 240 ms for 50,000 feeds, whether
+     * the system holds their sizes in memory or not.
      *
-     * @return array{directory: string, files: int, size: Bytes}
+     * @return array{directory: string, files: int, size: Bytes, largest: array<string, Bytes>} largest: by key of feed,
+     *                                                                                      the largest first
      */
-    public function articleContents(): array
+    public function articleContents(int $largest): array
     {
         $files = 0;
-        $bytes = 0;
+        $byFeed = [];
         if (is_dir($this->articles)) {
             foreach (new \FilesystemIterator($this->articles) as $file) {
                 \assert(
                     $file instanceof \SplFileInfo,
                     description: 'FilesystemIterator gives an SplFileInfo by default.',
                 );
-                $bytes += (int) $file->getSize();
-                $files += str_ends_with($file->getFilename(), '.db') ? 1 : 0;
+                // <key>.db, and the <key>.db-wal and <key>.db-shm of SQLite beside it.
+                $name = $file->getFilename();
+                $dot = strpos($name, needle: '.');
+                $key = false === $dot ? $name : substr($name, offset: 0, length: $dot);
+                $byFeed[$key] = ($byFeed[$key] ?? 0) + (int) $file->getSize();
+                $files += str_ends_with($name, '.db') ? 1 : 0;
             }
         }
 
-        return ['directory' => basename($this->articles), 'files' => $files, 'size' => Bytes::of($bytes)];
+        $bytes = array_sum($byFeed);
+        arsort($byFeed);
+
+        return [
+            'directory' => basename($this->articles),
+            'files' => $files,
+            'size' => Bytes::of($bytes),
+            'largest' => array_map(
+                Bytes::of(...),
+                \array_slice($byFeed, offset: 0, length: $largest, preserve_keys: true),
+            ),
+        ];
     }
 
     /**

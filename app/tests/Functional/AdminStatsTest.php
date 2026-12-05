@@ -24,6 +24,7 @@ final class AdminStatsTest extends WebTestCase
 
     private const string BLOG = 'https://blog.fake.test/feed.xml';
     private const string NEWS = 'https://news.fake.test/feed.xml';
+    private const string GONE = 'https://gone.fake.test/feed.xml';
     private const string CAROL_DID = 'did:plc:carolcarolcarolcarolcaro';
     private const string DAVE_DID = 'did:plc:davedavedavedavedavedave';
     private const array SIZES = [
@@ -66,7 +67,12 @@ final class AdminStatsTest extends WebTestCase
         $articles = self::addArticles(self::BLOG, count: 3, from: '2026-11-20 08:00');
         $bodies = self::getContainer()->get(ArticleBodies::class);
         static::assertInstanceOf(ArticleBodies::class, $bodies);
-        $bodies->writeContents(self::feedAddress(self::BLOG)->recordKey(), [[$articles[0], '<p>Hello</p>']]);
+        $bodies->writeContents(self::feedAddress(self::BLOG)->recordKey(), [[
+            $articles[0],
+            str_repeat('<p>Hello</p>', times: 2000),
+        ]]);
+        // The file of a feed that is gone.
+        $bodies->writeContents(self::feedAddress(self::GONE)->recordKey(), [[$articles[1], '<p>Bye</p>']]);
 
         $this->client->request('GET', uri: '/admin');
 
@@ -88,7 +94,7 @@ final class AdminStatsTest extends WebTestCase
                 'feeds-unreadable' => '0',
                 'feeds-not-found' => '0',
                 'articles-stored' => '3',
-                'sqlite-articles-files' => '1',
+                'sqlite-articles-files' => '2',
             ],
             array_diff_key($stats, array_flip(self::SIZES)),
         );
@@ -96,6 +102,14 @@ final class AdminStatsTest extends WebTestCase
         foreach (self::SIZES as $file) {
             static::assertMatchesRegularExpression('/^[\d.,]+ (bytes?|kB|MB|GB)$/', $stats[$file]);
         }
+        // The largest first: the feed of the blog, then the file of no feed.
+        static::assertSame(
+            [self::BLOG, 'No feed for this file'],
+            $this->client
+                ->getCrawler()
+                ->filter('[data-test="largest-content-site"]')
+                ->each(static fn($site): string => trim($site->text())),
+        );
         static::assertStringEndsWith(
             '.db',
             $this->client

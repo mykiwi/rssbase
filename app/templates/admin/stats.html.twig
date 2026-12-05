@@ -139,4 +139,29 @@
             </dl>
         </section>
     {% endfor %}
+
+    {% if article_contents.largest is not empty %}
+        <section class="mt-8" aria-labelledby="stats-largest">
+            <h2 id="stats-largest" class="text-base font-medium">{{ 'admin.stats.largest'|trans }}</h2>
+            <p class="mt-1 text-sm text-muted-foreground">{{ 'admin.stats.largest.text'|trans }}</p>
+            <ol class="mt-3 divide-y divide-dotted rounded-lg border border-dotted" data-test="largest-contents">
+                {% for key, size in article_contents.largest %}
+                    {% set site = largest_sites[key] ?? null %}
+                    <li class="flex items-center gap-3 px-3 py-2 text-sm" data-test="largest-content">
+                        <span class="min-w-0 flex-1">
+                            {% if site %}
+                                {% set address = site.site_url ?? site.url %}
+                                <a href="{{ address }}" target="_blank" rel="noopener noreferrer" class="block truncate font-medium underline-offset-4 hover:underline" data-test="largest-content-site">{{ site.title ?? address }}</a>
+                                <span class="block truncate text-xs text-muted-foreground">{{ address }}</span>
+                            {% else %}
+                                <span class="block truncate text-muted-foreground" data-test="largest-content-site">{{ 'admin.stats.largest.unknown'|trans }}</span>
+                                <span class="block truncate font-mono text-xs text-muted-foreground">{{ key }}</span>
+                            {% endif %}
+                        </span>
+                        <span class="shrink-0 tabular-nums" data-test="largest-content-size">{{ format.bytes(size) }}</span>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endif %}
 {% endblock %}
