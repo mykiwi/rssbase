@@ -120,7 +120,9 @@ Run them from the repository root, through the dev shell:
   (`App\Security\AdminVoter`). The tests list Bob instead (`app/.env.test`). The menu of their account leads to `/admin`, whose
   menu leads to each tool. `/admin` shows the numbers of RssBase: the accounts (those of the gauges of Sentry and the readers of
   30 days), the subscriptions by place, the feeds by the result of their last reading, the articles, and the SQLite files
-  (`App\Admin\SqliteFiles`). `/admin/messenger` frames the dashboard of the workers of Messenger
+  (`App\Admin\SqliteFiles`). `/admin/accounts` lists the accounts, the
+  newest first, 50 a page, with their public subscriptions as their last visit left the index, never their private ones
+  (`App\Admin\AccountList`). `/admin/messenger` frames the dashboard of the workers of Messenger
   (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`. The menu ends with links, in a tab of their own, to
   the tools of production: the application in Dokploy (`ADMIN_DEPLOYMENTS_URL`) and the issues of the error tracker
   (`ADMIN_SENTRY_URL`). Their addresses name hosts of production, so they are secrets of the vault of `app/config/secrets/prod/`
