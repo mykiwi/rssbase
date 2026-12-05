@@ -230,8 +230,11 @@ admin.spaces.outcome.no: No
 admin.nav.label: Administration tools
 admin.nav.stats: Statistics
 admin.nav.messenger: Messenger
-admin.nav.sentry: Sentry
+admin.nav.sentry: Sentry tests
 admin.nav.spaces: Spaces
+admin.nav.deployments: Deployments
+admin.nav.sentry_issues: Sentry
+admin.nav.new_tab: (opens in a new tab)
 
 admin.stats.page_title: 'Statistics: {app_name}'
 admin.stats.title: Statistics

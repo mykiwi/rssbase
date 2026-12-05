@@ -117,10 +117,23 @@ final class AdminStatsTest extends WebTestCase
         self::assertRouteSame('admin');
         self::assertSelectorExists('[data-test="admin-stats"][aria-current="page"]');
         $tools = $this->client->getCrawler()->filter('[data-test="admin-nav"] a');
+        // The tools of production after them, in a tab of their own (ADMIN_DEPLOYMENTS_URL and ADMIN_SENTRY_URL).
         static::assertSame(
-            ['/admin', '/admin/messenger', '/admin/sentry', '/admin/spaces'],
+            [
+                '/admin',
+                '/admin/messenger',
+                '/admin/sentry',
+                '/admin/spaces',
+                'https://deploy.fake.test/application',
+                'https://errors.fake.test/issues',
+            ],
             $tools->each(static fn($link): string => (string) $link->attr('href')),
         );
+        static::assertSame(
+            ['_blank', '_blank'],
+            $tools->slice(4)->each(static fn($link): string => (string) $link->attr('target')),
+        );
+        self::assertSelectorTextSame('[data-test="admin-deployments"]', text: 'Deployments (opens in a new tab)');
 
         $this->client->click($tools->eq(2)->link());
 

@@ -121,7 +121,10 @@ Run them from the repository root, through the dev shell:
   menu leads to each tool. `/admin` shows the numbers of RssBase: the accounts (those of the gauges of Sentry and the readers of
   30 days), the subscriptions by place, the feeds by the result of their last reading, the articles, and the SQLite files
   (`App\Admin\SqliteFiles`). `/admin/messenger` frames the dashboard of the workers of Messenger
-  (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`.
+  (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`. The menu ends with links, in a tab of their own, to
+  the tools of production: the application in Dokploy (`ADMIN_DEPLOYMENTS_URL`) and the issues of the error tracker
+  (`ADMIN_SENTRY_URL`). Their addresses name hosts of production, so they are secrets of the vault of `app/config/secrets/prod/`
+  (`bin/console secrets:set ADMIN_SENTRY_URL --env=prod`); empty, as in `app/.env`, the menu leaves the link out.
 - The OAuth tokens and the DPoP key live in the PHP session, in `app/var/sessions/<environment>`. The `account` table is only a trace of the logins:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
 - RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`), and for the library of the account:
