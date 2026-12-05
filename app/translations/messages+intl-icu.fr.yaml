@@ -19,6 +19,8 @@ nav.sections: Rubriques
 nav.articles: Articles
 nav.subscriptions: Abonnements
 nav.history: Historique
+nav.later: À lire plus tard
+nav.favorites: Favoris
 nav.unread: '{count, plural, one {# article non lu} other {# articles non lus}}'
 nav.unread_many: Plus de 999 articles non lus
 
@@ -92,6 +94,14 @@ articles.list.label: Articles
 articles.date.exact: '{at, date, medium} à {at, time, short} UTC'
 articles.reading_time: '{minutes, number} min de lecture'
 articles.original.new_tab: '(sur son site, dans un nouvel onglet)'
+articles.mark_read.label: "Marquer «\u202F{title}\u202F» comme lu"
+articles.mark_read.title: Marquer comme lu
+articles.favorites.label: "Favori\u00A0: {title}"
+articles.favorites.add: Ajouter aux favoris
+articles.favorites.remove: Retirer des favoris
+articles.later.label: "À lire plus tard\u00A0: {title}"
+articles.later.add: Lire plus tard
+articles.later.remove: "Retirer de «\u202FÀ lire plus tard\u202F»"
 articles.pages.label: Autres pages
 articles.pages.older: Articles plus anciens
 articles.pages.newer: Plus récents
@@ -102,6 +112,15 @@ history.empty.title: Aucun article lu
 history.empty.text: Les articles que vous lisez s’afficheront ici, le dernier lu en premier.
 history.pages.newer: Lus après
 history.pages.older: Lus avant
+
+shelves.favorites.page_title: "Favoris\u00A0: {app_name}"
+shelves.favorites.title: Favoris
+shelves.favorites.empty.title: Aucun favori pour l’instant
+shelves.favorites.empty.text: L’étoile d’un article le garde ici jusqu’à ce que vous la retiriez.
+shelves.later.page_title: "À lire plus tard\u00A0: {app_name}"
+shelves.later.title: À lire plus tard
+shelves.later.empty.title: Rien à lire plus tard
+shelves.later.empty.text: L’horloge d’un article le garde ici jusqu’à ce que vous le cochiez comme lu.
 
 article.page_title: "{title}\u00A0: {app_name}"
 article.author: 'Par {author}'

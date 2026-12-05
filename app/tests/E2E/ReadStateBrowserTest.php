@@ -60,7 +60,7 @@ final class ReadStateBrowserTest extends PlaywrightTestCase
         self::assertNoBrowserError($page);
     }
 
-    public function testTheAddressOfALineOpensTheOriginalThroughRssBase(): void
+    public function testALineOpensTheOriginalThroughRssBaseItsCheckMarksItAsReadAndItsStarKeepsIt(): void
     {
         self::follow(key: 'blog', title: 'Blog', createdAt: '2026-11-01T10:00:00.000Z');
         FakeWeb::feed('https://blog.fake.test/feed.xml', title: 'Blog', items: [
@@ -98,6 +98,26 @@ final class ReadStateBrowserTest extends PlaywrightTestCase
         expect($third)->toHaveAttribute('href', 'https://blog.fake.test/3');
         expect($second)->toHaveAttribute('href', 'https://blog.fake.test/2');
         self::expectBadge($page, count: '3');
+
+        $page->getByRole('button', ['name' => 'Mark “First post” as read'])->click();
+
+        expect($page->locator('[data-test="marked"]'))->toContainText('1 article marked as read.');
+        expect($page->locator('[data-test="article-title"]'))->toHaveCount(2);
+        expect($page->getByRole('link', ['name' => 'First post', 'exact' => true]))->toHaveCount(0);
+        self::expectBadge($page, count: '2');
+
+        $page->getByRole('button', ['name' => 'Undo'])->click();
+
+        expect($page->getByRole('button', ['name' => 'Mark “First post” as read']))->toBeFocused();
+        self::expectBadge($page, count: '3');
+
+        $star = $page->getByRole('button', ['name' => 'Favorite: Third post']);
+        $star->click();
+
+        expect($star)->toHaveAttribute('aria-pressed', 'true');
+        $page->getByRole('link', ['name' => 'Favorites', 'exact' => true])->click();
+        $page->waitForURL(self::SITE . '/favorites');
+        expect($page->locator('[data-test="article-title"]'))->toHaveText('Third post');
         self::assertNoBrowserError($page);
     }
 

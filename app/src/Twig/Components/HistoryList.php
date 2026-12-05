@@ -6,6 +6,7 @@ namespace App\Twig\Components;
 
 use App\Article\HistoryCursor;
 use App\Article\HistoryPage;
+use App\AtProto\Identity\Did;
 use App\Repository\ReadArticleRepository;
 use App\Security\AtProtoUser;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -14,12 +15,13 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * A page of the history of the signed-in account, the last read first.
+ * A page of the history of the signed-in account, the last read first, whose lines go on the shelves of the account.
  */
 #[AsLiveComponent]
 final class HistoryList
 {
     use DefaultActionTrait;
+    use ShelvesArticles;
 
     /** Where the page starts, read before it: the cursor of App\Article\HistoryCursor. */
     #[LiveProp]
@@ -40,18 +42,25 @@ final class HistoryList
 
     public function getPage(): HistoryPage
     {
-        $user = $this->security->getUser();
-        if (!$user instanceof AtProtoUser) {
+        $did = $this->did();
+        if (null === $did) {
             return new HistoryPage([], older: null, newer: null);
         }
 
         $after = HistoryCursor::tryFrom($this->after);
         if (null !== $after) {
-            return HistoryPage::newerThan($this->read->findLines($user->did, before: null, after: $after), $after);
+            return HistoryPage::newerThan($this->read->findLines($did, before: null, after: $after), $after);
         }
 
         $before = HistoryCursor::tryFrom($this->before);
 
-        return HistoryPage::olderThan($this->read->findLines($user->did, $before, after: null), $before);
+        return HistoryPage::olderThan($this->read->findLines($did, $before, after: null), $before);
+    }
+
+    private function did(): ?Did
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof AtProtoUser ? $user->did : null;
     }
 }

@@ -7,11 +7,12 @@ namespace App\Article;
 use App\AtProto\Identity\Did;
 use App\Repository\ArticleRepository;
 use App\Repository\ReadArticleRepository;
+use App\Repository\ShelvedArticleRepository;
 use App\Repository\UnreadArticleRepository;
 
 /**
- * The lists that a reader browses: the unread articles of the account, all the articles of one of its feeds, or its
- * history.
+ * The lists that a reader browses: the unread articles of the account, all the articles of one of its feeds, the
+ * articles of one of its shelves, or its history.
  */
 final readonly class ArticleLists
 {
@@ -24,29 +25,34 @@ final readonly class ArticleLists
         private ArticleRepository $articles,
         private UnreadArticleRepository $unread,
         private ReadArticleRepository $read,
+        private ShelvedArticleRepository $shelved,
     ) {}
 
     /**
-     * @param ?string $feedKey the feed whose list this is, null for the unread articles
+     * @param ?string $list null for the unread articles, the value of a Shelf, or the key of a feed, which is longer
      *
      * @return list<ArticleLine> as ReadsArticleLines orders them
      */
     public function lines(
         Did $did,
-        ?string $feedKey,
+        ?string $list,
         ?ListCursor $before,
         ?ListCursor $after,
         int $limit = ArticlePage::SIZE + 1,
     ): array {
-        return null === $feedKey
-            ? $this->unread->findLines($did, $before, $after, $limit)
-            : $this->articles->findLines($did, $feedKey, $before, $after, $limit);
+        $shelf = null === $list ? null : Shelf::tryFrom($list);
+
+        return match (true) {
+            null === $list => $this->unread->findLines($did, $before, $after, $limit),
+            null !== $shelf => $this->shelved->findLines($did, $shelf, $before, $after, $limit),
+            default => $this->articles->findLines($did, $list, $before, $after, $limit),
+        };
     }
 
     /**
      * The articles before and after this one in the list that the reader comes from.
      *
-     * @param ?string $from HISTORY, the key of a feed, or null for the unread articles
+     * @param ?string $from HISTORY, the list of lines()
      *
      * @return array{?ArticleLine, ?ArticleLine} the previous article, then the next one
      */

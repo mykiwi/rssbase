@@ -30,6 +30,16 @@
                 "message": "Mutation detected on an injected dependency ($this->unread). Risk of State Leak in a worker.",
                 "line": 65,
                 "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
+            },
+            {
+                "message": "Mutation detected on an injected dependency ($this->shelved). Risk of State Leak in a worker.",
+                "line": 55,
+                "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
+            },
+            {
+                "message": "Mutation detected on an injected dependency ($this->shelved). Risk of State Leak in a worker.",
+                "line": 66,
+                "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
             }
         ],
         "src/AtProto/Identity/SystemDnsTxtRecords.php": [
@@ -164,6 +174,21 @@
             {
                 "message": "Mutation of state 'marked' in MarksPagesRead::forget()",
                 "line": 101,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'marked' in MarksPagesRead::markArticle()",
+                "line": 94,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'before' in MarksPagesRead::markArticle()",
+                "line": 102,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'after' in MarksPagesRead::markArticle()",
+                "line": 102,
                 "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
             }
         ]

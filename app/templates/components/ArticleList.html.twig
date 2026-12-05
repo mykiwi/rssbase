@@ -1,5 +1,8 @@
 {% set page = this.page %}
-{% set route = feed ? 'feeds_show' : 'feeds' %}
+{# The list that the page of an article follows. Inside another component, "this" is that component. #}
+{% set list = this.list %}
+{# The routes of the shelves have their names. #}
+{% set route = shelf ? shelf.value : (feed ? 'feeds_show' : 'feeds') %}
 {% set listening = this.listening %}
 {% set listener = {} %}
 {% if listening %}
@@ -10,8 +13,9 @@
     }) %}
 {% endif %}
 
-<div {{ attributes.defaults(listener).defaults({class: 'mt-1'}) }} data-test="articles">
-    {# The actions of the page, under its title. #}
+<div {{ attributes.defaults(listener).defaults({class: shelf ? 'mt-4' : 'mt-1'}) }} data-test="articles">
+    {# The actions of the page, under its title. A shelf has none: no feed reads it, and its check is per line. #}
+    {% if not shelf %}
     <div class="mb-4 flex flex-wrap items-center gap-x-4">
         {# Out of the button, which keeps its name: a screen reader reads the message that comes in it. #}
         <span role="status" class="sr-only">{% if listening %}{{ 'articles.refresh.running'|trans }}{% endif %}</span>
@@ -46,20 +50,23 @@
             </twig:ui:Button>
         {% endif %}
     </div>
+    {% endif %}
 
     {# Always there, so that a screen reader reads the message that comes in it. #}
     <div role="status" aria-live="polite">
         {% if marked %}
-            {# One message per marked page: a new id makes a new element, whose controller starts its own delay. #}
+            {% set shown = marked.shown %}
+            {# One message per marked page: a new id makes a new element, whose controller starts its own delay. After
+               "Undo", the focus goes back to the check of a single article, or to "Mark this page as read". #}
             <twig:ui:Alert
                 role="note"
-                id="marked-{{ marked.articles|first }}"
+                id="marked-{{ shown|first }}"
                 data-controller="dismiss"
-                data-dismiss-after-undo-value="mark-page"
+                data-dismiss-after-undo-value="{{ shown|length == 1 ? 'mark-' ~ shown|first : 'mark-page' }}"
                 class="mb-4 items-center"
                 data-test="marked"
             >
-                <twig:ui:Alert:Description class="truncate text-card-foreground">{{ 'articles.marked'|trans({count: marked.articles|length}) }}</twig:ui:Alert:Description>
+                <twig:ui:Alert:Description class="truncate text-card-foreground">{{ 'articles.marked'|trans({count: shown|length}) }}</twig:ui:Alert:Description>
                 <twig:ui:Alert:Action class="top-1/2 -translate-y-1/2">
                     <twig:ui:Button variant="link" size="sm" data-dismiss-target="undo" data-action="dismiss#undo live#action" data-live-action-param="restore" data-test="undo">{{ 'articles.undo'|trans }}</twig:ui:Button>
                 </twig:ui:Alert:Action>
@@ -74,7 +81,22 @@
         </twig:ui:Alert>
     {% endif %}
 
-    {% if page.lines is empty and not before and not after and not feed and this.hasArticles %}
+    {% if page.lines is empty and not before and not after and shelf %}
+        <twig:ui:Empty class="border border-dotted" data-test="shelf-empty">
+            <twig:ui:Empty:Header>
+                <twig:ui:Empty:Media variant="icon">
+                    {{ include('article/_shelf_icon.html.twig', {name: shelf.value}) }}
+                </twig:ui:Empty:Media>
+                {% if shelf.value == 'favorites' %}
+                    <twig:ui:Empty:Title><h2>{{ 'shelves.favorites.empty.title'|trans }}</h2></twig:ui:Empty:Title>
+                    <twig:ui:Empty:Description>{{ 'shelves.favorites.empty.text'|trans }}</twig:ui:Empty:Description>
+                {% else %}
+                    <twig:ui:Empty:Title><h2>{{ 'shelves.later.empty.title'|trans }}</h2></twig:ui:Empty:Title>
+                    <twig:ui:Empty:Description>{{ 'shelves.later.empty.text'|trans }}</twig:ui:Empty:Description>
+                {% endif %}
+            </twig:ui:Empty:Header>
+        </twig:ui:Empty>
+    {% elseif page.lines is empty and not before and not after and not feed and this.hasArticles %}
         <twig:ui:Empty class="border border-dotted" data-test="articles-all-read">
             <twig:ui:Empty:Header>
                 <twig:ui:Empty:Media variant="icon">
@@ -111,7 +133,12 @@
     {% else %}
         <twig:ui:Item:Group aria-label="{{ 'articles.list.label'|trans }}" class="gap-1.5 has-data-[size=sm]:gap-1.5" data-test="article-list">
             {% for line in page.lines %}
-                {{ include('article/_line.html.twig', {line: line, from: feed, mixes_states: feed is not null}) }}
+                {{
+                    include(
+                        'article/_line.html.twig',
+                        {line: line, from: list, mixes_states: list is not null, checks: true}
+                    )
+                }}
             {% endfor %}
         </twig:ui:Item:Group>
     {% endif %}

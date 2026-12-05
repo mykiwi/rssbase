@@ -7,6 +7,7 @@ namespace App\Twig\Components;
 use App\Article\ArticleLists;
 use App\Article\ArticlePage;
 use App\Article\ListCursor;
+use App\Article\Shelf;
 use App\AtProto\Identity\Did;
 use App\Mercure\AccountListener;
 use App\Mercure\Listening;
@@ -19,8 +20,8 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * A page of the unread articles of the signed-in account, or of all the articles of one of its feeds, the most recent
- * first. The address of the page names where it starts (MarksPagesRead): it stays the same when new articles arrive,
+ * A page of the unread articles of the signed-in account, of all the articles of one of its feeds, or of the articles
+ * of one of its shelves, the most recent first. The address of the page names where it starts (MarksPagesRead): it stays the same when new articles arrive,
  * and the back button of the browser finds it again. While readings that the account waits for are under way, the
  * list listens on the Mercure hub and reads itself again.
  */
@@ -29,10 +30,15 @@ final class ArticleList
 {
     use DefaultActionTrait;
     use MarksPagesRead;
+    use ShelvesArticles;
 
     /** The key of the feed whose page this is, or null for the unread articles of all the feeds. */
     #[LiveProp]
     public ?string $feed = null;
+
+    /** The shelf whose page this is, which no feed reads: no "Refresh", no "Mark this page as read". */
+    #[LiveProp]
+    public ?Shelf $shelf = null;
 
     /** The repository of the account did not answer: the list shows the feeds known at the last visit. */
     #[LiveProp]
@@ -54,12 +60,15 @@ final class ArticleList
 
         $after = ListCursor::tryFrom($this->after);
         if (null !== $after) {
-            return ArticlePage::newerThan($this->lists->lines($did, $this->feed, before: null, after: $after), $after);
+            return ArticlePage::newerThan(
+                $this->lists->lines($did, $this->getList(), before: null, after: $after),
+                $after,
+            );
         }
 
         $before = ListCursor::tryFrom($this->before);
 
-        return ArticlePage::olderThan($this->lists->lines($did, $this->feed, $before, after: null), $before);
+        return ArticlePage::olderThan($this->lists->lines($did, $this->getList(), $before, after: null), $before);
     }
 
     /**
@@ -69,7 +78,7 @@ final class ArticleList
     {
         $did = $this->did();
         $listening = $this->listener->current();
-        if (null === $listening || null === $did) {
+        if (null === $listening || null === $did || null !== $this->shelf) {
             return null;
         }
 
@@ -101,7 +110,7 @@ final class ArticleList
     public function refresh(): void
     {
         $did = $this->did();
-        if (null !== $did && null === $this->getListening()) {
+        if (null !== $did && null === $this->shelf && null === $this->getListening()) {
             $this->followedFeeds->refresh($did, $this->feed);
         }
     }
@@ -121,8 +130,16 @@ final class ArticleList
         return $user instanceof AtProtoUser ? $user->did : null;
     }
 
-    private function listsAFeed(): bool
+    /**
+     * The list of ArticleLists::lines(), which the page of an article follows.
+     */
+    public function getList(): ?string
     {
-        return null !== $this->feed;
+        return $this->shelf->value ?? $this->feed;
+    }
+
+    private function showsReadArticles(): bool
+    {
+        return null !== $this->feed || Shelf::Favorites === $this->shelf;
     }
 }
