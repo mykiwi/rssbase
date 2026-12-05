@@ -1,0 +1,142 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}{{ 'admin.stats.page_title'|trans }}{% endblock %}
+
+{% macro bytes(bytes) %}{{ 'admin.stats.bytes'|trans({size: bytes.size, unit: bytes.unit}) }}{% endmacro %}
+
+{% block admin %}
+    {% import _self as format %}
+
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'admin.stats.title'|trans }}</h1>
+
+    {% set sections = [
+        {
+            id: 'accounts',
+            title: 'admin.stats.accounts'|trans,
+            stats: [
+                {label: 'admin.stats.accounts.signed_in'|trans, value: accounts.signedIn, test: 'accounts-signed-in'},
+                {
+                    label: 'admin.stats.accounts.seen_last_hour'|trans,
+                    value: accounts.seenLastHour,
+                    test: 'accounts-seen-last-hour'
+                },
+                {
+                    label: 'admin.stats.accounts.readers'|trans({days: absence_days}),
+                    value: accounts.readers,
+                    test: 'accounts-readers'
+                },
+            ],
+        },
+        {
+            id: 'subscriptions',
+            title: 'admin.stats.subscriptions'|trans,
+            stats: [
+                {
+                    label: 'admin.stats.subscriptions.all'|trans,
+                    value: subscriptions|reduce((sum, count) => sum + count, 0),
+                    test: 'subscriptions-all'
+                },
+                {
+                    label: 'admin.stats.subscriptions.repository'|trans,
+                    value: subscriptions.repository,
+                    test: 'subscriptions-repository'
+                },
+                {
+                    label: 'admin.stats.subscriptions.space'|trans,
+                    value: subscriptions.space,
+                    test: 'subscriptions-space'
+                },
+                {
+                    label: 'admin.stats.subscriptions.local'|trans,
+                    value: subscriptions.local,
+                    test: 'subscriptions-local'
+                },
+            ],
+        },
+        {
+            id: 'feeds',
+            title: 'admin.stats.feeds'|trans,
+            text: 'admin.stats.feeds.text'|trans({days: absence_days, app_name: app_name}),
+            stats: [
+                {label: 'admin.stats.feeds.known'|trans, value: feeds, test: 'feeds-known'},
+                {
+                    label: 'admin.stats.feeds.read'|trans,
+                    value: read_feeds|reduce((sum, count) => sum + count, 0),
+                    test: 'feeds-read'
+                },
+            ]|merge(
+                read_feeds|map(
+                    (count, state) =>
+                        {
+                            label: 'admin.stats.feeds.state'|trans({state: state}),
+                            value: count,
+                            test: 'feeds-' ~ state|replace({'_': '-'}),
+                        }
+                )
+            ),
+        },
+        {
+            id: 'articles',
+            title: 'admin.stats.articles'|trans,
+            stats: [
+                {label: 'admin.stats.articles.stored'|trans, value: articles, test: 'articles-stored'},
+            ],
+        },
+        {
+            id: 'sqlite',
+            title: 'admin.stats.sqlite'|trans,
+            text: 'admin.stats.sqlite.text'|trans,
+            stats: [
+                {
+                    label: 'admin.stats.sqlite.application'|trans,
+                    file: databases.application.file,
+                    text: format.bytes(databases.application.size),
+                    test: 'sqlite-application',
+                },
+                {
+                    label: 'admin.stats.sqlite.workers'|trans,
+                    file: databases.workers.file,
+                    text: format.bytes(databases.workers.size),
+                    test: 'sqlite-workers',
+                },
+                {
+                    label: 'admin.stats.sqlite.articles'|trans,
+                    file: article_contents.directory ~ '/',
+                    text: format.bytes(article_contents.size),
+                    test: 'sqlite-articles',
+                },
+                {
+                    label: 'admin.stats.sqlite.application_free'|trans,
+                    text: format.bytes(databases.application.free),
+                    test: 'sqlite-application-free',
+                },
+                {
+                    label: 'admin.stats.sqlite.workers_free'|trans,
+                    text: format.bytes(databases.workers.free),
+                    test: 'sqlite-workers-free',
+                },
+                {label: 'admin.stats.sqlite.files'|trans, value: article_contents.files, test: 'sqlite-articles-files'},
+            ],
+        },
+    ] %}
+
+    {% for section in sections %}
+        <section class="mt-8" aria-labelledby="stats-{{ section.id }}">
+            <h2 id="stats-{{ section.id }}" class="text-base font-medium">{{ section.title }}</h2>
+            {% if section.text is defined %}
+                <p class="mt-1 text-sm text-muted-foreground">{{ section.text }}</p>
+            {% endif %}
+            <dl class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {% for stat in section.stats %}
+                    <div class="flex flex-col rounded-lg border border-dotted p-3" data-test="stat-{{ stat.test }}">
+                        <dt class="text-sm text-muted-foreground">
+                            {{- stat.label -}}
+                            {% if stat.file ?? null %}<span class="block truncate text-xs" title="{{ stat.file }}" data-test="stat-file">{{ stat.file }}</span>{% endif -%}
+                        </dt>
+                        <dd class="mt-auto pt-1 text-2xl font-medium tabular-nums" data-test="stat-value">{{ stat.text ?? 'admin.stats.number'|trans({count: stat.value}) }}</dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        </section>
+    {% endfor %}
+{% endblock %}

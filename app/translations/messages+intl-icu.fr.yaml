@@ -188,6 +188,7 @@ subscriptions.export.title: 'Abonnements privés gardés chez {app_name}'
 
 account.menu: Options du compte
 account.logout: Se déconnecter
+account.admin: Administration
 
 admin.sentry.page_title: "Sentry : {app_name}"
 admin.sentry.title: Sentry
@@ -225,6 +226,44 @@ admin.spaces.step.delete: Supprimé
 admin.spaces.step.gone: Disparu
 admin.spaces.outcome.ok: Oui
 admin.spaces.outcome.no: Non
+
+admin.nav.label: Outils d’administration
+admin.nav.stats: Statistiques
+admin.nav.messenger: Messenger
+admin.nav.sentry: Sentry
+admin.nav.spaces: Espaces
+
+admin.stats.page_title: "Statistiques : {app_name}"
+admin.stats.title: Statistiques
+admin.stats.number: '{count, number}'
+admin.stats.accounts: Comptes
+admin.stats.accounts.signed_in: Connectés au moins une fois
+admin.stats.accounts.seen_last_hour: Vus dans la dernière heure
+admin.stats.accounts.readers: '{days, plural, one {Vus depuis hier} other {Vus dans les # derniers jours}}'
+admin.stats.subscriptions: Abonnements
+admin.stats.subscriptions.all: Tous
+admin.stats.subscriptions.repository: Publics
+admin.stats.subscriptions.space: Privés, dans la bibliothèque
+admin.stats.subscriptions.local: Privés, gardés chez {app_name}
+admin.stats.feeds: Flux
+admin.stats.feeds.text: "{app_name} lit les flux des comptes vus dans les {days, plural, one {# dernier jour} other {# derniers jours}} : voici les flux lus, selon le résultat de leur dernière lecture."
+admin.stats.feeds.known: Connus
+admin.stats.feeds.read: Lus
+admin.stats.feeds.state: '{state, select, ok {Fonctionnels} unreachable {Injoignables} unreadable {Illisibles} other {Introuvables}}'
+admin.stats.articles: Articles
+admin.stats.articles.stored: En base
+admin.stats.bytes: '{unit, select, terabyte {{size, number, :: measure-unit/digital-terabyte unit-width-short .#}} gigabyte {{size, number, :: measure-unit/digital-gigabyte unit-width-short .#}} megabyte {{size, number, :: measure-unit/digital-megabyte unit-width-short .#}} kilobyte {{size, number, :: measure-unit/digital-kilobyte unit-width-short .#}} other {{size, number, :: measure-unit/digital-byte unit-width-full-name}}}'
+admin.stats.sqlite: Bases SQLite
+admin.stats.sqlite.text: Leurs fichiers sur le disque, journal WAL compris. Un VACUUM rend l’espace libre d’une base.
+admin.stats.sqlite.application: Application
+admin.stats.sqlite.workers: Workers
+admin.stats.sqlite.articles: Contenus des articles
+admin.stats.sqlite.application_free: Espace libre, application
+admin.stats.sqlite.workers_free: Espace libre, workers
+admin.stats.sqlite.files: Fichiers des contenus
+
+admin.messenger.page_title: "Messenger : {app_name}"
+admin.messenger.frame: Tableau de bord des workers de Messenger
 
 import.upload.label: Importer un fichier OPML
 import.upload.hint: Exportez vos abonnements en OPML depuis votre ancien lecteur. Vous choisissez ce qui reste privé avant tout enregistrement.

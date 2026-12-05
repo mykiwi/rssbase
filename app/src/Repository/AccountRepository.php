@@ -51,21 +51,26 @@ final class AccountRepository extends ServiceEntityRepository
     }
 
     /**
-     * Counts the accounts that signed in once, and those seen since this date. The count scans the accounts.
+     * Counts the accounts that signed in once, those seen in the last hour, as recordVisit writes the date of a visit
+     * once an hour at most, and those seen since $readerSince, whose feeds RssBase reads. The count scans the accounts.
      *
-     * @return array{signedIn: int, seen: int}
+     * @return array{signedIn: int, seenLastHour: int, readers: int}
      */
-    public function countSignedInAndSeenSince(\DateTimeImmutable $seenSince): array
+    public function countSignedInAndSeen(\DateTimeImmutable $now, \DateTimeImmutable $readerSince): array
     {
-        /** @var array{signedIn: int, seen: int} */
+        /** @var array{signedIn: int, seenLastHour: int, readers: int} */
         return $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAssociative(
-                'SELECT COUNT(*) AS "signedIn", COUNT(CASE WHEN last_seen_at >= :since THEN 1 END) AS seen FROM account',
-                ['since' => $seenSince],
-                ['since' => Types::DATETIME_IMMUTABLE],
-            );
+            ->fetchAssociative(<<<'SQL'
+                SELECT COUNT(*) AS "signedIn",
+                    COUNT(CASE WHEN last_seen_at >= :hour_ago THEN 1 END) AS "seenLastHour",
+                    COUNT(CASE WHEN last_seen_at >= :reader_since THEN 1 END) AS readers
+                FROM account
+                SQL, [
+                'hour_ago' => $now->modify('-1 hour'),
+                'reader_since' => $readerSince,
+            ], ['hour_ago' => Types::DATETIME_IMMUTABLE, 'reader_since' => Types::DATETIME_IMMUTABLE]);
     }
 
     /**

@@ -13,8 +13,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Gives Sentry the state of RssBase:
  * - "account.count": the accounts that signed in once;
- * - "account.connected": the accounts seen in the last hour, as AccountRepository::recordVisit writes the date of a
- *   visit once an hour at most;
+ * - "account.connected": the accounts seen in the last hour;
  * - "feed.count", by "state": the feeds that RssBase reads, by the result of their last reading.
  */
 #[AsMessageHandler]
@@ -31,11 +30,12 @@ final readonly class RecordGaugesHandler
         $now = $this->clock->now();
         $metrics = \Sentry\traceMetrics();
 
-        $accounts = $this->accounts->countSignedInAndSeenSince($now->modify('-1 hour'));
-        $metrics->gauge('account.count', value: $accounts['signedIn']);
-        $metrics->gauge('account.connected', value: $accounts['seen']);
-
         $readerSince = $now->modify(\sprintf('-%d days', RefreshDueFeedsHandler::ABSENCE_DAYS));
+
+        $accounts = $this->accounts->countSignedInAndSeen($now, $readerSince);
+        $metrics->gauge('account.count', value: $accounts['signedIn']);
+        $metrics->gauge('account.connected', value: $accounts['seenLastHour']);
+
         foreach ($this->feeds->countReadByState($readerSince) as $state => $count) {
             $metrics->gauge('feed.count', value: $count, attributes: ['state' => $state]);
         }
