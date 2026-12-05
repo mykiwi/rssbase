@@ -78,7 +78,9 @@ Run them from the repository root, through the dev shell:
   no host name of the production belongs in this public repository.
   Both answer only on the tailnet. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
-  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy.
+  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy. For a pull request,
+  it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of
+  `src/` that no test runs.
 - `nix develop -c castor prod:ember`: opens Ember in the running production container, through SSH as `debian`, and sudo for Docker, on the host of `DOKPLOY_URL`. Dokploy
   gives the container, through the `DOKPLOY_*` settings of `prod:deploy`, so that no name of the production is written in the repository. The arguments go to
   Ember (`castor prod:ember status`).
