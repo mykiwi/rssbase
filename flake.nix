@@ -20,6 +20,13 @@
         inherit (pins) php86;
         icu = pkgs.icu79;
       };
+      turbocov = pkgs.callPackage ./infra/packages/turbocov.nix { inherit php; };
+      # The PHP of the dev shell. turbocov stays off, so that no process of the shell differs from production, but
+      # loaded: Composer refuses to install shipmonk/turbocov-phpunit without it. castor qa:coverage turns it on.
+      php-dev = php.buildEnv {
+        extensions = { enabled, ... }: enabled ++ [ turbocov ];
+        extraConfig = "turbocov.enabled = 0";
+      };
       frankenphp = pkgs.callPackage ./infra/packages/frankenphp.nix { inherit php; };
       mago = pkgs.callPackage ./infra/packages/mago.nix { };
       symfony-lsp = pkgs.callPackage ./infra/packages/symfony-lsp.nix { };
@@ -45,7 +52,7 @@
 
       shortcuts = pkgs.runCommand "shortcuts" { } ''
         mkdir -p $out/bin
-        ln -s ${php.packages.castor}/bin/castor $out/bin/cas
+        ln -s ${php-dev.packages.castor}/bin/castor $out/bin/cas
         ln -s ${mago}/bin/mago $out/bin/mag
         ln -s ${frankenphp}/bin/frankenphp $out/bin/fra
       '';
@@ -54,6 +61,7 @@
       packages.${system} = {
         inherit
           php
+          turbocov
           frankenphp
           mago
           symfony-lsp
@@ -68,9 +76,9 @@
 
       devShells.${system}.default = pkgs.mkShellNoCC {
         packages = [
-          php
-          php.packages.composer
-          php.packages.castor
+          php-dev
+          php-dev.packages.composer
+          php-dev.packages.castor
           frankenphp
           mago
           symfony-lsp
@@ -96,6 +104,7 @@
       checks.${system} = {
         inherit
           php
+          turbocov
           frankenphp
           mago
           symfony-lsp

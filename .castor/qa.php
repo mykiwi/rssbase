@@ -9,6 +9,7 @@ use Castor\Attribute\AsTask;
 use function Castor\capture;
 use function Castor\context;
 use function Castor\exit_code;
+use function Castor\fs;
 use function Castor\io;
 use function Castor\parallel;
 
@@ -16,8 +17,10 @@ use function Castor\parallel;
     description: 'Runs all QA tasks. In CI, checks the formatting instead of fixing it and audits the dependencies',
     aliases: ['qa', 'ci'],
 )]
-function all(): int
-{
+function all(
+    #[AsOption(description: 'Also list the lines of src/ changed since the merge base of HEAD and this revision that no test runs, as qa:coverage --since does')]
+    ?string $coverageSince = null,
+): int {
     $inCi = false !== getenv('CI');
 
     // The formatter writes the files that the other jobs read, the stylesheet included, so it runs
@@ -28,14 +31,16 @@ function all(): int
     // parallel jobs cannot race on the same recipe.
     \make('stylesheet', 'chromium', 'test-database', 'e2e-database', 'nix-hashes');
 
+    $coverage = null === $coverageSince ? null : prepare_coverage($coverageSince);
+
     $jobs = [
         'lint' => fail_on_exit_code(lint(...)),
         'analyze' => fail_on_exit_code(analyze(...)),
         'symfony_lsp' => fail_on_exit_code(symfony_lsp(...)),
         'console_lint' => fail_on_exit_code(console_lint(...)),
         'translations' => fail_on_exit_code(translations(...)),
-        'phpunit' => fail_on_exit_code(phpunit(...)),
-        'e2e' => fail_on_exit_code(e2e(...)),
+        'phpunit' => fail_on_exit_code(static fn(): int => default_suite([], $coverage)),
+        'e2e' => fail_on_exit_code(static fn(): int => e2e_suite([], $coverage)),
     ];
 
     if ($inCi) {
@@ -44,7 +49,7 @@ function all(): int
 
     parallel(...$jobs);
 
-    return $format;
+    return max($format, null === $coverage ? 0 : patch_coverage($coverageSince));
 }
 
 /**
@@ -185,6 +190,15 @@ function french_spaces(): int
 #[AsTask(description: 'Runs the PHPUnit "default" suite', aliases: ['phpunit'])]
 function phpunit(#[AsRawTokens] array $rawTokens = []): int
 {
+    return default_suite($rawTokens);
+}
+
+/**
+ * @param list<string> $arguments of paratest
+ * @param string|null $coverage the files to measure, as turbocov.collect_paths takes them
+ */
+function default_suite(array $arguments, ?string $coverage = null): int
+{
     io()->section('Running PHPUnit...');
 
     // The functional tests render pages, which need the stylesheet, and write to the database.
@@ -194,7 +208,8 @@ function phpunit(#[AsRawTokens] array $rawTokens = []): int
     // share one container, compiled here once rather than by every process in its first test.
     exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet']);
     $log = context()->workingDirectory . '/var/phpunit/default.junit.xml';
-    $exitCode = exit_code(['vendor/bin/paratest', '--testsuite', 'default', '--log-junit', $log, ...$rawTokens]);
+    [$php, $arguments] = measure($coverage, 'default', $arguments);
+    $exitCode = exit_code(['php', ...$php, 'vendor/bin/paratest', '--testsuite', 'default', '--log-junit', $log, ...$arguments]);
     slow_tests($log);
 
     return $exitCode;
@@ -237,6 +252,15 @@ function slow_tests(string $log, float $limit = 0.5): void
 #[AsTask(description: 'Runs the PHPUnit "e2e" suite in Chromium, with requests handled by the test kernel', aliases: ['e2e'])]
 function e2e(#[AsRawTokens] array $rawTokens = []): int
 {
+    return e2e_suite($rawTokens);
+}
+
+/**
+ * @param list<string> $arguments of paratest
+ * @param string|null $coverage the files to measure, as turbocov.collect_paths takes them
+ */
+function e2e_suite(array $arguments, ?string $coverage = null): int
+{
     io()->section('Running the browser tests...');
 
     \make('stylesheet', 'chromium', 'e2e-database');
@@ -255,12 +279,13 @@ function e2e(#[AsRawTokens] array $rawTokens = []): int
     exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet'], $context);
 
     $log = context()->workingDirectory . '/var/phpunit/e2e.junit.xml';
+    [$php, $arguments] = measure($coverage, 'e2e', $arguments);
     $exitCode = exit_code(
-        ['vendor/bin/paratest', '--testsuite', 'e2e', '--processes', '4', '--log-junit', $log, ...$rawTokens],
+        ['php', ...$php, 'vendor/bin/paratest', '--testsuite', 'e2e', '--processes', '4', '--log-junit', $log, ...$arguments],
         $context,
     );
     // A browser test drives Chromium through several pages: 500 ms would list them all. Before the tries below,
-    // which write their own log.
+    // which write their own log and no coverage.
     slow_tests($log, limit: 3.0);
 
     // In CI, a busy runner can make a browser test miss the time it waits for the page: the failed tests run again,
@@ -294,6 +319,132 @@ function failed_tests(string $log): array
     }
 
     return array_values(array_unique($failed));
+}
+
+#[AsTask(
+    description: 'Measures the line coverage of src/ by the "default" and "e2e" suites with turbocov, as HTML in var/coverage/html',
+    aliases: ['coverage'],
+)]
+function coverage(
+    #[AsOption(description: 'List instead the lines changed since the merge base of HEAD and this revision, with the working tree and the untracked files, that no test runs. HEAD: the current changes, HEAD~: with the last commit, main: the branch')]
+    ?string $since = null,
+): int {
+    \make('stylesheet', 'chromium', 'test-database', 'e2e-database');
+
+    $coverage = prepare_coverage($since);
+    if (null === $coverage) {
+        return 0;
+    }
+
+    parallel(
+        fail_on_exit_code(static fn(): int => default_suite([], $coverage)),
+        fail_on_exit_code(static fn(): int => e2e_suite([], $coverage)),
+    );
+
+    return null === $since ? coverage_report() : patch_coverage($since);
+}
+
+function coverage_dir(): string
+{
+    return context()->workingDirectory . '/var/coverage';
+}
+
+/**
+ * Empties var/coverage and gives the files that the suites measure, as turbocov.collect_paths takes them: src/, or
+ * its PHP files that changed since the merge base of HEAD and $since, as phpcov patch-coverage compares them. turbocov
+ * puts no probe in the other files, which then run at full speed.
+ *
+ * @return string|null null when no PHP file of src/ changed
+ */
+function prepare_coverage(?string $since): ?string
+{
+    $dir = coverage_dir();
+    fs()->remove($dir);
+    fs()->mkdir("{$dir}/suites");
+
+    if (null === $since) {
+        return 'src';
+    }
+
+    $base = capture(['git', 'merge-base', 'HEAD', $since]);
+    $files = array_filter([
+        ...explode("\n", capture(['git', 'diff', '--name-only', '--relative', '--diff-filter=d', $base, '--', 'src/*.php'])),
+        ...explode("\n", capture(['git', 'ls-files', '--others', '--exclude-standard', '--', 'src/*.php'])),
+    ]);
+    if ([] === $files) {
+        io()->note("No PHP file of src/ changed since {$base}: no coverage to measure.");
+
+        return null;
+    }
+
+    file_put_contents("{$dir}/changed.txt", implode("\n", $files) . "\n");
+
+    return "@{$dir}/changed.txt";
+}
+
+/**
+ * The options of PHP and the arguments of paratest that write the coverage of a suite to var/coverage/suites.
+ * flake.nix loads turbocov switched off. PHP reads its settings at startup and when it compiles a file: they go to
+ * paratest, which checks the driver before the run, and to each of its processes.
+ *
+ * @param string|null $coverage the files to measure, as turbocov.collect_paths takes them
+ * @param list<string> $arguments of paratest
+ *
+ * @return array{list<string>, list<string>}
+ */
+function measure(?string $coverage, string $suite, array $arguments): array
+{
+    if (null === $coverage) {
+        return [[], $arguments];
+    }
+
+    $php = ['-d', 'turbocov.enabled=1', '-d', "turbocov.collect_paths={$coverage}"];
+
+    return [$php, [
+        '--passthru-php=' . implode(' ', array_map(escapeshellarg(...), $php)),
+        '--coverage-php',
+        coverage_dir() . "/suites/{$suite}.cov",
+        ...$arguments,
+    ]];
+}
+
+/**
+ * Merges the coverage of the suites into the HTML report, and prints its summary: the text report lists every class.
+ */
+function coverage_report(): int
+{
+    io()->section('Merging the coverage of the suites...');
+
+    $dir = coverage_dir();
+    $exitCode = exit_code(['vendor/bin/phpcov', 'merge', '--html', "{$dir}/html", '--text', "{$dir}/coverage.txt", "{$dir}/suites"]);
+
+    if (preg_match('/^ Summary:\n(?: {2}.+\n)+/m', (string) @file_get_contents("{$dir}/coverage.txt"), $summary)) {
+        io()->newLine();
+        io()->write($summary[0]);
+    }
+    io()->writeln("Report: {$dir}/html/index.html");
+
+    return $exitCode;
+}
+
+/**
+ * Lists the changed lines of src/ that no test of the suites runs. A report, not a check: it fails only when phpcov
+ * cannot compare the coverage with the changes.
+ */
+function patch_coverage(string $since): int
+{
+    io()->section('Coverage of the changes...');
+
+    $dir = coverage_dir();
+    $exitCode = exit_code(['vendor/bin/phpcov', 'merge', '--php', "{$dir}/all.cov", "{$dir}/suites"]);
+    if (0 !== $exitCode) {
+        return $exitCode;
+    }
+
+    $exitCode = exit_code(['vendor/bin/phpcov', 'patch-coverage', '--base', $since, "{$dir}/all.cov"]);
+
+    // 1: some changed lines run in no test.
+    return 1 === $exitCode ? 0 : $exitCode;
 }
 
 #[AsTask(description: 'Audits the Composer dependencies for security advisories')]

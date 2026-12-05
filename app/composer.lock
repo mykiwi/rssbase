@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0fa549ea0fbc6bc95131da5ba46ac960",
+    "content-hash": "6654e1bfb7836c897ccbc1a87299485a",
     "packages": [
         {
             "name": "brick/math",
@@ -10336,6 +10336,71 @@
             "published-time": "2026-02-06T04:38:39+00:00"
         },
         {
+            "name": "phpunit/phpcov",
+            "version": "13.3.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/sebastianbergmann/phpcov.git",
+                "reference": "585daf9eabf8f2d8165d77834f024849f73a4ddd"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpcov/zipball/585daf9eabf8f2d8165d77834f024849f73a4ddd",
+                "reference": "585daf9eabf8f2d8165d77834f024849f73a4ddd",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4",
+                "phpunit/php-code-coverage": "^14.6",
+                "phpunit/php-file-iterator": "^7.0.2",
+                "sebastian/cli-parser": "^5.0.1",
+                "sebastian/diff": "^9.0.1",
+                "sebastian/version": "^7.1.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.4.8"
+            },
+            "bin": [
+                "phpcov"
+            ],
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "13.2-dev"
+                }
+            },
+            "autoload": {
+                "classmap": [
+                    "src/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Sebastian Bergmann",
+                    "email": "sebastian@phpunit.de",
+                    "role": "lead"
+                }
+            ],
+            "description": "CLI frontend for php-code-coverage",
+            "homepage": "https://github.com/sebastianbergmann/phpcov",
+            "support": {
+                "issues": "https://github.com/sebastianbergmann/phpcov/issues",
+                "source": "https://github.com/sebastianbergmann/phpcov/tree/13.3.1"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/sebastianbergmann",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-04T10:26:49+00:00",
+            "published-time": "2026-12-04T10:27:18+00:00"
+        },
+        {
             "name": "phpunit/phpunit",
             "version": "13.4.8",
             "source": {
@@ -11721,6 +11786,64 @@
             ],
             "time": "2026-11-09T06:31:27+00:00",
             "published-time": "2026-11-09T06:31:50+00:00"
+        },
+        {
+            "name": "shipmonk/turbocov-phpunit",
+            "version": "0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/shipmonk-rnd/turbocov-phpunit.git",
+                "reference": "05b4fc716639c1e2d35c66d8352487ed485ab682"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/shipmonk-rnd/turbocov-phpunit/zipball/05b4fc716639c1e2d35c66d8352487ed485ab682",
+                "reference": "05b4fc716639c1e2d35c66d8352487ed485ab682",
+                "shasum": ""
+            },
+            "require": {
+                "ext-turbocov": "*",
+                "php": "^8.4",
+                "phpunit/php-code-coverage": "^14.3"
+            },
+            "require-dev": {
+                "editorconfig-checker/editorconfig-checker": "10.7.0",
+                "ergebnis/composer-normalize": "2.48.2",
+                "phpstan/phpstan": "2.2.0",
+                "phpstan/phpstan-phpunit": "2.0.16",
+                "phpstan/phpstan-strict-rules": "2.0.11",
+                "phpunit/phpunit": "^13.3",
+                "shipmonk/coding-standard": "^0.2.4",
+                "shipmonk/composer-dependency-analyser": "1.8.4",
+                "shipmonk/dead-code-detector": "^1.0",
+                "shipmonk/name-collision-detector": "2.1.1",
+                "shipmonk/phpstan-rules": "4.3.6"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ShipMonk\\Turbocov\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "PHPUnit code coverage driver for the turbocov extension, which runs covered code at plain PHP speed",
+            "keywords": [
+                "Xdebug",
+                "code coverage",
+                "pcov",
+                "phpunit",
+                "testing",
+                "turbocov"
+            ],
+            "support": {
+                "issues": "https://github.com/shipmonk-rnd/turbocov-phpunit/issues",
+                "source": "https://github.com/shipmonk-rnd/turbocov-phpunit/tree/0.1.0"
+            },
+            "time": "2026-11-20T07:33:18+00:00",
+            "published-time": "2026-11-20T07:47:14+00:00"
         },
         {
             "name": "staabm/side-effects-detector",
