@@ -6,6 +6,7 @@ namespace App\Article;
 
 use App\AtProto\Identity\Did;
 use App\Repository\ReadArticleRepository;
+use App\Repository\ShelvedArticleRepository;
 use App\Repository\UnreadArticleRepository;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
@@ -20,6 +21,7 @@ final readonly class ReadState
     public function __construct(
         private UnreadArticleRepository $unread,
         private ReadArticleRepository $read,
+        private ShelvedArticleRepository $shelved,
         private Connection $connection,
         private ClockInterface $clock,
     ) {}
@@ -39,6 +41,29 @@ final readonly class ReadState
             $this->unread->remove($did, $moved);
 
             return $moved;
+        });
+    }
+
+    /**
+     * The check of a line: the article becomes read if it was unread, and leaves "Read later", which keeps an article
+     * until the reader checks it.
+     */
+    public function check(Did $did, Uuid $id): MarkedPage
+    {
+        return $this->connection->transactional(fn(): MarkedPage => MarkedPage::of(
+            $this->markRead($did, [$id]),
+            later: $this->shelved->remove($did, [$id], Shelf::Later),
+        ));
+    }
+
+    /**
+     * "Undo" of a page or of a check: its articles become unread again, and go back to "Read later".
+     */
+    public function restore(Did $did, MarkedPage $marked): void
+    {
+        $this->connection->transactional(function () use ($did, $marked): void {
+            $this->markUnread($did, $marked->ids());
+            $this->shelved->add($did, $marked->laterIds(), Shelf::Later, $this->clock->now());
         });
     }
 

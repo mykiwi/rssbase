@@ -15,8 +15,8 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
 
 /**
- * Where the page of ArticleList starts, which the address shows, and "Mark this page as read", which moves it, with
- * its "Undo".
+ * Where the page of ArticleList starts, which the address shows, "Mark this page as read", which moves it, and the
+ * check of a line, with their "Undo".
  */
 trait MarksPagesRead
 {
@@ -51,7 +51,7 @@ trait MarksPagesRead
 
         // A page reached by "Newer" shows the articles just newer than its cursor: the unread articles that followed it
         // start after its oldest line, as on the page of a feed, which keeps its read articles.
-        $next = $this->listsAFeed() || null !== $this->after ? $this->getPage()->older : null;
+        $next = $this->showsReadArticles() || null !== $this->after ? $this->getPage()->older : null;
         $marked = $readState->markRead($did, array_map(
             Uuid::fromString(...),
             \array_slice(
@@ -69,7 +69,36 @@ trait MarksPagesRead
             [$this->before, $this->after] = [(string) $next, null];
         }
 
-        if (!$this->listsAFeed() && [] === $this->getPage()->lines) {
+        if (!$this->showsReadArticles() && [] === $this->getPage()->lines) {
+            [$this->before, $this->after] = [null, null];
+        }
+    }
+
+    /**
+     * The check of a line: the article becomes read and leaves "Read later" (ReadState::check), with the "Undo" of a
+     * page, and the page stays where it starts. "Articles" and "Read later" no longer show the article, the other
+     * lists show it toned down.
+     *
+     * @param string $id the article, in RFC 4122 form
+     */
+    #[LiveAction]
+    public function markArticle(#[LiveArg] string $id, ReadState $readState): void
+    {
+        $did = $this->did();
+        if (null === $did || !Uuid::isValid($id)) {
+            return;
+        }
+
+        $marked = $readState->check($did, Uuid::fromString($id));
+        if ([] !== $marked->shown()) {
+            $this->marked = $marked->at($this->before, $this->after);
+        }
+
+        if ([] !== $marked->articles) {
+            $this->emit(UnreadCount::CHANGED);
+        }
+
+        if (!$this->showsReadArticles() && [] === $this->getPage()->lines) {
             [$this->before, $this->after] = [null, null];
         }
     }
@@ -86,7 +115,7 @@ trait MarksPagesRead
             return;
         }
 
-        $readState->markUnread($did, $marked->ids());
+        $readState->restore($did, $marked);
         $this->emit(UnreadCount::CHANGED);
         [$this->before, $this->after] = [$marked->before, $marked->after];
         $this->marked = null;
@@ -106,7 +135,7 @@ trait MarksPagesRead
     abstract private function did(): ?Did;
 
     /**
-     * Whether the list is the page of a feed, which shows its read articles too.
+     * Whether the list shows the read articles too: the page of a feed, or "Favorites".
      */
-    abstract private function listsAFeed(): bool;
+    abstract private function showsReadArticles(): bool;
 }

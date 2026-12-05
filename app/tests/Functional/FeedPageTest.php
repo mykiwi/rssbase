@@ -92,6 +92,25 @@ final class FeedPageTest extends WebTestCase
         static::assertSame('Article 9', $render->filter('[data-test="article-title"]')->first()->text());
     }
 
+    public function testTheCheckOfALineOfAFeedTonesTheLineDownAndThePageStays(): void
+    {
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        self::addArticles(self::BLOG, count: 2, from: '2026-11-24 10:00:00');
+        $this->signInAndFollow();
+        $page = $this->feedPage();
+        $line = $page->render()->crawler()->filter('[data-test="article"]')->eq(1);
+
+        $render = $page
+            ->call('markArticle', ['id' => $line->filter('[data-test="mark-read"]')->attr('data-live-id-param')])
+            ->render()
+            ->crawler();
+
+        static::assertSame(['Article 1' => 'unread', 'Article 0' => 'read'], self::states($render));
+        static::assertCount(0, $render->filter('[data-test="article"]')->eq(1)->filter('[data-test="mark-read"]'));
+        static::assertCount(1, $render->filter('[data-test="marked"]'));
+    }
+
     public function testAFeedThatTheAccountDoesNotFollowIsNotFound(): void
     {
         self::addArticles('https://other.fake.test/feed.xml', count: 1, from: '2026-11-24 10:00:00');

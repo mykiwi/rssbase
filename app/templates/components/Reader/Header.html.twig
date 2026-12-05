@@ -6,6 +6,8 @@
 {% set route_params = app.request.attributes.get('_route_params') ?? {} %}
 {% set sections = [
     {label: 'nav.articles'|trans, route: 'feeds', routes: ['feeds', 'feeds_show', 'article_show'], test: 'to-articles'},
+    {label: 'nav.later'|trans, route: 'later', routes: ['later'], test: 'to-later'},
+    {label: 'nav.favorites'|trans, route: 'favorites', routes: ['favorites'], test: 'to-favorites'},
     {
         label: 'nav.subscriptions'|trans,
         route: 'subscriptions',

@@ -174,6 +174,10 @@ Run them from the repository root, through the dev shell:
   (neither). A new article becomes unread for the accounts of the index of its feed, a feed that enters the index brings unread its
   `feed.entry_count` most recent articles, and the rows stay when the account leaves the feed: the lists and the counters join `account_feed`.
   `App\Article\ReadState` moves the rows; opening an article, or its original through `/articles/{id}/original`, marks it read.
+- "Favorites" and "Read later" (`App\Article\Shelf`) are a prototype of the interface: their rows live in the `shelved_article`
+  table of RssBase, without export, until the lexicon of the library holds them (the line `favoris` of the backlog). The star
+  and the clock of a line put an article on a shelf or take it out. "Read later" keeps an article until the reader checks it
+  as read (`ReadState::check`): opening it, or "Mark this page as read", leaves it there.
 - Feeds display chronologically. No ranking algorithm.
 
 ## Pitfalls

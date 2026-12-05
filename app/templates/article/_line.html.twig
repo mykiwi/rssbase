@@ -49,4 +49,63 @@
             {% endif %}
         </twig:ui:Item:Description>
     </twig:ui:Item:Content>
+    {% set id = line.place.id.toRfc4122 %}
+    {# A toggle per shelf (App\Twig\Components\ShelvesArticles), then the check (MarksPagesRead), which ArticleList
+       has ("checks"): on an unread article, or on an article of "Read later", which the check takes out of it. #}
+    {# One column, which leaves its width to the title. 28 pixels a button with a mouse: three of them stay within the
+       height of a line whose title takes one line. #}
+    <twig:ui:Item:Actions class="-my-1 flex-col gap-0 self-center text-muted-foreground">
+        {# Literal keys, which the extraction of the messages finds. #}
+        {%
+            set shelves = [
+                {
+                    name: 'favorites',
+                    kept: line.favorite,
+                    label: 'articles.favorites.label'|trans({title: line.title}),
+                    title: line.favorite ? 'articles.favorites.remove'|trans : 'articles.favorites.add'|trans,
+                    pressed: 'aria-pressed:*:fill-current',
+                },
+                {
+                    name: 'later',
+                    kept: line.later,
+                    label: 'articles.later.label'|trans({title: line.title}),
+                    title: line.later ? 'articles.later.remove'|trans : 'articles.later.add'|trans,
+                    pressed: 'aria-pressed:*:fill-primary/15',
+                },
+            ]
+        %}
+        {% for shelf in shelves %}
+            <twig:ui:Button
+                variant="ghost"
+                size="icon-sm"
+                data-action="live#action"
+                data-live-action-param="{{ shelf.kept ? 'unshelve' : 'shelve' }}"
+                data-live-id-param="{{ id }}"
+                data-live-shelf-param="{{ shelf.name }}"
+                aria-pressed="{{ shelf.kept ? 'true' : 'false' }}"
+                aria-label="{{ shelf.label }}"
+                title="{{ shelf.title }}"
+                class="pointer-coarse:size-11 aria-pressed:text-primary {{ shelf.pressed }}"
+                data-test="{{ shelf.name }}"
+            >
+                {{ include('article/_shelf_icon.html.twig', {name: shelf.name}) }}
+            </twig:ui:Button>
+        {% endfor %}
+        {% if checks|default(false) and (line.state.value == 'unread' or line.later) %}
+            <twig:ui:Button
+                variant="ghost"
+                size="icon-sm"
+                id="mark-{{ id }}"
+                data-action="live#action"
+                data-live-action-param="markArticle"
+                data-live-id-param="{{ id }}"
+                aria-label="{{ 'articles.mark_read.label'|trans({title: line.title}) }}"
+                title="{{ 'articles.mark_read.title'|trans }}"
+                class="pointer-coarse:size-11"
+                data-test="mark-read"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </twig:ui:Button>
+        {% endif %}
+    </twig:ui:Item:Actions>
 </twig:ui:Item>

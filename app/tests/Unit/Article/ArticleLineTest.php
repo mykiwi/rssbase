@@ -43,6 +43,8 @@ final class ArticleLineTest extends TestCase
             readingMinutes: null,
             feed: new FeedOfLine(key: 'blog', title: 'The Blog', iconUrl: null),
             state: ReadingState::Unread,
+            favorite: false,
+            later: false,
         );
     }
 }

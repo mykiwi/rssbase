@@ -22,6 +22,41 @@ use Symfony\Component\Uid\Uuid;
 trait ReadsArticleLines
 {
     /**
+     * The column of the state of an article for the account (App\Article\ReadingState), in a statement that joins
+     * both.
+     */
+    private const string STATE = <<<'SQL'
+        CASE
+            WHEN EXISTS (
+                SELECT 1 FROM unread_article
+                WHERE unread_article.account_id = account.account_id AND unread_article.article_id = article.article_id
+            ) THEN 'unread'
+            WHEN EXISTS (
+                SELECT 1 FROM read_article
+                WHERE read_article.account_id = account.account_id AND read_article.article_id = article.article_id
+            ) THEN 'read'
+            ELSE 'earlier'
+        END AS state
+        SQL;
+
+    /**
+     * The columns of the shelves that keep the article for the account (App\Article\Shelf), in a statement that joins
+     * both.
+     */
+    private const string SHELVES = <<<'SQL'
+        EXISTS (
+            SELECT 1 FROM shelved_article
+            WHERE shelved_article.account_id = account.account_id AND shelved_article.shelf = 'favorites'
+                AND shelved_article.article_id = article.article_id
+        ) AS favorite,
+        EXISTS (
+            SELECT 1 FROM shelved_article
+            WHERE shelved_article.account_id = account.account_id AND shelved_article.shelf = 'later'
+                AND shelved_article.article_id = article.article_id
+        ) AS later
+        SQL;
+
+    /**
      * @param string                                         $table      the table whose date and id order the list
      * @param \Closure(string $place, string $order): string $statement  the SELECT of the columns of a line and its state, with the
      *                                                                   condition of the cursor, the ORDER BY, then
@@ -64,7 +99,7 @@ trait ReadsArticleLines
      */
     private static function line(array $row): ArticleLine
     {
-        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, state: string} $row */
+        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, state: string, favorite: int, later: int} $row */
         return new ArticleLine(
             new ListCursor(
                 new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
@@ -75,6 +110,8 @@ trait ReadsArticleLines
             $row['reading_minutes'],
             new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url']),
             ReadingState::from($row['state']),
+            1 === $row['favorite'],
+            1 === $row['later'],
         );
     }
 }

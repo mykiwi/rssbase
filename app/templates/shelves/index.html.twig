@@ -1,0 +1,11 @@
+{% extends 'reader.html.twig' %}
+
+{% set favorites = shelf.value == 'favorites' %}
+
+{% block title %}{{ favorites ? 'shelves.favorites.page_title'|trans : 'shelves.later.page_title'|trans }}{% endblock %}
+
+{% block main %}
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ favorites ? 'shelves.favorites.title'|trans : 'shelves.later.title'|trans }}</h1>
+
+    <twig:ArticleList :shelf="shelf" :before="before" :after="after" :unavailable="unavailable" />
+{% endblock %}

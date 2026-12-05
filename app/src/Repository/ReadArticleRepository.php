@@ -51,6 +51,7 @@ final class ReadArticleRepository extends ServiceEntityRepository
                 $newer ? '>' : '<',
             );
 
+        $shelves = self::SHELVES;
         $rows = $this
             ->getEntityManager()
             ->getConnection()
@@ -58,7 +59,7 @@ final class ReadArticleRepository extends ServiceEntityRepository
                 <<<SQL
                     SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
                         feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
-                        'read' AS state, read_article.read_at
+                        'read' AS state, {$shelves}, read_article.read_at
                     FROM account
                     JOIN read_article ON read_article.account_id = account.account_id
                     JOIN account_feed ON account_feed.account_id = account.account_id

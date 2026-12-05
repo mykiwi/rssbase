@@ -19,6 +19,8 @@ nav.sections: Sections
 nav.articles: Articles
 nav.subscriptions: Subscriptions
 nav.history: History
+nav.later: Read later
+nav.favorites: Favorites
 nav.unread: '{count, plural, one {# unread article} other {# unread articles}}'
 nav.unread_many: More than 999 unread articles
 
@@ -92,6 +94,14 @@ articles.list.label: Articles
 articles.date.exact: '{at, date, medium}, {at, time, short} UTC'
 articles.reading_time: '{minutes, number} min read'
 articles.original.new_tab: '(on its site, in a new tab)'
+articles.mark_read.label: 'Mark “{title}” as read'
+articles.mark_read.title: Mark as read
+articles.favorites.label: 'Favorite: {title}'
+articles.favorites.add: Add to favorites
+articles.favorites.remove: Remove from favorites
+articles.later.label: 'Read later: {title}'
+articles.later.add: Read later
+articles.later.remove: Remove from Read later
 articles.pages.label: Other pages
 articles.pages.older: Older articles
 articles.pages.newer: Newer
@@ -102,6 +112,15 @@ history.empty.title: No article read yet
 history.empty.text: The articles that you read will show here, the last read first.
 history.pages.newer: Read after
 history.pages.older: Read before
+
+shelves.favorites.page_title: 'Favorites: {app_name}'
+shelves.favorites.title: Favorites
+shelves.favorites.empty.title: No favorite yet
+shelves.favorites.empty.text: The star of an article keeps it here until you remove it.
+shelves.later.page_title: 'Read later: {app_name}'
+shelves.later.title: Read later
+shelves.later.empty.title: Nothing to read later
+shelves.later.empty.text: The clock of an article keeps it here until you check it as read.
 
 article.page_title: '{title}: {app_name}'
 article.author: 'By {author}'
