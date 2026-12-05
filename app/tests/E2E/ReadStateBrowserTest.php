@@ -60,6 +60,87 @@ final class ReadStateBrowserTest extends PlaywrightTestCase
         self::assertNoBrowserError($page);
     }
 
+    public function testTheAddressOfALineOpensTheOriginalThroughRssBase(): void
+    {
+        self::follow(key: 'blog', title: 'Blog', createdAt: '2026-11-01T10:00:00.000Z');
+        FakeWeb::feed('https://blog.fake.test/feed.xml', title: 'Blog', items: [
+            [
+                'guid' => '3',
+                'title' => 'Third post',
+                'link' => 'https://blog.fake.test/3',
+                'pubDate' => 'Thu, 26 Nov 2026 10:00:00 GMT',
+            ],
+            [
+                'guid' => '2',
+                'title' => 'Second post',
+                'link' => 'https://blog.fake.test/2',
+                'pubDate' => 'Wed, 25 Nov 2026 10:00:00 GMT',
+            ],
+            [
+                'guid' => '1',
+                'title' => 'First post',
+                'link' => 'https://blog.fake.test/1',
+                'pubDate' => 'Tue, 24 Nov 2026 10:00:00 GMT',
+            ],
+        ]);
+        $page = $this->signIn();
+        $third = $page->getByRole('link', ['name' => '/3 (on its site, in a new tab)']);
+        $second = $page->getByRole('link', ['name' => '/2 (on its site, in a new tab)']);
+        expect($third)->toHaveAttribute('href', 'https://blog.fake.test/3');
+
+        $third->click();
+        $second->click(['button' => 'middle']);
+
+        static::assertSame(
+            [self::originalOf($page, title: 'Second post'), self::originalOf($page, title: 'Third post')],
+            self::firstAddressesOfNewTabs($page, count: 2),
+        );
+        expect($third)->toHaveAttribute('href', 'https://blog.fake.test/3');
+        expect($second)->toHaveAttribute('href', 'https://blog.fake.test/2');
+        self::expectBadge($page, count: '3');
+        self::assertNoBrowserError($page);
+    }
+
+    /**
+     * The address of RssBase that opens the original of the article, which marks it as read.
+     */
+    private static function originalOf(PageInterface $page, string $title): string
+    {
+        return (
+            self::SITE
+            . (string) $page->getByRole('link', ['name' => $title, 'exact' => true])->getAttribute('href')
+            . '/original'
+        );
+    }
+
+    /**
+     * The first address that each tab opened by the page asked for, sorted. The test kernel serves the page of the
+     * test only: a new tab stops after its first request. The client learns of a new tab with its next command.
+     *
+     * @return list<string>
+     */
+    private static function firstAddressesOfNewTabs(PageInterface $page, int $count): array
+    {
+        $deadline = microtime(true) + 10.0;
+        do {
+            $addresses = [];
+            foreach ($page->context()->pages() as $tab) {
+                $first = $tab->requests()[0] ?? null;
+                if (null !== $first && $tab->url() !== $page->url()) {
+                    $addresses[] = $first->url();
+                }
+            }
+
+            if (\count($addresses) >= $count || microtime(true) > $deadline) {
+                sort($addresses);
+
+                return $addresses;
+            }
+
+            usleep(100_000);
+        } while (true);
+    }
+
     /**
      * @param ?string $count null when the badge shows nothing
      */
