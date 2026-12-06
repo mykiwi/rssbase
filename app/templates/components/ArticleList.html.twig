@@ -5,6 +5,12 @@
 {% set route = shelf ? shelf.value : (feed ? 'feeds_show' : 'feeds') %}
 {% set route_parameters = feed ? {key: feed} : {} %}
 {% set progress = this.readings %}
+{# The unread lines rendered, which "Mark this page as read" marks. A shelf has no such button: its check is per line. #}
+{%
+    set ids_to_mark = shelf
+        ? ''
+        : page.lines|filter(line => line.state.value == 'unread')|map(line => line.place.id.toRfc4122)|join(',')
+%}
 {% set listener = {} %}
 {% if progress %}
     {% set listening = progress.listening %}
@@ -17,8 +23,40 @@
 {% endif %}
 
 <div {{ attributes.defaults(listener) }} data-test="articles">
-    <header class="{{ shelf ? 'mb-4' : 'mb-1' }}">
-        <h1 class="pb-1 text-2xl font-medium tracking-tight break-words"{% if feed %} data-test="feed-title"{% endif %}>{{ title }}</h1>
+    <header class="mb-4">
+        {# The actions of the page, at the right of its title. A shelf has none: no feed reads it, and its check is per
+           line. On a phone, their icons stand alone, and a screen reader reads their names. #}
+        <div class="flex flex-wrap items-center justify-between gap-x-4 pb-1">
+            <h1 class="min-w-0 text-2xl font-medium tracking-tight break-words"{% if feed %} data-test="feed-title"{% endif %}>{{ title }}</h1>
+            {% if not shelf %}
+                <div class="ms-auto flex items-center gap-x-4">
+                    {# Out of the button, which keeps its name: a screen reader reads the message that comes in it. #}
+                    <span role="status" class="sr-only">{% if progress %}{{ 'articles.refresh.running'|trans }}{% endif %}</span>
+                    {# The button stays in the page while it works: a disabled button would lose the focus of a keyboard
+                       user. #}
+                    <twig:ui:Button
+                        variant="link"
+                        size="sm"
+                        data-action="live#action"
+                        data-live-action-param="refresh"
+                        :aria-disabled="progress ? 'true' : null"
+                        class="px-0 aria-disabled:cursor-progress aria-disabled:text-muted-foreground aria-disabled:no-underline"
+                        data-test="refresh"
+                    >
+                        <svg viewBox="0 0 24 24" class="{{ progress ? 'motion-safe:animate-spin' }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
+                        <span class="max-sm:sr-only">{% if progress %}{{ 'articles.refresh.running'|trans }}{% else %}{{ 'articles.refresh.start'|trans }}{% endif %}</span>
+                    </twig:ui:Button>
+                    {% if ids_to_mark %}
+                        {{
+                            include(
+                                'article/_mark_page.html.twig',
+                                {id: 'mark-page', ids: ids_to_mark, label_class: 'max-sm:sr-only'}
+                            )
+                        }}
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
         {# The line under the title shows the progress of the readings, over the dotted line: the page does not move.
            Until a first feed is read, a segment runs along it. #}
         {% if progress %}
@@ -50,44 +88,6 @@
             <a href="{{ site }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex max-w-full items-center truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11" data-test="feed-site">{{ site|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
         {% endif %}
     </header>
-
-    {# The actions of the page, under its title. A shelf has none: no feed reads it, and its check is per line. #}
-    {% if not shelf %}
-    <div class="mb-4 flex flex-wrap items-center gap-x-4">
-        {# Out of the button, which keeps its name: a screen reader reads the message that comes in it. #}
-        <span role="status" class="sr-only">{% if progress %}{{ 'articles.refresh.running'|trans }}{% endif %}</span>
-        {# The button stays in the page while it works: a disabled button would lose the focus of a keyboard user. #}
-        <twig:ui:Button
-            variant="link"
-            size="sm"
-            data-action="live#action"
-            data-live-action-param="refresh"
-            :aria-disabled="progress ? 'true' : null"
-            class="px-0 aria-disabled:cursor-progress aria-disabled:text-muted-foreground aria-disabled:no-underline"
-            data-test="refresh"
-        >
-            <svg viewBox="0 0 24 24" class="{{ progress ? 'motion-safe:animate-spin' }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
-            {% if progress %}{{ 'articles.refresh.running'|trans }}{% else %}{{ 'articles.refresh.start'|trans }}{% endif %}
-        </twig:ui:Button>
-        {# The ids of the unread lines rendered: an article that arrives after this render is not marked. #}
-        {% set unread = page.lines|filter(line => line.state.value == 'unread') %}
-        {% if unread is not empty %}
-            <twig:ui:Button
-                variant="link"
-                size="sm"
-                id="mark-page"
-                data-action="live#action"
-                data-live-action-param="markPage"
-                data-live-ids-param="{{ unread|map(line => line.place.id.toRfc4122)|join(',') }}"
-                class="px-0"
-                data-test="mark-page"
-            >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-                {{ 'articles.mark_page'|trans }}
-            </twig:ui:Button>
-        {% endif %}
-    </div>
-    {% endif %}
 
     {# Always there, so that a screen reader reads the message that comes in it. #}
     <div role="status" aria-live="polite">
@@ -178,6 +178,12 @@
                 }}
             {% endfor %}
         </twig:ui:Item:Group>
+        {# At the end of a page that a reader scrolls, where the reading of the page ends. #}
+        {% if ids_to_mark and page.lines|length > 5 %}
+            <div class="mt-3 flex justify-end">
+                {{ include('article/_mark_page.html.twig', {id: 'mark-page-end', ids: ids_to_mark}) }}
+            </div>
+        {% endif %}
     {% endif %}
 
     {% if page.newer or page.older %}

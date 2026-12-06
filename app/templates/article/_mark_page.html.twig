@@ -1,0 +1,15 @@
+{# "Mark this page as read", above the list and at its end. "ids" holds the unread lines rendered: an article that
+   arrives after this render is not marked. Two checks, where the check of a line has one. #}
+<twig:ui:Button
+    variant="link"
+    size="sm"
+    id="{{ id }}"
+    data-action="live#action"
+    data-live-action-param="markPage"
+    data-live-ids-param="{{ ids }}"
+    class="px-0"
+    data-test="{{ id }}"
+>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>
+    <span class="{{ label_class|default('') }}">{{ 'articles.mark_page'|trans }}</span>
+</twig:ui:Button>
