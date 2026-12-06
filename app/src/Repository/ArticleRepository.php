@@ -155,6 +155,7 @@ final class ArticleRepository extends ServiceEntityRepository
         return $this->pageOf('article', static fn(string $place, string $order): string => <<<SQL
             SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
                 feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
+                COALESCE(feed.site_url, feed.url) AS feed_site,
                 {$state}, {$shelves}
             FROM account
             JOIN account_feed ON account_feed.account_id = account.account_id
@@ -199,7 +200,7 @@ final class ArticleRepository extends ServiceEntityRepository
                 SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
                     article.author, article.full_state, article.full_requested_at, feed.record_key,
                     COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url, feed.site_url,
-                    {$state}, {$shelves}
+                    COALESCE(feed.site_url, feed.url) AS feed_site, {$state}, {$shelves}
                 FROM article
                 JOIN feed ON feed.feed_id = article.feed_id
                 JOIN account_feed ON account_feed.feed_id = article.feed_id

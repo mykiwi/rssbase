@@ -34,6 +34,26 @@ final class ArticleLineTest extends TestCase
         static::assertSame($origin, self::lineOf($url)->origin());
     }
 
+    #[TestWith(['https://www.elsewhere.test/a', 'https://www.elsewhere.test', 'elsewhere.test'])]
+    #[TestWith(['http://elsewhere.test:8080/a', 'http://elsewhere.test:8080', 'elsewhere.test'])]
+    #[TestWith(['https://bücher.test/a', 'https://xn--bcher-kva.test', 'bücher.test'])]
+    #[TestWith(['https://news.blog.test/a', 'https://news.blog.test', 'news.blog.test'])]
+    #[TestWith(['https://blog.test/a', null, null])]
+    #[TestWith(['http://www.blog.test/a', null, null])]
+    #[TestWith(['/a-relative-path', null, null])]
+    #[TestWith(['mailto:ada@elsewhere.test', null, null])]
+    #[TestWith([null, null, null])]
+    public function testAnArticleOnAnotherSiteThanItsFeedNamesThatSite(
+        ?string $url,
+        ?string $origin,
+        ?string $name,
+    ): void {
+        $site = self::lineOf($url)->linkedSite();
+
+        static::assertSame($origin, $site?->origin);
+        static::assertSame($name, $site?->name);
+    }
+
     private static function lineOf(?string $url): ArticleLine
     {
         return new ArticleLine(
@@ -41,7 +61,7 @@ final class ArticleLineTest extends TestCase
             title: 'A post',
             url: $url,
             readingMinutes: null,
-            feed: new FeedOfLine(key: 'blog', title: 'The Blog', iconUrl: null),
+            feed: new FeedOfLine(key: 'blog', title: 'The Blog', iconUrl: null, site: 'https://blog.test/'),
             state: ReadingState::Unread,
             favorite: false,
             later: false,

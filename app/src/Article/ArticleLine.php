@@ -43,6 +43,14 @@ final readonly class ArticleLine
     }
 
     /**
+     * The site of the article when it is not the site of its feed, which the line names before the path.
+     */
+    public function linkedSite(): ?LinkedSite
+    {
+        return LinkedSite::of($this->url, $this->feed->site);
+    }
+
+    /**
      * The address of the article before its path, as the feed wrote it: "https://www.blog.test".
      */
     public function origin(): ?string

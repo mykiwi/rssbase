@@ -115,7 +115,7 @@ trait ReadsArticleLines
      */
     private static function line(array $row): ArticleLine
     {
-        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, state: string, favorite: int, later: int} $row */
+        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, feed_site: string, state: string, favorite: int, later: int} $row */
         return new ArticleLine(
             new ListCursor(
                 new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
@@ -124,7 +124,7 @@ trait ReadsArticleLines
             $row['title'],
             $row['url'],
             $row['reading_minutes'],
-            new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url']),
+            new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url'], $row['feed_site']),
             ReadingState::from($row['state']),
             1 === $row['favorite'],
             1 === $row['later'],

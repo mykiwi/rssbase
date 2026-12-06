@@ -7,7 +7,9 @@ namespace App\Tests\Functional;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
 use App\Tests\Fake\FakeWeb;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 final class ArticlesTest extends WebTestCase
 {
@@ -58,6 +60,44 @@ final class ArticlesTest extends WebTestCase
         static::assertCount(
             0,
             $crawler->filter('[data-test="article"]')->eq(0)->filter('[data-test="article-reading-time"]'),
+        );
+    }
+
+    public function testAnArticleOnAnotherSiteThanItsFeedNamesThatSiteWithItsIcon(): void
+    {
+        $siteIcons = static::getContainer()->get('cache.site_icons');
+        static::assertInstanceOf(CacheItemPoolInterface::class, $siteIcons);
+        $siteIcons->clear();
+        self::follow(self::BLOG, title: 'Bookmarks');
+        FakeWeb::feed(self::BLOG, title: 'Bookmarks', items: [
+            ['guid' => '1', 'title' => 'A post', 'link' => 'https://www.elsewhere.fake.test/a/post'],
+            ['guid' => '2', 'title' => 'A home', 'link' => 'https://quiet.fake.test/'],
+            ['guid' => '3', 'title' => 'About', 'link' => 'https://www.blog.fake.test/about'],
+        ]);
+        FakeAtProtoNetwork::publish(
+            'https://www.elsewhere.fake.test/',
+            body: '<!doctype html><link rel="icon" href="/static/icon.svg">',
+            contentType: 'text/html',
+        );
+
+        $this->signInAndFollow();
+
+        $lines = $this->client->getCrawler()->filter('[data-test="article"]');
+        static::assertSame(
+            ['elsewhere.fake.test/a/post', 'quiet.fake.test', '/about'],
+            $lines->filter('[data-test="article-path"]')->each(static fn($path): string => $path->text()),
+        );
+        static::assertSame(
+            [
+                'https://www.elsewhere.fake.test/static/icon.svg',
+                'https://quiet.fake.test/favicon.ico',
+                'https://blog.fake.test/favicon.ico',
+            ],
+            $lines
+                ->filter('[data-test="article-site"] img')
+                ->each(
+                    static fn($icon): string => Request::create((string) $icon->attr('src'))->query->getString('url'),
+                ),
         );
     }
 

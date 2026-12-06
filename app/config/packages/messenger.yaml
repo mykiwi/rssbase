@@ -37,6 +37,7 @@ messenger:
         # A reading that a reader waits for goes to feeds_now, through a TransportNamesStamp.
         App\Feed\Refresh\RefreshFeed: feeds
         App\Feed\Icon\FindFeedIcon: feeds
+        App\Feed\Icon\FindSiteIcon: feeds
         # A reader waits for it on the page of the article.
         App\Article\Full\FetchFullArticle: feeds_now
         App\Subscription\Import\OpenImportLine: imports

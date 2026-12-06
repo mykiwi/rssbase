@@ -9,6 +9,10 @@ cache:
         cache.space_support:
             adapter: cache.app
             default_lifetime: 3600
+        # App\Feed\Icon\SiteIcons: shared by the worker, which finds the icons, and the pages, which show them.
+        cache.site_icons:
+            adapter: cache.app
+            default_lifetime: 2592000
 
 when@test:
     cache:
