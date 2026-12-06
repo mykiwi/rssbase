@@ -31,6 +31,8 @@ final class UnreadArticleRepository extends ServiceEntityRepository
      * A page of the unread articles of the account (ReadsArticleLines). The rows of a feed that the account left stay,
      * out of the list.
      *
+     * @param ?int $shownUpTo the last article that the list holds (ArrivedArticles), null for all
+     *
      * @return list<ArticleLine>
      */
     public function findLines(
@@ -38,8 +40,10 @@ final class UnreadArticleRepository extends ServiceEntityRepository
         ?ListCursor $before,
         ?ListCursor $after,
         int $limit = ArticlePage::SIZE + 1,
+        ?int $shownUpTo = null,
     ): array {
         $shelves = self::SHELVES;
+        [$arrived, $arrival] = self::shownUpTo($shownUpTo);
 
         return $this->pageOf('unread_article', static fn(string $place, string $order): string => <<<SQL
             SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
@@ -51,9 +55,9 @@ final class UnreadArticleRepository extends ServiceEntityRepository
                 AND account_feed.feed_id = unread_article.feed_id
             JOIN article ON article.article_id = unread_article.article_id
             JOIN feed ON feed.feed_id = unread_article.feed_id
-            WHERE account.did = :did {$place}
+            WHERE account.did = :did {$place} {$arrived}
             {$order} LIMIT {$limit}
-            SQL, ['did' => $did->value], $before, $after);
+            SQL, ['did' => $did->value, ...$arrival], $before, $after);
     }
 
     /**

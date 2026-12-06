@@ -15,8 +15,9 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
 
 /**
- * Where the page of ArticleList starts, which the address shows, "Mark this page as read", which moves it, and the
- * check of a line, with their "Undo".
+ * Where the page of ArticleList starts, which the address shows, and the last article that it holds: those that
+ * arrive after it show at the next opening of the list, and the count of the header counts them meanwhile. "Mark this
+ * page as read" moves the page, and the check of a line marks one article, with the "Undo" of both.
  */
 trait MarksPagesRead
 {
@@ -29,6 +30,10 @@ trait MarksPagesRead
     /** Where the page ends, newer than it. */
     #[LiveProp(url: true)]
     public ?string $after = null;
+
+    /** The last article of RssBase when the list showed (App\Repository\ArrivedArticles). Null on a shelf. */
+    #[LiveProp]
+    public ?int $shownUpTo = null;
 
     /** The page just marked as read, which "Undo" makes unread again: Live signs the props it does not write. */
     #[LiveProp]
@@ -119,6 +124,16 @@ trait MarksPagesRead
         $this->emit(UnreadCount::CHANGED);
         [$this->before, $this->after] = [$marked->before, $marked->after];
         $this->marked = null;
+    }
+
+    /**
+     * An update of the hub while readings are under way: the list stays as it shows, and the count of the header
+     * reads again the articles that the readings bring.
+     */
+    #[LiveAction]
+    public function hearReadings(): void
+    {
+        $this->emit(UnreadCount::CHANGED);
     }
 
     /**

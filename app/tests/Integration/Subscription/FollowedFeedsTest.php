@@ -141,12 +141,22 @@ final class FollowedFeedsTest extends KernelTestCase
         $taken = $index->takeUnreadSince(self::alice(), $now, $now, feedKey: null);
         static::assertCount(1, $taken);
         static::assertSame([], $index->takeUnreadSince(self::alice(), $now, $now, feedKey: null));
-        static::assertTrue(self::service(FollowedFeeds::class)->waitsForReadings(self::alice()));
+        static::assertSame(
+            ['read' => 0, 'waiting' => 1],
+            $index->readingProgress(self::alice(), since: $now, now: $now, feedKey: null),
+        );
+        // A worker that never takes the message: after two minutes, the pages wait no more.
+        static::assertSame(
+            ['read' => 0, 'waiting' => 0],
+            $index->readingProgress(self::alice(), since: $now, now: $now->modify('+121 seconds'), feedKey: null),
+        );
 
         // The reading that the first page asked for ends, failed or not.
         self::service(RefreshFeedHandler::class)(new RefreshFeed($taken[0]));
-        static::assertFalse(self::service(FollowedFeeds::class)->waitsForReadings(self::alice()));
-        static::assertFalse($index->hasReadingsUnderWay(self::alice(), $now->modify('+121 seconds'), feedKey: null));
+        static::assertSame(
+            ['read' => 1, 'waiting' => 0],
+            $index->readingProgress(self::alice(), since: $now, now: $now, feedKey: null),
+        );
     }
 
     /**

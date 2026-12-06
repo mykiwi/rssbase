@@ -7,7 +7,5 @@
     {{ include('subscriptions/_notices.html.twig') }}
     <twig:LibraryNotices />
 
-    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'articles.title'|trans }}</h1>
-
-    <twig:ArticleList :before="before" :after="after" :unavailable="unavailable" />
+    <twig:ArticleList :title="'articles.title'|trans" :before="before" :after="after" :unavailable="unavailable" />
 {% endblock %}

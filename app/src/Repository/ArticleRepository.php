@@ -134,17 +134,23 @@ final class ArticleRepository extends ServiceEntityRepository
      * A page of the articles of a feed that the account follows, each with its state for the account
      * (ReadsArticleLines).
      *
+     * @param ?int $shownUpTo the last article that the list holds (ArrivedArticles), null for all
+     *
      * @return list<ArticleLine>
      */
+    // The bounds of a page, as every list takes them, then the last article that the list holds.
+    // @mago-expect lint:excessive-parameter-list
     public function findLines(
         Did $did,
         string $feedKey,
         ?ListCursor $before,
         ?ListCursor $after,
         int $limit = ArticlePage::SIZE + 1,
+        ?int $shownUpTo = null,
     ): array {
         $state = self::STATE;
         $shelves = self::SHELVES;
+        [$arrived, $arrival] = self::shownUpTo($shownUpTo);
 
         return $this->pageOf('article', static fn(string $place, string $order): string => <<<SQL
             SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
@@ -154,9 +160,9 @@ final class ArticleRepository extends ServiceEntityRepository
             JOIN account_feed ON account_feed.account_id = account.account_id
             JOIN feed ON feed.feed_id = account_feed.feed_id
             JOIN article ON article.feed_id = feed.feed_id
-            WHERE account.did = :did AND feed.record_key = :feed {$place}
+            WHERE account.did = :did AND feed.record_key = :feed {$place} {$arrived}
             {$order} LIMIT {$limit}
-            SQL, ['did' => $did->value, 'feed' => $feedKey], $before, $after);
+            SQL, ['did' => $did->value, 'feed' => $feedKey, ...$arrival], $before, $after);
     }
 
     /**

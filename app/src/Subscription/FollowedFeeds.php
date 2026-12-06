@@ -9,6 +9,7 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\Entity\Feed;
 use App\Feed\FailingFeed;
+use App\Feed\Refresh\AwaitedReadings;
 use App\Feed\Refresh\Readings;
 use App\Repository\AccountFeedRepository;
 use App\Repository\AccountRepository;
@@ -89,11 +90,23 @@ final readonly class FollowedFeeds
     }
 
     /**
-     * Whether readings of the feeds of the account, or of the one of them, were asked for and have not ended.
+     * The readings of the feeds of the account, or of the one of them, that its pages wait for, in the window of the
+     * session (Readings::listening()).
+     *
+     * @return ?AwaitedReadings null once none is under way
      */
-    public function waitsForReadings(Did $did, ?string $feedKey = null): bool
+    public function awaitedReadings(Did $did, ?string $feedKey = null): ?AwaitedReadings
     {
-        return $this->index->hasReadingsUnderWay($did, $this->clock->now(), $feedKey);
+        $listening = $this->readings->listening();
+        if (null === $listening) {
+            return null;
+        }
+
+        $readings = $this->index->readingProgress($did, $listening->openedAt, $this->clock->now(), $feedKey);
+
+        return 0 === $readings['waiting']
+            ? null
+            : new AwaitedReadings($readings['read'], $readings['waiting'], $listening);
     }
 
     /**

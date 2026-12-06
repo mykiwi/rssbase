@@ -13,7 +13,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * The number of unread articles of the account, next to "Articles" in the header. A component that marks articles
- * emits CHANGED, and the count renders again; it does not follow the articles that arrive meanwhile.
+ * emits CHANGED, and the count renders again. The list of articles emits it too when readings end: the count includes
+ * the articles that they bring, which the list holds out until it opens again.
  */
 #[AsLiveComponent]
 final class UnreadCount

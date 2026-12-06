@@ -4,7 +4,8 @@ import { getComponent } from '@symfony/ux-live-component';
 /**
  * Listens on the Mercure hub, on the topic of the account, and renders the live component again: when the subscription
  * first opens, as a reading may have ended before the page, then after the updates. The readings of
- * several feeds end one after the other: one render follows the updates of a second. The component ends the listening
+ * several feeds end one after the other: one render a second at most follows their updates, so that a progress moves
+ * while they come. The component ends the listening
  * by rendering without this controller, once it waits for nothing, and renders a last time when the window of the
  * account ends, as a reading that no update announces would leave it waiting. The hub closes the stream before the
  * token of the page expires, and the browser opens it again: a render at each opening would read the page for as long
@@ -26,8 +27,10 @@ export default class extends Controller {
         this.source = new EventSource(this.urlValue, { withCredentials: true });
         this.source.addEventListener('open', () => this.refresh(), { once: true });
         this.source.addEventListener('message', () => {
-            clearTimeout(this.pending);
-            this.pending = setTimeout(() => this.refresh(), 1000);
+            this.pending ??= setTimeout(() => {
+                this.pending = null;
+                this.refresh();
+            }, 1000);
         });
         this.end = setTimeout(() => this.refresh(), Math.max(this.endsAtValue * 1000 - Date.now() + 1000, 0));
     }
