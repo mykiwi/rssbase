@@ -35,6 +35,8 @@ final class RefreshTest extends WebTestCase
         $render = $list->call('refresh')->render();
 
         static::assertSame(['First'], self::titles($render));
+        // A short page has no button at its end: the one under the title is in view.
+        static::assertCount(0, $render->crawler()->filter('[data-test="mark-page-end"]'));
         $this->assertComponentEmitEvent($list, UnreadCount::CHANGED);
         static::assertSame(
             '2',

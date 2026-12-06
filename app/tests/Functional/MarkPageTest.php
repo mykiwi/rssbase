@@ -23,7 +23,10 @@ final class MarkPageTest extends WebTestCase
     {
         $this->readArticles(60);
         $list = $this->articleList();
-        $ids = self::idsToMark($list->render()->crawler());
+        $page = $list->render()->crawler();
+        $ids = self::idsToMark($page);
+        // The same button waits at the end of the page.
+        static::assertSame($ids, $page->filter('[data-test="mark-page-end"]')->attr('data-live-ids-param'));
 
         $marked = $list->call('markPage', ['ids' => $ids])->render()->crawler();
 
