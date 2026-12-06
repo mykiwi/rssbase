@@ -9,21 +9,24 @@ use App\Article\ArticlePage;
 use App\Article\ListCursor;
 use App\Article\Shelf;
 use App\AtProto\Identity\Did;
-use App\Mercure\AccountListener;
-use App\Mercure\Listening;
+use App\Feed\Refresh\AwaitedReadings;
 use App\Security\AtProtoUser;
 use App\Subscription\FollowedFeeds;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PreReRender;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
  * A page of the unread articles of the signed-in account, of all the articles of one of its feeds, or of the articles
- * of one of its shelves, the most recent first. The address of the page names where it starts (MarksPagesRead): it stays the same when new articles arrive,
- * and the back button of the browser finds it again. While readings that the account waits for are under way, the
- * list listens on the Mercure hub and reads itself again.
+ * of one of its shelves, the most recent first, under its title. The address of the page names where it starts
+ * (MarksPagesRead), and the back button of the browser finds it again. The articles that arrive while the page shows
+ * stay out of it until its next opening: the list does not change under the eyes of its reader. While readings that
+ * the account waits for are under way, the line under the title shows their progress, and the list listens on the
+ * Mercure hub for their ends.
  */
 #[AsLiveComponent]
 final class ArticleList
@@ -31,6 +34,13 @@ final class ArticleList
     use DefaultActionTrait;
     use MarksPagesRead;
     use ShelvesArticles;
+
+    #[LiveProp]
+    public string $title = '';
+
+    /** The address of the site of the feed, under the title. */
+    #[LiveProp]
+    public ?string $site = null;
 
     /** The key of the feed whose page this is, or null for the unread articles of all the feeds. */
     #[LiveProp]
@@ -48,41 +58,53 @@ final class ArticleList
         private readonly ArticleLists $lists,
         private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
-        private readonly AccountListener $listener,
     ) {}
+
+    /**
+     * The last article that the list holds, set before each render: the props of a live component leave with the
+     * attributes of its root, before the template reads the page. No article arrives on a shelf.
+     */
+    #[PostMount]
+    #[PreReRender]
+    public function holdArrivals(): void
+    {
+        $did = $this->did();
+        if (null !== $did && null === $this->shelf) {
+            $this->shownUpTo = $this->lists->shownUpTo(
+                $did,
+                $this->feed,
+                ListCursor::tryFrom($this->before),
+                ListCursor::tryFrom($this->after),
+                $this->shownUpTo,
+            );
+        }
+    }
 
     public function getPage(): ArticlePage
     {
         $did = $this->did();
-        if (null === $did) {
-            return new ArticlePage([], older: null, newer: null);
-        }
 
-        $after = ListCursor::tryFrom($this->after);
-        if (null !== $after) {
-            return ArticlePage::newerThan(
-                $this->lists->lines($did, $this->getList(), before: null, after: $after),
-                $after,
-            );
-        }
-
-        $before = ListCursor::tryFrom($this->before);
-
-        return ArticlePage::olderThan($this->lists->lines($did, $this->getList(), $before, after: null), $before);
+        return (
+            null === $did
+                ? new ArticlePage([], older: null, newer: null)
+                : $this->lists->page(
+                    $did,
+                    $this->getList(),
+                    ListCursor::tryFrom($this->before),
+                    ListCursor::tryFrom($this->after),
+                    $this->shownUpTo,
+                )
+        );
     }
 
     /**
-     * @return ?Listening null once the page waits for nothing: no reading that a reader asked for is under way
+     * @return ?AwaitedReadings null once the page waits for nothing: no reading that a reader asked for is under way
      */
-    public function getListening(): ?Listening
+    public function getReadings(): ?AwaitedReadings
     {
         $did = $this->did();
-        $listening = $this->listener->current();
-        if (null === $listening || null === $did || null !== $this->shelf) {
-            return null;
-        }
 
-        return $this->followedFeeds->waitsForReadings($did, $this->feed) ? $listening : null;
+        return null === $did || null !== $this->shelf ? null : $this->followedFeeds->awaitedReadings($did, $this->feed);
     }
 
     public function getFollowsAFeed(): bool
@@ -103,24 +125,19 @@ final class ArticleList
     }
 
     /**
-     * Reads at once the feeds of the list that were not read in the last 5 minutes. Their articles come in at the head
-     * of the first page as each reading ends. A refresh under way is not asked for again.
+     * Reads at once the feeds of the list that were not read in the last 5 minutes. The articles that the readings
+     * bring show at the next opening of the list, and the count of the header counts them: the readings that end
+     * before this render, then those that the hub announces (hearReadings()). A refresh under way is not asked for
+     * again.
      */
     #[LiveAction]
     public function refresh(): void
     {
         $did = $this->did();
-        if (null !== $did && null === $this->shelf && null === $this->getListening()) {
+        if (null !== $did && null === $this->shelf && null === $this->getReadings()) {
             $this->followedFeeds->refresh($did, $this->feed);
+            $this->emit(UnreadCount::CHANGED);
         }
-    }
-
-    /**
-     * @return array<string, string> the parameters of the route of the page, without the cursor
-     */
-    public function getRouteParameters(): array
-    {
-        return null === $this->feed ? [] : ['key' => $this->feed];
     }
 
     private function did(): ?Did

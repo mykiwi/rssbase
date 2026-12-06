@@ -51,6 +51,20 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* A reading whose progress is not known yet: a segment of a quarter of the line runs along it. */
+@theme {
+    --animate-reading: reading 1.5s ease-in-out infinite;
+
+    @keyframes reading {
+        from {
+            translate: -100%;
+        }
+        to {
+            translate: 400%;
+        }
+    }
+}
+
 /* The only theme, dark: the palette of the site, in the variables of the Shadcn kit. The `dark` class of <html>
    turns on the `dark:` variants of its components. */
 :root {

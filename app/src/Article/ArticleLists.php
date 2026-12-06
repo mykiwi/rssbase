@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Article;
 
 use App\AtProto\Identity\Did;
+use App\Repository\ArrivedArticles;
 use App\Repository\ArticleRepository;
 use App\Repository\ReadArticleRepository;
 use App\Repository\ShelvedArticleRepository;
@@ -26,27 +27,66 @@ final readonly class ArticleLists
         private UnreadArticleRepository $unread,
         private ReadArticleRepository $read,
         private ShelvedArticleRepository $shelved,
+        private ArrivedArticles $arrived,
     ) {}
 
     /**
-     * @param ?string $list null for the unread articles, the value of a Shelf, or the key of a feed, which is longer
+     * @param ?string $list      null for the unread articles, the value of a Shelf, or the key of a feed, which is
+     *                           longer
+     * @param ?int    $shownUpTo the last article that the list holds (ArrivedArticles), null for all: no article
+     *                           arrives on a shelf
      *
      * @return list<ArticleLine> as ReadsArticleLines orders them
      */
+    // The bounds of a page, as every list takes them, then the last article that the list holds.
+    // @mago-expect lint:excessive-parameter-list
     public function lines(
         Did $did,
         ?string $list,
         ?ListCursor $before,
         ?ListCursor $after,
         int $limit = ArticlePage::SIZE + 1,
+        ?int $shownUpTo = null,
     ): array {
         $shelf = null === $list ? null : Shelf::tryFrom($list);
 
         return match (true) {
-            null === $list => $this->unread->findLines($did, $before, $after, $limit),
+            null === $list => $this->unread->findLines($did, $before, $after, $limit, $shownUpTo),
             null !== $shelf => $this->shelved->findLines($did, $shelf, $before, $after, $limit),
-            default => $this->articles->findLines($did, $list, $before, $after, $limit),
+            default => $this->articles->findLines($did, $list, $before, $after, $limit, $shownUpTo),
         };
+    }
+
+    /**
+     * A page of the list (lines()), up to the last article that it holds.
+     */
+    public function page(Did $did, ?string $list, ?ListCursor $before, ?ListCursor $after, ?int $shownUpTo): ArticlePage
+    {
+        return null === $after
+            ? ArticlePage::olderThan($this->lines($did, $list, $before, after: null, shownUpTo: $shownUpTo), $before)
+            : ArticlePage::newerThan(
+                $this->lines($did, $list, before: null, after: $after, shownUpTo: $shownUpTo),
+                $after,
+            );
+    }
+
+    /**
+     * The last article that a list of the unread articles, or of a feed, holds: the last one of RssBase when the list
+     * first shows, and again on an empty first page, which hides nothing that the reader saw. That page then shows what
+     * arrived, and holds what arrives next.
+     */
+    public function shownUpTo(Did $did, ?string $feedKey, ?ListCursor $before, ?ListCursor $after, ?int $shownUpTo): int
+    {
+        if (
+            null === $shownUpTo
+            || null === $before
+            && null === $after
+            && [] === $this->lines($did, $feedKey, before: null, after: null, limit: 1, shownUpTo: $shownUpTo)
+        ) {
+            return $this->arrived->last();
+        }
+
+        return $shownUpTo;
     }
 
     /**

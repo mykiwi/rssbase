@@ -90,6 +90,8 @@ articles.undo: Undo
 articles.unread: '(unread)'
 articles.refresh.start: Refresh
 articles.refresh.running: Refreshing…
+articles.refresh.progress: Reading the feeds
+articles.refresh.count: '{read, number} of {total, number} feeds read'
 articles.list.label: Articles
 articles.date.exact: '{at, date, medium}, {at, time, short} UTC'
 articles.reading_time: '{minutes, number} min read'

@@ -156,21 +156,40 @@ final class AccountFeedRepository extends ServiceEntityRepository
     }
 
     /**
-     * Whether a reading of a feed of the account, or of the one of them, was asked for and has not ended.
+     * The readings of the feeds of the account, or of the one of them: those read since this date, failed or not, and
+     * those asked for that have not ended. A reading whose request expired counts in neither.
+     *
+     * @return array{read: int, waiting: int}
      */
-    public function hasReadingsUnderWay(Did $did, \DateTimeImmutable $now, ?string $feedKey): bool
-    {
-        return false !== $this->getEntityManager()->getConnection()->fetchOne(<<<'SQL'
-            SELECT 1 FROM account
-            JOIN account_feed ON account_feed.account_id = account.account_id
-            JOIN feed ON feed.feed_id = account_feed.feed_id
-            WHERE account.did = :did AND feed.requested_at > :expired AND (:feed IS NULL OR feed.record_key = :feed)
-            LIMIT 1
-            SQL, [
-            'did' => $did->value,
-            'expired' => $now->modify(\sprintf('-%d seconds', Feed::REQUEST_TIMEOUT)),
-            'feed' => $feedKey,
-        ], ['expired' => Types::DATETIME_IMMUTABLE]);
+    public function readingProgress(
+        Did $did,
+        \DateTimeImmutable $since,
+        \DateTimeImmutable $now,
+        ?string $feedKey,
+    ): array {
+        /** @var array{read: int|string|null, waiting: int|string|null} $row */
+        $row = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAssociative(<<<'SQL'
+                SELECT
+                    COUNT(*) FILTER (WHERE feed.requested_at > :expired) AS waiting,
+                    COUNT(*) FILTER (
+                        WHERE feed.last_fetched_at >= :since
+                            AND (feed.requested_at IS NULL OR feed.requested_at <= :expired)
+                    ) AS read
+                FROM account
+                JOIN account_feed ON account_feed.account_id = account.account_id
+                JOIN feed ON feed.feed_id = account_feed.feed_id
+                WHERE account.did = :did AND (:feed IS NULL OR feed.record_key = :feed)
+                SQL, [
+                'did' => $did->value,
+                'since' => $since,
+                'expired' => $now->modify(\sprintf('-%d seconds', Feed::REQUEST_TIMEOUT)),
+                'feed' => $feedKey,
+            ], ['since' => Types::DATETIME_IMMUTABLE, 'expired' => Types::DATETIME_IMMUTABLE]);
+
+        return ['read' => (int) $row['read'], 'waiting' => (int) $row['waiting']];
     }
 
     public function hasFeeds(Did $did): bool

@@ -90,6 +90,8 @@ articles.undo: Annuler
 articles.unread: '(non lu)'
 articles.refresh.start: Actualiser
 articles.refresh.running: Actualisation…
+articles.refresh.progress: Lecture des flux
+articles.refresh.count: '{read, plural, one {# flux lu sur {total, number}} other {# flux lus sur {total, number}}}'
 articles.list.label: Articles
 articles.date.exact: '{at, date, medium} à {at, time, short} UTC'
 articles.reading_time: '{minutes, number} min de lecture'

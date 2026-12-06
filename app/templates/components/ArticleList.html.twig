@@ -3,34 +3,71 @@
 {% set list = this.list %}
 {# The routes of the shelves have their names. #}
 {% set route = shelf ? shelf.value : (feed ? 'feeds_show' : 'feeds') %}
-{% set listening = this.listening %}
+{% set route_parameters = feed ? {key: feed} : {} %}
+{% set progress = this.readings %}
 {% set listener = {} %}
-{% if listening %}
+{% if progress %}
+    {% set listening = progress.listening %}
     {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
     {% set listener = stimulus_controller('account-listener', {
         url: mercure(listening.topic, {subscribe: listening.topic, additionalClaims: {exp: listening.endsAt}}),
         endsAt: listening.endsAt.timestamp,
+        action: 'hearReadings',
     }) %}
 {% endif %}
 
-<div {{ attributes.defaults(listener).defaults({class: shelf ? 'mt-4' : 'mt-1'}) }} data-test="articles">
+<div {{ attributes.defaults(listener) }} data-test="articles">
+    <header class="{{ shelf ? 'mb-4' : 'mb-1' }}">
+        <h1 class="pb-1 text-2xl font-medium tracking-tight break-words"{% if feed %} data-test="feed-title"{% endif %}>{{ title }}</h1>
+        {# The line under the title shows the progress of the readings, over the dotted line: the page does not move.
+           Until a first feed is read, a segment runs along it. #}
+        {% if progress %}
+            {% set measured = progress.read > 0 %}
+            <div
+                role="progressbar"
+                aria-label="{{ 'articles.refresh.progress'|trans }}"
+                {% if measured %}
+                    aria-valuemin="0"
+                    aria-valuemax="{{ progress.total }}"
+                    aria-valuenow="{{ progress.read }}"
+                    aria-valuetext="{{ 'articles.refresh.count'|trans({read: progress.read, total: progress.total}) }}"
+                {% endif %}
+                class="relative border-b border-dotted"
+                data-test="reading-progress"
+            >
+                <div class="absolute inset-x-0 -top-px h-0.5 overflow-hidden">
+                    {% if measured %}
+                        <div class="h-full bg-primary transition-[width] duration-500 ease-out" style="width: {{ progress.percent }}%"></div>
+                    {% else %}
+                        <div class="h-full w-1/4 bg-primary motion-safe:animate-reading motion-reduce:w-full motion-reduce:opacity-50"></div>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <div class="border-b border-dotted"></div>
+        {% endif %}
+        {% if site %}
+            <a href="{{ site }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex max-w-full items-center truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11" data-test="feed-site">{{ site|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
+        {% endif %}
+    </header>
+
     {# The actions of the page, under its title. A shelf has none: no feed reads it, and its check is per line. #}
     {% if not shelf %}
     <div class="mb-4 flex flex-wrap items-center gap-x-4">
         {# Out of the button, which keeps its name: a screen reader reads the message that comes in it. #}
-        <span role="status" class="sr-only">{% if listening %}{{ 'articles.refresh.running'|trans }}{% endif %}</span>
+        <span role="status" class="sr-only">{% if progress %}{{ 'articles.refresh.running'|trans }}{% endif %}</span>
         {# The button stays in the page while it works: a disabled button would lose the focus of a keyboard user. #}
         <twig:ui:Button
             variant="link"
             size="sm"
             data-action="live#action"
             data-live-action-param="refresh"
-            :aria-disabled="listening ? 'true' : null"
+            :aria-disabled="progress ? 'true' : null"
             class="px-0 aria-disabled:cursor-progress aria-disabled:text-muted-foreground aria-disabled:no-underline"
             data-test="refresh"
         >
-            <svg viewBox="0 0 24 24" class="{{ listening ? 'motion-safe:animate-spin' }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
-            {% if listening %}{{ 'articles.refresh.running'|trans }}{% else %}{{ 'articles.refresh.start'|trans }}{% endif %}
+            <svg viewBox="0 0 24 24" class="{{ progress ? 'motion-safe:animate-spin' }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
+            {% if progress %}{{ 'articles.refresh.running'|trans }}{% else %}{{ 'articles.refresh.start'|trans }}{% endif %}
         </twig:ui:Button>
         {# The ids of the unread lines rendered: an article that arrives after this render is not marked. #}
         {% set unread = page.lines|filter(line => line.state.value == 'unread') %}
@@ -146,12 +183,12 @@
     {% if page.newer or page.older %}
         <nav class="mt-6 flex items-center justify-between gap-3 border-t border-dotted pt-3" aria-label="{{ 'articles.pages.label'|trans }}" data-test="article-pages">
             {% if page.newer %}
-                <twig:ui:Button as="a" variant="ghost" size="sm" href="{{ path(route, this.routeParameters|merge({after: page.newer ~ ''})) }}" data-test="newer"><span aria-hidden="true">←</span> {{ 'articles.pages.newer'|trans }}</twig:ui:Button>
+                <twig:ui:Button as="a" variant="ghost" size="sm" href="{{ path(route, route_parameters|merge({after: page.newer ~ ''})) }}" data-test="newer"><span aria-hidden="true">←</span> {{ 'articles.pages.newer'|trans }}</twig:ui:Button>
             {% else %}
                 <span></span>
             {% endif %}
             {% if page.older %}
-                <twig:ui:Button as="a" variant="ghost" size="sm" href="{{ path(route, this.routeParameters|merge({before: page.older ~ ''})) }}" data-test="older">{{ 'articles.pages.older'|trans }} <span aria-hidden="true">→</span></twig:ui:Button>
+                <twig:ui:Button as="a" variant="ghost" size="sm" href="{{ path(route, route_parameters|merge({before: page.older ~ ''})) }}" data-test="older">{{ 'articles.pages.older'|trans }} <span aria-hidden="true">→</span></twig:ui:Button>
             {% endif %}
         </nav>
     {% endif %}

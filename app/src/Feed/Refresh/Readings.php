@@ -6,6 +6,7 @@ namespace App\Feed\Refresh;
 
 use App\AtProto\Identity\Did;
 use App\Mercure\AccountListener;
+use App\Mercure\Listening;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -44,6 +45,14 @@ final readonly class Readings
             array_map(static fn(string $feedKey): RefreshFeed => new RefreshFeed($feedKey, $announceTo), $feedKeys),
             new TransportNamesStamp(['feeds_now']),
         );
+    }
+
+    /**
+     * The window in which the pages of the session listen for the end of the readings that they asked for.
+     */
+    public function listening(): ?Listening
+    {
+        return $this->listener->current();
     }
 
     /**

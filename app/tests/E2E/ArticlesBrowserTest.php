@@ -103,6 +103,36 @@ final class ArticlesBrowserTest extends PlaywrightTestCase
         self::assertNoBrowserError($page);
     }
 
+    public function testTheArticlesThatARefreshBringsShowAtTheNextOpeningOfTheList(): void
+    {
+        $clock = self::mockTime(new \DateTimeImmutable('2026-11-25 12:00:00'));
+        FakeWeb::feed(self::FEED, title: 'The Blog', items: [
+            ['guid' => '1', 'title' => 'First post', 'pubDate' => 'Wed, 25 Nov 2026 10:00:00 GMT'],
+        ]);
+        self::follow(key: 'blog', title: 'The Blog', createdAt: '2026-11-01T10:00:00.000Z');
+        $page = $this->signIn();
+        $titles = $page->locator('[data-test="article-title"]');
+        expect($titles)->toHaveCount(1);
+        FakeWeb::feed(self::FEED, title: 'The Blog', items: [
+            ['guid' => '2', 'title' => 'Fresh post', 'pubDate' => 'Wed, 25 Nov 2026 12:03:00 GMT'],
+            ['guid' => '1', 'title' => 'First post', 'pubDate' => 'Wed, 25 Nov 2026 10:00:00 GMT'],
+        ]);
+        $clock->sleep(301);
+
+        $page->getByRole('button', ['name' => 'Refresh'])->click();
+
+        // The count of the header counts the new article, and the list stays as it was.
+        expect($page->locator('[data-test="unread-count"]'))->toContainText('2');
+        expect($titles)->toHaveCount(1);
+        expect($titles->first())->toHaveText('First post');
+
+        $page->getByRole('link', ['name' => 'Articles', 'exact' => false])->first()->click();
+
+        expect($titles)->toHaveCount(2);
+        expect($titles->first())->toHaveText('Fresh post');
+        self::assertNoBrowserError($page);
+    }
+
     public function testTheListsAndAnArticleFitTheScreenOfAPhone(): void
     {
         FakeWeb::feed(self::FEED, title: 'A blog with a long name that a phone has to cut somewhere', items: [

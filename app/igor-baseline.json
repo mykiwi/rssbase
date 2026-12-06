@@ -190,6 +190,21 @@
                 "message": "Mutation of state 'after' in MarksPagesRead::markArticle()",
                 "line": 102,
                 "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'before' in MarksPagesRead::showArrivals()",
+                "line": 135,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'after' in MarksPagesRead::showArrivals()",
+                "line": 135,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'shownUpTo' in MarksPagesRead::showArrivals()",
+                "line": 135,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
             }
         ]
     }
