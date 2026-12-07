@@ -2,7 +2,7 @@
 
 {% set title = feed.title ?? feed.url %}
 
-{% block title %}{{ 'admin.feed.page_title'|trans({title: title}) }}{% endblock %}
+{% block title %}{{ 'admin.feed.page_title'|trans({title: title, app_name: app_name}) }}{% endblock %}
 
 {% block admin %}
     <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight break-words" data-test="admin-feed-title">{{ title }}</h1>

@@ -160,7 +160,7 @@ statistics.calendar.before: "{date, date, medium}\u00A0: avant le premier articl
 statistics.calendar.before_legend: Avant le premier article
 statistics.calendar.less: Moins
 statistics.calendar.more: Plus
-statistics.calendar.note: 'Jours en UTC. Un jour sans article peut être un jour où {app_name} ne lisait pas le flux : voir « Lectures ».'
+statistics.calendar.note: "Jours en UTC. Un jour sans article peut être un jour où {app_name} ne lisait pas le flux\u00A0: voir «\u202FLectures\u202F»."
 statistics.readings.title: Lectures
 statistics.readings.day.read: "{date, date, medium}\u00A0: lu"
 statistics.readings.day.failed: "{date, date, medium}\u00A0: {count, plural, one {# échec de lecture} other {# échecs de lecture}}, {failures}"
@@ -396,7 +396,7 @@ admin.accounts.feeds: '{count, plural, =0 {Aucun flux public} one {# flux public
 admin.accounts.seen: 'Vu le {at, date, medium}'
 admin.accounts.never_seen: Jamais vu
 admin.accounts.next: Comptes suivants
-admin.feeds.page_title: "Flux en échec : {app_name}"
+admin.feeds.page_title: "Flux en échec\u00A0: {app_name}"
 admin.feeds.title: Flux en échec
 admin.feeds.text: '{app_name} lit les flux des comptes vus dans les {days, plural, one {# dernier jour} other {# derniers jours}}. Voici ceux dont la dernière lecture a échoué, les plus suivis d’abord, puis la panne la plus ancienne. Leurs lecteurs sont comptés, jamais nommés.'
 admin.feeds.none: Aucun flux en échec.
@@ -407,7 +407,7 @@ admin.feeds.next: Flux suivants
 admin.feeds.status: 'HTTP {status}'
 admin.feeds.cause_unknown: cause inconnue
 admin.feeds.cause: '{cause, select, timeout {délai dépassé} dns {serveur introuvable} refused {connexion refusée} reset {connexion coupée} tls {certificat refusé} blocked {adresse privée refusée} redirects {trop de redirections} too_large {réponse trop grosse} not_a_feed {ni RSS ni Atom} invalid_address {adresse invalide} other {autre erreur réseau}}'
-admin.feed.page_title: "Lectures de {title} : {app_name}"
+admin.feed.page_title: "Lectures de {title}\u00A0: {app_name}"
 admin.feed.no_reading: '{app_name} n’a pas encore lu ce flux depuis qu’il garde ses lectures.'
 
 import.upload.label: Importer un fichier OPML
