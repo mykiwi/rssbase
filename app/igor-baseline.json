@@ -89,10 +89,41 @@
                 "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
             }
         ],
+        "src/Subscription/AddressChange.php": [
+            {
+                "message": "Mutation detected on an injected dependency ($this->stores). Risk of State Leak in a worker.",
+                "line": 63,
+                "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
+            },
+            {
+                "message": "Mutation detected on an injected dependency ($this->stores). Risk of State Leak in a worker.",
+                "line": 69,
+                "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
+            }
+        ],
         "src/Subscription/Import/ImportedSubscriptions.php": [
             {
                 "message": "Mutation detected on a local reference to a shared service ($store). Risk of State Leak in a worker.",
                 "line": 71,
+                "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
+            }
+        ],
+        "src/Subscription/Store/LocalSubscriptions.php": [
+            {
+                "message": "Mutation detected on an injected dependency ($this->repository). Risk of State Leak in a worker.",
+                "line": 37,
+                "reason": "A write to SQLite: the repository keeps no state between calls."
+            }
+        ],
+        "src/Subscription/SubscriptionEdit.php": [
+            {
+                "message": "Mutation detected on a local reference to a shared service ($store). Risk of State Leak in a worker.",
+                "line": 88,
+                "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
+            },
+            {
+                "message": "Mutation detected on a local reference to a shared service ($store). Risk of State Leak in a worker.",
+                "line": 93,
                 "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
             }
         ],

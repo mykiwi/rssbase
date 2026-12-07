@@ -64,6 +64,21 @@ final class EditAddressTest extends WebTestCase
         static::assertSame('My letters', $this->client->followRedirect()->filter('h1[data-test="feed-title"]')->text());
     }
 
+    public function testAPublicSubscriptionMovesToItsNewAddressInPrivateAtOnce(): void
+    {
+        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(self::OLD), self::VALUE);
+        $this->signIn();
+
+        $this->save(self::OLD, ['address' => self::NEW, 'visibility' => 'private']);
+
+        static::assertResponseRedirects('/feeds/' . self::key(self::NEW));
+        static::assertSame(
+            [self::key(self::NEW)],
+            array_keys(FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
+        );
+        static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+    }
+
     public function testAPrivateSubscriptionStaysPrivateAtItsNewAddress(): void
     {
         FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(self::OLD), self::VALUE);
