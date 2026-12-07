@@ -9,7 +9,8 @@ use Doctrine\DBAL\Connection;
 /**
  * Computes the counters of the statistics of feeds again from their articles: feed_day and feed_section. The migration
  * that creates them fills them for the articles kept before, without the services of the application. The tests check
- * that ArticleRepository::record keeps them equal to what this class computes.
+ * that ArticleRepository::record keeps the numbers equal to what this class computes. The date of the oldest article
+ * of a site or a section may stay older: a new address of an article never moves it forward.
  */
 final class StatisticsRebuild
 {
