@@ -223,13 +223,20 @@ final class FeedRepository extends ServiceEntityRepository
             SQL;
 
         // SQLite does not enforce the foreign keys here: the read state of the articles goes first, explicitly.
-        foreach (['unread_article', 'read_article', 'shelved_article'] as $table) {
+        foreach (['unread_article', 'read_article'] as $table) {
             $connection->executeStatement(
                 "DELETE FROM {$table} WHERE feed_id IN ({$forgotten})",
                 ['limit' => $limit],
                 ['limit' => Types::INTEGER],
             );
         }
+
+        // Through the articles: shelved_article has no index on feed_id, and this runs every minute.
+        $connection->executeStatement(
+            "DELETE FROM shelved_article WHERE article_id IN (SELECT article_id FROM article WHERE feed_id IN ({$forgotten}))",
+            ['limit' => $limit],
+            ['limit' => Types::INTEGER],
+        );
 
         $connection->executeStatement(
             "DELETE FROM article WHERE feed_id IN ({$forgotten})",

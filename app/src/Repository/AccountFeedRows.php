@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\AtProto\Identity\Did;
+use App\Entity\Feed;
 use App\Subscription\Subscription;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Types\Types;
 
 /**
  * The rows of the index of the subscriptions of an account (account_feed), as AccountFeedRepository rebuilds them at a
@@ -127,6 +129,16 @@ final readonly class AccountFeedRows
     {
         $this->connection->transactional(function () use ($did, $old, $moved, $now): void {
             $this->addImported($did, [$moved], $now);
+            // A feed that its readers left for a while brings, at its next reading, articles older than the move.
+            $this->connection->executeStatement(<<<'SQL'
+                UPDATE account_feed SET skips_backlog = 1
+                WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
+                AND feed_id = (SELECT feed_id FROM feed WHERE record_key = :key AND last_succeeded_at < :stale)
+                SQL, [
+                'did' => $did->value,
+                'key' => $moved->key(),
+                'stale' => $now->modify(\sprintf('-%d seconds', 2 * Feed::INTERVAL)),
+            ], ['stale' => Types::DATETIME_IMMUTABLE]);
             $this->moves->record($did, $old->key(), $moved->key(), $now);
             $this->remove($did, [$old->key()]);
         });
