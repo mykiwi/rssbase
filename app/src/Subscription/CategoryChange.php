@@ -45,7 +45,8 @@ final readonly class CategoryChange
     {
         return $this->change($from, static fn(
             Subscription $subscription,
-        ): Categories => $subscription->categories->renamed($from, $to));
+            array $spellings,
+        ): Categories => $subscription->categories->renamed($from, CategorySpellings::renamed($spellings, $from, $to)));
     }
 
     /**
@@ -59,6 +60,7 @@ final readonly class CategoryChange
     {
         return $this->change($name, static fn(
             Subscription $subscription,
+            array $spellings,
         ): Categories => $subscription->categories->without($name));
     }
 
@@ -76,40 +78,45 @@ final readonly class CategoryChange
     public function add(array $names): int
     {
         $did = $this->session->did() ?? throw new WriteRefused('The session holds no tokens.');
-        $concerned = array_values(array_filter(
-            $this->followed->of($did) ?? throw new ProviderUnreachable('The account does not answer.'),
-            static fn(Subscription $subscription): bool => \array_key_exists($subscription->key(), $names),
-        ));
+        $subscriptions = $this->followed->of($did) ?? throw new ProviderUnreachable('The account does not answer.');
+        $spellings = CategorySpellings::of($subscriptions);
+        $concerned = array_values(array_filter($subscriptions, static fn(
+            Subscription $subscription,
+        ): bool => \array_key_exists($subscription->key(), $names)));
 
         return $this->writeAll(
             $did,
             $concerned,
-            static fn(Subscription $subscription): Categories => $subscription->categories->with(
+            static fn(Subscription $subscription): Categories => $subscription->categories->with(array_map(
+                static fn(string $name): string => CategorySpellings::spell($spellings, $name),
                 $names[$subscription->key()] ?? [],
-            ),
+            )),
         );
     }
 
     /**
-     * @param \Closure(Subscription): Categories $change
+     * @param \Closure(Subscription, array<array-key, string>): Categories $change given the spelling of each category
+     *                                                                     of the account (CategorySpellings)
      */
     private function change(string $name, \Closure $change): int
     {
         $did = $this->session->did() ?? throw new WriteRefused('The session holds no tokens.');
         $folded = CategoryName::fold($name);
-        $concerned = array_values(array_filter(
-            $this->followed->of($did) ?? throw new ProviderUnreachable('The account does not answer.'),
-            static fn(Subscription $subscription): bool => \in_array(
-                $folded,
-                $subscription->categories->folded(),
-                strict: true,
-            ),
-        ));
+        $subscriptions = $this->followed->of($did) ?? throw new ProviderUnreachable('The account does not answer.');
+        $spellings = CategorySpellings::of($subscriptions);
+        $concerned = array_values(array_filter($subscriptions, static fn(Subscription $subscription): bool => \in_array(
+            $folded,
+            $subscription->categories->folded(),
+            strict: true,
+        )));
 
         // The feeds of a place that the session may not read keep the category in the index.
         return (
             max(0, $this->index->countFeeds($did, $folded) - \count($concerned))
-            + $this->writeAll($did, $concerned, $change)
+            + $this->writeAll($did, $concerned, static fn(Subscription $subscription): Categories => $change(
+                $subscription,
+                $spellings,
+            ))
         );
     }
 

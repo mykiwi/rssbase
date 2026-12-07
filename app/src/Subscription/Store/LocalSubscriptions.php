@@ -42,14 +42,15 @@ final readonly class LocalSubscriptions implements SubscriptionStore
         });
     }
 
+    /**
+     * A subscription that RssBase no longer keeps stays gone: another tab unsubscribed from it.
+     */
     public function replace(array $subscriptions): void
     {
         $did = $this->did();
         $this->connection->transactional(function () use ($did, $subscriptions): void {
             foreach ($subscriptions as $subscription) {
-                if (!$this->repository->replace($did, $subscription)) {
-                    throw new \RuntimeException(\sprintf('RssBase keeps no subscription "%s".', $subscription->key()));
-                }
+                $this->repository->replace($did, $subscription);
             }
         });
     }

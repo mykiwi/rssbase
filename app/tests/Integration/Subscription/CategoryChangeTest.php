@@ -41,7 +41,7 @@ final class CategoryChangeTest extends KernelTestCase
         self::put(Place::Repository, 'd', ['News']);
         self::index();
 
-        static::assertSame(0, self::service(CategoryChange::class)->rename('Sprot', 'Sport'));
+        static::assertSame(0, self::service(CategoryChange::class)->rename('Sprot', 'SPORT'));
 
         static::assertSame(
             ['a' => ['News', 'Sport'], 'b' => ['Sport'], 'c' => ['Sport'], 'd' => ['News']],

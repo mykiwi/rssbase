@@ -31,4 +31,25 @@ final class CategorySpellings
 
         return $spellings;
     }
+
+    /**
+     * The name that an account gives a category: a name that one of its categories has, whatever its case, takes
+     * that spelling.
+     *
+     * @param array<array-key, string> $spellings as of() gives them
+     */
+    public static function spell(array $spellings, string $name): string
+    {
+        return $spellings[CategoryName::fold($name)] ?? $name;
+    }
+
+    /**
+     * The new name of a renamed category: a new case of the same category stays as typed.
+     *
+     * @param array<array-key, string> $spellings as of() gives them
+     */
+    public static function renamed(array $spellings, string $from, string $to): string
+    {
+        return CategoryName::fold($to) === CategoryName::fold($from) ? $to : self::spell($spellings, $to);
+    }
 }

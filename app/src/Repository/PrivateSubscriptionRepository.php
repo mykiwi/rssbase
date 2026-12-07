@@ -103,12 +103,9 @@ final class PrivateSubscriptionRepository extends ServiceEntityRepository
             );
     }
 
-    /**
-     * @return bool false when the account holds no subscription under its key
-     */
-    public function replace(Did $did, Subscription $subscription): bool
+    public function replace(Did $did, Subscription $subscription): void
     {
-        return 1 === $this
+        $this
             ->getEntityManager()
             ->getConnection()
             ->executeStatement(

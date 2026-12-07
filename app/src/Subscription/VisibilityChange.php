@@ -144,6 +144,13 @@ final readonly class VisibilityChange
     private function write(Subscription $subscription, Place $place): void
     {
         $store = $this->stores->of($place);
+        // A copy that a change stopped half way left there takes the title and the categories of this one.
+        if ([$subscription->key()] === $subscription->copies->keysIn($place)) {
+            $store->replace([$subscription->in($place)]);
+
+            return;
+        }
+
         if ([] !== $subscription->copies->keysIn($place) || $store->has($subscription->key())) {
             return;
         }

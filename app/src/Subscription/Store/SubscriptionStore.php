@@ -39,7 +39,7 @@ interface SubscriptionStore
     public function add(array $subscriptions): void;
 
     /**
-     * Writes the subscriptions again under their keys, in one batch, all of them or none: a key that the place does not
+     * Writes the subscriptions again under their keys, in one batch, all of them or none: a key that a PDS does not
      * hold fails the batch.
      *
      * @param non-empty-list<Subscription> $subscriptions
