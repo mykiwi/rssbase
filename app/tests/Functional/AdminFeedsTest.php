@@ -150,6 +150,11 @@ final class AdminFeedsTest extends WebTestCase
         self::assertSelectorCount(expectedCount: 1, selector: '[data-test="failing-feed"]');
         self::assertSelectorTextSame('[data-test="failing-feed-title"]', text: 'https://feed51.fake.test/feed.xml');
         self::assertSelectorNotExists('[data-test="feeds-next"]');
+
+        $this->client->request('GET', uri: '/admin/feeds?page=' . \PHP_INT_MAX);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-test="failing-feed"]');
     }
 
     public function testAnAdministratorReadsTheHistoryOfAFeedThatTheyDoNotFollow(): void

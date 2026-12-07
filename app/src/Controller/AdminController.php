@@ -92,7 +92,8 @@ final class AdminController extends AbstractController
     #[Route('/feeds', name: 'admin_feeds', methods: ['GET'])]
     public function feeds(FailingFeedList $list, #[MapQueryParameter] int $page = 1): Response
     {
-        $page = max(1, $page);
+        // Bounded: the offset of a page beyond the last one would overflow an integer.
+        $page = min(max(1, $page), intdiv(\PHP_INT_MAX, self::FEEDS_PER_PAGE));
         $readerSince = $this->clock->now()->modify(\sprintf('-%d days', RefreshDueFeedsHandler::ABSENCE_DAYS));
         // One more than a page: whether a next page exists.
         $feeds = $list->page($readerSince, ($page - 1) * self::FEEDS_PER_PAGE, self::FEEDS_PER_PAGE + 1);
