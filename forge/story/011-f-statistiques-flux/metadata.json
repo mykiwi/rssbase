@@ -17,6 +17,11 @@
       "date": "2026-12-07",
       "type": "Planification",
       "description": "Plan en 7 étapes : compteurs feed_day et feed_section tenus dans record(), remplis par la migration, Live Component FeedStatistics, grille ARIA ; jours en UTC, pitch à réaligner (règle 4)."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Implémentation",
+      "description": "7 étapes livrées, QA verte (809 tests, 22 e2e, Igor 0). Écarts : feed_id en colonne simple (index unique qui couvre la clé étrangère) ; SectionCounts, ActivityLevels, CalendarDay, Section en plus (partage entre remplissage et écriture, limites de Mago) ; record() reçoit les lignes de findKnown et FeedStatisticsRepository compare les adresses (complexité d'ArticleRecorder) ; tests fonctionnels et unitaires scindés (limites de Mago) ; partiels Twig et cases stylées par app.css (bloc de 158 à 65 Ko, 4,9 Ko compressé) ; date hors du plural ICU (PHP intl l'écrit sinon dans le fuseau TZ) ; débits arrondis avant ICU (0,05 écrit 0,0) ; un site sans rubrique ne se déplie pas ; années proposées = années avec des articles ; calendrier ouvert sur les semaines récentes par dir=rtl, sans JS ; migration mesurée à 3,6 s pour 255 000 articles."
     }
   ]
 }

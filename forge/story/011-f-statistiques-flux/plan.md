@@ -153,43 +153,43 @@ Unicité `uniq_feed_section (feed_id, site, path)`. Chaque article compte dans l
 
 ## Ordre d'exécution
 
-1. [ ] **Découpage d'une adresse**
+1. [x] **Découpage d'une adresse**
    - Objectif : `ArticleSections` donne le site et les préfixes d'une adresse selon les règles 15 à 19 du pitch, et `LinkedSite` partage la règle du « www. ».
    - Fichiers : `ArticleSections.php`, `LinkedSite.php`, `ArticleSectionsTest.php`.
    - Vérification : `castor qa:phpunit` sur les tests unitaires, Mago.
    - Commitable seule : oui.
 
-2. [ ] **Tables, migration et remplissage**
+2. [x] **Tables, migration et remplissage**
    - Objectif : `feed_day` et `feed_section` existent et sont remplies depuis les articles déjà gardés.
    - Fichiers : `FeedDay.php`, `FeedSection.php`, `StatisticsRebuild.php`, la migration générée par `make:migration` puis complétée d'un `postUp()`.
    - Vérification : `doctrine:migrations:migrate` sur la base de dev, `doctrine:schema:validate`, comptes égaux à ceux d'un `GROUP BY` sur `article`.
    - Commitable seule : oui.
 
-3. [ ] **Compteurs tenus à l'écriture**
+3. [x] **Compteurs tenus à l'écriture**
    - Objectif : chaque lecture tient les compteurs dans sa transaction, l'adresse changée comprise, et l'effacement d'un flux oublié les efface.
    - Fichiers : `FeedStatisticsRepository.php` (écriture), `ArticleRepository.php`, `ArticleRecorder.php`, `FeedRepository.php`, `AddsArticles.php`, `FeedStatisticsRepositoryTest.php`.
    - Vérification : tests d'intégration, dont l'égalité avec `StatisticsRebuild`, et la suite `default` entière (`AddsArticles` est partagé).
    - Commitable seule : oui.
 
-4. [ ] **Lecture et modèles de vue**
+4. [x] **Lecture et modèles de vue**
    - Objectif : résumé, seuils, années, calendrier et arbre construits à partir des compteurs.
    - Fichiers : `FeedStatisticsRepository.php` (lecture), `FeedStatistics.php`, `ActivityCalendar.php`, `SectionTree.php`, leurs tests unitaires.
    - Vérification : tests unitaires, EXPLAIN des deux lectures sur des données représentatives.
    - Commitable seule : oui.
 
-5. [ ] **Composant et page d'un flux**
+5. [x] **Composant et page d'un flux**
    - Objectif : le bloc s'affiche sur `/feeds/{key}` seulement, replié, avec l'année au choix, en français et en anglais.
    - Fichiers : `Twig/Components/FeedStatistics.php`, `FeedStatistics.html.twig`, `ArticleList.html.twig`, les deux catalogues, `FeedStatisticsTest.php`.
    - Vérification : tests fonctionnels, `lint:twig`, contrôle des traductions de `castor qa`, captures d'écran large et téléphone (mémoire du projet : montrer les changements visuels).
    - Commitable seule : oui.
 
-6. [ ] **Grille au clavier et ligne du jour**
+6. [x] **Grille au clavier et ligne du jour**
    - Objectif : une tabulation entre dans la grille, les flèches vont de jour en jour, et la ligne du jour suit le survol, le toucher et le focus.
    - Fichiers : `activity_grid_controller.js`, `FeedStatistics.html.twig`, `FeedStatisticsBrowserTest.php`.
    - Vérification : `castor qa:e2e`, essai au lecteur d'écran sur la grille.
    - Commitable seule : oui.
 
-7. [ ] **Documentation et QA finale**
+7. [x] **Documentation et QA finale**
    - Objectif : glossaire et `AGENTS.md` à jour, QA complète verte, mesures consignées.
    - Fichiers : `forge/glossaire.md`, `AGENTS.md`.
    - Vérification : `nix develop -c castor qa`, `castor qa:igor`, `castor qa --coverage-since=main`, EXPLAIN et poids HTML du bloc consignés dans le changelog de la story.
