@@ -23,6 +23,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-12-03 | Éditer | C3.4, C3.5, `curseur-lecture`, `favoris`, P4, règles transverses, notes | L'état de lecture devient une marque par article gardée chez RssBase, sans curseur ni écriture dans le compte, après l'édition de la vision ; cadrage de la story 008-f-marquer-lu |
 | 2026-12-03 | Enrichir | C3.6, C3.7, `recherche-articles` | Historique des articles lus porté par `curseur-lecture` ; recherche à la Miniflux sortie de la story 008-f-marquer-lu en ligne V2 propre |
 | 2026-12-07 | Enrichir | C2.8, C2.9, `modifier-abonnement-categories`, P3, P4, P5 | Modifier un abonnement (titre, adresse, visibilité) et ranger ses flux par catégories, cadrés et livrés hors du backlog par la story, sync post-livraison de la story 010-f-modifier-abonnement-categories |
+| 2026-12-07 | Enrichir | C2.10, `statistiques-flux`, P5 | Rythme de publication et rubriques d'un flux sur sa page, cadrés et livrés hors du backlog par la story, sync post-livraison de la story 011-f-statistiques-flux |
 
 ## Domaines fonctionnels
 
@@ -59,6 +60,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - **C2.7** — Un utilisateur dont le fournisseur n'a pas les spaces peut garder des abonnements privés chez RssBase, les exporter, et les retrouver dans son compte dès que son fournisseur le permet.
 - **C2.8** — Un utilisateur peut modifier un abonnement : son titre, et son adresse sans perdre les articles de l'ancienne.
 - **C2.9** — Un utilisateur peut ranger ses abonnements dans des catégories, gardées dans son compte, lire ses articles non lus catégorie par catégorie, et renommer ou supprimer une catégorie ; les dossiers d'un fichier OPML importé peuvent en devenir.
+- **C2.10** — Un utilisateur peut voir sur la page d'un flux combien d'articles il publie par jour, jour par jour dans un calendrier d'activité, et dans quelles rubriques, tirées des adresses de ses articles.
 
 ### D3 — Lecture
 
@@ -119,7 +121,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 
 - **Acteur** : utilisateur connecté.
 - **Déclencheur** : découverte d'un flux, ou flux devenu sans intérêt.
-- **Étapes** : C2.1 → C2.5 (C2.7 si le fournisseur n'a pas les spaces) → C2.8 → C2.9 → C2.4.
+- **Étapes** : C2.1 → C2.5 (C2.7 si le fournisseur n'a pas les spaces) → C2.8 → C2.9 → C2.10 → C2.4.
 - **État final** : la liste d'abonnements est à jour, chaque flux avec la visibilité voulue.
 - **Fréquence** : quelques fois par mois.
 
@@ -178,7 +180,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Story `005-f-lecture-chronologique` · **livrée**
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
 
-### V2 — Court terme post-lancement · `4/8 livrées`
+### V2 — Court terme post-lancement · `5/9 livrées`
 
 - [x] `curseur-lecture` — Permettre à un utilisateur de ne voir que ses articles non lus, de marquer lue une page ou un article, et de retrouver ses lectures dans un historique, pour reprendre là où il s'est arrêté.
   - Story `008-f-marquer-lu` · **livrée**
@@ -201,9 +203,12 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [ ] `recherche-articles` — Permettre à un utilisateur de chercher un article parmi ceux de ses flux, lus ou non, pour retrouver ce qu'il a lu ou laissé passer.
   - Pas encore cadrée
   - C3.7 · P4 · dép. `lecture-chronologique` · Vision : horizon 3-6 mois (remplacer Miniflux au quotidien) / principe 4 (résultats chronologiques)
-- [ ] `modifier-abonnement-categories` — Permettre à un utilisateur de modifier le titre, l'adresse et la visibilité d'un abonnement, et de ranger ses flux par catégories gardées dans son compte, pour entretenir et lire une longue liste de flux.
-  - Story `010-f-modifier-abonnement-categories` · **clôture en cours**
+- [x] `modifier-abonnement-categories` — Permettre à un utilisateur de modifier le titre, l'adresse et la visibilité d'un abonnement, et de ranger ses flux par catégories gardées dans son compte, pour entretenir et lire une longue liste de flux.
+  - Story `010-f-modifier-abonnement-categories` · **livrée**
   - C2.8, C2.9 · P3, P4, P5 · dép. `bascule-public-prive`, `import-opml` · Vision : North Star (catégories dans le PDS) / principe 2 (champs Skyreader) / principe 3
+- [ ] `statistiques-flux` — Permettre à un utilisateur de voir à quel rythme un flux publie et dans quelles rubriques, pour juger la place qu'il prend dans sa lecture et préparer le filtre par rubrique.
+  - Story `011-f-statistiques-flux` · **clôture en cours**
+  - C2.10 · P5 · dép. `lecture-chronologique` · Vision : horizon 3-6 mois (remplacer FreshRSS au quotidien) / principe 4
 
 ### V3 — Long terme · `0/2 livrées`
 
@@ -221,7 +226,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 ### Capacités par horizon
 
 - **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6 (retirée par `bascule-public-prive`), C3.1, C3.2, C3.3 · planifiées : —
-- **V2** — livrées : C1.2, C1.3, C2.2, C2.5, C2.7, C3.4, C3.5, C3.6 · planifiées : C1.4, C2.8, C2.9, C3.7, C4.1, C4.2, C4.3
+- **V2** — livrées : C1.2, C1.3, C2.2, C2.5, C2.7, C2.8, C2.9, C3.4, C3.5, C3.6 · planifiées : C1.4, C2.10, C3.7, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
 ### Capacités non couvertes (à challenger)
@@ -232,9 +237,9 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 
 - **P1** : supporté en MVP par le seul champ handle ; suggestions et confirmation du compte (C1.2, C1.3) livrées en V2 par `connexion-guidee` — **livré**.
 - **P2** : supporté en MVP (C1.4 portée par `connexion-atproto`).
-- **P3** : supporté en V2 : import OPML (C2.2) livré par `import-opml`, après le retrait de C2.6 ; les dossiers du fichier en catégories (C2.9) en clôture avec `modifier-abonnement-categories`.
+- **P3** : supporté en V2 : import OPML (C2.2) livré par `import-opml`, après le retrait de C2.6 ; les dossiers du fichier en catégories (C2.9) livrés par `modifier-abonnement-categories`.
 - **P4** : partiellement supporté : état de lecture et historique (C3.4, C3.5, C3.6) livrés en V2 par `curseur-lecture` ; favoris (C4.1) pas encore.
-- **P5** : supporté en V2 : abonnements privés et bascule de visibilité (C2.5, C2.7) livrés par `bascule-public-prive` ; modification et catégories (C2.8, C2.9) en clôture avec `modifier-abonnement-categories`.
+- **P5** : supporté en V2 : abonnements privés et bascule de visibilité (C2.5, C2.7) livrés par `bascule-public-prive` ; modification et catégories (C2.8, C2.9) livrées par `modifier-abonnement-categories` ; rythme et rubriques d'un flux (C2.10) en clôture avec `statistiques-flux`.
 - **P6** : non supporté avant la V3.
 
 ## Notes pour `/feature-pitch`

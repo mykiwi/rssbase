@@ -52,7 +52,7 @@ Les deux tables sont des données dérivées des articles, recalculables : elles
 | Champ | Type | Nullable | Contrainte |
 |---|---|---|---|
 | `id` | entier, auto (`feed_day_id`) | non | |
-| `feed` | ManyToOne (`Feed`), `feed_id` | non | effacé avec le flux par `eraseForgotten` |
+| `feedId` | entier (`feed_id`), sans relation | non | effacé avec le flux par `eraseForgotten` ; une relation ajouterait un index que `uniq_feed_day` couvre |
 | `day` | date (`day`) | non | jour UTC de `article.published_at` |
 | `articleCount` | entier (`article_count`) | non | > 0, la ligne s'efface à 0 |
 
@@ -65,7 +65,7 @@ Unicité `uniq_feed_day (feed_id, day)`, la cible de l'upsert, qui sert aussi la
 | Champ | Type | Nullable | Contrainte |
 |---|---|---|---|
 | `id` | entier, auto (`feed_section_id`) | non | |
-| `feed` | ManyToOne (`Feed`), `feed_id` | non | effacé avec le flux par `eraseForgotten` |
+| `feedId` | entier (`feed_id`), sans relation | non | effacé avec le flux par `eraseForgotten` ; une relation ajouterait un index que `uniq_feed_section` couvre |
 | `site` | chaîne 253 (`site`) | non | hôte en Unicode sans « www. », `''` pour un article sans adresse web |
 | `path` | chaîne 2048 (`path`) | non | préfixe décodé, `/sport/tennis-de-table/`. `''` compte tous les articles du site |
 | `articleCount` | entier (`article_count`) | non | > 0, la ligne s'efface à 0 |
@@ -80,22 +80,30 @@ Unicité `uniq_feed_section (feed_id, site, path)`. Chaque article compte dans l
 | Fichier | Rôle |
 |---|---|
 | `app/src/Feed/Statistics/ArticleSections.php` | Découpe une adresse d'article en site et en préfixes, selon les règles 15 à 19 du pitch : dernier segment retiré, barre finale, requête et ancre ignorées, arrêt au premier segment fait de chiffres, segments décodés quand le résultat est de l'UTF-8 valide. |
+| `app/src/Feed/Statistics/SectionCounts.php` | Additionne les sites et préfixes d'articles, avec la date du plus ancien : partagé par le remplissage et l'écriture. |
 | `app/src/Feed/Statistics/StatisticsRebuild.php` | Recalcule les compteurs d'un flux, ou de tous, depuis les articles, avec une `Connection` : appelée par le `postUp()` de la migration et par les tests. |
 | `app/src/Entity/FeedDay.php` | Compteur d'articles d'un flux par jour UTC (mapping seul). |
 | `app/src/Entity/FeedSection.php` | Compteur d'articles d'un flux par site et préfixe, avec le premier article (mapping seul). |
 | `app/src/Repository/FeedStatisticsRepository.php` | Incrémente et décrémente les compteurs dans la transaction de `record()`, et lit les jours et les rubriques d'un flux. |
 | `app/src/Feed/Statistics/FeedStatistics.php` | Le résultat lu : résumé (total, premier jour, moyenne), seuils des quatre niveaux (quartiles des jours non vides de tout l'historique), années disponibles. |
+| `app/src/Feed/Statistics/ActivityLevels.php` | Les quatre niveaux d'un jour, par les quartiles des jours du flux. |
+| `app/src/Feed/Statistics/CalendarDay.php` | Un jour du calendrier. |
+| `app/src/Feed/Statistics/Section.php` | Une ligne de l'arbre des rubriques. |
 | `app/src/Feed/Statistics/ActivityCalendar.php` | Les semaines d'une période (12 derniers mois ou une année), chaque case avec son jour, son nombre, son niveau, ou hors période (avant le premier article, après aujourd'hui), et les mois à leurs colonnes. |
 | `app/src/Feed/Statistics/SectionTree.php` | L'arbre des rubriques à partir des lignes de `feed_section` : rubriques d'un seul article retirées, part du flux, débit depuis le premier article (une décimale, « moins de 0,1 » en dessous), tri par nombre puis par nom, « Sans rubrique », niveau du site. |
 | `app/src/Twig/Components/FeedStatistics.php` | Live Component : vérifie que le compte suit le flux, lit ses statistiques, `LiveAction` du choix de l'année. |
-| `app/templates/components/FeedStatistics.html.twig` | Ligne de résumé, `<details>` « Statistiques », sélecteur d'années, grille `role="grid"`, légende « Moins … Plus » et « jours en UTC », ligne du jour, arbre en listes imbriquées. |
+| `app/templates/components/FeedStatistics.html.twig` | Ligne de résumé et `<details>` « Statistiques ». |
+| `app/templates/feeds/_activity_calendar.html.twig` | Sélecteur d'années, grille `role="grid"`, ligne du jour, légende « Moins … Plus », texte « Jours en UTC ». |
+| `app/templates/feeds/_sections.html.twig`, `_section.html.twig` | Arbre des rubriques en listes imbriquées. |
 | `app/assets/controllers/activity_grid_controller.js` | Roving tabindex dans la grille (flèches, Début, Fin), et ligne du jour au survol, au toucher et au focus. |
 | `app/src/Migrations/VersionYYYYMMDDHHMMSS.php` | Générée par `make:migration` pour les deux tables, avec un `postUp()` qui appelle `StatisticsRebuild`. |
 | `app/tests/Unit/Feed/ArticleSectionsTest.php` | Les adresses du pitch (Ouest-France, Le Monde, L'Équipe, blog daté), racine, barre finale, requête, ancre, segments encodés, UTF-8 invalide, adresse non web, « www. ». |
 | `app/tests/Unit/Feed/SectionTreeTest.php` | Rubriques d'un seul article, « Sans rubrique », un et deux sites, part, débit depuis le premier article, débit sous 0,1, ordre à égalité. |
+| `app/tests/Unit/Feed/FeedStatisticsTest.php` | Résumé, niveaux, années, jours d'avant 1991. |
 | `app/tests/Unit/Feed/ActivityCalendarTest.php` | 12 derniers mois et année passée, premier jour de la semaine selon la langue, cases avant le premier article et après aujourd'hui, seuils des niveaux, jours tous égaux. |
 | `app/tests/Integration/Repository/FeedStatisticsRepositoryTest.php` | Compteurs après une lecture qui apporte des articles, une relecture sans arrivée, une adresse changée, un flux oublié effacé, et `StatisticsRebuild` égal aux compteurs tenus. |
 | `app/tests/Functional/FeedStatisticsTest.php` | Bloc sur `/feeds/{key}`, absent avec `?before`, sur « Articles », sur une catégorie et pour un flux sans article. Flux qui ne répond plus. Ancienne adresse non comptée. Choix d'une année. Flux non suivi refusé par le composant. Libellés en anglais. |
+| `app/tests/Functional/FeedStatisticsComponentTest.php` | Choix d'une année, flux non suivi, part sous 1 %, deux comptes, nombres selon la langue. |
 | `app/tests/E2E/FeedStatisticsBrowserTest.php` | « Statistiques » reste ouvert après une étoile, flèches dans la grille et ligne du jour, défilement du seul calendrier à 390 pt ouvert sur les semaines récentes. |
 
 ### Fichiers à modifier
@@ -103,10 +111,11 @@ Unicité `uniq_feed_section (feed_id, site, path)`. Chaque article compte dans l
 | Fichier | Modification |
 |---|---|
 | `app/src/Repository/ArticleRepository.php` | `findKnown()` renvoie aussi `url`. `record()` reçoit les adresses changées et appelle `FeedStatisticsRepository` dans sa transaction, pour les arrivées et pour les adresses changées. |
-| `app/src/Feed/Refresh/ArticleRecorder.php` | Relève les articles connus dont l'adresse change, et les passe à `record()`. |
+| `app/src/Feed/Refresh/ArticleRecorder.php` | Passe à `record()` les articles connus tels que `findKnown()` les donne ; `FeedStatisticsRepository::moveAddresses` y relève les adresses changées. |
 | `app/src/Repository/FeedRepository.php` | `eraseForgotten()` efface aussi `feed_day` et `feed_section` des flux oubliés, avant le flux. |
 | `app/src/Article/LinkedSite.php` | La règle du site sans « www. » devient partagée avec `ArticleSections`, pour un seul endroit qui la dit. |
-| `app/templates/components/ArticleList.html.twig` | Sous le lien `feed-site`, rend `<twig:FeedStatistics :feed="feed" />` quand la liste est celle d'un flux, sans `before` ni `after`. |
+| `app/templates/components/ArticleList.html.twig` | Sous le lien `feed-site`, rend `<twig:FeedStatistics :feed="feed" />` sur la page des articles les plus récents d'un flux (`page.newer` nul). |
+| `app/assets/styles/app.css` | Couleurs des niveaux (`--activity-0` à `4`) et style des cases par `data-level`. |
 | `app/translations/messages+intl-icu.fr.yaml` | Résumé, « Statistiques », « 12 derniers mois », légende, jour d'une case, rubrique, « Sans rubrique », débits. |
 | `app/translations/messages+intl-icu.en.yaml` | Les mêmes en anglais. |
 | `app/tests/Integration/AddsArticles.php` | Après l'insertion directe d'articles, appelle `StatisticsRebuild` pour leur flux, pour que les tests qui l'utilisent voient des compteurs justes. |
@@ -198,13 +207,13 @@ Unicité `uniq_feed_section (feed_id, site, path)`. Chaque article compte dans l
 ## Critères de sortie
 
 - [ ] Après une lecture, `feed_day` et `feed_section` d'un flux sont égaux à ce que `StatisticsRebuild` recalcule depuis ses articles, y compris après un changement d'adresse d'article.
-- [ ] La migration crée les deux tables et les remplit pour tous les articles existants, et `doctrine:schema:validate` passe.
-- [ ] L'affichage du bloc ne lit que `feed_day` et `feed_section` du flux, en deux requêtes par leurs index uniques (EXPLAIN consigné, sur un flux de 55 000 articles).
-- [ ] Le composant ne rend rien pour un flux que le compte ne suit pas.
-- [ ] Les actions de `ArticleList` ne re-rendent pas `FeedStatistics`.
-- [ ] `castor qa` vert (Mago, symfony-lsp, `lint:*`, traductions, suites `default` et `e2e`), sans nouvelle régression.
-- [ ] Audit d'Igor sans nouveau finding.
-- [ ] Glossaire et `AGENTS.md` décrivent les statistiques comme le code les livre.
+- [x] La migration crée les deux tables et les remplit pour tous les articles existants, et `doctrine:schema:validate` passe.
+- [x] L'affichage du bloc ne lit que `feed_day` et `feed_section` du flux, en deux requêtes par leurs index uniques (EXPLAIN consigné, sur un flux de 55 000 articles).
+- [x] Le composant ne rend rien pour un flux que le compte ne suit pas.
+- [x] Les actions de `ArticleList` ne re-rendent pas `FeedStatistics`.
+- [x] `castor qa` vert (Mago, symfony-lsp, `lint:*`, traductions, suites `default` et `e2e`), sans nouvelle régression.
+- [x] Audit d'Igor sans nouveau finding.
+- [x] Glossaire et `AGENTS.md` décrivent les statistiques comme le code les livre.
 
 ## Risques et mitigations
 
@@ -220,5 +229,5 @@ Unicité `uniq_feed_section (feed_id, site, path)`. Chaque article compte dans l
 
 ## Questions ouvertes
 
-- **Poids du calendrier** : 371 cases font environ 55 Ko de HTML, soit environ 6 Ko compressés, dans un `<details>` replié de chaque première page d'un flux. Options : (a) rendu immédiat, (b) chargement au dépliage par un composant enfant en `loading="lazy"`. Recommandé : (a), mesuré à l'étape 5. Passer à (b) au-delà de 10 Ko compressés.
+- **Poids du calendrier** : 371 cases font environ 55 Ko de HTML, soit environ 6 Ko compressés, dans un `<details>` replié de chaque première page d'un flux. Options : (a) rendu immédiat, (b) chargement au dépliage par un composant enfant en `loading="lazy"`. Recommandé : (a), mesuré à l'étape 5. Passer à (b) au-delà de 10 Ko compressés. **Tranché : (a)**, 65 Ko et 4,9 Ko compressés mesurés.
 - **Réalignement du pitch** : la règle 4 dit « en UTC, comme les dates exactes du site », mais la date exacte suit le fuseau du navigateur. L'UTC est retenu pour une autre raison : les compteurs par jour sont tenus d'avance, et la légende le dit. À réaligner par `/forge:sync`.

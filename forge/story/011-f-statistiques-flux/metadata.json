@@ -7,6 +7,7 @@
     "statistiques",
     "abonnements"
   ],
+  "backlog": "statistiques-flux",
   "changelog": [
     {
       "date": "2026-12-07",
@@ -32,6 +33,20 @@
       "date": "2026-12-07",
       "type": "Review",
       "description": "Prêt à commiter sous réserve (arbre d'un agrégateur laissé en l'état) ; 2 bloquants, 2 importants et 6 mineurs corrigés : [BUG] jours d'avant 1991, [A11Y] tabulation après un changement d'année, [BUG] segments datés, [BUG] page « Plus récents », [BUG] part de 0,5 %, [BUG] 29 février, [DOC] date du premier article, [DOC] règles de découpage, [MIGRATION] --dry-run, [TEST] deux comptes."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Sync",
+      "description": "8 écarts réalignés dans le pitch et le plan, 13/14 critères cochés, 2 dettes ouvertes ; ligne de backlog statistiques-flux ajoutée, glossaire aligné."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Livraison",
+      "description": "Story livrée : code, review, report et docs réalignées commités."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-07",
+    "release": null
+  }
 }
