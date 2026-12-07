@@ -104,6 +104,23 @@ final class MovedFeedTest extends KernelTestCase
             ['Later 0', 'Old 2', 'Old 1'],
             self::titles(self::service(UnreadArticleRepository::class)->findLines($this->alice, null, null)),
         );
+
+        // The old address publishes after the move, and the new one publishes an old article again.
+        self::addArticles(self::OLD, count: 1, from: '+1 day', prefix: 'Gone');
+        self::service(Connection::class)
+            ->executeStatement(
+                <<<'SQL'
+                    INSERT INTO article (article_id, feed_id, identity, url, title, published_at, first_seen_at, reading_minutes)
+                    SELECT randomblob(16), (SELECT feed_id FROM feed WHERE url = :new), identity, url, title, published_at,
+                        CURRENT_TIMESTAMP, reading_minutes
+                    FROM article WHERE title = 'Old 2'
+                    SQL,
+                ['new' => self::NEW],
+            );
+        static::assertSame(
+            ['Later 0', 'New 1', 'New 0', 'Old 2', 'Old 1', 'Old 0'],
+            self::titles(self::service(ArticleRepository::class)->findLines($this->alice, $newKey, null, null)),
+        );
     }
 
     public function testAnOldAddressFollowedAgainShowsItsArticlesUnderItself(): void

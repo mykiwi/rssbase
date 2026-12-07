@@ -59,6 +59,73 @@ final class MovedFeedRepository extends ServiceEntityRepository
     }
 
     /**
+     * The condition on "article" of the page of a feed that the account follows. The ids are integers that the
+     * database gave. One feed keeps the page in the order of the index of the feed. An old address shows the articles
+     * seen before the move, and a copy that the new address publishes again, with the same identity, shows once: as the
+     * old article, with its state for the account.
+     *
+     * @return array{string, array<string, string>} the condition, and its parameters
+     */
+    public function articlesOfFeedPage(Did $did, string $feedKey): array
+    {
+        /** @var array<int, ?string> $feeds the moment of the move of each old address, null for the followed feed */
+        $feeds = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllKeyValue(
+                <<<'SQL'
+                    SELECT account_feed.feed_id, NULL FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    JOIN feed ON feed.feed_id = account_feed.feed_id
+                    WHERE account.did = :did AND feed.record_key = :feed
+                    UNION ALL
+                    SELECT moved_feed.from_feed_id, moved_feed.moved_at FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    JOIN feed ON feed.feed_id = account_feed.feed_id
+                    JOIN moved_feed ON moved_feed.account_id = account.account_id
+                        AND moved_feed.to_feed_id = account_feed.feed_id
+                    WHERE account.did = :did AND feed.record_key = :feed
+                    SQL,
+                ['did' => $did->value, 'feed' => $feedKey],
+            );
+        $followed = array_search(null, $feeds, strict: true);
+        $moves = array_filter($feeds, static fn(?string $movedAt): bool => null !== $movedAt);
+
+        return match (true) {
+            false === $followed => ['0 = 1', []],
+            [] === $moves => ["article.feed_id = {$followed}", []],
+            default => self::withOldAddresses($followed, $moves),
+        };
+    }
+
+    /**
+     * @param array<int, string> $moves the moment of the move of each old address, by feed
+     *
+     * @return array{string, array<string, string>}
+     */
+    private static function withOldAddresses(int $followed, array $moves): array
+    {
+        $old = [];
+        $parameters = [];
+        foreach ($moves as $feed => $movedAt) {
+            $old[] = "(%1\$s.feed_id = {$feed} AND %1\$s.first_seen_at <= :moved_{$feed})";
+            $parameters["moved_{$feed}"] = $movedAt;
+        }
+
+        $old = implode(' OR ', $old);
+
+        return [
+            \sprintf(
+                '((article.feed_id = %d AND NOT EXISTS (SELECT 1 FROM article AS copy WHERE copy.identity = article.identity AND (%s))) OR %s)',
+                $followed,
+                \sprintf($old, 'copy'),
+                \sprintf($old, 'article'),
+            ),
+            $parameters,
+        ];
+    }
+
+    /**
      * The account follows these feeds itself: none of them is an old address any longer.
      *
      * @param list<string> $keys
