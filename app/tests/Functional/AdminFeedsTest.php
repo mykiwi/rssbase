@@ -66,6 +66,11 @@ final class AdminFeedsTest extends WebTestCase
         ]);
         self::followInTheIndex(self::DAVE_DID, ['https://forgotten.fake.test/feed.xml' => null]);
 
+        self::connection()
+            ->executeStatement("UPDATE feed SET title = 'Refused', site_url = 'https://refused.fake.test/' WHERE url = ?", [
+                'https://refused.fake.test/feed.xml',
+            ]);
+
         $this->client->request('GET', uri: '/admin/feeds');
 
         self::assertResponseIsSuccessful();
@@ -74,7 +79,7 @@ final class AdminFeedsTest extends WebTestCase
             [
                 ['https://gone.fake.test/feed.xml', 'not found · HTTP 404', '2 readers', 'Never read'],
                 [
-                    'https://refused.fake.test/feed.xml',
+                    'Refused',
                     'unreachable · HTTP 403',
                     '2 readers',
                     'Last read on Dec 1, 2026',
@@ -101,6 +106,10 @@ final class AdminFeedsTest extends WebTestCase
                     $row->filter('[data-test="failing-feed-readers"]')->text(),
                     $row->filter('[data-test="failing-feed-since"]')->text(),
                 ]),
+        );
+        self::assertSelectorTextSame(
+            '[data-test="failing-feed"]:nth-child(2) [data-test="failing-feed-site"]',
+            text: 'https://refused.fake.test/',
         );
         $readerSince = new \DateTimeImmutable('-30 days');
         $counts = self::service(FeedRepository::class)->countReadByState($readerSince);

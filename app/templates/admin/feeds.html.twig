@@ -18,6 +18,9 @@
                             {% if feed.title != feed.url %}
                                 <span class="block truncate text-xs text-muted-foreground">{{ feed.url }}</span>
                             {% endif %}
+                            {% if feed.site_url %}
+                                <span class="block truncate text-xs text-muted-foreground" data-test="failing-feed-site">{{ feed.site_url }}</span>
+                            {% endif %}
                             <span class="block text-xs text-destructive" data-test="failing-feed-cause">
                                 {{- 'subscriptions.failure.reason'|trans({reason: feed.failure.value}) }} · {{ include('admin/_failure_cause.html.twig', {cause: feed.cause}) -}}
                             </span>
