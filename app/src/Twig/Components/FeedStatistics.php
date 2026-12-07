@@ -80,7 +80,11 @@ final class FeedStatistics
             return null;
         }
 
-        return $this->readings ??= ReadingHistory::of($this->readingRepository->days($this->feed), $this->clock->now());
+        return $this->readings ??= ReadingHistory::of(
+            $this->readingRepository->days($this->feed),
+            null !== $this->getFailing(),
+            $this->clock->now(),
+        );
     }
 
     public function getFailing(): ?FailingFeed

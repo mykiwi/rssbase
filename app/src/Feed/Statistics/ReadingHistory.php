@@ -27,12 +27,14 @@ final readonly class ReadingHistory
      * @param non-empty-array<string, list<FeedFailure>> $days     the kinds of the failures of each day with a
      *                                                            reading, by day "2026-12-07", in order
      * @param array<string, int>                         $failures the failed readings of each day with some
+     * @param bool                                       $failing  whether the last reading of the feed failed
      * @param \DateTimeImmutable                         $today    in UTC, at midnight
      */
     private function __construct(
         private array $days,
         private array $failures,
         private ?ActivityLevels $levels,
+        private bool $failing,
         public \DateTimeImmutable $today,
     ) {
         $this->firstDay = self::day(array_key_first($days));
@@ -43,9 +45,13 @@ final readonly class ReadingHistory
      *                                                                                                          feed_reading_day,
      *                                                                                                          in order
      *
+     * @param bool                                                                              $failing whether the last
+     *                                                                                                          reading of the feed
+     *                                                                                                          failed (feed.failure)
+     *
      * @return ?self null for a feed that RssBase never read since it keeps its readings
      */
-    public static function of(array $rows, \DateTimeImmutable $now): ?self
+    public static function of(array $rows, bool $failing, \DateTimeImmutable $now): ?self
     {
         $days = [];
         $failures = [];
@@ -69,6 +75,7 @@ final readonly class ReadingHistory
             $days,
             $failures,
             [] === $failures ? null : ActivityLevels::of(array_values($failures)),
+            $failing,
             $now->setTimezone(new \DateTimeZone(self::UTC))->setTime(0, 0),
         );
     }
@@ -113,7 +120,7 @@ final readonly class ReadingHistory
             : [self::day("{$year}-01-01"), self::day("{$year}-12-31")];
 
         $outages = array_filter(
-            Outage::all($this->days, $this->today->format('Y-m-d')),
+            Outage::all($this->days, $this->today->format('Y-m-d'), $this->failing),
             static fn(Outage $outage): bool => $outage->last >= $from && $outage->first <= $to,
         );
 

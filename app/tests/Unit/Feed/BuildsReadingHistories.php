@@ -15,10 +15,14 @@ trait BuildsReadingHistories
 
     /**
      * @param list<array{day: string, readings: int, unreachable: int, unreadable: int, not_found: int}> $rows
+     * @param bool                                                                              $failing whether the
+     *                                                                                                   last
+     *                                                                                                   reading
+     *                                                                                                   failed
      */
-    private static function history(array $rows): ReadingHistory
+    private static function history(array $rows, bool $failing = false): ReadingHistory
     {
-        return ReadingHistory::of($rows, new \DateTimeImmutable(self::NOW)) ?? throw new \LogicException();
+        return ReadingHistory::of($rows, $failing, new \DateTimeImmutable(self::NOW)) ?? throw new \LogicException();
     }
 
     /**

@@ -117,6 +117,24 @@ final class FeedReadingsTest extends WebTestCase
         self::assertSelectorTextContains('#activity-note', text: 'did not read the feed: see "Readings".');
     }
 
+    public function testAnOutageOfAFeedThatAnswersAgainIsOver(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-07T12:00:00Z'));
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeWeb::feed(self::BLOG, title: 'Blog', items: [['guid' => 'a', 'title' => 'A']]);
+        $this->signInAndFollow();
+        // Failed yesterday and this morning, then read at the sign-in: the last reading succeeded.
+        self::read(self::BLOG, [
+            '2026-12-06' => [FeedFailure::Unreachable],
+            '2026-12-07' => [FeedFailure::Unreachable],
+        ]);
+
+        $this->client->request('GET', self::feedPage(self::BLOG));
+
+        self::assertSelectorNotExists('[data-test="feed-failure"]');
+        self::assertSelectorTextSame('[data-test="outage"]', text: 'From Dec 6, 2026 to Dec 7, 2026 · unreachable');
+    }
+
     public function testAnOlderYearShowsItsReadingsAndOutagesWithThePublicationCalendar(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-12-07T12:00:00Z'));

@@ -20,7 +20,7 @@ final class OutageTest extends TestCase
             self::row('2026-12-04', unreadable: 1),
             self::row('2026-12-05'),
             self::row('2026-12-06', unreachable: 1),
-        ]);
+        ], failing: true);
 
         static::assertSame(
             [
@@ -32,18 +32,23 @@ final class OutageTest extends TestCase
         );
     }
 
-    public function testAnOutageGoesOnUntilADayEndsIt(): void
+    public function testAnOutageGoesOnWhileTheLastReadingFailsAndNoDayEndsIt(): void
     {
-        $failingToday = self::history([
+        $failing = [self::row('2026-12-06', unreachable: 1), self::row('2026-12-07', unreachable: 1)];
+        $readToday = self::history([self::row('2026-12-06', unreachable: 1), self::row('2026-12-07')], failing: true);
+        $unreadSince = self::history([self::row('2026-12-05', unreachable: 1)], failing: true);
+        // A failure at 3:00 then readings that succeed: a failed day, but the feed answers again.
+        $answersAgain = self::history([
             self::row('2026-12-06', unreachable: 1),
-            self::row('2026-12-07', unreachable: 1),
+            self::row('2026-12-07', readings: 9, unreachable: 1),
         ]);
-        $readToday = self::history([self::row('2026-12-06', unreachable: 1), self::row('2026-12-07')]);
-        $unreadSince = self::history([self::row('2026-12-05', unreachable: 1)]);
+        $failedYesterdayOnce = self::history([self::row('2026-12-06', readings: 24, unreachable: 1)]);
 
-        static::assertTrue($failingToday->outages(null, limit: 5)[0]->ongoing);
+        static::assertTrue(self::history($failing, failing: true)->outages(null, limit: 5)[0]->ongoing);
         static::assertFalse($readToday->outages(null, limit: 5)[0]->ongoing);
         static::assertFalse($unreadSince->outages(null, limit: 5)[0]->ongoing);
+        static::assertFalse($answersAgain->outages(null, limit: 5)[0]->ongoing);
+        static::assertFalse($failedYesterdayOnce->outages(null, limit: 5)[0]->ongoing);
     }
 
     public function testTheOutagesOfAPeriodAreTheMostRecentWithADayInIt(): void

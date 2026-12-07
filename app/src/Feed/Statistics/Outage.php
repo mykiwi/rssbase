@@ -23,15 +23,18 @@ final readonly class Outage
     ) {}
 
     /**
-     * An outage goes on while no day ended it: its last day is today, or yesterday while today has no reading yet.
+     * An outage goes on while the last reading of the feed failed and no day ended it: its last day is today, or
+     * yesterday while today has no reading yet. The rows of a day do not say which reading came last: a failure at
+     * 3:00 then readings that succeed leave a failed day, but the outage is over.
      *
-     * @param non-empty-array<string, list<FeedFailure>> $days  the kinds of the failures of each day with a reading,
-     *                                                         by day "2026-12-07", in order
-     * @param string                                     $today "2026-12-07"
+     * @param non-empty-array<string, list<FeedFailure>> $days    the kinds of the failures of each day with a reading,
+     *                                                           by day "2026-12-07", in order
+     * @param string                                     $today   "2026-12-07"
+     * @param bool                                       $failing whether the last reading of the feed failed
      *
      * @return list<self> from the oldest
      */
-    public static function all(array $days, string $today): array
+    public static function all(array $days, string $today, bool $failing): array
     {
         $yesterday = self::day($today)->modify('-1 day')->format('Y-m-d');
         $runs = [];
@@ -63,7 +66,8 @@ final readonly class Outage
                     $run['failures'],
                     strict: true,
                 ))),
-                $run['last'] === $today || $run['last'] === $yesterday && !\array_key_exists($today, $days),
+                $failing
+                && ($run['last'] === $today || $run['last'] === $yesterday && !\array_key_exists($today, $days)),
             ),
             array_filter($runs),
         ));

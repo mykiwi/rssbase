@@ -112,11 +112,12 @@ final class AdminController extends AbstractController
     public function feed(string $key, FeedReadingRepository $readings, Request $request): Response
     {
         $feed = $this->feeds->findOneByKey($key) ?? throw $this->createNotFoundException();
-        $history = ReadingHistory::of($readings->days($key), $this->clock->now());
+        $failing = $readings->findFailing($key);
+        $history = ReadingHistory::of($readings->days($key), null !== $failing, $this->clock->now());
 
         return $this->render('admin/feed.html.twig', [
             'feed' => $feed,
-            'failing' => $readings->findFailing($key),
+            'failing' => $failing,
             'calendar' => $history?->calendar(null, $request->getLocale()),
             'outages' => $history?->outages(null, self::OUTAGES) ?? [],
         ]);

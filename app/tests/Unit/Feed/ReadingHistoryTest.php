@@ -85,7 +85,7 @@ final class ReadingHistoryTest extends TestCase
 
     public function testAFeedWithoutAReadingHasNoHistory(): void
     {
-        static::assertNull(ReadingHistory::of([], new \DateTimeImmutable(self::NOW)));
+        static::assertNull(ReadingHistory::of([], failing: false, now: new \DateTimeImmutable(self::NOW)));
     }
 
     public function testTheCalendarNamesTheDaysBeforeTheHistory(): void
