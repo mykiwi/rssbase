@@ -8,6 +8,7 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
+use App\Feed\FeedCandidate;
 use App\Feed\FeedTitle;
 use App\Subscription\Categories;
 use App\Subscription\CategoryName;
@@ -73,6 +74,21 @@ final readonly class EditForm
                 default => Response::HTTP_UNPROCESSABLE_ENTITY,
             },
         );
+    }
+
+    /**
+     * The feeds of the site of a new address, among which the user chooses: the other changes of the form wait in it.
+     *
+     * @param list<FeedCandidate> $candidates
+     */
+    public function choose(Subscription $subscription, string $typed, array $candidates, Request $request): Response
+    {
+        return new Response($this->twig->render('feeds/edit_choose.html.twig', [
+            'subscription' => $subscription,
+            'typed' => $typed,
+            'candidates' => $candidates,
+            'request' => $request->request->all(),
+        ]));
     }
 
     /**

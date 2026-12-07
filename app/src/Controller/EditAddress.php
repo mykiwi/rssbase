@@ -10,6 +10,7 @@ use App\Feed\Exception\NoFeedFound;
 use App\Feed\Feed;
 use App\Feed\FeedAddress;
 use App\Feed\FeedLocator;
+use App\Repository\AccountFeedRows;
 use App\Security\AtProtoUser;
 use App\Subscription\Edit;
 use App\Subscription\Subscription;
@@ -19,7 +20,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Translation\TranslatableMessage;
-use Twig\Environment;
 
 /**
  * The address of the screen "Edit": the feed of a new address is found as "Subscribe" finds it, with its limit of
@@ -34,7 +34,7 @@ final readonly class EditAddress
         private RateLimiterFactoryInterface $lookups,
         private Security $security,
         private EditForm $form,
-        private Environment $twig,
+        private AccountFeedRows $index,
     ) {}
 
     /**
@@ -61,12 +61,7 @@ final readonly class EditAddress
         }
 
         if (null === $located->feed) {
-            return new Response($this->twig->render('feeds/edit_choose.html.twig', [
-                'subscription' => $subscription,
-                'typed' => $typed,
-                'candidates' => $located->candidates,
-                'request' => $request->request->all(),
-            ]));
+            return $this->form->choose($subscription, $typed, $located->candidates, $request);
         }
 
         return $this->at($request, $subscription, $subscriptions, $edit, $located->feed);
@@ -116,8 +111,15 @@ final readonly class EditAddress
             return $edit;
         }
 
-        foreach ($subscriptions as $followed) {
-            if ($followed->key() === $key) {
+        // The index holds the feeds of the library too, which a session without its access does not read: the
+        // address of a feed followed in private must not go to the repository.
+        $user = $this->security->getUser();
+        $indexed = $user instanceof AtProtoUser ? $this->index->keysOf($user->did) : [];
+        foreach ([
+            ...array_map(static fn(Subscription $followed): string => $followed->key(), $subscriptions),
+            ...$indexed,
+        ] as $followed) {
+            if ($followed === $key) {
                 return $this->form->render(
                     $subscription,
                     $subscriptions,
