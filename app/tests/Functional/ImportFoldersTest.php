@@ -126,6 +126,25 @@ final class ImportFoldersTest extends WebTestCase
         );
     }
 
+    public function testAFileOfFeedsFollowedAlreadyProposesItsFolders(): void
+    {
+        $this->signIn();
+
+        $this->importOpml('<outline text="Sport"><outline text="B" xmlUrl="' . self::B . '"/></outline>');
+
+        static::assertSame(
+            ['Sport 1 feed · anyone can read it: 1 public feed'],
+            $this->client
+                ->getCrawler()
+                ->filter('[data-test="import-folder"]')
+                ->each(
+                    static fn(Crawler $folder): string => (
+                        preg_replace('/\s+/', replacement: ' ', subject: trim($folder->text())) ?? ''
+                    ),
+                ),
+        );
+    }
+
     public function testDecliningForgetsTheFoldersAndWritesNothing(): void
     {
         $proposal = $this->importAndOpenTheProposal();

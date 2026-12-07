@@ -56,7 +56,7 @@ final class ImportController extends AbstractController
         }
 
         return match ($deposit) {
-            Deposit::Reviewed, Deposit::Running => $this->redirectToRoute(
+            Deposit::Reviewed, Deposit::Running, Deposit::FoldersOnly => $this->redirectToRoute(
                 'subscriptions_import',
                 status: Response::HTTP_SEE_OTHER,
             ),

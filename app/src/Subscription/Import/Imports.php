@@ -64,7 +64,14 @@ final readonly class Imports
             static fn(OpmlFeed $feed): bool => !\array_key_exists($feed->address->recordKey(), $followed),
         ));
         if ([] === $feeds) {
-            return Deposit::AllFollowed;
+            if (!array_any($file->feeds, static fn(OpmlFeed $feed): bool => [] !== $feed->folders)) {
+                return Deposit::AllFollowed;
+            }
+
+            // A file imported before RssBase kept the folders: sent again, it proposes them.
+            $this->imports->foldersOnly($did, $file->feeds, $this->clock->now());
+
+            return Deposit::FoldersOnly;
         }
 
         if (\count($feeds) > self::MAX_FEEDS) {

@@ -92,6 +92,32 @@ final class OpmlImportRepository extends ServiceEntityRepository
     }
 
     /**
+     * Replaces the import of the account by an import done, with only the folders of these feeds, which the account
+     * follows already.
+     *
+     * @param list<OpmlFeed> $listed
+     */
+    public function foldersOnly(Did $did, array $listed, \DateTimeImmutable $now): void
+    {
+        $connection = $this->getEntityManager()->getConnection();
+        $connection->transactional(function () use ($connection, $did, $listed, $now): void {
+            $this->remove($did);
+            $connection->executeStatement(<<<'SQL'
+                INSERT INTO opml_import (
+                    account_id, state, created_at, invalid_lines, followed_public, followed_private, kept_locally,
+                    already_followed, failing_keys
+                )
+                SELECT account_id, :state, :now, 0, 0, 0, 0, 0, '[]' FROM account WHERE did = :did
+                SQL, [
+                'state' => ImportState::Done->value,
+                'now' => $now,
+                'did' => $did->value,
+            ], ['now' => Types::DATETIME_IMMUTABLE]);
+            $this->folders->keep((int) $connection->lastInsertId(), $listed);
+        });
+    }
+
+    /**
      * Starts the import that the account reviewed: the ignored lines leave, the others wait for the worker, and the
      * first of them, in the order of the file, go to it.
      *

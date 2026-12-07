@@ -19,6 +19,9 @@ enum Deposit
     case NoFeed;
     case AllFollowed;
 
+    /** The account follows every feed of the file already: its folders wait to become categories. */
+    case FoldersOnly;
+
     /** More new feeds than a review sends back. */
     case TooMany;
 }
