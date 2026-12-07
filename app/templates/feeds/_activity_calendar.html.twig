@@ -2,6 +2,10 @@
    a row for each day of the week. The scroller runs from right to left, and its table from left to right: it opens on
    the most recent weeks without JavaScript, and only the calendar scrolls on a phone. A day is one line of HTML with
    its level: the class activity-days of app.css styles all of them. #}
+{# The ids of the grid and of the line of the day change with the period: the morph of the live component replaces
+   them, rather than keep the tab stops and the text that the controller of the grid set (ExternalMutationTracker of
+   Live Components). #}
+{% set period = year ?? 'last' %}
 <section aria-labelledby="activity-title" class="activity-days" data-controller="activity-grid" data-test="activity">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="activity-title" class="text-sm font-medium">{{ 'statistics.calendar.title'|trans }}</h2>
@@ -21,6 +25,7 @@
 
     <div dir="rtl" class="mt-2 overflow-x-auto pb-1" data-test="activity-scroller">
         <table
+            id="activity-grid-{{ period }}"
             dir="ltr"
             role="grid"
             aria-labelledby="activity-title"
@@ -66,7 +71,7 @@
 
     {# Each day says its number of articles: the line of the day and the legend are for the eyes only. #}
     <div aria-hidden="true" class="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <p class="min-h-4 tabular-nums text-foreground" data-activity-grid-target="line" data-test="activity-line">
+        <p id="activity-line-{{ period }}" class="min-h-4 tabular-nums text-foreground" data-activity-grid-target="line" data-test="activity-line">
             {%- if calendar.lastDay -%}
                 {{ 'statistics.calendar.day'|trans({count: calendar.lastDay.count, date: calendar.lastDay.date}) }}
             {%- endif -%}

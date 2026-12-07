@@ -38,7 +38,8 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
             ->toHaveAttribute('aria-pressed', 'true');
         expect($statistics)->toHaveAttribute('open', '');
 
-        $page->getByText('Statistics', ['exact' => true])->focus();
+        // The years of the feed come before the grid.
+        $page->getByRole('button', ['name' => self::day(-400, 'Y'), 'exact' => true])->focus();
         $page->keyboard()->press('Tab');
         self::expectFocusOn($page, 0);
         expect($page->locator('[data-test="activity-line"]'))->toHaveText('2 articles on ' . self::day(0, 'M j, Y'));
@@ -51,17 +52,37 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
         $page->keyboard()->press('End');
         self::expectFocusOn($page, 0);
         $page->keyboard()->press('Home');
-        expect($page->locator(
-            'td[data-date="'
-            . new \DateTimeImmutable('today -1 year +1 day', new \DateTimeZone('UTC'))->format('Y-m-d')
-            . '"]',
-        ))->toBeFocused();
+        expect($page->locator('td[data-date="' . new \DateTimeImmutable('tomorrow', new \DateTimeZone('UTC'))
+            ->modify('-1 year')
+            ->format('Y-m-d') . '"]'))->toBeFocused();
         // The day that the keyboard left is out of the tab order: a single day of the grid takes the focus.
         expect($page->locator('[data-test="activity-grid"] td[tabindex="0"]'))->toHaveCount(1);
 
         $page->locator('td[data-date="' . self::day(-1) . '"]')->hover();
 
         expect($page->locator('[data-test="activity-line"]'))->toHaveText('3 articles on ' . self::day(-1, 'M j, Y'));
+        self::assertNoBrowserError($page);
+    }
+
+    public function testAfterTheChoiceOfAYearASingleDayOfThatYearTakesTheFocus(): void
+    {
+        $page = $this->openArsTechnica();
+        $year = self::day(-400, 'Y');
+        $page->getByText('Statistics', ['exact' => true])->click();
+        $page->locator('td[data-date="' . self::day(0) . '"]')->focus();
+        $page->keyboard()->press('ArrowLeft');
+        $page->keyboard()->press('ArrowUp');
+
+        $page->getByRole('button', ['name' => $year, 'exact' => true])->click();
+
+        expect($page->locator('[aria-pressed="true"]'))->toHaveText($year);
+        $tabStop = $page->locator('[data-test="activity-grid"] td[tabindex="0"]');
+        expect($tabStop)->toHaveCount(1);
+        expect($tabStop)->toHaveAttribute('data-date', "{$year}-12-31");
+        expect($page->locator('[data-test="activity-line"]'))->toHaveText("No articles on Dec 31, {$year}");
+        $tabStop->focus();
+        $page->keyboard()->press('ArrowLeft');
+        expect($page->locator('td[data-date="' . $year . '-12-24"]'))->toBeFocused();
         self::assertNoBrowserError($page);
     }
 
@@ -95,7 +116,8 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
     }
 
     /**
-     * Alice follows Ars Technica, whose reading at her sign-in brings articles of today, yesterday and 10 days ago.
+     * Alice follows Ars Technica, whose reading at her sign-in brings articles of today, yesterday, 10 days ago, and
+     * 400 days ago: the calendar proposes the year of that one.
      */
     private function openArsTechnica(): PageInterface
     {
@@ -112,10 +134,11 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
             self::item(-1, 'gaming', 'Steam canceled Next Fest leaves indie developers scrambling'),
             self::item(-1, 'tech-policy', 'California to chatbot-weary customers: you can demand a human agent'),
             self::item(-10, 'tech-policy', 'TikTok pushed self-harm videos to fake teen accounts'),
+            self::item(-400, 'science', 'A look back at a year of science'),
         ]);
         $page = $this->signIn();
         $page->goto(self::SITE . '/feeds/' . $key);
-        expect($page->locator('[data-test="statistics-summary"]'))->toContainText('6 articles');
+        expect($page->locator('[data-test="statistics-summary"]'))->toContainText('7 articles');
 
         return $page;
     }
