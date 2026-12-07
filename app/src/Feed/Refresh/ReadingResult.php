@@ -6,20 +6,27 @@ namespace App\Feed\Refresh;
 
 use App\Entity\Feed;
 use App\Feed\ReadingFailure;
+use App\Repository\FeedReadingRepository;
 
 /**
  * What a reading leaves on a feed: its state, then the articles it found. The hourly readings and the opening of an
- * imported feed apply it the same way. Each reading counts in the metric "feed.reading" of Sentry, by its result.
+ * imported feed apply it the same way. Each reading counts in the history of the readings of the feed, and in the
+ * metric "feed.reading" of Sentry, by its result.
  */
 final readonly class ReadingResult
 {
     public function __construct(
         private ArticleRecorder $recorder,
+        private FeedReadingRepository $readings,
     ) {}
 
     public function apply(Feed $feed, Reading|ReadingFailure $reading, \DateTimeImmutable $now): void
     {
         \Sentry\traceMetrics()->count('feed.reading', value: 1, attributes: ['result' => self::result($reading)]);
+        $feedId = $feed->getId();
+        if (null !== $feedId) {
+            $this->readings->countReading($feedId, $reading instanceof ReadingFailure ? $reading->failure : null, $now);
+        }
 
         if ($reading instanceof ReadingFailure) {
             $feed->failed($reading, $now);

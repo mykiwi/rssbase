@@ -28,6 +28,7 @@ trait ResetsTheReading
             'read_article',
             'feed_day',
             'feed_section',
+            'feed_reading_day',
             'shelved_article',
             'account_feed_category',
             'moved_feed',
