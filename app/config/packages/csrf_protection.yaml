@@ -13,4 +13,5 @@ framework:
             - reauthorize
             - import
             - import_start
+            - import_folders
             - admin_sentry

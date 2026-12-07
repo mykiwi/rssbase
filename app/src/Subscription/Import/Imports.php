@@ -71,7 +71,7 @@ final readonly class Imports
             return Deposit::TooMany;
         }
 
-        $this->imports->review($did, $feeds, $file->invalid, $this->clock->now());
+        $this->imports->review($did, $feeds, $file->invalid, $this->clock->now(), $file->feeds);
 
         return Deposit::Reviewed;
     }

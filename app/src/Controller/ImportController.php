@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
+use App\Repository\OpmlImportFolderRepository;
 use App\Subscription\Import\Deposit;
 use App\Subscription\Import\ImportApproval;
 use App\Subscription\Import\Imports;
@@ -71,8 +72,12 @@ final class ImportController extends AbstractController
      * public, or ignore them.
      */
     #[Route('/subscriptions/import', name: 'subscriptions_import', methods: ['GET'])]
-    public function show(Request $request, LibraryAccess $library, ImportReviewPage $review): Response
-    {
+    public function show(
+        Request $request,
+        LibraryAccess $library,
+        ImportReviewPage $review,
+        OpmlImportFolderRepository $folders,
+    ): Response {
         $did = $this->user()->did;
         $asked = ImportApproval::take($request->getSession());
 
@@ -84,9 +89,22 @@ final class ImportController extends AbstractController
                     : null,
             ),
             ImportState::Running => $this->render('subscriptions/import/progress.html.twig'),
-            // Its page summed it up on "Articles" as it ended.
-            ImportState::Done, null => $this->redirectToRoute('subscriptions'),
+            // Its page summed it up on "Articles" as it ended: the folders of its file wait for the choice.
+            ImportState::Done => $this->foldersOrSubscriptions($folders->proposalOf($did)),
+            null => $this->redirectToRoute('subscriptions'),
         };
+    }
+
+    /**
+     * @param list<array{folder: string, feeds: int, public: int}> $proposal
+     */
+    private function foldersOrSubscriptions(array $proposal): Response
+    {
+        return (
+            [] === $proposal
+                ? $this->redirectToRoute('subscriptions')
+                : $this->render('subscriptions/import/folders.html.twig', ['proposal' => $proposal, 'error' => null])
+        );
     }
 
     private function failure(TranslatableMessage $message): Response

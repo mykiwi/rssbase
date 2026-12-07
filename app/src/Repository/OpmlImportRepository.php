@@ -24,6 +24,7 @@ final class OpmlImportRepository extends ServiceEntityRepository
     public function __construct(
         ManagerRegistry $registry,
         private readonly OpmlReviewRepository $lines,
+        private readonly OpmlImportFolderRepository $folders,
     ) {
         parent::__construct($registry, OpmlImport::class);
     }
@@ -64,12 +65,13 @@ final class OpmlImportRepository extends ServiceEntityRepository
      * Replaces the import of the account by the review of these feeds, in one transaction. The caller checks that no
      * import of the account is running: its lines still wait to be written.
      *
-     * @param non-empty-list<OpmlFeed> $feeds
+     * @param non-empty-list<OpmlFeed> $feeds  the feeds of the review
+     * @param list<OpmlFeed>           $listed all the feeds of the file, whose folders the import keeps
      */
-    public function review(Did $did, array $feeds, int $invalid, \DateTimeImmutable $now): void
+    public function review(Did $did, array $feeds, int $invalid, \DateTimeImmutable $now, array $listed = []): void
     {
         $connection = $this->getEntityManager()->getConnection();
-        $connection->transactional(function () use ($connection, $did, $feeds, $invalid, $now): void {
+        $connection->transactional(function () use ($connection, $did, $feeds, $invalid, $now, $listed): void {
             $this->remove($did);
             $connection->executeStatement(<<<'SQL'
                 INSERT INTO opml_import (
@@ -83,7 +85,9 @@ final class OpmlImportRepository extends ServiceEntityRepository
                 'invalid' => $invalid,
                 'did' => $did->value,
             ], ['now' => Types::DATETIME_IMMUTABLE, 'invalid' => Types::INTEGER]);
-            $this->lines->addReview((int) $connection->lastInsertId(), $feeds);
+            $import = (int) $connection->lastInsertId();
+            $this->lines->addReview($import, $feeds);
+            $this->folders->keep($import, $listed);
         });
     }
 
@@ -138,7 +142,8 @@ final class OpmlImportRepository extends ServiceEntityRepository
     }
 
     /**
-     * Removes the reviews created before this date, which their account did not validate, with their lines.
+     * Removes the reviews created before this date, which their account did not validate, with their lines and their
+     * folders.
      */
     public function removeReviewsBefore(\DateTimeImmutable $before): void
     {
@@ -147,7 +152,8 @@ final class OpmlImportRepository extends ServiceEntityRepository
         $parameters = ['review' => ImportState::Review->value, 'before' => $before];
         $types = ['before' => Types::DATETIME_IMMUTABLE];
 
-        $connection->transactional(static function () use ($connection, $abandoned, $parameters, $types): void {
+        $connection->transactional(function () use ($connection, $abandoned, $parameters, $types): void {
+            $this->folders->removeOf($abandoned, $parameters, $types);
             $connection->executeStatement(
                 "DELETE FROM opml_import_line WHERE opml_import_id IN ({$abandoned})",
                 $parameters,
@@ -162,14 +168,15 @@ final class OpmlImportRepository extends ServiceEntityRepository
     }
 
     /**
-     * Removes the import of the account and its lines. SQLite does not enforce the foreign keys here: the lines go
-     * first, explicitly.
+     * Removes the import of the account, its lines and its folders. SQLite does not enforce the foreign keys here: the
+     * lines and the folders go first, explicitly.
      */
     private function remove(Did $did): void
     {
         $connection = $this->getEntityManager()->getConnection();
         $import = 'SELECT opml_import_id FROM opml_import WHERE account_id = (SELECT account_id FROM account WHERE did = :did)';
 
+        $this->folders->removeOf($import, ['did' => $did->value]);
         $connection->executeStatement("DELETE FROM opml_import_line WHERE opml_import_id IN ({$import})", [
             'did' => $did->value,
         ]);

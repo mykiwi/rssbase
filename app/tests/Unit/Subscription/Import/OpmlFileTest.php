@@ -79,14 +79,16 @@ final class OpmlFileTest extends TestCase
         );
     }
 
-    public function testAFeedListedTwiceUnderTwoFormsOfItsAddressIsKeptInItsFirstFolder(): void
+    public function testAFeedListedTwiceUnderTwoFormsOfItsAddressIsKeptInItsFirstFolderWithBothFolders(): void
     {
         $file = self::read(
             '<outline text="First"><outline text="A" xmlUrl="https://a.fake.test/feed.xml"/></outline>'
-            . '<outline text="Second"><outline text="A again" xmlUrl="http://a.fake.test:80/feed.xml/#top"/></outline>',
+            . '<outline text="Second"><outline text="A again" xmlUrl="http://a.fake.test:80/feed.xml/#top"/></outline>'
+            . '<outline text="First"><outline text="A once more" xmlUrl="https://a.fake.test/feed.xml"/></outline>',
         );
 
         static::assertSame([['https://a.fake.test/feed.xml', 'A', 'First']], self::rows($file));
+        static::assertSame(['First', 'Second'], $file->feeds[0]->folders ?? null);
     }
 
     private static function read(string $outlines): OpmlFile

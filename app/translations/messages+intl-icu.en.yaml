@@ -388,6 +388,16 @@ import.progress.back: Back to Subscriptions
 import.error.write_unreachable: Your account doesn’t answer right now. The import goes on as soon as it answers.
 import.error.write_refused: Your provider no longer lets {app_name} save your subscriptions. Approve {app_name} again, then come back to this page.
 
+import.folders.page_title: 'Folders as categories: {app_name}'
+import.folders.title: Keep your folders as categories?
+import.folders.text: Your file sorted your feeds in folders. Check those to keep as categories of the feeds you follow.
+import.folders.legend: Folders of the file
+import.folders.feeds: '{count, plural, one {# feed} other {# feeds}}'
+import.folders.public: '{count, plural, one {anyone can read it: # public feed} other {anyone can read it: # public feeds}}'
+import.folders.private: private
+import.folders.submit: Add these categories
+import.folders.decline: Do not add
+import.summary.folders: Keep the folders of the file as categories
 import.summary.title: Import done
 import.summary.public: '{count, plural, one {# feed followed in public} other {# feeds followed in public}}'
 import.summary.private: '{count, plural, one {# feed followed in private} other {# feeds followed in private}}'

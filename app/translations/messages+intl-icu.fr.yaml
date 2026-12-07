@@ -388,6 +388,16 @@ import.progress.back: Retour aux abonnements
 import.error.write_unreachable: Votre compte ne répond pas pour le moment. L’import reprend dès qu’il répond.
 import.error.write_refused: Votre fournisseur ne permet plus à {app_name} d’enregistrer vos abonnements. Approuvez de nouveau {app_name}, puis revenez sur cette page.
 
+import.folders.page_title: "Dossiers en catégories\u00A0: {app_name}"
+import.folders.title: "Garder vos dossiers comme catégories\u202F?"
+import.folders.text: Votre fichier rangeait vos flux dans des dossiers. Cochez ceux à garder comme catégories des flux que vous suivez.
+import.folders.legend: Dossiers du fichier
+import.folders.feeds: '{count, plural, one {# flux} other {# flux}}'
+import.folders.public: "{count, plural, one {lisible par tout le monde\u00A0: # flux public} other {lisible par tout le monde\u00A0: # flux publics}}"
+import.folders.private: privée
+import.folders.submit: Ajouter ces catégories
+import.folders.decline: Ne pas ajouter
+import.summary.folders: Garder les dossiers du fichier comme catégories
 import.summary.title: Import terminé
 import.summary.public: '{count, plural, one {# flux suivi en public} other {# flux suivis en public}}'
 import.summary.private: '{count, plural, one {# flux suivi en privé} other {# flux suivis en privé}}'

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Subscription;
 
+use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
@@ -42,7 +43,9 @@ final readonly class CategoryChange
      */
     public function rename(string $from, string $to): int
     {
-        return $this->change($from, static fn(Categories $categories): Categories => $categories->renamed($from, $to));
+        return $this->change($from, static fn(
+            Subscription $subscription,
+        ): Categories => $subscription->categories->renamed($from, $to));
     }
 
     /**
@@ -54,11 +57,41 @@ final readonly class CategoryChange
      */
     public function delete(string $name): int
     {
-        return $this->change($name, static fn(Categories $categories): Categories => $categories->without($name));
+        return $this->change($name, static fn(
+            Subscription $subscription,
+        ): Categories => $subscription->categories->without($name));
     }
 
     /**
-     * @param \Closure(Categories): Categories $change
+     * Adds categories to subscriptions, after those that they have, up to 10 for each.
+     *
+     * @param array<string, list<string>> $names the categories to add, by the key of the subscription
+     *
+     * @return int the subscriptions that did not take their categories
+     *
+     * @throws AccountNotFound
+     * @throws ProviderUnreachable
+     * @throws WriteRefused
+     */
+    public function add(array $names): int
+    {
+        $did = $this->session->did() ?? throw new WriteRefused('The session holds no tokens.');
+        $concerned = array_values(array_filter(
+            $this->followed->of($did) ?? throw new ProviderUnreachable('The account does not answer.'),
+            static fn(Subscription $subscription): bool => \array_key_exists($subscription->key(), $names),
+        ));
+
+        return $this->writeAll(
+            $did,
+            $concerned,
+            static fn(Subscription $subscription): Categories => $subscription->categories->with(
+                $names[$subscription->key()] ?? [],
+            ),
+        );
+    }
+
+    /**
+     * @param \Closure(Subscription): Categories $change
      */
     private function change(string $name, \Closure $change): int
     {
@@ -72,9 +105,23 @@ final readonly class CategoryChange
                 strict: true,
             ),
         ));
-        // The feeds of a place that the session may not read keep the category in the index.
-        $left = max(0, $this->index->countFeeds($did, $folded) - \count($concerned));
 
+        // The feeds of a place that the session may not read keep the category in the index.
+        return (
+            max(0, $this->index->countFeeds($did, $folded) - \count($concerned))
+            + $this->writeAll($did, $concerned, $change)
+        );
+    }
+
+    /**
+     * @param list<Subscription>                 $concerned
+     * @param \Closure(Subscription): Categories $change
+     *
+     * @return int the subscriptions that were not written
+     */
+    private function writeAll(Did $did, array $concerned, \Closure $change): int
+    {
+        $left = 0;
         foreach (Place::cases() as $place) {
             $left += $this->write(
                 array_values(array_filter(
@@ -93,8 +140,8 @@ final readonly class CategoryChange
     }
 
     /**
-     * @param list<Subscription>               $subscriptions the subscriptions that live in this place
-     * @param \Closure(Categories): Categories $change
+     * @param list<Subscription>                 $subscriptions the subscriptions that live in this place
+     * @param \Closure(Subscription): Categories $change
      *
      * @return int the subscriptions that were not written
      */
@@ -103,9 +150,14 @@ final readonly class CategoryChange
         $left = 0;
         $batch = [];
         foreach ($subscriptions as $subscription) {
+            $categories = $change($subscription);
+            if ($categories->names() === $subscription->categories->names()) {
+                continue;
+            }
+
             $edit = new Edit(
                 $subscription->customTitle,
-                $change($subscription->categories),
+                $categories,
                 $place->isPrivate() ? Visibility::Private : Visibility::Public,
             );
             if ([$subscription->key()] === $subscription->copies->keysIn($place)) {

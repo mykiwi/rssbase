@@ -20,6 +20,9 @@
                     <li data-test="import-summary-failing">{{ 'import.summary.failing'|trans({count: counts.failing}) }}</li>
                 {% endif %}
             </ul>
+            {% if import_folders_pending() %}
+                <p class="mt-2"><a href="{{ path('subscriptions_import') }}" class="font-medium underline underline-offset-4 pointer-coarse:inline-block pointer-coarse:py-3" data-test="import-summary-folders">{{ 'import.summary.folders'|trans }}</a></p>
+            {% endif %}
         </twig:ui:Alert:Description>
     </twig:ui:Alert>
 {% endfor %}

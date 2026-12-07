@@ -9,7 +9,8 @@ use App\Feed\FeedTitle;
 
 /**
  * The feeds of an OPML file that another reader exported. A feed is an outline with an address, and its folder is the
- * nearest outline around it. A feed listed twice, under any form of its address, is kept once, in its first folder.
+ * nearest outline around it. A feed listed twice, under any form of its address, is kept once: its first folder shows
+ * it in the review, and it keeps all its folders for the categories.
  *
  * @see https://opml.org/spec2.opml
  */
@@ -82,7 +83,12 @@ final readonly class OpmlFile
                 continue;
             }
 
-            $feeds[$address->recordKey()] ??= new OpmlFeed($address, self::titleOf($outline), self::folderOf($outline));
+            $folder = self::folderOf($outline);
+            $feeds[$address->recordKey()] = ($feeds[$address->recordKey()] ?? new OpmlFeed(
+                $address,
+                self::titleOf($outline),
+                $folder,
+            ))->in($folder);
         }
 
         return new self(array_values($feeds), $invalid);

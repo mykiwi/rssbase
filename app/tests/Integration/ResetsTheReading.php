@@ -33,6 +33,7 @@ trait ResetsTheReading
             'article',
             'feed',
             'private_subscription',
+            'opml_import_folder',
             'opml_import_line',
             'opml_import',
         ] as $table) {
@@ -63,7 +64,7 @@ trait ResetsTheReading
 
         $connection = self::getContainer()->get(Connection::class);
         static::assertInstanceOf(Connection::class, $connection);
-        foreach (['private_subscription', 'opml_import_line', 'opml_import'] as $table) {
+        foreach (['private_subscription', 'opml_import_folder', 'opml_import_line', 'opml_import'] as $table) {
             $connection->executeStatement("DELETE FROM {$table}");
         }
     }
