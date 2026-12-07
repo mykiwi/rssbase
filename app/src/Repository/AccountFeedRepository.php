@@ -27,6 +27,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
         private readonly FeedRepository $feeds,
         private readonly UnreadArticleRepository $unread,
         private readonly AccountFeedRows $rows,
+        private readonly AccountFeedCategoryRepository $categories,
     ) {
         parent::__construct($registry, AccountFeed::class);
     }
@@ -35,7 +36,8 @@ final class AccountFeedRepository extends ServiceEntityRepository
      * Makes the index of the account match its subscriptions, in one transaction: the feeds that RssBase does not
      * know yet are added, due now, and the feeds that the account left are removed from its index. Only the places that
      * were read may lose a feed: a session that may not read the library keeps its feeds in the index. A feed followed
-     * in private is marked, so that it is erased once nobody follows it. A feed that enters the index brings its most
+     * in private is marked, so that it is erased once nobody follows it. The title and the categories of each feed are
+     * those of its subscription. A feed that enters the index brings its most
      * recent articles unread (UnreadArticleRepository::addRecentOf). A visit that changes nothing writes nothing.
      *
      * @param list<Subscription>    $subscriptions
@@ -55,6 +57,8 @@ final class AccountFeedRepository extends ServiceEntityRepository
             ['did' => $did->value],
         );
 
+        $categories = $this->categories->namesOf($did);
+
         $followed = [];
         foreach ($subscriptions as $subscription) {
             $followed[$subscription->key()] = $subscription;
@@ -64,8 +68,9 @@ final class AccountFeedRepository extends ServiceEntityRepository
             $followed,
             static fn(Subscription $subscription): bool => (
                 !\array_key_exists($subscription->key(), $indexed)
-                || $indexed[$subscription->key()]['title'] !== $subscription->title
+                || $indexed[$subscription->key()]['title'] !== $subscription->chosenTitle()
                 || $indexed[$subscription->key()]['place'] !== $subscription->copies->place()->value
+                || ($categories[$subscription->key()] ?? []) !== $subscription->categories->names()
             ),
         );
         $readPlaces = array_map(static fn(Place $place): string => $place->value, $read);
@@ -89,6 +94,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
             $this->unread->addRecentOf($did, array_map(strval(...), array_keys($entering)));
 
             if ([] !== $left) {
+                $this->categories->remove($did, $left);
                 $connection->executeStatement(<<<'SQL'
                     DELETE FROM account_feed
                     WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
@@ -103,6 +109,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
      */
     public function forgetLibrary(Did $did): void
     {
+        $this->categories->removePlace($did, Place::Space);
         $this
             ->getEntityManager()
             ->getConnection()
@@ -212,6 +219,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
      */
     public function removeAbsentSince(\DateTimeImmutable $since): void
     {
+        $this->categories->removeAbsentSince($since);
         $this
             ->getEntityManager()
             ->getConnection()

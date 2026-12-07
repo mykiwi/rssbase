@@ -18,10 +18,12 @@ final readonly class AccountFeedRows
     public function __construct(
         private Connection $connection,
         private FeedRepository $feeds,
+        private AccountFeedCategoryRepository $categories,
     ) {}
 
     /**
-     * Writes the rows of the changed subscriptions, and marks the feeds that one of them follows in private.
+     * Writes the rows of the changed subscriptions with their categories, and marks the feeds that one of them follows
+     * in private.
      *
      * @param array<string, Subscription> $changed by the key of the feed
      */
@@ -30,7 +32,12 @@ final readonly class AccountFeedRows
         foreach (array_chunk($changed, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
             $values = [];
             foreach ($chunk as $subscription) {
-                array_push($values, $subscription->key(), $subscription->title, $subscription->copies->place()->value);
+                array_push(
+                    $values,
+                    $subscription->key(),
+                    $subscription->chosenTitle(),
+                    $subscription->copies->place()->value,
+                );
             }
 
             // The WHERE ends the SELECT: without it, SQLite would read ON CONFLICT as the constraint of a join.
@@ -49,6 +56,7 @@ final readonly class AccountFeedRows
             );
         }
 
+        $this->categories->write($did, $changed);
         $private = array_keys(array_filter($changed, static fn(Subscription $subscription): bool => $subscription
             ->copies
             ->place()
