@@ -18,6 +18,11 @@
       "date": "2026-12-07",
       "type": "Planification",
       "description": "Plan en 6 étapes : cause précise sur feed.failure_cause, table feed_reading_day tenue dans ReadingResult, bloc Lectures dans FeedStatistics, pages admin ; pitch à réaligner (règles 6 et 21)."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Implémentation",
+      "description": "6 étapes livrées, QA verte (860 tests, 24 e2e, Igor 0, couverture du diff 243/279). Écarts : ReadingFailure dans App\\Feed et Feed::failed(ReadingFailure) (l'entité le reçoit) ; findFailing dans FeedReadingRepository (FeedRepository au seuil de méthodes de Mago) ; ActivityCalendar générique (CalendarCell, ofYear, lastTwelveMonths) pour les deux grilles ; choix d'année extrait (_periods), une fois au-dessus de la première grille ; Outage::all et OutageTest (complexité, seuil de méthodes) ; grille demandée par l'utilisateur : jour lu sans échec vide, rampe rouge par nombre d'échecs du jour (ActivityLevels), non lu en point, libellé avec le nombre (règles 6 à 8 du pitch à réaligner) ; adresse d'un flux sans titre écrite une fois en admin ; test du flux qui change d'adresse non écrit (lignes par feed_id)."
     }
   ]
 }
