@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "title": "Voir quand et pourquoi la lecture d'un flux échoue",
+  "created": "2026-12-07",
+  "updated": "2026-12-07",
+  "tags": [
+    "statistiques",
+    "crawler",
+    "abonnements"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-07",
+      "type": "Création",
+      "description": "Pitch rédigé : état « Ne répond plus » sur la page d'un flux, bloc « Lectures » (grille lu, échec, non lu, et 5 dernières pannes), liste admin des flux en échec avec la cause précise du dernier échec."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Planification",
+      "description": "Plan en 6 étapes : cause précise sur feed.failure_cause, table feed_reading_day tenue dans ReadingResult, bloc Lectures dans FeedStatistics, pages admin ; pitch à réaligner (règles 6 et 21)."
+    }
+  ]
+}
