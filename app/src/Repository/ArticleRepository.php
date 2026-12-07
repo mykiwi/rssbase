@@ -239,12 +239,14 @@ final class ArticleRepository extends ServiceEntityRepository
             ->fetchAssociative(<<<SQL
                 SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
                     article.author, article.full_state, article.full_requested_at, feed.record_key,
-                    COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url, feed.site_url,
-                    COALESCE(feed.site_url, feed.url) AS feed_site, {$state}, {$shelves}
+                    COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
+                    COALESCE(feed.site_url, feed.url) AS feed_site, origin.record_key AS content_key,
+                    origin.site_url, {$state}, {$shelves}
                 FROM article
                 JOIN account ON account.did = :did
                 JOIN account_feed ON account_feed.account_id = account.account_id AND account_feed.feed_id = {$followed}
                 JOIN feed ON feed.feed_id = account_feed.feed_id
+                JOIN feed AS origin ON origin.feed_id = article.feed_id
                 WHERE article.article_id = :id
                 SQL, ['id' => $id->toBinary(), 'did' => $did->value], ['id' => ParameterType::BINARY]);
 
@@ -252,7 +254,7 @@ final class ArticleRepository extends ServiceEntityRepository
             return null;
         }
 
-        /** @var array{author: ?string, site_url: ?string, full_state: ?string, full_requested_at: ?string} $row */
+        /** @var array{author: ?string, site_url: ?string, content_key: string, full_state: ?string, full_requested_at: ?string} $row */
         return new ReadableArticle(
             self::line($row),
             $row['author'],
@@ -263,6 +265,7 @@ final class ArticleRepository extends ServiceEntityRepository
                     ? null
                     : new \DateTimeImmutable($row['full_requested_at'], new \DateTimeZone('UTC')),
             ),
+            $row['content_key'],
         );
     }
 

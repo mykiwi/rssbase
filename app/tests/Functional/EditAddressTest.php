@@ -13,6 +13,7 @@ use App\Tests\Fake\FakeWeb;
 use App\Tests\Integration\ResetsTheReading;
 use App\Tests\ResetsRateLimiters;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The address of a subscription, changed on the screen "Edit": the subscription moves to the feed of the new address,
@@ -62,6 +63,33 @@ final class EditAddressTest extends WebTestCase
             $records[self::key(self::NEW)]['createdAt'] ?? null,
         ]);
         static::assertSame('My letters', $this->client->followRedirect()->filter('h1[data-test="feed-title"]')->text());
+    }
+
+    public function testAnArticleOfTheOldAddressOpensWithItsContent(): void
+    {
+        FakeWeb::feed(self::OLD, title: 'Letters', items: [[
+            'guid' => 'letter-1',
+            'title' => 'An old letter',
+            'link' => 'https://letters.fake.test/1',
+            'description' => '<p>The content of the old letter</p>',
+        ]]);
+        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(self::OLD), self::VALUE);
+        $this->signIn();
+        $this->client->request('GET', '/feeds');
+
+        $this->save(self::OLD, ['address' => self::NEW]);
+        $page = $this->client->followRedirect();
+        $this->client->click(
+            $page
+                ->filter('[data-test="article-title"]')
+                ->reduce(static fn(Crawler $title): bool => 'An old letter' === $title->text())
+                ->link(),
+        );
+
+        static::assertSame(
+            'The content of the old letter',
+            $this->client->getCrawler()->filter('[data-test="article-content"]')->text(),
+        );
     }
 
     public function testAPublicSubscriptionMovesToItsNewAddressInPrivateAtOnce(): void

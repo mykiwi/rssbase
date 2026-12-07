@@ -64,7 +64,7 @@ final class ArticleReader
             return '';
         }
 
-        $body = $this->bodies->read($readable->line->feed->key, $readable->line->place->id);
+        $body = $this->bodies->read($readable->contentKey, $readable->line->place->id);
 
         return $this->content->html($body->fullContent ?? $body->content, $readable->base());
     }
