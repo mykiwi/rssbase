@@ -47,6 +47,15 @@ final readonly class SpaceSubscriptions implements SubscriptionStore
         ), $subscriptions));
     }
 
+    public function replace(array $subscriptions): void
+    {
+        $this->write(array_map(static fn(Subscription $subscription): Write => Write::update(
+            Subscription::COLLECTION,
+            $subscription->key(),
+            SubscriptionRecord::value($subscription),
+        ), $subscriptions));
+    }
+
     public function remove(array $keys): void
     {
         $this->write(array_map(static fn(string $key): Write => Write::delete(Subscription::COLLECTION, $key), $keys));

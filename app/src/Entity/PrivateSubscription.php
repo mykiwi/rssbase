@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\PrivateSubscriptionRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -40,6 +41,15 @@ class PrivateSubscription
     #[ORM\Column(length: 512, nullable: true)]
     private ?string $title;
 
+    #[ORM\Column(length: 512, nullable: true)]
+    private ?string $customTitle;
+
+    /**
+     * The categories, as a JSON array of their names.
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $tags;
+
     /**
      * RFC 3339, as the record keeps it: the move to the library keeps the exact date.
      */
@@ -74,6 +84,20 @@ class PrivateSubscription
     public function getTitle(): ?string
     {
         return $this->title;
+    }
+
+    public function getCustomTitle(): ?string
+    {
+        return $this->customTitle;
+    }
+
+    /**
+     * @return ?list<string>
+     */
+    public function getTags(): ?array
+    {
+        /** @var ?list<string> */
+        return $this->tags;
     }
 
     public function getCreatedAt(): string

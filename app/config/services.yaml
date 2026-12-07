@@ -12,7 +12,7 @@ parameters:
     # The private subscriptions live in the personal space of the account (lexicons/README.md): RssBase reads its own
     # records there, writes them, and creates the space. The collections are named, so that a provider grants the space
     # without resolving its declaration.
-    app.atproto.scope: 'atproto repo:io.rssbase.feed.subscription space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=delete&manage=create'
+    app.atproto.scope: 'atproto repo:io.rssbase.feed.subscription space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=update&action=delete&manage=create'
     # The providers offered to visitors without an account, an editorial choice. Each issuer lists
     # "create" in the "prompt_values_supported" of its metadata.
     app.atproto.providers:

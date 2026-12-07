@@ -42,6 +42,18 @@ final readonly class LocalSubscriptions implements SubscriptionStore
         });
     }
 
+    public function replace(array $subscriptions): void
+    {
+        $did = $this->did();
+        $this->connection->transactional(function () use ($did, $subscriptions): void {
+            foreach ($subscriptions as $subscription) {
+                if (!$this->repository->replace($did, $subscription)) {
+                    throw new \RuntimeException(\sprintf('RssBase keeps no subscription "%s".', $subscription->key()));
+                }
+            }
+        });
+    }
+
     public function remove(array $keys): void
     {
         $this->repository->remove($this->did(), $keys);

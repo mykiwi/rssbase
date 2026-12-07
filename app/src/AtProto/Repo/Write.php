@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\AtProto\Repo;
 
 /**
- * One operation of com.atproto.repo.applyWrites or com.atproto.space.applyWrites: the creation or the deletion of a
- * record.
+ * One operation of com.atproto.repo.applyWrites or com.atproto.space.applyWrites: the creation, the update or the
+ * deletion of a record.
  *
  * @see https://github.com/bluesky-social/atproto/blob/main/lexicons/com/atproto/repo/applyWrites.json
  * @see https://github.com/bluesky-social/atproto/blob/main/lexicons/com/atproto/space/applyWrites.json
@@ -14,9 +14,11 @@ namespace App\AtProto\Repo;
 final readonly class Write
 {
     /**
-     * @param ?array<string, mixed> $value the record, for a creation
+     * @param 'create'|'update'|'delete' $type
+     * @param ?array<string, mixed>      $value the record, for a creation or an update
      */
     private function __construct(
+        private string $type,
         private string $collection,
         private string $key,
         private ?array $value,
@@ -27,12 +29,22 @@ final readonly class Write
      */
     public static function create(string $collection, string $key, array $value): self
     {
-        return new self($collection, $key, ['$type' => $collection, ...$value]);
+        return new self('create', $collection, $key, ['$type' => $collection, ...$value]);
+    }
+
+    /**
+     * Writes again a record that the place holds: the operation fails when it holds none under this key.
+     *
+     * @param array<string, mixed> $value the record, without its "$type", which is the collection
+     */
+    public static function update(string $collection, string $key, array $value): self
+    {
+        return new self('update', $collection, $key, ['$type' => $collection, ...$value]);
     }
 
     public static function delete(string $collection, string $key): self
     {
-        return new self($collection, $key, value: null);
+        return new self('delete', $collection, $key, value: null);
     }
 
     /**
@@ -42,12 +54,8 @@ final readonly class Write
      */
     public function operation(string $method): array
     {
-        $operation = ['collection' => $this->collection, 'rkey' => $this->key];
+        $operation = ['$type' => "{$method}#{$this->type}", 'collection' => $this->collection, 'rkey' => $this->key];
 
-        return (
-            null === $this->value
-                ? ['$type' => "{$method}#delete", ...$operation]
-                : ['$type' => "{$method}#create", ...$operation, 'value' => $this->value]
-        );
+        return null === $this->value ? $operation : [...$operation, 'value' => $this->value];
     }
 }

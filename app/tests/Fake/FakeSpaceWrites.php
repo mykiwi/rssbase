@@ -33,6 +33,9 @@ final class FakeSpaceWrites
                 case ['com.atproto.space.applyWrites#create', false]:
                     $records[$collection][$key] = $write->object('value')?->all() ?? [];
                     break;
+                case ['com.atproto.space.applyWrites#update', true]:
+                    $records[$collection][$key] = $write->object('value')?->all() ?? [];
+                    break;
                 case ['com.atproto.space.applyWrites#delete', true]:
                     unset($records[$collection][$key]);
                     break;

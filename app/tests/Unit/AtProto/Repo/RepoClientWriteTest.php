@@ -64,23 +64,25 @@ final class RepoClientWriteTest extends TestCase
     public function testTheWritesOfABatchApplyTogether(): void
     {
         $access = $this->signIn();
-        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, self::COLLECTION, key: 'kept', value: [
-            'feedUrl' => 'https://a.test/',
-        ]);
+        foreach (['kept', 'changed'] as $key) {
+            FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, self::COLLECTION, $key, value: [
+                'feedUrl' => 'https://a.test/',
+            ]);
+        }
 
         $this->repo->applyWrites($access, [
             self::create('new'),
+            Write::update(self::COLLECTION, key: 'changed', value: ['feedUrl' => 'https://b.test/']),
             Write::delete(self::COLLECTION, key: 'kept'),
         ]);
 
-        static::assertSame(
-            ['new'],
-            array_keys(FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, self::COLLECTION)),
-        );
+        $records = FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, self::COLLECTION);
+        static::assertSame(['changed', 'new'], array_keys($records));
         static::assertSame(
             ['$type' => self::COLLECTION, 'feedUrl' => 'https://example.com/new.xml'],
-            FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, self::COLLECTION)['new'] ?? null,
+            $records['new'] ?? null,
         );
+        static::assertSame(['$type' => self::COLLECTION, 'feedUrl' => 'https://b.test/'], $records['changed'] ?? null);
     }
 
     public function testABatchWithAFailingWriteLeavesTheRepositoryAsItWas(): void

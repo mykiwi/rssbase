@@ -39,6 +39,19 @@ interface SubscriptionStore
     public function add(array $subscriptions): void;
 
     /**
+     * Writes the subscriptions again under their keys, in one batch, all of them or none: a key that the place does not
+     * hold fails the batch.
+     *
+     * @param non-empty-list<Subscription> $subscriptions
+     *
+     * @throws AccountNotFound
+     * @throws ProviderUnreachable
+     * @throws SpaceRefused
+     * @throws WriteRefused
+     */
+    public function replace(array $subscriptions): void;
+
+    /**
      * @param non-empty-list<string> $keys
      *
      * @throws AccountNotFound

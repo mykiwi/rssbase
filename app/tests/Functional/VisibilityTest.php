@@ -13,6 +13,7 @@ use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSpaces;
 use App\Tests\Integration\ResetsTheReading;
 use App\Tests\ResetsRateLimiters;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
@@ -119,10 +120,17 @@ final class VisibilityTest extends WebTestCase
         static::assertCount(1, $render->filter('[data-test="export"]'));
     }
 
-    public function testASessionWithoutTheAccessIsAskedToApproveAgain(): void
+    /**
+     * A session approved before RssBase asked to update the records of the library is asked again.
+     */
+    #[TestWith(['atproto repo:io.rssbase.feed.subscription'])]
+    #[TestWith([
+        'atproto repo:io.rssbase.feed.subscription space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=delete&manage=create',
+    ])]
+    public function testASessionWithoutTheAccessIsAskedToApproveAgain(string $granted): void
     {
         FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
-        FakeAuthorizationServer::grantOnly('atproto repo:io.rssbase.feed.subscription');
+        FakeAuthorizationServer::grantOnly($granted);
         $this->signIn();
 
         $render = $this->feedList()->call('makePrivate', ['key' => self::key()])->render()->crawler();

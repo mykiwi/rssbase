@@ -15,7 +15,7 @@ final class ScopeTest extends TestCase
 
     private const string ALICE = 'did:plc:alice234567abcdefghijklm';
 
-    private const string SPACE = 'space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=delete&manage=create';
+    private const string SPACE = 'space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=update&action=delete&manage=create';
 
     #[TestWith(['atproto repo:io.rssbase.feed.subscription'])]
     #[TestWith(['atproto repo?collection=io.rssbase.feed.subscription'])]
@@ -63,12 +63,12 @@ final class ScopeTest extends TestCase
 
     #[TestWith([self::SPACE])]
     #[TestWith([
-        'space:io.rssbase.feed.library?authority=did:plc:alice234567abcdefghijklm&collection=io.rssbase.feed.subscription&action=read_self&action=create&action=delete&manage=create',
+        'space:io.rssbase.feed.library?authority=did:plc:alice234567abcdefghijklm&collection=io.rssbase.feed.subscription&action=read_self&action=create&action=update&action=delete&manage=create',
     ])]
     #[TestWith(['space:io.rssbase.feed.library?collection=*&manage=create'])]
     #[TestWith(['space:*?authority=*&collection=*&manage=create&manage=update'])]
     #[TestWith([
-        'space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read&action=create&action=delete space:io.rssbase.feed.library?action=read_self&manage=create',
+        'space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read&action=create&action=update&action=delete space:io.rssbase.feed.library?action=read_self&manage=create',
     ])]
     public function testAGrantOfTheRequestedSpaceAllowsItsUse(string $granted): void
     {
@@ -83,6 +83,9 @@ final class ScopeTest extends TestCase
     #[TestWith(['atproto repo:*'])]
     #[TestWith([
         'atproto space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=delete',
+    ])]
+    #[TestWith([
+        'atproto space:io.rssbase.feed.library?collection=io.rssbase.feed.subscription&action=read_self&action=create&action=delete&manage=create',
     ])]
     #[TestWith([
         'atproto space:io.rssbase.feed.library?collection=io.rssbase.feed.other&action=read_self&action=create&action=delete&manage=create',

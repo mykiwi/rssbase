@@ -62,6 +62,9 @@ final readonly class FakeRepositoryWrites
                 case ['com.atproto.repo.applyWrites#create', false]:
                     $records[$did][$collection][$key] = $write->object('value')?->all() ?? [];
                     break;
+                case ['com.atproto.repo.applyWrites#update', true]:
+                    $records[$did][$collection][$key] = $write->object('value')?->all() ?? [];
+                    break;
                 case ['com.atproto.repo.applyWrites#delete', true]:
                     unset($records[$did][$collection][$key]);
                     break;
