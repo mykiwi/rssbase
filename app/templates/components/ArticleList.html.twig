@@ -93,8 +93,9 @@
         {% if site %}
             <a href="{{ site }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex max-w-full items-center truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11" data-test="feed-site">{{ site|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
         {% endif %}
-        {# On the first page of a feed only: "Older articles" leaves its statistics behind. #}
-        {% if feed and not before and not after %}
+        {# On the page of the newest articles of a feed only, also when "Newer" leads back to it: "Older articles" leaves
+           its statistics behind. #}
+        {% if feed and page.newer is null %}
             <twig:FeedStatistics :feed="feed" />
         {% endif %}
     </header>

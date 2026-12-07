@@ -88,6 +88,9 @@ final class FeedStatisticsTest extends WebTestCase
         static::assertSame('No section 20% 2 articles', $sections->filter('[data-section=""]')->text());
     }
 
+    /**
+     * The first page is the one of the newest articles, also when "Newer" leads back to it.
+     */
     public function testOnlyTheFirstPageOfAFeedShowsItsStatistics(): void
     {
         $this->readOuestFrance();
@@ -96,6 +99,10 @@ final class FeedStatisticsTest extends WebTestCase
         $this->client->request('GET', self::feedPage(self::OUEST_FRANCE) . '?before=' . $cursor->__toString());
         self::assertSelectorNotExists('[data-test="statistics-summary"]');
         self::assertSelectorExists('[data-test="article"]');
+
+        $this->client->request('GET', self::feedPage(self::OUEST_FRANCE) . '?after=' . $cursor->__toString());
+        self::assertSelectorExists('[data-test="statistics-summary"]');
+        self::assertSelectorNotExists('[data-test="newer"]');
 
         $this->client->request('GET', '/feeds');
         self::assertSelectorNotExists('[data-test="statistics-summary"]');
