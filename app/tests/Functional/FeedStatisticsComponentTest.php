@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\GetsServices;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
@@ -80,6 +81,29 @@ final class FeedStatisticsComponentTest extends WebTestCase
         static::assertCount(0, $render->filter('[data-test="section"]'));
     }
 
+    public function testASectionOfLessThanOnePercentSaysSo(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-07 12:00:00'));
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        self::addArticles(self::BLOG, count: 1, from: '2026-12-01 10:00:00');
+        // Of 1,000 articles, 2 in a section, 0.2 %, and 5 in another, 0.5 %, which ICU would round down to 0 %.
+        $connection = self::service(Connection::class);
+        $connection->executeStatement('UPDATE feed_day SET article_count = 1000');
+        $connection->executeStatement("UPDATE feed_section SET article_count = 1000 WHERE path = ''");
+        $connection->executeStatement(<<<'SQL'
+            INSERT INTO feed_section (feed_id, site, path, article_count, first_published_at)
+            SELECT feed_id, 'blog.fake.test', '/a/', 2, '2026-12-01 10:00:00' FROM feed
+            UNION ALL SELECT feed_id, 'blog.fake.test', '/b/', 5, '2026-12-01 10:00:00' FROM feed
+            SQL);
+        $this->signInAndFollow();
+
+        $render = $this->statistics(self::BLOG);
+
+        static::assertSame('/a/ less than 1% 2 articles 0.3 a day', $render->filter('[data-section="/a/"]')->text());
+        static::assertSame('/b/ 1% 5 articles 0.7 a day', $render->filter('[data-section="/b/"]')->text());
+    }
+
     public function testTheNumbersOfTheStatisticsFollowTheLanguageOfTheSite(): void
     {
         $translator = self::service(TranslatorInterface::class);
@@ -105,5 +129,13 @@ final class FeedStatisticsComponentTest extends WebTestCase
             ['count' => 1284],
             locale: 'fr',
         ));
+    }
+
+    private function statistics(string $feed): Crawler
+    {
+        return $this
+            ->createLiveComponent('FeedStatistics', ['feed' => self::feedAddress($feed)->recordKey()], $this->client)
+            ->render()
+            ->crawler();
     }
 }
