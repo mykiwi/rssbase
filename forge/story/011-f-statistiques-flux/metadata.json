@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "title": "Voir à quel rythme un flux publie et dans quelles rubriques",
+  "created": "2026-12-07",
+  "updated": "2026-12-07",
+  "tags": [
+    "statistiques",
+    "abonnements"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-07",
+      "type": "Création",
+      "description": "Pitch rédigé : moyenne par jour sur la page d'un flux, calendrier d'activité façon GitHub, arbre des rubriques tirées des adresses avec part, nombre et débit ; filtre par rubrique laissé à la story suivante."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Planification",
+      "description": "Plan en 7 étapes : compteurs feed_day et feed_section tenus dans record(), remplis par la migration, Live Component FeedStatistics, grille ARIA ; jours en UTC, pitch à réaligner (règle 4)."
+    }
+  ]
+}
