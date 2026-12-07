@@ -13,7 +13,8 @@ final class CategorySpellings
     /**
      * @param list<Subscription> $subscriptions
      *
-     * @return array<string, string> the spelling of each category, by its folded name, in alphabetical order
+     * @return array<array-key, string> the spelling of each category, by its folded name, in alphabetical order: a
+     *                                   numeric name is an integer key
      */
     public static function of(array $subscriptions): array
     {

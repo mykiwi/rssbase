@@ -13,7 +13,7 @@ final class CategoryFunctions
     /**
      * @param list<Subscription> $subscriptions
      *
-     * @return array<string, string> the categories of these subscriptions, by folded name, in alphabetical order
+     * @return array<array-key, string> the categories of these subscriptions, by folded name, in alphabetical order
      */
     #[AsTwigFunction('categories_of')]
     public static function of(array $subscriptions): array
