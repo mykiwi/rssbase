@@ -1,0 +1,10 @@
+{# The tree of the sections of a feed (App\Feed\Statistics\SectionTree): its sites first when its articles come from
+   several. A line that holds others unfolds. #}
+<section aria-labelledby="sections-title" data-test="sections">
+    <h2 id="sections-title" class="text-sm font-medium">{{ 'statistics.sections.title'|trans }}</h2>
+    <ul class="mt-2 space-y-2 text-sm">
+        {% for section in sections %}
+            {{ include('feeds/_section.html.twig') }}
+        {% endfor %}
+    </ul>
+</section>

@@ -1,0 +1,73 @@
+{# The activity calendar of a feed (App\Feed\Statistics\ActivityCalendar): a grid of its days, a column for each week,
+   a row for each day of the week. The scroller runs from right to left, and its table from left to right: it opens on
+   the most recent weeks without JavaScript, and only the calendar scrolls on a phone. A day is one line of HTML with
+   its level: the class activity-days of app.css styles all of them. #}
+<section aria-labelledby="activity-title" class="activity-days" data-test="activity">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="activity-title" class="text-sm font-medium">{{ 'statistics.calendar.title'|trans }}</h2>
+        {% if years is not empty %}
+            {%
+                set pill = 'inline-flex h-7 items-center rounded-full border px-2.5 text-xs whitespace-nowrap tabular-nums hover:bg-muted pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+            %}
+            <div role="group" aria-label="{{ 'statistics.calendar.period'|trans }}" class="flex flex-wrap gap-1.5" data-test="calendar-periods">
+                {% for choice in [null]|merge(years) %}
+                    <button type="button" class="{{ pill }}" aria-pressed="{{ choice == year ? 'true' : 'false' }}" data-action="live#action" data-live-action-param="showYear" {% if choice %}data-live-year-param="{{ choice }}"{% endif %} data-test="calendar-period">
+                        {{- choice ? choice : 'statistics.calendar.last_twelve_months'|trans -}}
+                    </button>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div dir="rtl" class="mt-2 overflow-x-auto pb-1" data-test="activity-scroller">
+        <table dir="ltr" role="grid" aria-labelledby="activity-title" aria-describedby="activity-note" class="w-max border-separate border-spacing-[3px] text-[10px] leading-none text-muted-foreground" data-test="activity-grid">
+            <thead>
+                <tr>
+                    <td></td>
+                    {% for header in calendar.monthHeaders %}
+                        <th scope="col" colspan="{{ header.span }}" class="h-4 p-0 text-start font-normal whitespace-nowrap">
+                            {%- if header.month %}{{ 'statistics.calendar.month'|trans({month: header.month}) }}{% endif -%}
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for weekday in calendar.weekdays %}
+                    {% set row = loop.index0 %}
+                    <tr>
+                        {# As GitHub, the names of Monday, Wednesday and Friday only, which leaves room between them. #}
+                        <th scope="row" class="pe-1.5 text-start font-normal whitespace-nowrap">
+                            <span aria-hidden="true" class="{{ weekday|date('N') in ['1', '3', '5'] ? '' : 'invisible' }}">{{ 'statistics.calendar.weekday'|trans({day: weekday}) }}</span>
+                            <span class="sr-only">{{ 'statistics.calendar.weekday_long'|trans({day: weekday}) }}</span>
+                        </th>
+                        {%- for week in calendar.weeks -%}
+                            {%- set day = week[row] -%}
+                            {%- if day is null -%}
+                                <td></td>
+                            {%- elseif day.beforeTheFeed -%}
+                                <td tabindex="-1" data-level="before" data-date="{{ day.date|date('Y-m-d') }}" aria-label="{{ 'statistics.calendar.before'|trans({date: day.date}) }}"></td>
+                            {%- else -%}
+                                <td tabindex="{{ day is same as(calendar.lastDay) ? 0 : -1 }}" data-level="{{ day.level }}" data-date="{{ day.date|date('Y-m-d') }}" aria-label="{{ 'statistics.calendar.day'|trans({count: day.count, date: day.date}) }}"></td>
+                            {%- endif -%}
+                        {%- endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Each day says its number of articles: the legend only shows how the colors go. #}
+    <div aria-hidden="true" class="mt-1 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {% if calendar.startsBeforeTheFeed %}
+            <span class="inline-flex items-center gap-1"><i data-level="before"></i>{{ 'statistics.calendar.before_legend'|trans }}</span>
+        {% endif %}
+        <span class="inline-flex items-center gap-[3px]">
+            <span class="me-1">{{ 'statistics.calendar.less'|trans }}</span>
+            {%- for level in 0..4 -%}
+                <i data-level="{{ level }}"></i>
+            {%- endfor -%}
+            <span class="ms-1">{{ 'statistics.calendar.more'|trans }}</span>
+        </span>
+    </div>
+    <p id="activity-note" class="mt-2 text-xs text-muted-foreground">{{ 'statistics.calendar.note'|trans }}</p>
+</section>

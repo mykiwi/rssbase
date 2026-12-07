@@ -87,6 +87,11 @@
                 "message": "Mutation detected on an injected dependency ($this->unread). Risk of State Leak in a worker.",
                 "line": 144,
                 "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
+            },
+            {
+                "message": "Mutation detected on an injected dependency ($this->statistics). Risk of State Leak in a worker.",
+                "line": 138,
+                "reason": "A write of the counters of the statistics of a feed to SQLite, in the transaction of the articles: the repository keeps no state between calls."
             }
         ],
         "src/Subscription/AddressChange.php": [

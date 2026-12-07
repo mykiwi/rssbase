@@ -122,12 +122,15 @@ final class FeedStatisticsRepository extends ServiceEntityRepository
         return $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAllKeyValue(<<<'SQL'
-                SELECT feed_day.day, feed_day.article_count FROM feed
-                JOIN feed_day ON feed_day.feed_id = feed.feed_id
-                WHERE feed.record_key = :key
-                ORDER BY feed_day.day
-                SQL, ['key' => $feedKey]);
+            ->fetchAllKeyValue(
+                <<<'SQL'
+                    SELECT feed_day.day, feed_day.article_count FROM feed
+                    JOIN feed_day ON feed_day.feed_id = feed.feed_id
+                    WHERE feed.record_key = :key
+                    ORDER BY feed_day.day
+                    SQL,
+                ['key' => $feedKey],
+            );
     }
 
     /**
@@ -139,13 +142,16 @@ final class FeedStatisticsRepository extends ServiceEntityRepository
         return $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAllAssociative(<<<'SQL'
-                SELECT feed_section.site, feed_section.path, feed_section.article_count AS count,
-                    feed_section.first_published_at AS first
-                FROM feed
-                JOIN feed_section ON feed_section.feed_id = feed.feed_id
-                WHERE feed.record_key = :key
-                SQL, ['key' => $feedKey]);
+            ->fetchAllAssociative(
+                <<<'SQL'
+                    SELECT feed_section.site, feed_section.path, feed_section.article_count AS count,
+                        feed_section.first_published_at AS first
+                    FROM feed
+                    JOIN feed_section ON feed_section.feed_id = feed.feed_id
+                    WHERE feed.record_key = :key
+                    SQL,
+                ['key' => $feedKey],
+            );
     }
 
     private static function addSections(Connection $connection, int $feedId, SectionCounts $counts): void

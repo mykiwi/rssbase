@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\GetsServices;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+
+/**
+ * The live component of the statistics of a feed: the choice of a year, a feed that the account does not follow, and
+ * the numbers in the language of the site.
+ */
+final class FeedStatisticsComponentTest extends WebTestCase
+{
+    use ClockSensitiveTrait;
+    use GetsServices;
+    use InteractsWithLiveComponents;
+    use SignsInToRead;
+
+    public function testAYearOfAnOlderFeedShowsItsCalendarAndStatisticsStayOpen(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-07 12:00:00'));
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        self::addArticles(self::BLOG, count: 3, from: '2025-03-04 10:00:00');
+        self::addArticles(self::BLOG, count: 1, from: '2026-12-06 10:00:00');
+        $this->signInAndFollow();
+        $statistics = $this->createLiveComponent(
+            'FeedStatistics',
+            ['feed' => self::feedAddress(self::BLOG)->recordKey()],
+            $this->client,
+        );
+        static::assertSame(
+            ['Last 12 months', '2026', '2025'],
+            $statistics
+                ->render()
+                ->crawler()
+                ->filter('[data-test="calendar-period"]')
+                ->each(static fn(Crawler $period): string => $period->text()),
+        );
+
+        $render = $statistics->call('showYear', ['year' => 2025])->render()->crawler();
+
+        static::assertNotNull($render->filter('[data-test="statistics"]')->attr('open'));
+        static::assertSame('2025', $render->filter('[aria-pressed="true"]')->text());
+        static::assertCount(365, $render->filter('td[data-date]'));
+        static::assertSame(
+            '3 articles on Mar 4, 2025',
+            $render->filter('[data-date="2025-03-04"]')->attr('aria-label'),
+        );
+
+        $render = $statistics->call('showYear', ['year' => 1999])->render()->crawler();
+
+        static::assertSame('Last 12 months', $render->filter('[aria-pressed="true"]')->text());
+    }
+
+    public function testTheStatisticsOfAFeedThatTheAccountDoesNotFollowStayHidden(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-07 12:00:00'));
+        FakeAtProtoNetwork::makeUnreachable('other.fake.test');
+        self::addArticles('https://other.fake.test/feed.xml', count: 2, from: '2026-12-06 10:00:00');
+        $this->signInAndFollow();
+
+        $render = $this
+            ->createLiveComponent(
+                'FeedStatistics',
+                ['feed' => self::feedAddress('https://other.fake.test/feed.xml')->recordKey()],
+                $this->client,
+            )
+            ->render()
+            ->crawler();
+
+        static::assertCount(0, $render->filter('[data-test="statistics-summary"]'));
+        static::assertCount(0, $render->filter('[data-test="section"]'));
+    }
+
+    public function testTheNumbersOfTheStatisticsFollowTheLanguageOfTheSite(): void
+    {
+        $translator = self::service(TranslatorInterface::class);
+        $since = new \DateTimeImmutable('2026-11-03');
+
+        static::assertSame('8,4 articles par jour depuis le 3 nov. 2026', $translator->trans(
+            'statistics.summary.rate',
+            ['rate' => 8.4, 'since' => $since],
+            locale: 'fr',
+        ));
+        static::assertSame('1,5 article par jour depuis le 3 nov. 2026', $translator->trans(
+            'statistics.summary.rate',
+            ['rate' => 1.5, 'since' => $since],
+            locale: 'fr',
+        ));
+        static::assertSame('8.4 articles a day since Nov 3, 2026', $translator->trans(
+            'statistics.summary.rate',
+            ['rate' => 8.4, 'since' => $since],
+            locale: 'en',
+        ));
+        static::assertSame("1\u{202F}284 articles", $translator->trans(
+            'statistics.articles',
+            ['count' => 1284],
+            locale: 'fr',
+        ));
+    }
+}

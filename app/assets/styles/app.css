@@ -101,6 +101,14 @@
     --sidebar-accent-foreground: #c0caf5;
     --sidebar-border: #414868;
     --sidebar-ring: #ff9e64;
+    /* The levels of the activity calendar of a feed (App\Feed\Statistics\ActivityLevels): a day without articles,
+       then one hue, the orange of the site, from dim to bright on the dark background. An ordinal ramp, checked with
+       the validator of the dataviz skill: monotone lightness, its dim end at 2.5:1 against the background. */
+    --activity-0: #24283b;
+    --activity-1: #7c4523;
+    --activity-2: #ab5d2b;
+    --activity-3: #d77939;
+    --activity-4: #ff9e64;
 }
 
 @layer base {
@@ -128,6 +136,37 @@
     /* The facts of an article or a feed on one line, a bar between them, which stays at the end of a line that
        wraps. A screen reader skips the bar. The bar is in the entry: an entry that is a flex box adds its gap. A link
        sits in a span that carries its bar, which would else be clicked and underlined with it. */
+    /* The days of the activity calendar of a feed, and the squares of its legend: a year holds 365 of them, styled
+       by their level rather than each with its own classes. */
+    .activity-days :is(td, i) {
+        width: 11px;
+        height: 11px;
+        padding: 0;
+        border-radius: 2px;
+    }
+    .activity-days i {
+        display: inline-block;
+    }
+    .activity-days [data-level='0'] {
+        background-color: var(--activity-0);
+    }
+    .activity-days [data-level='1'] {
+        background-color: var(--activity-1);
+    }
+    .activity-days [data-level='2'] {
+        background-color: var(--activity-2);
+    }
+    .activity-days [data-level='3'] {
+        background-color: var(--activity-3);
+    }
+    .activity-days [data-level='4'] {
+        background-color: var(--activity-4);
+    }
+    .activity-days [data-level='before'] {
+        outline: 1px solid var(--border);
+        outline-offset: -1px;
+    }
+
     .meta-line > :not(:last-child)::after {
         content: '|' / '';
         display: inline-block;

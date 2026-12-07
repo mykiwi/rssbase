@@ -52,11 +52,13 @@ final readonly class SectionTree
 
         $lines = [];
         foreach ($sites as $site => $row) {
+            // A site without sections does not unfold on its articles without a section alone.
+            $sections = $tree->sectionsOf($site, '/');
             $lines[] = $tree->line(
                 $site,
                 $row['count'],
                 $row['first'],
-                $tree->withUnsorted($tree->sectionsOf($site, '/'), $row['count']),
+                [] === $sections ? [] : $tree->withUnsorted($sections, $row['count']),
             );
         }
 

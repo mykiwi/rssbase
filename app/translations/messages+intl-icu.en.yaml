@@ -144,6 +144,31 @@ article.marked_unread: Marked as unread.
 
 feed.page_title: '{title}: {app_name}'
 
+statistics.summary.rate: '{rate, number, ::.0} articles a day since {since, date, medium}'
+statistics.summary.rare: 'Less than 0.1 articles a day since {since, date, medium}'
+statistics.articles: '{count, plural, one {# article} other {# articles}}'
+statistics.toggle: Statistics
+
+statistics.calendar.title: Articles per day
+statistics.calendar.period: Period
+statistics.calendar.last_twelve_months: Last 12 months
+statistics.calendar.month: '{month, date, ::MMM}'
+statistics.calendar.weekday: '{day, date, ::EEE}'
+statistics.calendar.weekday_long: '{day, date, ::EEEE}'
+statistics.calendar.day: '{count, plural, =0 {No articles} one {# article} other {# articles}} on {date, date, medium}'
+statistics.calendar.before: '{date, date, medium}: before the first article'
+statistics.calendar.before_legend: Before the first article
+statistics.calendar.less: Less
+statistics.calendar.more: More
+statistics.calendar.note: 'Days in UTC. RssBase reads a feed only while one of its readers comes back within 30 days.'
+
+statistics.sections.title: Sections
+statistics.sections.unsorted: No section
+statistics.sections.share: '{share, number, percent}'
+statistics.sections.share_small: 'less than 1%'
+statistics.sections.rate: '{rate, number, ::.0} a day'
+statistics.sections.rare: 'less than 0.1 a day'
+
 subscriptions.page_title: 'Subscriptions: {app_name}'
 subscriptions.title: Subscriptions
 subscriptions.empty.title: You don’t follow any feed yet

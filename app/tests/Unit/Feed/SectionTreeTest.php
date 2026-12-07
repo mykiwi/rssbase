@@ -94,12 +94,15 @@ final class SectionTreeTest extends TestCase
             self::row('lequipe.fr', '/Tennis-de-table/', 2),
             self::row('lemonde.fr', '', 6),
             self::row('lemonde.fr', '/sport/', 6),
-        ], total: 10);
+            self::row('datagubbe.se', '', 2),
+            self::row('datagubbe.se', '/keycurcab/', 1),
+        ], total: 12);
 
         static::assertSame(
             [
                 ['lemonde.fr', 6, [['/sport/', 6, []]]],
                 ['lequipe.fr', 3, [['/Tennis-de-table/', 2, []], [null, 1, []]]],
+                ['datagubbe.se', 2, []],
                 [null, 1, []],
             ],
             self::shape($tree),

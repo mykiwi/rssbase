@@ -144,6 +144,31 @@ article.marked_unread: Marqué comme non lu.
 
 feed.page_title: "{title}\u00A0: {app_name}"
 
+statistics.summary.rate: '{rate, plural, one {{rate, number, ::.0} article par jour} other {{rate, number, ::.0} articles par jour}} depuis le {since, date, medium}'
+statistics.summary.rare: 'Moins de 0,1 article par jour depuis le {since, date, medium}'
+statistics.articles: '{count, plural, one {# article} other {# articles}}'
+statistics.toggle: Statistiques
+
+statistics.calendar.title: Articles par jour
+statistics.calendar.period: Période
+statistics.calendar.last_twelve_months: 12 derniers mois
+statistics.calendar.month: '{month, date, ::MMM}'
+statistics.calendar.weekday: '{day, date, ::EEE}'
+statistics.calendar.weekday_long: '{day, date, ::EEEE}'
+statistics.calendar.day: '{count, plural, =0 {Aucun article} one {# article} other {# articles}} le {date, date, medium}'
+statistics.calendar.before: "{date, date, medium}\u00A0: avant le premier article"
+statistics.calendar.before_legend: Avant le premier article
+statistics.calendar.less: Moins
+statistics.calendar.more: Plus
+statistics.calendar.note: 'Jours en UTC. RssBase ne lit un flux que tant qu’un de ses lecteurs revient dans les 30 jours.'
+
+statistics.sections.title: Rubriques
+statistics.sections.unsorted: Sans rubrique
+statistics.sections.share: '{share, number, percent}'
+statistics.sections.share_small: "moins de 1\u202F%"
+statistics.sections.rate: '{rate, number, ::.0} par jour'
+statistics.sections.rare: 'moins de 0,1 par jour'
+
 subscriptions.page_title: "Abonnements\u00A0: {app_name}"
 subscriptions.title: Abonnements
 subscriptions.empty.title: Vous ne suivez encore aucun flux
