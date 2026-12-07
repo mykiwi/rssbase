@@ -85,6 +85,15 @@ final class ActivityCalendarTest extends TestCase
         ]);
     }
 
+    public function testOnFebruary29TheLastTwelveMonthsStartOnMarch1(): void
+    {
+        $statistics = FeedStatistics::of(['2027-06-01' => 1], [], new \DateTimeImmutable('2028-02-29 10:00:00'));
+        $days = self::days($statistics?->calendar(year: null, locale: 'fr') ?? throw new \LogicException());
+
+        static::assertSame(['2027-03-01', '2028-02-29'], [array_key_first($days), array_key_last($days)]);
+        static::assertCount(366, $days);
+    }
+
     /**
      * @param array<string, int> $days
      */

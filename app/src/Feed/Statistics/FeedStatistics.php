@@ -134,7 +134,8 @@ final readonly class FeedStatistics
 
     private function lastTwelveMonths(): \DateTimeImmutable
     {
-        return $this->today->modify('-1 year +1 day');
+        // In two steps: on February 29, "-1 year +1 day" would skip March 1.
+        return $this->today->modify('+1 day')->modify('-1 year');
     }
 
     private static function day(string $day): \DateTimeImmutable
