@@ -205,7 +205,7 @@ edit.page_title: "Modifier {title}\u00A0: {app_name}"
 edit.unavailable_title: "Modifier un abonnement\u00A0: {app_name}"
 edit.title: Modifier l’abonnement
 edit.unavailable: "Votre compte ne répond pas pour l’instant\u00A0: l’abonnement ne peut pas être lu. Réessayez dans un moment."
-edit.without_write: "RssBase ne peut pas écrire dans votre compte\u00A0: cet abonnement ne peut pas être modifié."
+edit.without_write: "{app_name} ne peut pas écrire dans votre compte\u00A0: cet abonnement ne peut pas être modifié."
 edit.field.title: Titre
 edit.field.title_hint: Vide, le titre du flux s’affiche.
 edit.field.address: Adresse du flux
@@ -235,6 +235,7 @@ categories.bar.label: Catégories
 categories.bar.all: Tout
 categories.edit.page_title: "Modifier {name}\u00A0: {app_name}"
 categories.edit.title: Modifier la catégorie
+categories.edit.without_write: "{app_name} ne peut pas écrire dans votre compte\u00A0: cette catégorie ne peut pas être modifiée."
 categories.edit.feeds: '{count, plural, one {# flux} other {# flux}}'
 categories.edit.rename: Nom
 categories.edit.rename_submit: Renommer

@@ -125,9 +125,9 @@
                             {% if subscription.categories.names is not empty %}
                                 {# One item of the meta line: its separator comes after the categories, not in them. #}
                                 <span class="inline-flex flex-wrap items-center gap-1">
-                                    {%- for name in subscription.categories.names -%}
+                                    {% for name in subscription.categories.names %}
                                         <span class="rounded-full border px-1.5 leading-5" data-test="feed-category">{{ name }}</span>
-                                    {%- endfor -%}
+                                    {% endfor %}
                                 </span>
                             {% endif %}
                             {% if failure %}

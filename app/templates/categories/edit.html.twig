@@ -18,7 +18,7 @@
 
     {% if not app.user.canWrite %}
         <twig:ui:Alert role="status" class="mt-4">
-            <twig:ui:Alert:Description>{{ 'edit.without_write'|trans }}</twig:ui:Alert:Description>
+            <twig:ui:Alert:Description>{{ 'categories.edit.without_write'|trans({app_name: app_name}) }}</twig:ui:Alert:Description>
         </twig:ui:Alert>
     {% else %}
         {% set token = csrf_token(constant('App\\Controller\\CategoryEditController::CSRF')) %}
@@ -26,7 +26,7 @@
             <twig:ui:Field>
                 <twig:ui:Field:Label for="to">{{ 'categories.edit.rename'|trans }}</twig:ui:Field:Label>
                 <div class="flex flex-col gap-2 sm:flex-row">
-                    <twig:ui:Input type="text" id="to" name="to" value="{{ to }}" maxlength="64" required aria-describedby="to-hint" class="h-9 sm:flex-1 pointer-coarse:h-11" data-test="category-to" />
+                    <twig:ui:Input type="text" id="to" name="to" value="{{ to }}" maxlength="64" required :aria-describedby="error ? 'to-hint category-error' : 'to-hint'" :aria-invalid="error ? 'true' : null" class="h-9 sm:flex-1 pointer-coarse:h-11" data-test="category-to" />
                     <twig:ui:Button type="submit" size="lg">{{ 'categories.edit.rename_submit'|trans }}</twig:ui:Button>
                 </div>
                 <twig:ui:Field:Description id="to-hint">
@@ -40,7 +40,7 @@
         {# The confirmation opens in place, with or without JavaScript: the button that writes is inside it. #}
         <details class="group mt-10 max-w-2xl border-t border-dotted pt-6" data-test="category-delete">
             <summary class="inline-flex h-9 cursor-pointer list-none items-center rounded-md border px-4 text-sm font-medium text-destructive hover:bg-destructive/10 pointer-coarse:h-11 [&::-webkit-details-marker]:hidden">{{ 'categories.edit.delete'|trans }}</summary>
-            <form method="post" action="{{ path('categories_delete', {name: name}) }}" class="mt-3" role="alertdialog" aria-labelledby="delete-text">
+            <form method="post" action="{{ path('categories_delete', {name: name}) }}" class="mt-3" aria-labelledby="delete-text">
                 <p id="delete-text" class="text-sm">{{ 'categories.edit.delete_confirm'|trans({name: name, count: feeds}) }}</p>
                 <input type="hidden" name="_csrf_token" value="{{ token }}" data-controller="csrf-protection">
                 <twig:ui:Button type="submit" variant="destructive" size="sm" class="mt-3 pointer-coarse:h-11" data-test="category-delete-submit">{{ 'categories.edit.delete_submit'|trans }}</twig:ui:Button>

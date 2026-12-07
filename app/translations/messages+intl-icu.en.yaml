@@ -205,7 +205,7 @@ edit.page_title: 'Edit {title}: {app_name}'
 edit.unavailable_title: 'Edit a subscription: {app_name}'
 edit.title: Edit the subscription
 edit.unavailable: 'Your account doesn’t answer right now: the subscription can’t be read. Try again in a moment.'
-edit.without_write: 'RssBase can’t write in your account: this subscription can’t be changed.'
+edit.without_write: '{app_name} can’t write in your account: this subscription can’t be changed.'
 edit.field.title: Title
 edit.field.title_hint: Empty, the title of the feed shows.
 edit.field.address: Address of the feed
@@ -235,6 +235,7 @@ categories.bar.label: Categories
 categories.bar.all: All
 categories.edit.page_title: 'Edit {name}: {app_name}'
 categories.edit.title: Edit the category
+categories.edit.without_write: '{app_name} can’t write in your account: this category can’t be changed.'
 categories.edit.feeds: '{count, plural, one {# feed} other {# feeds}}'
 categories.edit.rename: Name
 categories.edit.rename_submit: Rename

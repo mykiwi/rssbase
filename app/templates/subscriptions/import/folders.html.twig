@@ -41,7 +41,7 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token(constant('App\\Controller\\ImportFoldersController::CSRF')) }}" data-controller="csrf-protection">
         <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <twig:ui:Button type="submit" size="lg" data-test="import-folders-submit">{{ 'import.folders.submit'|trans }}</twig:ui:Button>
-            <twig:ui:Button type="submit" name="decline" value="1" variant="link" size="sm" class="self-start px-0 sm:self-auto" data-test="import-folders-decline">{{ 'import.folders.decline'|trans }}</twig:ui:Button>
+            <twig:ui:Button type="submit" name="decline" value="1" variant="link" size="sm" class="self-start px-0 sm:self-auto pointer-coarse:h-11" data-test="import-folders-decline">{{ 'import.folders.decline'|trans }}</twig:ui:Button>
         </div>
     </form>
 {% endblock %}

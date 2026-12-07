@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\AtProto\Identity\Did;
 use App\Entity\OpmlImportFolder;
 use App\Feed\FeedAddress;
+use App\Subscription\CategoryName;
 use App\Subscription\Import\ImportLineState;
 use App\Subscription\Import\ImportState;
 use App\Subscription\Import\OpmlFeed;
@@ -80,11 +81,17 @@ final class OpmlImportFolderRepository extends ServiceEntityRepository
                 ['did' => $did->value, 'done' => ImportState::Done->value, 'public' => Place::Repository->value],
             );
 
-        return array_map(static fn(array $row): array => [
+        // A folder whose name a category cannot take is not proposed (App\Subscription\CategoryName).
+        $proposal = array_map(static fn(array $row): array => [
             'folder' => (string) $row['folder'],
             'feeds' => (int) $row['feeds'],
             'public' => (int) $row['public'],
         ], $rows);
+
+        return array_values(array_filter(
+            $proposal,
+            static fn(array $folder): bool => !CategoryName::isTooLong($folder['folder']),
+        ));
     }
 
     /**
@@ -151,7 +158,10 @@ final class OpmlImportFolderRepository extends ServiceEntityRepository
      */
     public function forget(Did $did): void
     {
-        $this->getEntityManager()->getConnection()->executeStatement(self::DELETE, ['did' => $did->value]);
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(self::DELETE, ['did' => $did->value, 'done' => ImportState::Done->value]);
     }
 
     /**
@@ -173,10 +183,13 @@ final class OpmlImportFolderRepository extends ServiceEntityRepository
             );
     }
 
+    /**
+     * The folders of the import done, not those of a file under review sent from another tab meanwhile.
+     */
     private const string DELETE = <<<'SQL'
         DELETE FROM opml_import_folder WHERE opml_import_id IN (
             SELECT opml_import_id FROM opml_import
-            WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
+            WHERE account_id = (SELECT account_id FROM account WHERE did = :did) AND state = :done
         )
         SQL;
 }
