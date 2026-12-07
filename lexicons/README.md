@@ -33,7 +33,8 @@ a page, or the record of another reader. Its host is in ASCII (`https://bücher.
 
 Two names of `tags` are one category when their forms are equal after the [NFC normalization](https://unicode.org/reports/tr15/)
 and the [Unicode case folding](https://www.unicode.org/reports/tr44/#CaseFolding.txt): `Sport` and `sport`, `École` and
-`école`. A reader shows the spelling that the account used first.
+`école`. A reader shows one spelling for each category, and a name that the account already uses, whatever its case,
+takes that spelling: RssBase writes the one of the oldest subscription that has the category.
 
 A reader that writes a record again keeps the fields that it does not know: another client wrote them. A reader that
 makes a private subscription public leaves them out of the public record: they were private, and the reader cannot

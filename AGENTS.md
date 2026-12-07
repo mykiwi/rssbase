@@ -161,6 +161,14 @@ Run them from the repository root, through the dev shell:
   public copy of a private subscription (`App\Subscription\VisibilityChange`). `account_feed` keeps the place of each subscription: a session that may
   not read the library keeps its feeds, and a login that refuses it removes them. A feed followed in private is erased with its articles once nobody
   follows it (`App\Feed\Refresh\ForgottenFeeds`), and the logs of the HTTP client hold no address of a site (`App\Log\RedactSiteAddress`).
+- The categories of a subscription are the `tags` of its record: a public subscription shows them to anyone, a private one keeps them in the
+  library. `account_feed_category` indexes them with `account_feed`, for the bar of "Articles", the list of a category and the filter of
+  "Subscriptions". The screen of a category (`App\Subscription\CategoryChange`) renames or deletes it in each record that has it. The screen
+  "Edit" of a feed changes its title, its categories, its visibility and its address (`App\Subscription\SubscriptionEdit`). A new address
+  (`App\Subscription\AddressChange`) writes the record of the new feed before it deletes the old one, and `moved_feed` keeps the old feed for
+  the account: the lists show its articles under the new feed, and the page of the feed shows those seen before the move. A memo goes a day
+  after the account leaves the new feed, or at once when the account follows the old feed again. The erasure of the forgotten private feeds
+  spares the feeds that a memo names, so those of an account absent for 30 days stay until its next visit.
 - An OPML import (`App\Subscription\Import`) keeps the feeds of the file in temporary tables, `opml_import` and its
   lines, from the review to their writing in the account: the user chooses public, private or ignored for each feed
   before anything is written, and a review with a private feed asks for the library first. The worker opens and reads

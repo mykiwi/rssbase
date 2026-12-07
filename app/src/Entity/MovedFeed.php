@@ -42,8 +42,8 @@ class MovedFeed
     private \DateTimeImmutable $movedAt;
 
     /**
-     * When a visit found that the account no longer follows the new feed: a day later, the row goes. Written in SQL only
-     * (MovedFeedRepository::purge).
+     * When the beat of each minute found that the account no longer follows the new feed: a day later, the row goes.
+     * Written in SQL only (MovedFeedRepository::purge).
      */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $orphanedAt = null;

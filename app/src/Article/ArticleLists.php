@@ -12,8 +12,8 @@ use App\Repository\ShelvedArticleRepository;
 use App\Repository\UnreadArticleRepository;
 
 /**
- * The lists that a reader browses: the unread articles of the account, all the articles of one of its feeds, the
- * articles of one of its shelves, or its history.
+ * The lists that a reader browses: the unread articles of the account or of one of its categories, all the articles
+ * of one of its feeds, the articles of one of its shelves, or its history.
  */
 final readonly class ArticleLists
 {

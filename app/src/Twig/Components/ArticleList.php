@@ -21,8 +21,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
- * A page of the unread articles of the signed-in account, of all the articles of one of its feeds, or of the articles
- * of one of its shelves, the most recent first, under its title. The address of the page names where it starts
+ * A page of the unread articles of the signed-in account or of one of its categories, of all the articles of one of
+ * its feeds, or of the articles of one of its shelves, the most recent first, under its title. The address of the page names where it starts
  * (MarksPagesRead), and the back button of the browser finds it again. The articles that arrive while the page shows
  * stay out of it until its next opening: the list does not change under the eyes of its reader. While readings that
  * the account waits for are under way, the line under the title shows their progress, and the list listens on the
@@ -42,7 +42,7 @@ final class ArticleList
     #[LiveProp]
     public ?string $site = null;
 
-    /** The key of the feed whose page this is, or null for the unread articles of all the feeds. */
+    /** The key of the feed whose page this is, or null for a list of unread articles. */
     #[LiveProp]
     public ?string $feed = null;
 
