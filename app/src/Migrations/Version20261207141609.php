@@ -36,6 +36,11 @@ final class Version20261207141609 extends AbstractMigration
      */
     public function postUp(Schema $schema): void
     {
+        // A dry run (--dry-run, --write-sql) calls postUp() without creating the tables.
+        if (!$this->connection->createSchemaManager()->tablesExist(['feed_section'])) {
+            return;
+        }
+
         StatisticsRebuild::run($this->connection);
     }
 
