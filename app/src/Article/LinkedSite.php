@@ -34,7 +34,7 @@ final readonly class LinkedSite
         if (
             null === $url
             || null === $host
-            || self::name($host) === (null === $feedHost ? null : self::name($feedHost))
+            || self::siteName($host) === (null === $feedHost ? null : self::siteName($feedHost))
         ) {
             return null;
         }
@@ -43,18 +43,21 @@ final readonly class LinkedSite
 
         return new self(
             "{$url->getScheme()}://{$url->getAsciiHost()}" . (null === $port ? '' : ":{$port}"),
-            self::name($host),
+            self::siteName($host),
         );
     }
 
-    private static function web(string $address): ?Url
+    /**
+     * An http or https address, the only ones that name a site.
+     */
+    public static function web(string $address): ?Url
     {
         $url = Url::parse($address);
 
         return null !== $url && \in_array($url->getScheme(), ['http', 'https'], strict: true) ? $url : null;
     }
 
-    private static function name(string $host): string
+    public static function siteName(string $host): string
     {
         return str_starts_with($host, 'www.') ? substr($host, offset: 4) : $host;
     }
