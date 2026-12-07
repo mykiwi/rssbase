@@ -79,9 +79,18 @@ final class SubscriptionEditTest extends KernelTestCase
         static::assertSame('opml', self::records(Place::Space)[self::key()]['source'] ?? null);
     }
 
-    public function testARecordThatAnotherClientWroteUnderAnotherKeyMovesToTheKeyOfRssBase(): void
+    /**
+     * Another client may have written a second record of the feed, next to the one of RssBase ("ours").
+     *
+     * @param list<string> $keys
+     */
+    #[TestWith([['3l4aotherclient']])]
+    #[TestWith([['3l4aotherclient', 'ours']])]
+    public function testARecordThatAnotherClientWroteUnderAnotherKeyMovesToTheKeyOfRssBase(array $keys): void
     {
-        self::put(Place::Repository, '3l4aotherclient');
+        foreach ($keys as $key) {
+            self::put(Place::Repository, 'ours' === $key ? self::key() : $key);
+        }
 
         self::service(SubscriptionEdit::class)
             ->apply(self::subscription(), new Edit('My letters', Categories::none(), Visibility::Public));
