@@ -16,7 +16,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * The counters of the statistics of the feeds, feed_day and feed_section, kept in the transaction of
  * ArticleRepository::record: the date of an article never changes, so only a new article or a new address of an
- * article moves them.
+ * article moves them. The page of a feed reads them by their unique keys, for all the readers of the feed.
  *
  * @extends ServiceEntityRepository<FeedDay>
  */
@@ -111,6 +111,41 @@ final class FeedStatisticsRepository extends ServiceEntityRepository
         $connection->executeStatement('DELETE FROM feed_section WHERE feed_id = :feed AND article_count <= 0', [
             'feed' => $feedId,
         ]);
+    }
+
+    /**
+     * @return array<string, int> the articles of each day of the feed that has some, by day "2026-12-07", in order
+     */
+    public function days(string $feedKey): array
+    {
+        /** @var array<string, int> */
+        return $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllKeyValue(<<<'SQL'
+                SELECT feed_day.day, feed_day.article_count FROM feed
+                JOIN feed_day ON feed_day.feed_id = feed.feed_id
+                WHERE feed.record_key = :key
+                ORDER BY feed_day.day
+                SQL, ['key' => $feedKey]);
+    }
+
+    /**
+     * @return list<array{site: string, path: string, count: int, first: string}> every site and section of the feed
+     */
+    public function sections(string $feedKey): array
+    {
+        /** @var list<array{site: string, path: string, count: int, first: string}> */
+        return $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(<<<'SQL'
+                SELECT feed_section.site, feed_section.path, feed_section.article_count AS count,
+                    feed_section.first_published_at AS first
+                FROM feed
+                JOIN feed_section ON feed_section.feed_id = feed.feed_id
+                WHERE feed.record_key = :key
+                SQL, ['key' => $feedKey]);
     }
 
     private static function addSections(Connection $connection, int $feedId, SectionCounts $counts): void
