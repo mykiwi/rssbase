@@ -177,6 +177,13 @@ Run them from the repository root, through the dev shell:
   index without unread articles, as the first reading came before them. A line lives until its feed is written; a
   review left for a day is erased, and the erasure of the forgotten private feeds spares the feeds of the lines that
   wait.
+- The statistics of a feed, on its first page (`App\Twig\Components\FeedStatistics`), read two tables of counters derived from
+  its articles, the same for all its readers: `feed_day`, its articles by day in UTC, and `feed_section`, its articles by
+  site and by section of their addresses (`App\Feed\Statistics\ArticleSections`), with the date of the first. The
+  transaction of `ArticleRepository::record` keeps them for the new articles and the new addresses of articles
+  (`App\Repository\FeedStatisticsRepository`). The migration that created them filled them from the articles
+  (`App\Feed\Statistics\StatisticsRebuild`, which the tests compare with the counters kept), and the erasure of a
+  forgotten feed erases them. They count the articles of the feed only, not those of a feed it moved from.
 - Read state is a mark per article, private to the account, kept in RssBase and never written to the PDS. An article of a followed feed is unread
   (a row of `unread_article`), read (a row of `read_article`, with the date of reading that orders the history), or older than the subscription
   (neither). A new article becomes unread for the accounts of the index of its feed, a feed that enters the index brings unread its

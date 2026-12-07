@@ -51,7 +51,11 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
         $page->keyboard()->press('End');
         self::expectFocusOn($page, 0);
         $page->keyboard()->press('Home');
-        expect($page->locator('td[data-date="' . gmdate('Y-m-d', strtotime('-1 year +1 day')) . '"]'))->toBeFocused();
+        expect($page->locator(
+            'td[data-date="'
+            . new \DateTimeImmutable('today -1 year +1 day', new \DateTimeZone('UTC'))->format('Y-m-d')
+            . '"]',
+        ))->toBeFocused();
         // The day that the keyboard left is out of the tab order: a single day of the grid takes the focus.
         expect($page->locator('[data-test="activity-grid"] td[tabindex="0"]'))->toHaveCount(1);
 
@@ -132,7 +136,7 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
      */
     private static function day(int $offset, string $format = 'Y-m-d'): string
     {
-        return gmdate($format, strtotime("{$offset} days 00:01", (int) strtotime(gmdate('Y-m-d') . ' UTC')));
+        return new \DateTimeImmutable("today {$offset} days 00:01", new \DateTimeZone('UTC'))->format($format);
     }
 
     private static function expectFocusOn(PageInterface $page, int $offset): void
