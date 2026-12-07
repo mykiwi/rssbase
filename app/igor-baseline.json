@@ -99,6 +99,11 @@
                 "message": "Mutation detected on an injected dependency ($this->stores). Risk of State Leak in a worker.",
                 "line": 69,
                 "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
+            },
+            {
+                "message": "Mutation detected on a local reference to a shared service ($store). Risk of State Leak in a worker.",
+                "line": 67,
+                "reason": "A write to SQLite or to the PDS: the stores are readonly classes and the repositories keep no state between calls."
             }
         ],
         "src/Subscription/Import/ImportedSubscriptions.php": [
