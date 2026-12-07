@@ -124,6 +124,7 @@ final class FeedStatisticsComponentTest extends WebTestCase
         self::addArticles(self::BLOG, count: 30, from: '2026-11-20 10:00:00');
         $this->signInAndFollow();
         $alice = $this->statistics(self::BLOG)->filter('[data-test="feed-statistics"]')->text();
+        $aliceReadings = $this->statistics(self::BLOG)->filter('[data-test="readings"]')->text();
 
         $this->client->getCookieJar()->clear();
         $this->client->followRedirects(false);
@@ -134,7 +135,9 @@ final class FeedStatisticsComponentTest extends WebTestCase
         );
 
         static::assertStringContainsString('30 articles', $alice);
+        static::assertStringContainsString('1 failed reading, unreachable', $aliceReadings);
         static::assertSame($alice, $this->statistics(self::BLOG)->filter('[data-test="feed-statistics"]')->text());
+        static::assertSame($aliceReadings, $this->statistics(self::BLOG)->filter('[data-test="readings"]')->text());
     }
 
     public function testTheNumbersOfTheStatisticsFollowTheLanguageOfTheSite(): void
