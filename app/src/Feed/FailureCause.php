@@ -30,23 +30,31 @@ enum FailureCause: string
      * peer" a reset.
      */
     private const array MESSAGES = [
+        '^(host|ip) +is blocked' => self::Blocked,
         'timed out|timeout|max duration was reached' => self::Timeout,
         'resolve host' => self::Dns,
-        '^(host|ip) ".*" is blocked' => self::Blocked,
         'reset by peer|empty reply|returned nothing|transfer closed|not closed cleanly|recv failure|receiving data' =>
             self::Reset,
-        'failed to connect|connect to server|connection refused' => self::Refused,
+        'failed to connect|connect to|connection refused' => self::Refused,
         'ssl|certificate|tls' => self::Tls,
     ];
 
     /**
-     * The cause of an error of the transport, from the start of its message: curl writes the error of the connection
-     * (CurlResponse), the client its own time limits and the refusal of a private network (NoPrivateNetworkHttpClient).
+     * What names the site in a message: its address and its host in quotes, a host after the words of curl that
+     * introduce one, and a name with a dot. The address of a site may hold the words of another cause.
+     */
+    private const array SITE = ['~"[^"]*"|\'[^\']*\'~', '~(host:|connect to|connection to) *\S+~i', '~\S+\.\S+~'];
+
+    /**
+     * The cause of an error of the transport, from the words of its message without the site: curl writes the error of
+     * the connection (CurlResponse), the client its own time limits and the refusal of a private network
+     * (NoPrivateNetworkHttpClient).
      */
     public static function ofTransport(string $message): self
     {
+        $words = preg_replace(self::SITE, ['', '$1', ''], $message) ?? '';
         foreach (self::MESSAGES as $pattern => $cause) {
-            if (1 === preg_match("~{$pattern}~i", $message)) {
+            if (1 === preg_match("~{$pattern}~i", $words)) {
                 return $cause;
             }
         }

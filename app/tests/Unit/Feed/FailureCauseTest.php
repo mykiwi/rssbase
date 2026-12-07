@@ -64,6 +64,29 @@ final class FailureCauseTest extends TestCase
         static::assertSame($cause, FailureCause::ofTransport($message));
     }
 
+    /**
+     * The message names the site, whose address may hold the words of another cause.
+     */
+    #[TestWith([
+        'Could not resolve host: blog.example for "https://blog.example/tags/timeout/feed.xml".',
+        FailureCause::Dns,
+    ])]
+    #[TestWith(['Could not resolve host: timeout for "https://timeout/feed.xml".', FailureCause::Dns])]
+    #[TestWith(['Network is unreachable for "https://hassle-free.example/feed".', FailureCause::Network])]
+    #[TestWith(['Host "timeout.local" is blocked for "http://timeout.local/feed.xml".', FailureCause::Blocked])]
+    #[TestWith([
+        'Failed to connect to ssl.example port 443 after 3 ms: Could not connect to server for "https://ssl.example/".',
+        FailureCause::Refused,
+    ])]
+    #[TestWith([
+        'OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to reset.example:443 for "https://reset.example/".',
+        FailureCause::Tls,
+    ])]
+    public function testTheAddressOfTheSiteNeverGivesTheCause(string $message, FailureCause $cause): void
+    {
+        static::assertSame($cause, FailureCause::ofTransport($message));
+    }
+
     public function testTheFetcherGivesTheCauseOfAnErrorOfTheTransport(): void
     {
         $fetcher = new FeedFetcher(new MockHttpClient(new MockResponse(info: [
