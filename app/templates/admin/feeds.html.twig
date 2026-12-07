@@ -15,7 +15,9 @@
                     <a href="{{ path('admin_feed', {key: feed.key}) }}" class="flex min-h-11 items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/50">
                         <span class="min-w-0 flex-1">
                             <span class="block truncate font-medium" data-test="failing-feed-title">{{ feed.title }}</span>
-                            <span class="block truncate text-xs text-muted-foreground">{{ feed.url }}</span>
+                            {% if feed.title != feed.url %}
+                                <span class="block truncate text-xs text-muted-foreground">{{ feed.url }}</span>
+                            {% endif %}
                             <span class="block text-xs text-destructive" data-test="failing-feed-cause">
                                 {{- 'subscriptions.failure.reason'|trans({reason: feed.failure.value}) }} · {{ include('admin/_failure_cause.html.twig', {cause: feed.cause}) -}}
                             </span>
