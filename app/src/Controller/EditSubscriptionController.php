@@ -9,6 +9,7 @@ use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
 use App\Subscription\Edit;
+use App\Subscription\Exception\OldAddressKept;
 use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\FollowedFeeds;
 use App\Subscription\Place;
@@ -101,6 +102,9 @@ final class EditSubscriptionController extends AbstractController
             $place = $this->edits->apply($subscription, $edit);
         } catch (AccountNotFound|PrivateUnavailable|ProviderUnreachable|SpaceRefused|WriteRefused $exception) {
             return $this->form->render($subscription, $subscriptions, $request, EditForm::failure($exception));
+        } catch (OldAddressKept) {
+            $place = null;
+            $this->addFlash(PrivateNotice::FLASH, PrivateNotice::OLD_ADDRESS_KEPT);
         }
 
         if (Place::Local === $place) {

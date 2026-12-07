@@ -10,6 +10,7 @@ use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
 use App\Feed\Feed;
 use App\Repository\AccountFeedRows;
+use App\Subscription\Exception\OldAddressKept;
 use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\Store\SessionPds;
 use App\Subscription\Store\Stores;
@@ -35,6 +36,7 @@ final readonly class AddressChange
      * @return Place where the subscription lives now
      *
      * @throws AccountNotFound
+     * @throws OldAddressKept     once the new address is followed, when the old record could not be deleted
      * @throws ProviderUnreachable
      * @throws PrivateUnavailable
      * @throws SpaceRefused
@@ -60,16 +62,36 @@ final readonly class AddressChange
             $edit->categories,
             $subscription->extra,
         );
-        $this->stores->of($place)->add([$moved]);
-        $this->rows->moved($did, $subscription, $moved, $this->clock->now());
-
-        foreach (Place::cases() as $from) {
-            $keys = $subscription->copies->keysIn($from);
-            if ([] !== $keys) {
-                $this->stores->of($from)->remove($keys);
+        $store = $this->stores->of($place);
+        try {
+            $store->add([$moved]);
+        } catch (ProviderUnreachable $exception) {
+            // The answer may be lost after the write: the record decides.
+            if (!$store->has($moved->key())) {
+                throw $exception;
             }
         }
 
+        $this->rows->moved($did, $subscription, $moved, $this->clock->now());
+        $this->removeOld($subscription);
+
         return $place;
+    }
+
+    /**
+     * @throws OldAddressKept
+     */
+    private function removeOld(Subscription $subscription): void
+    {
+        try {
+            foreach (Place::cases() as $from) {
+                $keys = $subscription->copies->keysIn($from);
+                if ([] !== $keys) {
+                    $this->stores->of($from)->remove($keys);
+                }
+            }
+        } catch (AccountNotFound|ProviderUnreachable|SpaceRefused|WriteRefused $exception) {
+            throw new OldAddressKept('The record of the old address stays.', previous: $exception);
+        }
     }
 }

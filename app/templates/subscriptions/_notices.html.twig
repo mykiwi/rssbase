@@ -4,6 +4,8 @@
         <twig:ui:Alert:Description class="text-card-foreground">
             {%- if notice == constant('App\\Subscription\\PrivateNotice::KEPT_LOCALLY') -%}
                 {{ 'subscriptions.private.kept_locally'|trans }}
+            {%- elseif notice == constant('App\\Subscription\\PrivateNotice::OLD_ADDRESS_KEPT') -%}
+                {{ 'edit.old_address_kept'|trans }}
             {%- else -%}
                 {{ 'subscriptions.private.moved'|trans }}
             {%- endif -%}
