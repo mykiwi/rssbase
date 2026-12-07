@@ -22,6 +22,16 @@
       "date": "2026-12-07",
       "type": "Implémentation",
       "description": "7 étapes livrées, QA verte (809 tests, 22 e2e, Igor 0). Écarts : feed_id en colonne simple (index unique qui couvre la clé étrangère) ; SectionCounts, ActivityLevels, CalendarDay, Section en plus (partage entre remplissage et écriture, limites de Mago) ; record() reçoit les lignes de findKnown et FeedStatisticsRepository compare les adresses (complexité d'ArticleRecorder) ; tests fonctionnels et unitaires scindés (limites de Mago) ; partiels Twig et cases stylées par app.css (bloc de 158 à 65 Ko, 4,9 Ko compressé) ; date hors du plural ICU (PHP intl l'écrit sinon dans le fuseau TZ) ; débits arrondis avant ICU (0,05 écrit 0,0) ; un site sans rubrique ne se déplie pas ; années proposées = années avec des articles ; calendrier ouvert sur les semaines récentes par dir=rtl, sans JS ; migration mesurée à 3,6 s pour 255 000 articles."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Review",
+      "description": "Corrections requises : 2 bloquants (dates aberrantes du passé, arrêts de tabulation après un changement d'année), 3 importants, 6 mineurs."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Review",
+      "description": "Prêt à commiter sous réserve (arbre d'un agrégateur laissé en l'état) ; 2 bloquants, 2 importants et 6 mineurs corrigés : [BUG] jours d'avant 1991, [A11Y] tabulation après un changement d'année, [BUG] segments datés, [BUG] page « Plus récents », [BUG] part de 0,5 %, [BUG] 29 février, [DOC] date du premier article, [DOC] règles de découpage, [MIGRATION] --dry-run, [TEST] deux comptes."
     }
   ]
 }
