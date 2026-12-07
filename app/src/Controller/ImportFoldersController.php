@@ -43,6 +43,7 @@ final class ImportFoldersController extends AbstractController
                     'subscriptions/import/folders.html.twig',
                     [
                         'proposal' => $folders->proposalOf($did),
+                        'chosen' => $chosen,
                         'error' => null === $left
                             ? new TranslatableMessage('subscriptions.error.not_changed')
                             : new TranslatableMessage('categories.error.left', ['count' => $left]),

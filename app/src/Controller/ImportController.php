@@ -103,7 +103,11 @@ final class ImportController extends AbstractController
         return (
             [] === $proposal
                 ? $this->redirectToRoute('subscriptions')
-                : $this->render('subscriptions/import/folders.html.twig', ['proposal' => $proposal, 'error' => null])
+                : $this->render('subscriptions/import/folders.html.twig', [
+                    'proposal' => $proposal,
+                    'chosen' => null,
+                    'error' => null,
+                ])
         );
     }
 

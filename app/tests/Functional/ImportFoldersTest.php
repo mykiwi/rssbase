@@ -84,6 +84,27 @@ final class ImportFoldersTest extends WebTestCase
         static::assertResponseRedirects('/subscriptions');
     }
 
+    public function testAFailedWriteShowsTheFoldersAsTheUserLeftThem(): void
+    {
+        $proposal = $this->importAndOpenTheProposal();
+        $form = $proposal->filter('[data-test="import-folders"]')->form();
+        $perso = $form->get('folders[2]');
+        static::assertInstanceOf(ChoiceFormField::class, $perso);
+        $perso->untick();
+        // The import wrote its public feeds in one call: the categories go in the second one.
+        FakeRepository::failWrite(2);
+
+        $again = $this->client->submit($form);
+
+        static::assertResponseStatusCodeSame(422);
+        static::assertSame(
+            [true, true, false],
+            $again
+                ->filter('[data-test="import-folder"] input')
+                ->each(static fn(Crawler $box): bool => null !== $box->attr('checked')),
+        );
+    }
+
     public function testDecliningForgetsTheFoldersAndWritesNothing(): void
     {
         $proposal = $this->importAndOpenTheProposal();

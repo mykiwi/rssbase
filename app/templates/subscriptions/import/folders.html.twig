@@ -10,6 +10,7 @@
         <p role="alert" class="mt-4 max-w-prose text-sm text-destructive" data-test="import-folders-error">{{ error|trans }}</p>
     {% endif %}
 
+    {# Checked at first; after a failure, as the user left them: a folder unchecked never becomes a public category. #}
     <form method="post" action="{{ path('subscriptions_import_folders') }}" class="mt-6 max-w-2xl" data-test="import-folders">
         <fieldset>
             <legend class="sr-only">{{ 'import.folders.legend'|trans }}</legend>
@@ -17,7 +18,7 @@
                 {% for folder in proposal %}
                     <twig:ui:Item as="label" variant="outline" size="sm" class="cursor-pointer border-dotted hover:bg-muted/50 has-checked:border-solid has-checked:border-primary/60 has-checked:bg-primary/5" data-test="import-folder">
                         <twig:ui:Item:Media>
-                            <input type="checkbox" name="folders[]" value="{{ folder.folder }}" checked class="size-4 accent-primary">
+                            <input type="checkbox" name="folders[]" value="{{ folder.folder }}" {{ chosen is null or folder.folder in chosen ? 'checked' }} class="size-4 accent-primary">
                         </twig:ui:Item:Media>
                         <twig:ui:Item:Content class="min-w-0">
                             <twig:ui:Item:Title class="w-full min-w-0 text-base">{{ folder.folder }}</twig:ui:Item:Title>
