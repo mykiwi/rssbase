@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace App\Subscription;
 
-use App\AtProto\Repo\RecordDatetime;
-use App\Feed\FeedAddress;
+use App\AtProto\JsonObject;
 
 /**
- * A subscription just deleted, which "Undo" writes again with its first date. Plain strings, as a prop of a live
+ * A subscription just deleted, which "Undo" writes again: its whole record, with its first date, the title and the
+ * categories that the account chose, and the fields that another client wrote. Plain strings, as a prop of a live
  * component: Live rebuilds it from the browser, and signs it so that the browser cannot change it.
  */
 final class RemovedFeed
 {
-    public string $feedUrl = '';
-    public ?string $title = null;
-    public ?string $siteUrl = null;
-
-    /** RFC 3339, as the record keeps it. */
-    public string $createdAt = '';
+    /** The value of the record, in JSON. */
+    public string $record = '{}';
 
     /** Where it lived: "Undo" writes it there again. */
     public string $place = 'repository';
@@ -26,10 +22,10 @@ final class RemovedFeed
     public static function of(Subscription $subscription): self
     {
         $removed = new self();
-        $removed->feedUrl = $subscription->feed->value;
-        $removed->title = $subscription->title;
-        $removed->siteUrl = $subscription->siteUrl;
-        $removed->createdAt = RecordDatetime::write($subscription->createdAt);
+        $removed->record = json_encode(
+            SubscriptionRecord::value($subscription),
+            \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE,
+        );
         $removed->place = $subscription->copies->place()->value;
 
         return $removed;
@@ -37,23 +33,15 @@ final class RemovedFeed
 
     public function subscription(): ?Subscription
     {
-        $feed = FeedAddress::tryFrom($this->feedUrl);
-        $createdAt = RecordDatetime::read($this->createdAt);
-
-        return null === $feed || null === $createdAt
-            ? null
-            : new Subscription(
-                $feed,
-                $this->title,
-                $this->siteUrl,
-                $createdAt,
-                Copies::one(Place::tryFrom($this->place) ?? Place::Repository, $feed->recordKey()),
-            );
+        return SubscriptionRecord::fromValue(
+            JsonObject::fromJson($this->record),
+            Place::tryFrom($this->place) ?? Place::Repository,
+        );
     }
 
     public function displayTitle(): string
     {
-        return $this->title ?? $this->feedUrl;
+        return $this->subscription()?->displayTitle() ?? '';
     }
 
     /**
@@ -61,6 +49,6 @@ final class RemovedFeed
      */
     public function key(): string
     {
-        return FeedAddress::tryFrom($this->feedUrl)?->recordKey() ?? '';
+        return $this->subscription()?->key() ?? '';
     }
 }

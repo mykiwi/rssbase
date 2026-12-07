@@ -11,6 +11,7 @@ use App\Subscription\AccountPds;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Subscription\SubscriptionList;
+use App\Subscription\SubscriptionRecord;
 
 /**
  * The public subscriptions, in the repository of the account: anyone reads them, the account of the session writes
@@ -37,7 +38,7 @@ final readonly class RepositorySubscriptions implements SubscriptionStore
         $this->write(array_map(static fn(Subscription $subscription): Write => Write::create(
             Subscription::COLLECTION,
             $subscription->key(),
-            $subscription->record(),
+            SubscriptionRecord::value($subscription),
         ), $subscriptions));
     }
 

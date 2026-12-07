@@ -11,6 +11,7 @@ use App\Feed\FeedAddress;
 use App\Subscription\Copies;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
+use App\Subscription\SubscriptionRecord;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
@@ -84,7 +85,7 @@ final class PrivateSubscriptionRepository extends ServiceEntityRepository
      */
     public function add(Did $did, Subscription $subscription): bool
     {
-        $record = $subscription->record();
+        $record = SubscriptionRecord::value($subscription);
 
         return 1 === $this
             ->getEntityManager()

@@ -12,6 +12,7 @@ use App\Subscription\Library;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Subscription\SubscriptionList;
+use App\Subscription\SubscriptionRecord;
 
 /**
  * The private subscriptions in the library of the account, which only the account of the session reads and writes,
@@ -42,7 +43,7 @@ final readonly class SpaceSubscriptions implements SubscriptionStore
         $this->write(array_map(static fn(Subscription $subscription): Write => Write::create(
             Subscription::COLLECTION,
             $subscription->key(),
-            $subscription->record(),
+            SubscriptionRecord::value($subscription),
         ), $subscriptions));
     }
 

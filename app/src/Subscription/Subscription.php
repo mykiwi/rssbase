@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Subscription;
 
-use App\AtProto\Repo\Record;
-use App\AtProto\Repo\RecordDatetime;
 use App\Feed\Feed;
 use App\Feed\FeedAddress;
-use App\Feed\FeedTitle;
 
 /**
  * A line of "Subscriptions": a feed that the account follows, and the copies that say so. A client that does not derive
@@ -16,6 +13,7 @@ use App\Feed\FeedTitle;
  * half way leaves a public copy and a private one: unsubscribing deletes all.
  *
  * @see ../../../lexicons/README.md
+ * @see SubscriptionRecord for its record
  */
 final readonly class Subscription
 {
@@ -27,14 +25,26 @@ final readonly class Subscription
      */
     private string $key;
 
+    public Categories $categories;
+
+    /**
+     * @param array<string, mixed> $extra the fields of the record that RssBase does not know, which another client
+     *                                    wrote: writing the record again keeps them
+     */
+    // The fields of the record, which no smaller group would name better.
+    // @mago-expect lint:excessive-parameter-list
     public function __construct(
         public FeedAddress $feed,
         public ?string $title,
         public ?string $siteUrl,
         public \DateTimeImmutable $createdAt,
         public Copies $copies,
+        public ?string $customTitle = null,
+        ?Categories $categories = null,
+        public array $extra = [],
     ) {
         $this->key = $feed->recordKey();
+        $this->categories = $categories ?? Categories::none();
     }
 
     public static function follow(Feed $feed, \DateTimeImmutable $now, Place $place): self
@@ -48,26 +58,6 @@ final readonly class Subscription
         );
     }
 
-    public static function fromRecord(Record $record, Place $place): ?self
-    {
-        $feed = FeedAddress::tryFrom($record->value->string('feedUrl') ?? '');
-        $createdAt = RecordDatetime::read($record->value->string('createdAt'));
-
-        if (null === $feed || null === $createdAt) {
-            return null;
-        }
-
-        $siteUrl = FeedAddress::tryFrom($record->value->string('siteUrl') ?? '')?->value;
-
-        return new self(
-            $feed,
-            FeedTitle::of($record->value->string('title')),
-            $siteUrl,
-            $createdAt,
-            Copies::one($place, $record->key),
-        );
-    }
-
     /**
      * The key that RssBase gives the record of this feed.
      */
@@ -77,11 +67,11 @@ final readonly class Subscription
     }
 
     /**
-     * The same subscription, written anew in one place, with its title and its date.
+     * The same subscription, written anew in one place, with all its fields and its date.
      */
     public function in(Place $place): self
     {
-        return new self($this->feed, $this->title, $this->siteUrl, $this->createdAt, Copies::one($place, $this->key()));
+        return $this->withCopies(Copies::one($place, $this->key()));
     }
 
     /**
@@ -89,12 +79,21 @@ final readonly class Subscription
      */
     public function without(Place $place): self
     {
-        return new self($this->feed, $this->title, $this->siteUrl, $this->createdAt, $this->copies->without($place));
+        return $this->withCopies($this->copies->without($place));
+    }
+
+    /**
+     * The title that the lists show: the one that the account chose, or else the one of the feed when the account
+     * subscribed to it.
+     */
+    public function chosenTitle(): ?string
+    {
+        return $this->customTitle ?? $this->title;
     }
 
     public function displayTitle(): string
     {
-        return $this->title ?? $this->feed->value;
+        return $this->chosenTitle() ?? $this->feed->value;
     }
 
     public function link(): string
@@ -115,22 +114,23 @@ final readonly class Subscription
             $oldest->siteUrl ?? $newest->siteUrl,
             $oldest->createdAt,
             $oldest->copies->with($newest->copies),
+            $oldest->customTitle ?? $newest->customTitle,
+            $oldest->categories->names() === [] ? $newest->categories : $oldest->categories,
+            [...$newest->extra, ...$oldest->extra],
         );
     }
 
-    /**
-     * @return array<string, string> the value of its record, without "$type"
-     */
-    public function record(): array
+    private function withCopies(Copies $copies): self
     {
-        return array_filter(
-            [
-                'feedUrl' => $this->feed->value,
-                'siteUrl' => $this->siteUrl,
-                'title' => $this->title,
-                'createdAt' => RecordDatetime::write($this->createdAt),
-            ],
-            static fn(?string $value): bool => null !== $value,
+        return new self(
+            $this->feed,
+            $this->title,
+            $this->siteUrl,
+            $this->createdAt,
+            $copies,
+            $this->customTitle,
+            $this->categories,
+            $this->extra,
         );
     }
 }

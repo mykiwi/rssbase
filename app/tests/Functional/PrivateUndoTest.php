@@ -44,14 +44,20 @@ final class PrivateUndoTest extends WebTestCase
         $this->signIn();
         $this->client->request('GET', uri: '/subscriptions');
         $this->client->submitForm('Subscribe', ['address' => self::FEED, 'private' => '1']);
+        $record = FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)[self::key()] ?? [];
+        $chosen = [...$record, 'customTitle' => 'My letters', 'tags' => ['Paid'], 'source' => 'opml'];
+        FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), $chosen);
 
         $render = $this->feedList()->call('unsubscribe', ['key' => self::key()])->call('restore')->render()->crawler();
 
         static::assertSame('Private', $render->filter('[data-test="private-badge"]')->text());
-        static::assertSame(
-            [self::key()],
-            array_keys(FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
-        );
+        $restored = FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION);
+        static::assertSame([self::key()], array_keys($restored));
+        static::assertSame(['My letters', ['Paid'], 'opml'], [
+            $restored[self::key()]['customTitle'] ?? null,
+            $restored[self::key()]['tags'] ?? null,
+            $restored[self::key()]['source'] ?? null,
+        ]);
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 

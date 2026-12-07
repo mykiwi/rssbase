@@ -20,7 +20,7 @@ final class SubscriptionList
     public static function of(array $records, Place $place = Place::Repository): array
     {
         return self::combined(array_values(array_filter(array_map(
-            static fn(Record $record): ?Subscription => Subscription::fromRecord($record, $place),
+            static fn(Record $record): ?Subscription => SubscriptionRecord::read($record, $place),
             $records,
         ))));
     }

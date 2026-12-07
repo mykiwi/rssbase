@@ -60,24 +60,32 @@ final class VisibilityChangeTest extends KernelTestCase
             );
     }
 
+    /**
+     * Each copy keeps the date, the chosen title, the categories and the fields that another client wrote.
+     */
     public function testAPublicSubscriptionMovesToTheLibraryAndBack(): void
     {
         $this->signIn();
-        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, $this->key, self::VALUE);
+        $value = [...self::VALUE, 'customTitle' => 'My letters', 'tags' => ['Paid'], 'source' => 'opml'];
+        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, $this->key, $value);
 
         static::assertSame(Place::Space, self::service(VisibilityChange::class)->makePrivate($this->subscription()));
         static::assertSame([], self::inRepository());
         static::assertSame([$this->key], self::inLibrary());
         static::assertSame(Place::Space, $this->subscription()->copies->place());
+        $private = FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)[$this->key] ?? [];
 
         self::service(VisibilityChange::class)->makePublic($this->subscription());
         static::assertSame([$this->key], self::inRepository());
         static::assertSame([], self::inLibrary());
-        static::assertSame(
-            '2026-11-20T10:00:00.000Z',
-            FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)[$this->key]['createdAt']
-            ?? null,
-        );
+        $public = FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)[$this->key] ?? [];
+
+        foreach ([$private, $public] as $record) {
+            static::assertSame('2026-11-20T10:00:00.000Z', $record['createdAt'] ?? null);
+            static::assertSame('My letters', $record['customTitle'] ?? null);
+            static::assertSame(['Paid'], $record['tags'] ?? null);
+            static::assertSame('opml', $record['source'] ?? null);
+        }
     }
 
     public function testAProviderWithoutSpacesKeepsThePrivateSubscriptionInRssBase(): void
