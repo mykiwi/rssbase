@@ -48,6 +48,9 @@
                     <twig:ui:Alert:Title id="confirm-title"><h2>{{ 'subscriptions.visibility.confirm.title'|trans }}</h2></twig:ui:Alert:Title>
                     <twig:ui:Alert:Description id="confirm-text">{{ 'subscriptions.visibility.confirm.text'|trans }}</twig:ui:Alert:Description>
                     <p class="font-mono text-sm break-all" data-test="confirm-address">{{ published }}</p>
+                    {% if confirm.customTitle %}
+                        <p class="mt-1 text-sm" data-test="confirm-title">{{ 'edit.confirm.title'|trans({title: confirm.customTitle}) }}</p>
+                    {% endif %}
                     {% if names is not empty %}
                         <p class="mt-1 text-sm" data-test="confirm-categories">{{ 'edit.confirm.categories'|trans({count: names|length, categories: names|join(', ')}) }}</p>
                     {% endif %}

@@ -157,6 +157,9 @@
                                 <twig:ui:Alert:Title id="confirm-title-{{ subscription.key }}"><h3>{{ 'subscriptions.visibility.confirm.title'|trans }}</h3></twig:ui:Alert:Title>
                                 <twig:ui:Alert:Description id="confirm-text-{{ subscription.key }}">{{ 'subscriptions.visibility.confirm.text'|trans }}</twig:ui:Alert:Description>
                                 <p class="font-mono text-sm break-all" data-test="confirm-address">{{ subscription.feed.value }}</p>
+                                {% if subscription.customTitle %}
+                                    <p class="mt-1 text-sm" data-test="confirm-title">{{ 'edit.confirm.title'|trans({title: subscription.customTitle}) }}</p>
+                                {% endif %}
                                 {% set names = subscription.categories.names %}
                                 {% if names is not empty %}
                                     <p class="mt-1 text-sm" data-test="confirm-categories">{{ 'edit.confirm.categories'|trans({count: names|length, categories: names|join(', ')}) }}</p>

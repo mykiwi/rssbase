@@ -60,7 +60,7 @@ final readonly class AddressChange
             Copies::one($place, $feed->address->recordKey()),
             $edit->customTitle,
             $edit->categories,
-            $subscription->extra,
+            Place::Repository === $place ? VisibilityChange::published($subscription)->extra : $subscription->extra,
         );
         $store = $this->stores->of($place);
         try {

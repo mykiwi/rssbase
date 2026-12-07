@@ -131,12 +131,15 @@ final class EditSubscriptionTest extends WebTestCase
 
     public function testMakingASubscriptionPublicShowsItsAddressAndItsCategoriesFirst(): void
     {
-        FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
+        FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), [
+            ...self::VALUE,
+            'note' => 'Written by another client',
+        ]);
         $this->signIn();
         $edit = $this->client->request('GET', '/feeds/' . self::key() . '/edit');
         static::assertNotNull($edit->filter('[data-test="edit-private"]')->attr('checked'));
 
-        $this->save(['visibility' => 'public', 'categories' => ['Paid', 'News']]);
+        $this->save(['visibility' => 'public', 'title' => 'My letters', 'categories' => ['Paid', 'News']]);
 
         $confirm = $this->client->getCrawler();
         static::assertSame(self::FEED, $confirm->filter('[data-test="confirm-address"]')->text());
@@ -144,12 +147,17 @@ final class EditSubscriptionTest extends WebTestCase
             'Its categories become public too: News, Paid',
             $confirm->filter('[data-test="confirm-categories"]')->text(),
         );
+        static::assertSame(
+            'Its title becomes public too: My letters',
+            $confirm->filter('[data-test="confirm-title"]')->text(),
+        );
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
         $this->client->submitForm('Make public');
 
         static::assertResponseRedirects('/feeds/' . self::key());
         static::assertSame(['News', 'Paid'], self::record()['tags'] ?? null);
+        static::assertArrayNotHasKey('note', self::record());
         static::assertSame([], FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 

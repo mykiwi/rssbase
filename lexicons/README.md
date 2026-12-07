@@ -35,7 +35,9 @@ Two names of `tags` are one category when their forms are equal after the [NFC n
 and the [Unicode case folding](https://www.unicode.org/reports/tr44/#CaseFolding.txt): `Sport` and `sport`, `École` and
 `école`. A reader shows the spelling that the account used first.
 
-A reader that writes a record again keeps the fields that it does not know: another client wrote them.
+A reader that writes a record again keeps the fields that it does not know: another client wrote them. A reader that
+makes a private subscription public leaves them out of the public record: they were private, and the reader cannot
+show what they say before it publishes them.
 
 ### Identity of a feed
 

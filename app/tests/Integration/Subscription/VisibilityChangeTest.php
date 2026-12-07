@@ -61,7 +61,7 @@ final class VisibilityChangeTest extends KernelTestCase
     }
 
     /**
-     * Each copy keeps the date, the chosen title, the categories and the fields that another client wrote.
+     * Each copy keeps the date, the chosen title and the categories; the fields that another client wrote stay private.
      */
     public function testAPublicSubscriptionMovesToTheLibraryAndBack(): void
     {
@@ -84,8 +84,11 @@ final class VisibilityChangeTest extends KernelTestCase
             static::assertSame('2026-11-20T10:00:00.000Z', $record['createdAt'] ?? null);
             static::assertSame('My letters', $record['customTitle'] ?? null);
             static::assertSame(['Paid'], $record['tags'] ?? null);
-            static::assertSame('opml', $record['source'] ?? null);
         }
+
+        // The field of another client stays in the private record, and out of the public one.
+        static::assertSame('opml', $private['source'] ?? null);
+        static::assertArrayNotHasKey('source', $public);
     }
 
     public function testAProviderWithoutSpacesKeepsThePrivateSubscriptionInRssBase(): void

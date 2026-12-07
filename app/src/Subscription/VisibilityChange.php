@@ -58,6 +58,7 @@ final readonly class VisibilityChange
      */
     public function makePublic(Subscription $subscription): void
     {
+        $subscription = self::published($subscription);
         $this->write($subscription, Place::Repository);
 
         foreach ([Place::Space, Place::Local] as $place) {
@@ -116,6 +117,25 @@ final readonly class VisibilityChange
                 return $subscription;
             }
         }, $subscriptions);
+    }
+
+    /**
+     * The subscription as its public record holds it: the fields of another client that a private record holds stay
+     * out of it, as RssBase cannot show what they say before it publishes them.
+     */
+    public static function published(Subscription $subscription): Subscription
+    {
+        return $subscription->copies->place()->isPrivate()
+            ? new Subscription(
+                $subscription->feed,
+                $subscription->title,
+                $subscription->siteUrl,
+                $subscription->createdAt,
+                $subscription->copies,
+                $subscription->customTitle,
+                $subscription->categories,
+            )
+            : $subscription;
     }
 
     /**

@@ -224,6 +224,7 @@ edit.visibility.private_hint: 'Stored in a private space of your account: only y
 edit.save: Save
 edit.cancel: Cancel
 edit.choose.submit: Use this feed
+edit.confirm.title: 'Its title becomes public too: {title}'
 edit.confirm.categories: '{count, plural, one {Its category becomes public too: {categories}} other {Its categories become public too: {categories}}}'
 edit.error.category_too_long: A category has {max} characters at most.
 edit.error.too_many_categories: A subscription has {max} categories at most.
