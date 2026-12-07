@@ -6,6 +6,8 @@ namespace App\Repository;
 
 use App\AtProto\Identity\Did;
 use App\Entity\OpmlImportFolder;
+use App\Feed\FeedAddress;
+use App\Subscription\Import\ImportLineState;
 use App\Subscription\Import\ImportState;
 use App\Subscription\Import\OpmlFeed;
 use App\Subscription\Place;
@@ -114,6 +116,34 @@ final class OpmlImportFolderRepository extends ServiceEntityRepository
         }
 
         return $byFeed;
+    }
+
+    /**
+     * The folders of the line follow the feed that its opening found, after a redirection or in a page of a site: they
+     * named the address of the file.
+     */
+    public function followOpened(int $line, string $openedKey): void
+    {
+        $connection = $this->getEntityManager()->getConnection();
+        $row = $connection->fetchAssociative('SELECT opml_import_id, address FROM opml_import_line WHERE opml_import_line_id = :line AND state = :pending', [
+            'line' => $line,
+            'pending' => ImportLineState::Pending->value,
+        ]);
+        if (false === $row) {
+            return;
+        }
+
+        /** @var array{opml_import_id: int, address: string} $row */
+        $fileKey = FeedAddress::tryFrom($row['address'])?->recordKey();
+        if (null === $fileKey || $fileKey === $openedKey) {
+            return;
+        }
+
+        $connection->executeStatement('UPDATE opml_import_folder SET feed_key = :opened WHERE opml_import_id = :import AND feed_key = :file', [
+            'opened' => $openedKey,
+            'import' => $row['opml_import_id'],
+            'file' => $fileKey,
+        ]);
     }
 
     /**

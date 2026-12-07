@@ -105,6 +105,27 @@ final class ImportFoldersTest extends WebTestCase
         );
     }
 
+    public function testAFeedWhoseAddressChangesAtTheImportKeepsItsFolder(): void
+    {
+        FakeWeb::redirect('https://moved.fake.test/old.xml', to: self::C);
+        $this->signIn();
+        $this->importOpml(
+            '<outline text="Moved"><outline text="M" xmlUrl="https://moved.fake.test/old.xml"/></outline>',
+        );
+        $this->startImport();
+        $this->write();
+
+        $proposal = $this->client->request('GET', '/subscriptions/import');
+        static::assertStringContainsString('1 feed', $proposal->filter('[data-test="import-folder"]')->text());
+        $this->client->submit($proposal->filter('[data-test="import-folders"]')->form());
+
+        static::assertSame(
+            ['Moved'],
+            FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)[self::key(self::C)]['tags']
+            ?? null,
+        );
+    }
+
     public function testDecliningForgetsTheFoldersAndWritesNothing(): void
     {
         $proposal = $this->importAndOpenTheProposal();

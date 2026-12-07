@@ -34,8 +34,10 @@ final class OpmlImportLineRepository extends ServiceEntityRepository
         WHERE account.did = :did AND opml_import.state = :running
         SQL;
 
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly OpmlImportFolderRepository $folders,
+    ) {
         parent::__construct($registry, OpmlImportLine::class);
     }
 
@@ -58,6 +60,24 @@ final class OpmlImportLineRepository extends ServiceEntityRepository
      */
     public function markOpened(int $line, Feed $feed): void
     {
+        $this->folders->followOpened($line, $feed->address->recordKey());
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(
+                <<<'SQL'
+                    UPDATE opml_import_folder SET feed_key = :key
+                    WHERE (opml_import_id, feed_key) = (
+                        SELECT opml_import_id, feed_key FROM opml_import_line
+                        WHERE opml_import_line_id = :line AND state = :pending
+                    )
+                    SQL,
+                [
+                    'key' => $feed->address->recordKey(),
+                    'line' => $line,
+                    'pending' => ImportLineState::Pending->value,
+                ],
+            );
         $this
             ->getEntityManager()
             ->getConnection()
