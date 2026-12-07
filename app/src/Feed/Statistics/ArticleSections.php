@@ -55,6 +55,11 @@ final readonly class ArticleSections
      */
     private static function decoded(string $segment): string
     {
+        // The parser of the address encodes the characters that are not ASCII, the control characters and the spaces.
+        if (!str_contains($segment, '%')) {
+            return $segment;
+        }
+
         $decoded = rawurldecode($segment);
 
         return 1 === preg_match('~^[^/\p{Cc}]*$~u', $decoded) ? $decoded : $segment;
