@@ -81,6 +81,8 @@ articles.empty.link: Subscribe to a feed
 articles.unavailable: Your account doesn’t answer right now. Here are the articles of the feeds you followed at your last visit.
 articles.waiting.title: Your articles are on their way
 articles.waiting.text: '{app_name} is reading your feeds. Their articles will show here in a moment.'
+articles.waiting_feed.title: No articles yet
+articles.waiting_feed.text: 'The articles of this feed will show here once {app_name} has read them.'
 articles.all_read.title: Everything is read
 articles.all_read.text: The new articles of your feeds will show here.
 articles.all_read.link: See the history

@@ -41,6 +41,11 @@ final class FeedReadingsTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="activity"]');
         self::assertSelectorTextSame('[data-test="readings-line"]', text: 'Dec 7, 2026: 1 failed reading, unreachable');
         self::assertSelectorTextSame('[data-test="outage"]', text: 'Since Dec 7, 2026 · unreachable');
+        // The empty list promises no article in a moment from a feed that does not answer.
+        self::assertSelectorTextSame(
+            '[data-test="articles-waiting"]',
+            text: 'No articles yet The articles of this feed will show here once RssBase has read them.',
+        );
     }
 
     public function testAFeedThatStoppedAnsweringSaysSinceWhen(): void

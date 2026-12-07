@@ -168,7 +168,11 @@
                 <twig:ui:Empty:Media variant="icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 11.5a6.5 6.5 0 0 1 6.5 6.5"/><path d="M6 5.5A12.5 12.5 0 0 1 18.5 18"/><circle cx="6.75" cy="17.25" r="1.25" fill="currentColor" stroke="none"/></svg>
                 </twig:ui:Empty:Media>
-                {% if following %}
+                {# The page of a feed promises no article in a moment: the feed may not answer, as its head says. #}
+                {% if following and feed %}
+                    <twig:ui:Empty:Title><h2>{{ 'articles.waiting_feed.title'|trans }}</h2></twig:ui:Empty:Title>
+                    <twig:ui:Empty:Description>{{ 'articles.waiting_feed.text'|trans }}</twig:ui:Empty:Description>
+                {% elseif following %}
                     <twig:ui:Empty:Title><h2>{{ 'articles.waiting.title'|trans }}</h2></twig:ui:Empty:Title>
                     <twig:ui:Empty:Description>{{ 'articles.waiting.text'|trans }}</twig:ui:Empty:Description>
                 {% else %}

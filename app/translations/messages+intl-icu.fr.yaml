@@ -81,6 +81,8 @@ articles.empty.link: S’abonner à un flux
 articles.unavailable: Votre compte ne répond pas pour l’instant. Voici les articles des flux que vous suiviez à votre dernière visite.
 articles.waiting.title: Vos articles arrivent
 articles.waiting.text: '{app_name} lit vos flux. Leurs articles s’afficheront ici dans un instant.'
+articles.waiting_feed.title: Aucun article pour l’instant
+articles.waiting_feed.text: 'Les articles de ce flux s’afficheront ici dès que {app_name} les aura lus.'
 articles.all_read.title: Tout est lu
 articles.all_read.text: Les nouveaux articles de vos flux s’afficheront ici.
 articles.all_read.link: Voir l’historique
