@@ -8,6 +8,7 @@
     "crawler",
     "abonnements"
   ],
+  "backlog": "historique-lectures",
   "changelog": [
     {
       "date": "2026-12-07",
@@ -33,6 +34,20 @@
       "date": "2026-12-07",
       "type": "Review",
       "description": "Prêt à commiter ; 2 importants et 7 mineurs corrigés : [BUG] panne « en cours » d'un flux rétabli, [BUG] cause tirée de l'adresse du site, [PLAN] site dans la liste admin, [A11Y] anneau de focus des jours d'avant, [ROBUSTESSE] ?page démesuré, [TEST] causes de FeedReader et FeedLocator, [UX] page vide d'un flux sans promesse, [DOC] texte du calendrier sans lectures, [TEST] deux comptes."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Sync",
+      "description": "7 écarts réalignés dans le pitch et le plan, 13/14 critères et 6/6 critères de sortie cochés, 4 dettes ouvertes ; backlog enrichi de historique-lectures (C3.8), glossaire enrichi."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Livraison",
+      "description": "Livre l'historique des lectures d'un flux : état « Ne répond plus », bloc « Lectures » et liste admin des flux en échec avec la cause."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-07",
+    "release": null
+  }
 }

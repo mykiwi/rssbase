@@ -37,7 +37,7 @@ Le Live Component `FeedStatistics` lit toutes les lignes du flux en une requête
 - **Live Component `FeedStatistics`** : la prop `year` et l'action `showYear()` valent pour les deux grilles et la liste des pannes. L'action valide l'année contre les années qui ont des articles ou des lectures.
 - **Contrôleur Stimulus `activity_grid`** : il ne cherche que dans son élément. Une seconde instance sur la section « Lectures » parcourt sa grille sans toucher la première. Les `id` de la table et de la ligne du jour dépendent du bloc et de la période (leçon de la 011 sur `ExternalMutationTracker`).
 - **`AdminController` et `#[IsGranted(AdminVoter::ADMIN)]`** : les deux pages héritent du contrôle de la classe. Le menu des outils est `templates/admin/_tools.html.twig`.
-- **Cases stylées par `app.css`** : un attribut `data-reading` par case, comme `data-level` (leçon de la 011 sur le poids du bloc). Les couleurs et la forme des quatre états sont validées par la skill `dataviz` et son script, sur le fond sombre.
+- **Cases stylées par `app.css`** : un attribut `data-reading` par case, comme `data-level` (leçon de la 011 sur le poids du bloc). Un jour lu sans échec reste vide, comme un jour sans article ; un jour en échec prend une rampe rouge d'une seule teinte selon son nombre d'échecs (`ActivityLevels`), validée par le script de la skill `dataviz` sur la carte (demande de l'utilisateur à l'implémentation, à la place d'un bleu et d'un rose).
 
 ### Alternatives écartées
 
@@ -92,21 +92,26 @@ La migration est générée par `doctrine:migrations:diff` : création de `feed_
 | Fichier | Rôle |
 |---|---|
 | `app/src/Feed/FailureCause.php` | La liste fermée des causes, et le classement d'une erreur de transport par le début de son message. |
-| `app/src/Feed/Refresh/ReadingFailure.php` | Un échec de lecture : son type (`FeedFailure`) et sa cause. |
+| `app/src/Feed/ReadingFailure.php` | Un échec de lecture : son type (`FeedFailure`) et sa cause, que `Feed::failed()` reçoit. |
+| `app/src/Feed/Statistics/CalendarCell.php` | Un jour d'une grille, d'articles ou de lectures, et s'il vient avant le premier jour du flux. |
+| `app/src/Feed/Statistics/ReadingState.php` | Les quatre états d'un jour des lectures. |
+| `app/templates/feeds/_periods.html.twig` | Le choix de l'année, une fois au-dessus de la première grille. |
+| `app/templates/admin/_failure_cause.html.twig` | Le libellé de la cause précise d'un échec. |
 | `app/src/Entity/FeedReadingDay.php` | Les lectures d'un flux pour un jour UTC, et ses échecs par type. |
-| `app/src/Repository/FeedReadingRepository.php` | L'upsert d'une lecture, et les lignes d'un flux par sa clé, dans l'ordre. |
+| `app/src/Repository/FeedReadingRepository.php` | L'upsert d'une lecture, les lignes d'un flux par sa clé, dans l'ordre, et l'échec de sa dernière lecture (`findFailing`). |
 | `app/src/Feed/Statistics/ReadingHistory.php` | Les lectures d'un flux : l'état de chaque jour sur la grille, les pannes de la période, les années, le premier jour. |
 | `app/src/Feed/Statistics/ReadingDay.php` | Un jour de la grille des lectures : sa date, son état, les types de ses échecs. |
-| `app/src/Feed/Statistics/Outage.php` | Une panne : son premier et son dernier jour, ses types, si elle dure encore. |
+| `app/src/Feed/Statistics/Outage.php` | Une panne : son premier et son dernier jour, ses types, si elle dure encore (la dernière lecture du flux a échoué), et le calcul des pannes à partir des jours (`Outage::all`). |
 | `app/src/Admin/FailingFeedList.php` | Les flux en échec parmi les flux lus, le plus suivi d'abord, une page à la fois, avec leur nombre de lecteurs. |
 | `app/src/Migrations/Version<date>.php` | Générée : `feed_reading_day` et `feed.failure_cause`. |
 | `app/templates/feeds/_readings.html.twig` | Le bloc « Lectures » : la grille, sa légende, la ligne du jour et les pannes. |
 | `app/templates/admin/feeds.html.twig` | La page « Flux en échec ». |
 | `app/templates/admin/feed.html.twig` | L'historique des lectures d'un flux pour l'administrateur, et la cause précise de son dernier échec. |
 | `app/tests/Unit/Feed/FailureCauseTest.php` | Le classement des messages de curl et du client HTTP, et un message inconnu. |
-| `app/tests/Unit/Feed/ReadingHistoryTest.php` | Les états des jours, les pannes, les années, aujourd'hui. |
+| `app/tests/Unit/Feed/ReadingHistoryTest.php`, `OutageTest.php`, `BuildsReadingHistories.php` | Les états des jours, leur intensité, les années, aujourd'hui ; les pannes et leur fin. |
+| `app/tests/Unit/Feed/FeedReaderTest.php` | Les causes `invalid_address`, `too_large`, `404` d'une adresse tapée. |
 | `app/tests/Integration/Repository/FeedReadingRepositoryTest.php` | L'upsert par résultat, la limite des jours UTC, l'effacement avec le flux oublié, un flux qui a changé d'adresse. |
-| `app/tests/Functional/FeedReadingsTest.php` | La ligne d'état, le bloc « Lectures » et ses pannes sur la page d'un flux. |
+| `app/tests/Functional/FeedReadingsTest.php`, `FeedReadingsComponentTest.php`, `CountsReadings.php` | La ligne d'état, le bloc « Lectures » et ses pannes sur la page d'un flux ; l'année, un flux non suivi, la langue. |
 | `app/tests/Functional/AdminFeedsTest.php` | La liste « Flux en échec », l'historique d'un flux non suivi, le refus aux autres comptes. |
 
 ### Fichiers à modifier
@@ -120,10 +125,12 @@ La migration est générée par `doctrine:migrations:diff` : création de `feed_
 | `app/src/Feed/Refresh/ReadingResult.php` | Prend `ReadingFailure`, passe la cause à `Feed::failed()`, et compte la lecture dans `feed_reading_day` à côté de la métrique. |
 | `app/src/Subscription/Import/FirstReading.php`, `OpenImportLineHandler.php` | Passent `ReadingFailure` ; la ligne d'import garde le type seul (`markFailed`). |
 | `app/src/Entity/Feed.php` | `failureCause` ; `failed()` reçoit la cause, `succeeded()` l'efface. |
-| `app/src/Repository/FeedRepository.php` | `eraseForgotten` efface `feed_reading_day` ; l'état d'échec d'un flux par sa clé pour la ligne d'état (`FailingFeed`). |
+| `app/src/Repository/FeedRepository.php` | `eraseForgotten` efface `feed_reading_day`. |
+| `app/src/Feed/Statistics/ActivityCalendar.php`, `CalendarDay.php`, `FeedStatistics.php`, `ActivityLevels.php` | Le calendrier devient générique (`CalendarCell`, `ofYear`, `lastTwelveMonths`) pour les deux grilles ; les niveaux servent aussi aux échecs. |
+| `app/templates/components/ArticleList.html.twig` | La page vide d'un flux ne promet plus d'article « dans un instant ». |
 | `app/src/Twig/Components/FeedStatistics.php` | L'historique des lectures et l'état d'échec du flux ; les années, celles qui ont des articles ou des lectures. |
 | `app/templates/components/FeedStatistics.html.twig` | La ligne d'état, « Statistiques » quand le flux a des articles ou des lectures, le bloc « Lectures » après le calendrier de publication. |
-| `app/assets/styles/app.css` | Les quatre états des jours des lectures, et leur légende. |
+| `app/assets/styles/app.css` | Les jours des lectures : vide sans échec, rampe rouge `--failures-1..4` selon les échecs, point pour un jour non lu ; le contour « avant » en ombre intérieure, pour garder l'anneau du focus. |
 | `app/src/Controller/AdminController.php` | Les actions de « Flux en échec » et de l'historique d'un flux. |
 | `app/templates/admin/_tools.html.twig` | L'entrée « Flux en échec » du menu. |
 | `app/translations/messages+intl-icu.fr.yaml`, `messages+intl-icu.en.yaml` | `statistics.readings.*`, le nouveau `statistics.calendar.note`, `admin.nav.feeds`, `admin.feeds.*` et les causes précises. |
@@ -173,37 +180,37 @@ La migration est générée par `doctrine:migrations:diff` : création de `feed_
 
 ## Ordre d'exécution
 
-1. [ ] **Cause précise du dernier échec**
+1. [x] **Cause précise du dernier échec**
    - Objectif : chaque échec de lecture garde sa cause sur le flux, une réussite l'efface.
    - Fichiers : `FailureCause`, `ReadingFailure`, exceptions de `App\Feed\Exception`, `FeedFetcher`, `FeedLocator`, `FeedReader`, `ReadingResult`, `FirstReading`, `OpenImportLineHandler`, `Feed`, migration de `failure_cause`, tests unitaires et `FeedStateTest`.
    - Vérification : `castor qa:phpunit` sur les tests du flux et de l'import, Mago, migration `up` puis `down`.
    - Commitable seule : oui.
 
-2. [ ] **Historique des lectures**
+2. [x] **Historique des lectures**
    - Objectif : chaque lecture compte dans `feed_reading_day`, effacée avec le flux oublié.
    - Fichiers : `FeedReadingDay`, `FeedReadingRepository`, migration de la table, `ReadingResult`, `FeedRepository::eraseForgotten`, `ResetsTheReading`, `FeedReadingRepositoryTest`.
    - Vérification : tests d'intégration ; EXPLAIN de l'upsert et de la lecture des lignes d'un flux sur la base de mesure de la 011, avec un historique simulé de 575 flux sur 365 jours ; `doctrine:migrations:migrate --dry-run`.
    - Commitable seule : oui.
 
-3. [ ] **Modèle d'affichage**
+3. [x] **Modèle d'affichage**
    - Objectif : l'état de chaque jour, les pannes, les années, à partir des lignes d'un flux.
    - Fichiers : `ReadingHistory`, `ReadingDay`, `Outage`, `ReadingHistoryTest`.
    - Vérification : tests unitaires, Mago.
    - Commitable seule : oui.
 
-4. [ ] **Page d'un flux**
+4. [x] **Page d'un flux**
    - Objectif : la ligne d'état et le bloc « Lectures » dans « Statistiques », pour un flux avec ou sans article.
    - Fichiers : `FeedStatistics` (composant et gabarit), `_readings.html.twig`, `app.css`, `FeedRepository` (état d'échec par clé), traductions, `FeedReadingsTest`, `FeedStatisticsBrowserTest`.
    - Vérification : tests fonctionnels et e2e ; couleurs validées par le script de `dataviz` ; captures sur écran large et à 390 points ; poids du bloc mesuré comme à la 011.
    - Commitable seule : oui.
 
-5. [ ] **Administration**
+5. [x] **Administration**
    - Objectif : « Flux en échec » et l'historique d'un flux pour les administrateurs.
    - Fichiers : `FailingFeedList`, `AdminController`, `admin/feeds.html.twig`, `admin/feed.html.twig`, `_tools.html.twig`, traductions, `AdminFeedsTest`.
    - Vérification : tests fonctionnels ; EXPLAIN de la liste sur la base de mesure, avec une centaine de flux en échec.
    - Commitable seule : oui.
 
-6. [ ] **Documentation et QA finale**
+6. [x] **Documentation et QA finale**
    - Objectif : la règle de domaine écrite, la QA complète verte.
    - Fichiers : `AGENTS.md`, `app/igor-baseline.json` si Igor relève un état gardé justifié.
    - Vérification : `nix develop -c castor qa`, puis `castor qa --coverage-since=<commit de départ>`.
@@ -211,12 +218,12 @@ La migration est générée par `doctrine:migrations:diff` : création de `feed_
 
 ## Critères de sortie
 
-- [ ] Chaque lecture de `RefreshFeedHandler` et de `FirstReading` compte une fois dans la ligne de son jour UTC, et une lecture sautée parce que récente ne compte pas.
-- [ ] Un échec garde sa cause de la liste fermée sur le flux, et aucune cause gardée ne contient l'adresse d'un site.
-- [ ] EXPLAIN de l'upsert, de la lecture des lignes d'un flux et de la liste admin consignés, sur la base de mesure avec un historique simulé : index `uniq_feed_reading_day` pour les deux premiers.
-- [ ] La liste admin compte autant de flux que `FeedRepository::countReadByState` en échec.
-- [ ] La migration passe en `up`, `down` et `--dry-run`.
-- [ ] `nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, Igor, suites `default` et `e2e`.
+- [x] Chaque lecture de `RefreshFeedHandler` et de `FirstReading` compte une fois dans la ligne de son jour UTC, et une lecture sautée parce que récente ne compte pas.
+- [x] Un échec garde sa cause de la liste fermée sur le flux, et aucune cause gardée ne contient l'adresse d'un site.
+- [x] EXPLAIN de l'upsert, de la lecture des lignes d'un flux et de la liste admin consignés, sur la base de mesure avec un historique simulé : index `uniq_feed_reading_day` pour les deux premiers.
+- [x] La liste admin compte autant de flux que `FeedRepository::countReadByState` en échec.
+- [x] La migration passe en `up`, `down` et `--dry-run`.
+- [x] `nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, Igor, suites `default` et `e2e`.
 
 ## Risques et mitigations
 
