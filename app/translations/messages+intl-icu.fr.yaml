@@ -209,6 +209,7 @@ edit.without_write: "RssBase ne peut pas écrire dans votre compte\u00A0: cet ab
 edit.field.title: Titre
 edit.field.title_hint: Vide, le titre du flux s’affiche.
 edit.field.address: Adresse du flux
+edit.field.address_hint: "Quand le flux a déménagé sans redirection\u00A0: ses articles déjà parus restent, les nouveaux viennent de la nouvelle adresse."
 edit.field.categories: Catégories
 edit.field.categories_new: Ajouter une catégorie
 edit.field.categories_add: Ajouter
@@ -222,6 +223,7 @@ edit.visibility.private: Privé
 edit.visibility.private_hint: "Rangé dans un espace privé de votre compte\u00A0: seuls votre fournisseur et les applications que vous autorisez peuvent le lire."
 edit.save: Enregistrer
 edit.cancel: Annuler
+edit.choose.submit: Utiliser ce flux
 edit.confirm.categories: "{count, plural, one {Sa catégorie devient publique aussi\u00A0: {categories}} other {Ses catégories deviennent publiques aussi\u00A0: {categories}}}"
 edit.error.category_too_long: Une catégorie a {max} caractères au plus.
 edit.error.too_many_categories: Un abonnement a {max} catégories au plus.

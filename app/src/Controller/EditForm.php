@@ -46,11 +46,13 @@ final readonly class EditForm
         $form = null === $request
             ? [
                 'title' => $subscription->customTitle ?? '',
+                'address' => $subscription->feed->value,
                 'categories' => $subscription->categories->names(),
                 'private' => $subscription->copies->place()->isPrivate(),
             ]
             : [
                 'title' => $request->request->getString('title'),
+                'address' => $request->request->getString('address', $subscription->feed->value),
                 'categories' => array_values(array_filter($request->request->all('categories'), \is_string(...))),
                 'private' => self::visibilityOf($request) === Visibility::Private,
             ];
@@ -64,7 +66,11 @@ final readonly class EditForm
                 'confirm' => $confirm,
                 'unavailable' => false,
             ]),
-            null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY,
+            match ($error?->getMessage()) {
+                null => Response::HTTP_OK,
+                'subscriptions.error.too_many_lookups' => Response::HTTP_TOO_MANY_REQUESTS,
+                default => Response::HTTP_UNPROCESSABLE_ENTITY,
+            },
         );
     }
 

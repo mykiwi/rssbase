@@ -13,7 +13,6 @@ use App\Subscription\FollowedFeed;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -89,17 +88,12 @@ final class AccountFeedRepository extends ServiceEntityRepository
             array_values(array_map(static fn(Subscription $subscription) => $subscription->feed, $entering)),
             $now,
         );
-        $connection->transactional(function () use ($connection, $did, $changed, $entering, $left): void {
+        $connection->transactional(function () use ($did, $changed, $entering, $left): void {
             $this->rows->write($did, $changed);
             $this->unread->addRecentOf($did, array_map(strval(...), array_keys($entering)));
 
             if ([] !== $left) {
-                $this->categories->remove($did, $left);
-                $connection->executeStatement(<<<'SQL'
-                    DELETE FROM account_feed
-                    WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
-                    AND feed_id IN (SELECT feed_id FROM feed WHERE record_key IN (:keys))
-                    SQL, ['did' => $did->value, 'keys' => $left], ['keys' => ArrayParameterType::STRING]);
+                $this->rows->remove($did, $left);
             }
         });
     }
@@ -215,10 +209,11 @@ final class AccountFeedRepository extends ServiceEntityRepository
 
     /**
      * Removes the index of the accounts that have not come back since this date: their feeds are no longer read.
-     * Their next visit rebuilds it.
+     * Their next visit rebuilds it. The old addresses of the feeds that a present account left go too.
      */
     public function removeAbsentSince(\DateTimeImmutable $since): void
     {
+        $this->rows->purgeMoves($since);
         $this->categories->removeAbsentSince($since);
         $this
             ->getEntityManager()

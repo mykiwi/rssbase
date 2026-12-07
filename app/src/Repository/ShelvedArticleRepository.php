@@ -43,6 +43,7 @@ final class ShelvedArticleRepository extends ServiceEntityRepository
     ): array {
         $state = self::STATE;
         $shelves = self::SHELVES;
+        $followed = self::followedFeed('shelved_article.feed_id');
 
         return $this->pageOf('shelved_article', static fn(string $place, string $order): string => <<<SQL
             SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
@@ -51,10 +52,9 @@ final class ShelvedArticleRepository extends ServiceEntityRepository
                 {$state}, {$shelves}
             FROM account
             JOIN shelved_article ON shelved_article.account_id = account.account_id
-            JOIN account_feed ON account_feed.account_id = account.account_id
-                AND account_feed.feed_id = shelved_article.feed_id
+            JOIN account_feed ON account_feed.account_id = account.account_id AND account_feed.feed_id = {$followed}
             JOIN article ON article.article_id = shelved_article.article_id
-            JOIN feed ON feed.feed_id = shelved_article.feed_id
+            JOIN feed ON feed.feed_id = account_feed.feed_id
             WHERE account.did = :did AND shelved_article.shelf = :shelf {$place}
             {$order} LIMIT {$limit}
             SQL, ['did' => $did->value, 'shelf' => $shelf->value], $before, $after);
@@ -72,16 +72,17 @@ final class ShelvedArticleRepository extends ServiceEntityRepository
             return;
         }
 
+        $followed = self::followedFeed('article.feed_id');
         $this
             ->getEntityManager()
             ->getConnection()
-            ->executeStatement(<<<'SQL'
+            ->executeStatement(<<<SQL
                 INSERT INTO shelved_article (account_id, article_id, shelf, feed_id, published_at, shelved_at)
                 SELECT account.account_id, article.article_id, :shelf, article.feed_id, article.published_at, :now
                 FROM account
-                JOIN account_feed ON account_feed.account_id = account.account_id
-                JOIN article ON article.feed_id = account_feed.feed_id
-                WHERE account.did = :did AND article.article_id IN (:ids)
+                JOIN article ON article.article_id IN (:ids)
+                JOIN account_feed ON account_feed.account_id = account.account_id AND account_feed.feed_id = {$followed}
+                WHERE account.did = :did
                 ON CONFLICT (account_id, shelf, article_id) DO NOTHING
                 SQL, [
                 'did' => $did->value,

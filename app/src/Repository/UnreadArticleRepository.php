@@ -43,6 +43,7 @@ final class UnreadArticleRepository extends ServiceEntityRepository
         ?int $shownUpTo = null,
     ): array {
         $shelves = self::SHELVES;
+        $followed = self::followedFeed('unread_article.feed_id');
         [$arrived, $arrival] = self::shownUpTo($shownUpTo);
 
         return $this->pageOf('unread_article', static fn(string $place, string $order): string => <<<SQL
@@ -52,10 +53,9 @@ final class UnreadArticleRepository extends ServiceEntityRepository
                 'unread' AS state, {$shelves}
             FROM account
             JOIN unread_article ON unread_article.account_id = account.account_id
-            JOIN account_feed ON account_feed.account_id = account.account_id
-                AND account_feed.feed_id = unread_article.feed_id
+            JOIN account_feed ON account_feed.account_id = account.account_id AND account_feed.feed_id = {$followed}
             JOIN article ON article.article_id = unread_article.article_id
-            JOIN feed ON feed.feed_id = unread_article.feed_id
+            JOIN feed ON feed.feed_id = account_feed.feed_id
             WHERE account.did = :did {$place} {$arrived}
             {$order} LIMIT {$limit}
             SQL, ['did' => $did->value, ...$arrival], $before, $after);
@@ -66,15 +66,17 @@ final class UnreadArticleRepository extends ServiceEntityRepository
      */
     public function countOf(Did $did, int $cap): int
     {
+        $followed = self::followedFeed('unread_article.feed_id');
+
         return (int) $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchOne(<<<'SQL'
+            ->fetchOne(<<<SQL
                 SELECT COUNT(*) FROM (
                     SELECT 1 FROM account
                     JOIN unread_article ON unread_article.account_id = account.account_id
                     JOIN account_feed ON account_feed.account_id = account.account_id
-                        AND account_feed.feed_id = unread_article.feed_id
+                        AND account_feed.feed_id = {$followed}
                     WHERE account.did = :did
                     LIMIT :cap
                 )
@@ -82,8 +84,8 @@ final class UnreadArticleRepository extends ServiceEntityRepository
     }
 
     /**
-     * One count per feed of the index, through its range of the index of the unread articles: 4 ms for 100,000 unread
-     * articles, where a GROUP BY of the rows took 160 ms.
+     * One count per feed of the index, through its range of the index of the unread articles, with those of its old
+     * addresses: 4 ms for 100,000 unread articles, where a GROUP BY of the rows took 160 ms.
      *
      * @return array<string, int> the unread articles of each feed that the account follows, by the key of the feed
      */
@@ -99,6 +101,12 @@ final class UnreadArticleRepository extends ServiceEntityRepository
                         SELECT COUNT(*) FROM unread_article
                         WHERE unread_article.account_id = account.account_id
                             AND unread_article.feed_id = account_feed.feed_id
+                    ) + (
+                        SELECT COUNT(*) FROM moved_feed
+                        JOIN unread_article ON unread_article.account_id = moved_feed.account_id
+                            AND unread_article.feed_id = moved_feed.from_feed_id
+                        WHERE moved_feed.account_id = account.account_id
+                            AND moved_feed.to_feed_id = account_feed.feed_id
                     )
                     FROM account
                     JOIN account_feed ON account_feed.account_id = account.account_id

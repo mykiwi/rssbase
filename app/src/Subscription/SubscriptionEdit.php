@@ -13,13 +13,15 @@ use App\Subscription\Store\Stores;
 
 /**
  * Writes the changes of the screen "Edit" in the account of the session. A change that keeps the place updates the
- * record where it lives. A change of visibility writes the new copy, then deletes the old one (VisibilityChange).
+ * record where it lives. A change of visibility writes the new copy, then deletes the old one (VisibilityChange), and so
+ * does a change of address (AddressChange).
  */
 final readonly class SubscriptionEdit
 {
     public function __construct(
         private Stores $stores,
         private VisibilityChange $visibility,
+        private AddressChange $address,
     ) {}
 
     /**
@@ -33,6 +35,10 @@ final readonly class SubscriptionEdit
      */
     public function apply(Subscription $subscription, Edit $edit): Place
     {
+        if (null !== $edit->feed && $edit->feed->address->recordKey() !== $subscription->key()) {
+            return $this->address->move($subscription, $edit->feed, $edit);
+        }
+
         $edited = $edit->of($subscription);
         $place = $subscription->copies->place();
 

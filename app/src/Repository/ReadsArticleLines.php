@@ -57,6 +57,21 @@ trait ReadsArticleLines
         SQL;
 
     /**
+     * The feed of the index of the account under which an article of a feed shows, in a statement that joins the
+     * account: the feed itself, or the feed whose address replaced it on the screen "Edit" (App\Entity\MovedFeed).
+     * The lists join account_feed on it, and take the name of the feed from that row.
+     */
+    private static function followedFeed(string $feedId): string
+    {
+        return <<<SQL
+            COALESCE((
+                SELECT moved_feed.to_feed_id FROM moved_feed
+                WHERE moved_feed.account_id = account.account_id AND moved_feed.from_feed_id = {$feedId}
+            ), {$feedId})
+            SQL;
+    }
+
+    /**
      * The condition that holds out of a list the articles that arrived after it showed (ArrivedArticles), and its
      * parameter. The unary plus keeps SQLite from reading the articles in the order of their rowid: the index that
      * orders the page stays in use, 0.4 ms instead of 8 ms for a page of a feed of 8,000 articles.

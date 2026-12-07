@@ -19,6 +19,7 @@ final readonly class AccountFeedRows
         private Connection $connection,
         private FeedRepository $feeds,
         private AccountFeedCategoryRepository $categories,
+        private MovedFeedRepository $moves,
     ) {}
 
     /**
@@ -114,5 +115,42 @@ final readonly class AccountFeedRows
                 AND feed_id IN (SELECT feed_id FROM feed WHERE record_key IN (:keys) AND last_succeeded_at IS NULL)
                 SQL, ['did' => $did->value, 'keys' => array_keys($changed)], ['keys' => ArrayParameterType::STRING]);
         });
+    }
+
+    /**
+     * The account follows the feed of $moved instead of the one of $old, whose address changed on the screen "Edit":
+     * the new feed enters the index without unread articles, as an imported one does, since the articles of the old
+     * address stay under it (MovedFeedRepository), and the old feed leaves the index.
+     */
+    public function moved(Did $did, Subscription $old, Subscription $moved, \DateTimeImmutable $now): void
+    {
+        $this->connection->transactional(function () use ($did, $old, $moved, $now): void {
+            $this->addImported($did, [$moved], $now);
+            $this->moves->record($did, $old->key(), $moved->key(), $now);
+            $this->remove($did, [$old->key()]);
+        });
+    }
+
+    /**
+     * The feeds that the account left leave its index, with their categories.
+     *
+     * @param list<string> $keys
+     */
+    public function remove(Did $did, array $keys): void
+    {
+        $this->categories->remove($did, $keys);
+        $this->connection->executeStatement(<<<'SQL'
+            DELETE FROM account_feed
+            WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
+            AND feed_id IN (SELECT feed_id FROM feed WHERE record_key IN (:keys))
+            SQL, ['did' => $did->value, 'keys' => $keys], ['keys' => ArrayParameterType::STRING]);
+    }
+
+    /**
+     * @see MovedFeedRepository::purge()
+     */
+    public function purgeMoves(\DateTimeImmutable $readerSince): void
+    {
+        $this->moves->purge($readerSince);
     }
 }

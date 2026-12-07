@@ -150,6 +150,9 @@ final class ArticleRepository extends ServiceEntityRepository
     ): array {
         $state = self::STATE;
         $shelves = self::SHELVES;
+        // Integers that the database gave. One feed in the list keeps the page in the order of the index of the feed.
+        $ids = $this->feedsShownUnder($did, $feedKey);
+        $feeds = [] === $ids ? 'NULL' : implode(', ', $ids);
         [$arrived, $arrival] = self::shownUpTo($shownUpTo);
 
         return $this->pageOf('article', static fn(string $place, string $order): string => <<<SQL
@@ -160,10 +163,39 @@ final class ArticleRepository extends ServiceEntityRepository
             FROM account
             JOIN account_feed ON account_feed.account_id = account.account_id
             JOIN feed ON feed.feed_id = account_feed.feed_id
-            JOIN article ON article.feed_id = feed.feed_id
+            JOIN article ON article.feed_id IN ({$feeds})
             WHERE account.did = :did AND feed.record_key = :feed {$place} {$arrived}
             {$order} LIMIT {$limit}
             SQL, ['did' => $did->value, 'feed' => $feedKey, ...$arrival], $before, $after);
+    }
+
+    /**
+     * The feed that the account follows under this key, then the old addresses that it replaced (App\Entity\MovedFeed):
+     * the page of the feed shows the articles of all.
+     *
+     * @return list<int> empty when the account does not follow the feed
+     */
+    private function feedsShownUnder(Did $did, string $feedKey): array
+    {
+        return array_map(intval(...), $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchFirstColumn(
+                <<<'SQL'
+                    SELECT account_feed.feed_id FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    JOIN feed ON feed.feed_id = account_feed.feed_id
+                    WHERE account.did = :did AND feed.record_key = :feed
+                    UNION ALL
+                    SELECT moved_feed.from_feed_id FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    JOIN feed ON feed.feed_id = account_feed.feed_id
+                    JOIN moved_feed ON moved_feed.account_id = account.account_id
+                        AND moved_feed.to_feed_id = account_feed.feed_id
+                    WHERE account.did = :did AND feed.record_key = :feed
+                    SQL,
+                ['did' => $did->value, 'feed' => $feedKey],
+            ));
     }
 
     /**
@@ -180,6 +212,13 @@ final class ArticleRepository extends ServiceEntityRepository
                     JOIN account_feed ON account_feed.account_id = account.account_id
                     JOIN article ON article.feed_id = account_feed.feed_id
                     WHERE account.did = :did
+                    UNION ALL
+                    SELECT 1 FROM account
+                    JOIN account_feed ON account_feed.account_id = account.account_id
+                    JOIN moved_feed ON moved_feed.account_id = account.account_id
+                        AND moved_feed.to_feed_id = account_feed.feed_id
+                    JOIN article ON article.feed_id = moved_feed.from_feed_id
+                    WHERE account.did = :did
                     LIMIT 1
                     SQL,
                 ['did' => $did->value],
@@ -193,6 +232,7 @@ final class ArticleRepository extends ServiceEntityRepository
     {
         $state = self::STATE;
         $shelves = self::SHELVES;
+        $followed = self::followedFeed('article.feed_id');
         $row = $this
             ->getEntityManager()
             ->getConnection()
@@ -202,10 +242,10 @@ final class ArticleRepository extends ServiceEntityRepository
                     COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url, feed.site_url,
                     COALESCE(feed.site_url, feed.url) AS feed_site, {$state}, {$shelves}
                 FROM article
-                JOIN feed ON feed.feed_id = article.feed_id
-                JOIN account_feed ON account_feed.feed_id = article.feed_id
-                JOIN account ON account.account_id = account_feed.account_id
-                WHERE article.article_id = :id AND account.did = :did
+                JOIN account ON account.did = :did
+                JOIN account_feed ON account_feed.account_id = account.account_id AND account_feed.feed_id = {$followed}
+                JOIN feed ON feed.feed_id = account_feed.feed_id
+                WHERE article.article_id = :id
                 SQL, ['id' => $id->toBinary(), 'did' => $did->value], ['id' => ParameterType::BINARY]);
 
         if (false === $row) {

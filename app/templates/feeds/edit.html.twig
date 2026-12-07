@@ -36,6 +36,7 @@
             {# Publishing a feed publishes its address and its categories: the screen shows them before it writes. #}
             {# Set out of the alert: a variable set in the content of a component stays there. #}
             {% set names = confirm.categories.names %}
+            {% set published = confirm.feed ? confirm.feed.address.value : subscription.feed.value %}
             <form method="post" action="{{ path('feeds_update', {key: key}) }}" class="mt-6 max-w-2xl" data-test="edit-confirm">
                 <twig:ui:Alert
                     role="alertdialog"
@@ -46,7 +47,7 @@
                 >
                     <twig:ui:Alert:Title id="confirm-title"><h2>{{ 'subscriptions.visibility.confirm.title'|trans }}</h2></twig:ui:Alert:Title>
                     <twig:ui:Alert:Description id="confirm-text">{{ 'subscriptions.visibility.confirm.text'|trans }}</twig:ui:Alert:Description>
-                    <p class="font-mono text-sm break-all" data-test="confirm-address">{{ subscription.feed.value }}</p>
+                    <p class="font-mono text-sm break-all" data-test="confirm-address">{{ published }}</p>
                     {% if names is not empty %}
                         <p class="mt-1 text-sm" data-test="confirm-categories">{{ 'edit.confirm.categories'|trans({count: names|length, categories: names|join(', ')}) }}</p>
                     {% endif %}
@@ -56,6 +57,7 @@
                     </div>
                 </twig:ui:Alert>
                 <input type="hidden" name="title" value="{{ form.title }}">
+                <input type="hidden" name="address" value="{{ published }}">
                 {% for name in names %}
                     <input type="hidden" name="categories[]" value="{{ name }}">
                 {% endfor %}
@@ -83,8 +85,22 @@
                 </twig:ui:Field>
 
                 <twig:ui:Field>
-                    <twig:ui:Field:Label>{{ 'edit.field.address'|trans }}</twig:ui:Field:Label>
-                    <p class="font-mono text-sm break-all text-muted-foreground" data-test="edit-address">{{ subscription.feed.value }}</p>
+                    <twig:ui:Field:Label for="address">{{ 'edit.field.address'|trans }}</twig:ui:Field:Label>
+                    <twig:ui:Input
+                        type="text"
+                        id="address"
+                        name="address"
+                        value="{{ form.address }}"
+                        inputmode="url"
+                        autocomplete="url"
+                        autocapitalize="none"
+                        autocorrect="off"
+                        spellcheck="false"
+                        aria-describedby="address-hint"
+                        class="h-9 font-mono pointer-coarse:h-11"
+                        data-test="edit-address"
+                    />
+                    <twig:ui:Field:Description id="address-hint">{{ 'edit.field.address_hint'|trans }}</twig:ui:Field:Description>
                 </twig:ui:Field>
 
                 <fieldset

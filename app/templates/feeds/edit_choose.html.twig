@@ -1,0 +1,40 @@
+{% extends 'reader.html.twig' %}
+
+{% block title %}{{ 'subscriptions.choose.page_title'|trans }}{% endblock %}
+
+{% block main %}
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'subscriptions.choose.title'|trans }}</h1>
+    <p class="mt-3 text-sm text-muted-foreground">{{ 'subscriptions.choose.text'|trans({site: typed}) }}</p>
+
+    {# The other changes of the screen "Edit" wait in the form, for the feed chosen. #}
+    <form method="post" action="{{ path('feeds_update_choose', {key: subscription.key}) }}" class="mt-6" data-test="edit-choose">
+        <fieldset>
+            <legend class="sr-only">{{ 'subscriptions.choose.legend'|trans }}</legend>
+            <div class="flex flex-col gap-2">
+                {% for candidate in candidates %}
+                    {# Read here: "loop" doesn't reach the content of a component. #}
+                    {% set first = loop.first %}
+                    <twig:ui:Item as="label" variant="outline" size="sm" class="cursor-pointer border-dotted hover:bg-muted/50 has-checked:border-solid has-checked:border-primary/60 has-checked:bg-primary/5">
+                        <twig:ui:Item:Media>
+                            <input type="radio" name="feed" value="{{ candidate.address.value }}" required {{ first ? 'checked' }} class="size-4 accent-primary" data-test="candidate">
+                        </twig:ui:Item:Media>
+                        <twig:ui:Item:Content class="min-w-0">
+                            <twig:ui:Item:Title class="w-full min-w-0 text-base">{{ candidate.title }}</twig:ui:Item:Title>
+                            <twig:ui:Item:Description class="line-clamp-1 break-all text-xs">{{ candidate.address.value }}</twig:ui:Item:Description>
+                        </twig:ui:Item:Content>
+                    </twig:ui:Item>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <input type="hidden" name="title" value="{{ request.title ?? '' }}">
+        {% for name in request.categories ?? [] %}
+            <input type="hidden" name="categories[]" value="{{ name }}">
+        {% endfor %}
+        <input type="hidden" name="visibility" value="{{ request.visibility ?? 'public' }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token(constant('App\\Controller\\EditSubscriptionController::CSRF')) }}" data-controller="csrf-protection">
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <twig:ui:Button type="submit" size="lg">{{ 'edit.choose.submit'|trans }}</twig:ui:Button>
+            <twig:ui:Button as="a" variant="link" size="sm" href="{{ path('feeds_edit', {key: subscription.key}) }}" class="self-start px-0 sm:self-auto">{{ 'edit.cancel'|trans }}</twig:ui:Button>
+        </div>
+    </form>
+{% endblock %}

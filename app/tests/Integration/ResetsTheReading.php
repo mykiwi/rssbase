@@ -26,7 +26,9 @@ trait ResetsTheReading
         foreach ([
             'unread_article',
             'read_article',
+            'shelved_article',
             'account_feed_category',
+            'moved_feed',
             'account_feed',
             'article',
             'feed',

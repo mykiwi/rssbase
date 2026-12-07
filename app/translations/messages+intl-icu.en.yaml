@@ -209,6 +209,7 @@ edit.without_write: 'RssBase can’t write in your account: this subscription ca
 edit.field.title: Title
 edit.field.title_hint: Empty, the title of the feed shows.
 edit.field.address: Address of the feed
+edit.field.address_hint: 'When the feed moved without a redirection: the articles it already published stay, the new ones come from the new address.'
 edit.field.categories: Categories
 edit.field.categories_new: Add a category
 edit.field.categories_add: Add
@@ -222,6 +223,7 @@ edit.visibility.private: Private
 edit.visibility.private_hint: 'Stored in a private space of your account: only your provider and the apps you authorize can read it.'
 edit.save: Save
 edit.cancel: Cancel
+edit.choose.submit: Use this feed
 edit.confirm.categories: '{count, plural, one {Its category becomes public too: {categories}} other {Its categories become public too: {categories}}}'
 edit.error.category_too_long: A category has {max} characters at most.
 edit.error.too_many_categories: A subscription has {max} categories at most.
