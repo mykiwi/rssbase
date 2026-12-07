@@ -40,6 +40,32 @@ final class ReadingHistoryTest extends TestCase
         );
     }
 
+    public function testAFailedDayIsAsIntenseAsItsFailedReadingsAmongThoseOfTheFeed(): void
+    {
+        $history = self::history([
+            self::row('2026-12-01', readings: 24),
+            self::row('2026-12-02', readings: 24, unreachable: 1),
+            self::row('2026-12-03', readings: 3, notFound: 1, unreachable: 2),
+            self::row('2026-12-04', readings: 24, unreadable: 12),
+        ]);
+
+        static::assertSame(
+            ['2026-12-01' => [0, 0], '2026-12-02' => [1, 1], '2026-12-03' => [3, 2], '2026-12-04' => [12, 4]],
+            array_map(
+                static fn(string $day): array => [
+                    $history->dayOf(self::day($day))->count ?? -1,
+                    $history->dayOf(self::day($day))->level ?? -1,
+                ],
+                array_combine(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'], [
+                    '2026-12-01',
+                    '2026-12-02',
+                    '2026-12-03',
+                    '2026-12-04',
+                ]),
+            ),
+        );
+    }
+
     public function testTodayTakesItsStateAtItsFirstReading(): void
     {
         $waiting = self::history([self::row('2026-12-06')]);

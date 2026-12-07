@@ -6,7 +6,8 @@ namespace App\Feed\Statistics;
 
 /**
  * The intensity of a day of the activity calendar, from 0, no article, to 4, set by the days of the feed itself: a
- * blog and a daily newspaper each show their highs and their lows.
+ * blog and a daily newspaper each show their highs and their lows. The failed readings of a day in the history of the
+ * readings of a feed take their intensity the same way.
  */
 final readonly class ActivityLevels
 {

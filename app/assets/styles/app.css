@@ -109,12 +109,13 @@
     --activity-2: #ab5d2b;
     --activity-3: #d77939;
     --activity-4: #ff9e64;
-    /* The days of the history of the readings of a feed (App\Feed\Statistics\ReadingState): read in blue, failed in
-       pink, checked with the validator of the dataviz skill on the card (L 0.48-0.7, colorblind ΔE 13.1, contrast
-       above 3:1). A day not read takes the empty square of the activity calendar, and a day before the history its
-       outline. */
-    --reading-read: #4f74c8;
-    --reading-failed: #e86a84;
+    /* The failed readings of a day in the history of the readings of a feed (App\Feed\Statistics\ReadingDay::$level),
+       on the levels of the activity calendar: the pink of the errors of the site, from dim to bright. An ordinal ramp,
+       checked with the validator of the dataviz skill on the card: one hue, monotone lightness, its dim end at 2:1. */
+    --failures-1: #80343f;
+    --failures-2: #ad4555;
+    --failures-3: #d65a6d;
+    --failures-4: #f7768e;
 }
 
 @layer base {
@@ -173,14 +174,24 @@
         outline: 1px solid var(--border);
         outline-offset: -1px;
     }
+    /* A day read without a failure is empty, as a day without articles. A day not read has no square, only a dot. */
     .activity-days [data-reading='read'] {
-        background-color: var(--reading-read);
-    }
-    .activity-days [data-reading='failed'] {
-        background-color: var(--reading-failed);
+        background-color: var(--activity-0);
     }
     .activity-days [data-reading='unread'] {
-        background-color: var(--activity-0);
+        background: radial-gradient(circle, var(--border) 0 2px, transparent 2.5px);
+    }
+    .activity-days [data-failures='1'] {
+        background-color: var(--failures-1);
+    }
+    .activity-days [data-failures='2'] {
+        background-color: var(--failures-2);
+    }
+    .activity-days [data-failures='3'] {
+        background-color: var(--failures-3);
+    }
+    .activity-days [data-failures='4'] {
+        background-color: var(--failures-4);
     }
 
     .meta-line > :not(:last-child)::after {

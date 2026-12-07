@@ -163,11 +163,11 @@ statistics.calendar.more: More
 statistics.calendar.note: 'Days in UTC. A day without articles may be a day when {app_name} did not read the feed: see "Readings".'
 statistics.readings.title: Readings
 statistics.readings.day.read: '{date, date, medium}: read'
-statistics.readings.day.failed: '{date, date, medium}: failed reading, {failures}'
+statistics.readings.day.failed: '{date, date, medium}: {count, plural, one {# failed reading} other {# failed readings}}, {failures}'
 statistics.readings.day.unread: '{date, date, medium}: not read'
 statistics.readings.day.before: '{date, date, medium}: before the history'
-statistics.readings.legend.read: Read
-statistics.readings.legend.failed: Failed
+statistics.readings.legend.read: No failure
+statistics.readings.legend.failed: Failures
 statistics.readings.legend.unread: Not read
 statistics.readings.legend.before: Before the history
 statistics.readings.note: 'Days in UTC. A day fails as soon as a reading fails. {app_name} reads a feed only while one of its readers comes back within 30 days.'

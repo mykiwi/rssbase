@@ -24,20 +24,22 @@ final readonly class ReadingHistory
     public \DateTimeImmutable $firstDay;
 
     /**
-     * @param non-empty-array<string, list<FeedFailure>> $days  the kinds of the failures of each day with a reading,
-     *                                                         by day "2026-12-07", in order
-     * @param \DateTimeImmutable                         $today in UTC, at midnight
+     * @param non-empty-array<string, list<FeedFailure>> $days     the kinds of the failures of each day with a
+     *                                                            reading, by day "2026-12-07", in order
+     * @param array<string, int>                         $failures the failed readings of each day with some
+     * @param \DateTimeImmutable                         $today    in UTC, at midnight
      */
     private function __construct(
         private array $days,
+        private array $failures,
+        private ?ActivityLevels $levels,
         public \DateTimeImmutable $today,
     ) {
         $this->firstDay = self::day(array_key_first($days));
     }
 
     /**
-     * @param list<array{day: string, readings: int, unreachable: int, unreadable: int, not_found: int}> $rows the rows
-     *                                                                                                          of
+     * @param list<array{day: string, readings: int, unreachable: int, unreadable: int, not_found: int}> $rows the rows of
      *                                                                                                          feed_reading_day,
      *                                                                                                          in order
      *
@@ -46,15 +48,29 @@ final readonly class ReadingHistory
     public static function of(array $rows, \DateTimeImmutable $now): ?self
     {
         $days = [];
+        $failures = [];
         foreach ($rows as $row) {
             $days[$row['day']] = array_values(array_filter(
                 self::FAILURES,
                 static fn(string $column): bool => $row[$column] > 0,
                 \ARRAY_FILTER_USE_KEY,
             ));
+            $count = $row['unreachable'] + $row['unreadable'] + $row['not_found'];
+            if ($count > 0) {
+                $failures[$row['day']] = $count;
+            }
         }
 
-        return [] === $days ? null : new self($days, $now->setTimezone(new \DateTimeZone(self::UTC))->setTime(0, 0));
+        if ([] === $days) {
+            return null;
+        }
+
+        return new self(
+            $days,
+            $failures,
+            [] === $failures ? null : ActivityLevels::of(array_values($failures)),
+            $now->setTimezone(new \DateTimeZone(self::UTC))->setTime(0, 0),
+        );
     }
 
     /**
@@ -106,14 +122,22 @@ final readonly class ReadingHistory
 
     public function dayOf(\DateTimeImmutable $day): ?ReadingDay
     {
-        $failures = $this->days[$day->format('Y-m-d')] ?? null;
+        $key = $day->format('Y-m-d');
+        $failures = $this->days[$key] ?? null;
+        $count = $this->failures[$key] ?? 0;
 
         return match (true) {
             $day > $this->today, $day >= $this->today && null === $failures => null,
             $day < $this->firstDay => new ReadingDay($day, ReadingState::BeforeTheHistory),
             null === $failures => new ReadingDay($day, ReadingState::Unread),
             [] === $failures => new ReadingDay($day, ReadingState::Read),
-            default => new ReadingDay($day, ReadingState::Failed, $failures),
+            default => new ReadingDay(
+                $day,
+                ReadingState::Failed,
+                $failures,
+                $count,
+                $this->levels?->level($count) ?? 0,
+            ),
         };
     }
 

@@ -39,7 +39,7 @@ final class FeedReadingsTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="feed-failure"]', text: 'Not responding · unreachable');
         self::assertSelectorNotExists('[data-test="statistics-summary"]');
         self::assertSelectorNotExists('[data-test="activity"]');
-        self::assertSelectorTextSame('[data-test="readings-line"]', text: 'Dec 7, 2026: failed reading, unreachable');
+        self::assertSelectorTextSame('[data-test="readings-line"]', text: 'Dec 7, 2026: 1 failed reading, unreachable');
         self::assertSelectorTextSame('[data-test="outage"]', text: 'Since Dec 7, 2026 · unreachable');
     }
 
@@ -84,11 +84,11 @@ final class FeedReadingsTest extends WebTestCase
             [
                 'Nov 30, 2026: before the history',
                 'Dec 1, 2026: read',
-                'Dec 2, 2026: failed reading, unreachable',
-                'Dec 3, 2026: failed reading, unreachable',
+                'Dec 2, 2026: 1 failed reading, unreachable',
+                'Dec 3, 2026: 1 failed reading, unreachable',
                 'Dec 4, 2026: not read',
                 'Dec 5, 2026: read',
-                'Dec 6, 2026: failed reading, unreachable, not found',
+                'Dec 6, 2026: 2 failed readings, unreachable, not found',
                 'Dec 7, 2026: read',
             ],
             \array_slice(self::dayLabels($readings), offset: -8),
@@ -96,6 +96,19 @@ final class FeedReadingsTest extends WebTestCase
         static::assertSame(
             ['On Dec 6, 2026 · unreachable, not found', 'From Dec 2, 2026 to Dec 3, 2026 · unreachable'],
             $readings->filter('[data-test="outage"]')->each(static fn(Crawler $outage): string => $outage->text()),
+        );
+        static::assertSame(
+            ['2026-12-01' => null, '2026-12-02' => '1', '2026-12-03' => '1', '2026-12-04' => null, '2026-12-06' => '4'],
+            array_map(
+                static fn(string $day): ?string => $readings->filter("[data-date=\"{$day}\"]")->attr('data-failures'),
+                array_combine(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-06'], [
+                    '2026-12-01',
+                    '2026-12-02',
+                    '2026-12-03',
+                    '2026-12-04',
+                    '2026-12-06',
+                ]),
+            ),
         );
         static::assertStringContainsString(
             'Before the history',
@@ -124,7 +137,7 @@ final class FeedReadingsTest extends WebTestCase
         static::assertCount(365, $render->filter('#activity-grid-2025 td[data-date]'));
         static::assertCount(365, $render->filter('#readings-grid-2025 td[data-date]'));
         static::assertSame(
-            'Mar 10, 2025: failed reading, unreachable',
+            'Mar 10, 2025: 1 failed reading, unreachable',
             $render->filter('#readings-grid-2025 [data-date="2025-03-10"]')->attr('aria-label'),
         );
         static::assertSame(
@@ -159,9 +172,9 @@ final class FeedReadingsTest extends WebTestCase
     {
         $translator = self::service(TranslatorInterface::class);
 
-        static::assertSame("7 déc. 2026\u{A0}: échec de lecture, injoignable", $translator->trans(
+        static::assertSame("7 déc. 2026\u{A0}: 3 échecs de lecture, injoignable", $translator->trans(
             'statistics.readings.day.failed',
-            ['date' => new \DateTimeImmutable('2026-12-07'), 'failures' => 'injoignable'],
+            ['date' => new \DateTimeImmutable('2026-12-07'), 'count' => 3, 'failures' => 'injoignable'],
             locale: 'fr',
         ));
         static::assertSame('Du 2 déc. 2026 au 3 déc. 2026', $translator->trans(

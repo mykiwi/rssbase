@@ -163,11 +163,11 @@ statistics.calendar.more: Plus
 statistics.calendar.note: 'Jours en UTC. Un jour sans article peut être un jour où {app_name} ne lisait pas le flux : voir « Lectures ».'
 statistics.readings.title: Lectures
 statistics.readings.day.read: "{date, date, medium}\u00A0: lu"
-statistics.readings.day.failed: "{date, date, medium}\u00A0: échec de lecture, {failures}"
+statistics.readings.day.failed: "{date, date, medium}\u00A0: {count, plural, one {# échec de lecture} other {# échecs de lecture}}, {failures}"
 statistics.readings.day.unread: "{date, date, medium}\u00A0: non lu"
 statistics.readings.day.before: "{date, date, medium}\u00A0: avant l’historique"
-statistics.readings.legend.read: Lu
-statistics.readings.legend.failed: Échec
+statistics.readings.legend.read: Sans échec
+statistics.readings.legend.failed: Échecs
 statistics.readings.legend.unread: Non lu
 statistics.readings.legend.before: Avant l’historique
 statistics.readings.note: 'Jours en UTC. Un jour est en échec dès qu’une lecture échoue. {app_name} ne lit un flux que tant qu’un de ses lecteurs revient dans les 30 jours.'
