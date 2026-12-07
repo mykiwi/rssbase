@@ -24,7 +24,7 @@ final readonly class AccountFeedRows
 
     /**
      * Writes the rows of the changed subscriptions with their categories, and marks the feeds that one of them follows
-     * in private.
+     * in private. A feed that the account follows is no old address of another one (MovedFeedRepository).
      *
      * @param array<string, Subscription> $changed by the key of the feed
      */
@@ -58,6 +58,7 @@ final readonly class AccountFeedRows
         }
 
         $this->categories->write($did, $changed);
+        $this->moves->forgetFrom($did, array_map(strval(...), array_keys($changed)));
         $private = array_keys(array_filter($changed, static fn(Subscription $subscription): bool => $subscription
             ->copies
             ->place()

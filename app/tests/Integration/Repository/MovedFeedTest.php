@@ -106,6 +106,20 @@ final class MovedFeedTest extends KernelTestCase
         );
     }
 
+    public function testAnOldAddressFollowedAgainShowsItsArticlesUnderItself(): void
+    {
+        self::followInTheIndex(FakeAtProtoNetwork::ALICE_DID, [self::OLD => 'Letters']);
+        self::addArticles(self::OLD, count: 2, from: '2026-11-01 10:00', prefix: 'Old');
+        $this->move(self::OLD, self::NEW);
+
+        self::followInTheIndex(FakeAtProtoNetwork::ALICE_DID, [self::OLD => 'Letters']);
+
+        $unread = self::service(UnreadArticleRepository::class)->findLines($this->alice, null, null);
+        static::assertSame(['Old 1', 'Old 0'], self::titles($unread));
+        static::assertSame(self::feedAddress(self::OLD)->recordKey(), $unread[0]->feed->key ?? null);
+        static::assertSame(0, (int) self::service(Connection::class)->fetchOne('SELECT COUNT(*) FROM moved_feed'));
+    }
+
     public function testTheOldFeedIsNoLongerReadForTheAccount(): void
     {
         self::followInTheIndex(FakeAtProtoNetwork::ALICE_DID, [self::OLD => null]);

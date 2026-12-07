@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\AtProto\Identity\Did;
 use App\Entity\MovedFeed;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -55,6 +56,23 @@ final class MovedFeedRepository extends ServiceEntityRepository
                 DELETE FROM moved_feed WHERE account_id = {$account} AND from_feed_id = to_feed_id
                 SQL, $parameters, $types);
         });
+    }
+
+    /**
+     * The account follows these feeds itself: none of them is an old address any longer.
+     *
+     * @param list<string> $keys
+     */
+    public function forgetFrom(Did $did, array $keys): void
+    {
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(<<<'SQL'
+                DELETE FROM moved_feed
+                WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
+                AND from_feed_id IN (SELECT feed_id FROM feed WHERE record_key IN (:keys))
+                SQL, ['did' => $did->value, 'keys' => $keys], ['keys' => ArrayParameterType::STRING]);
     }
 
     /**
