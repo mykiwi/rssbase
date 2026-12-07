@@ -227,6 +227,15 @@ edit.choose.submit: Use this feed
 edit.confirm.categories: '{count, plural, one {Its category becomes public too: {categories}} other {Its categories become public too: {categories}}}'
 edit.error.category_too_long: A category has {max} characters at most.
 edit.error.too_many_categories: A subscription has {max} categories at most.
+
+categories.page_title: '{name}: {app_name}'
+categories.bar.label: Categories
+categories.bar.all: All
+
+subscriptions.filter.label: Filter by category
+subscriptions.filter.all: All
+subscriptions.filter.none: Without a category
+subscriptions.filter.empty: No subscription here.
 subscriptions.library.missing: '{app_name} can’t read your private subscriptions in this session. Approve {app_name} again to see them.'
 subscriptions.error.private_needs_approval: 'To follow feeds in private, approve {app_name} again: your provider asks for your agreement.'
 subscriptions.error.private_unknown: Your provider doesn’t answer clearly right now, so nothing is kept. Try again in a moment.

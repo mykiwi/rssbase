@@ -57,6 +57,73 @@ final class AccountFeedCategoryRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param string $folded the folded form of the name (App\Subscription\CategoryName::fold())
+     *
+     * @return ?string the name of the category of the account, null when none of its feeds has it
+     */
+    public function nameOf(Did $did, string $folded): ?string
+    {
+        $name = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne(
+                <<<'SQL'
+                    SELECT MIN(account_feed_category.name) FROM account
+                    JOIN account_feed_category ON account_feed_category.account_id = account.account_id
+                    WHERE account.did = :did AND account_feed_category.folded = :folded
+                    SQL,
+                ['did' => $did->value, 'folded' => $folded],
+            );
+
+        return \is_string($name) ? $name : null;
+    }
+
+    /**
+     * The categories of the account, each with its unread articles, those of the old addresses of its feeds included
+     * (App\Entity\MovedFeed). Two spellings of one category, which other clients may write, show as the first one in
+     * the order of the bytes.
+     *
+     * @return list<array{name: string, folded: string, unread: int}>
+     */
+    public function countUnread(Did $did): array
+    {
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(
+                <<<'SQL'
+                    SELECT category.name, category.folded, (
+                        SELECT COUNT(*) FROM account_feed_category AS member
+                        JOIN unread_article ON unread_article.account_id = member.account_id
+                            AND unread_article.feed_id = member.feed_id
+                        WHERE member.account_id = category.account_id AND member.folded = category.folded
+                    ) + (
+                        SELECT COUNT(*) FROM account_feed_category AS member
+                        JOIN moved_feed ON moved_feed.account_id = member.account_id
+                            AND moved_feed.to_feed_id = member.feed_id
+                        JOIN unread_article ON unread_article.account_id = member.account_id
+                            AND unread_article.feed_id = moved_feed.from_feed_id
+                        WHERE member.account_id = category.account_id AND member.folded = category.folded
+                    ) AS unread
+                    FROM (
+                        SELECT account_feed_category.account_id, account_feed_category.folded,
+                            MIN(account_feed_category.name) AS name
+                        FROM account JOIN account_feed_category ON account_feed_category.account_id = account.account_id
+                        WHERE account.did = :did
+                        GROUP BY account_feed_category.account_id, account_feed_category.folded
+                    ) AS category
+                    SQL,
+                ['did' => $did->value],
+            );
+
+        return array_map(static fn(array $row): array => [
+            'name' => (string) $row['name'],
+            'folded' => (string) $row['folded'],
+            'unread' => (int) $row['unread'],
+        ], $rows);
+    }
+
+    /**
      * Writes again the categories of the changed subscriptions.
      *
      * @param array<string, Subscription> $changed by the key of the feed

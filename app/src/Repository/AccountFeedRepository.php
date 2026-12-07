@@ -117,7 +117,8 @@ final class AccountFeedRepository extends ServiceEntityRepository
     }
 
     /**
-     * Takes for a reading the feeds of the account, or the one of them, that were never read or not since this date,
+     * Takes for a reading the feeds of the account, the one of them or those of one of its categories (its folded name),
+     * that were never read or not since this date,
      * unless a reading of them is already asked for. Two pages that ask at the same time take each feed once.
      *
      * @return list<string> the keys of the feeds taken
@@ -127,6 +128,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
         \DateTimeImmutable $since,
         \DateTimeImmutable $now,
         ?string $feedKey,
+        ?string $category = null,
     ): array {
         /** @var list<string> */
         return $this
@@ -142,6 +144,11 @@ final class AccountFeedRepository extends ServiceEntityRepository
                 AND (last_fetched_at IS NULL OR last_fetched_at < :since)
                 AND (requested_at IS NULL OR requested_at <= :expired)
                 AND (:feed IS NULL OR record_key = :feed)
+                AND (:category IS NULL OR feed_id IN (
+                    SELECT account_feed_category.feed_id FROM account
+                    JOIN account_feed_category ON account_feed_category.account_id = account.account_id
+                    WHERE account.did = :did AND account_feed_category.folded = :category
+                ))
                 RETURNING record_key
                 SQL, [
                 'now' => $now,
@@ -149,6 +156,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
                 'since' => $since,
                 'expired' => $now->modify(\sprintf('-%d seconds', Feed::REQUEST_TIMEOUT)),
                 'feed' => $feedKey,
+                'category' => $category,
             ], [
                 'now' => Types::DATETIME_IMMUTABLE,
                 'since' => Types::DATETIME_IMMUTABLE,
@@ -167,6 +175,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
         \DateTimeImmutable $since,
         \DateTimeImmutable $now,
         ?string $feedKey,
+        ?string $category = null,
     ): array {
         /** @var array{read: int|string|null, waiting: int|string|null} $row */
         $row = $this
@@ -183,11 +192,17 @@ final class AccountFeedRepository extends ServiceEntityRepository
                 JOIN account_feed ON account_feed.account_id = account.account_id
                 JOIN feed ON feed.feed_id = account_feed.feed_id
                 WHERE account.did = :did AND (:feed IS NULL OR feed.record_key = :feed)
+                AND (:category IS NULL OR EXISTS (
+                    SELECT 1 FROM account_feed_category
+                    WHERE account_feed_category.account_id = account.account_id
+                        AND account_feed_category.feed_id = feed.feed_id AND account_feed_category.folded = :category
+                ))
                 SQL, [
                 'did' => $did->value,
                 'since' => $since,
                 'expired' => $now->modify(\sprintf('-%d seconds', Feed::REQUEST_TIMEOUT)),
                 'feed' => $feedKey,
+                'category' => $category,
             ], ['since' => Types::DATETIME_IMMUTABLE, 'expired' => Types::DATETIME_IMMUTABLE]);
 
         return ['read' => (int) $row['read'], 'waiting' => (int) $row['waiting']];

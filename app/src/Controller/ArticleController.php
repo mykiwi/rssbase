@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Article\ArticleLists;
 use App\Article\ReadState;
 use App\Article\Shelf;
+use App\Repository\AccountFeedCategoryRepository;
 use App\Repository\ArticleRepository;
 use App\Security\AtProtoUser;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,12 +19,16 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * The page of an article, which marks it as read. "Previous" and "Next" follow the list that the reader comes from:
- * the unread articles, the feed or the shelf that "from" names, or the history. An article of a feed that the account
+ * the unread articles, the feed, the category or the shelf that "from" names, or the history. An article of a feed that the account
  * does not follow, or no longer, is not found.
  */
 final class ArticleController extends AbstractController
 {
     private const string ID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+
+    public function __construct(
+        private readonly AccountFeedCategoryRepository $categories,
+    ) {}
 
     #[Route('/articles/{id}', name: 'article_show', requirements: ['id' => self::ID], methods: ['GET'])]
     public function show(
@@ -39,15 +44,21 @@ final class ArticleController extends AbstractController
             'No such article to read.',
         );
         $readState->open($did, $id);
-        $from = \in_array($from, [$article->line->feed->key, ArticleLists::HISTORY], strict: true)
-        || null !== Shelf::tryFrom((string) $from)
-            ? $from
+        $category = str_starts_with((string) $from, ArticleLists::CATEGORY)
+            ? $this->categories->nameOf($did, substr((string) $from, \strlen(ArticleLists::CATEGORY)))
             : null;
+        $from =
+            \in_array($from, [$article->line->feed->key, ArticleLists::HISTORY], strict: true)
+            || null !== Shelf::tryFrom((string) $from)
+            || null !== $category
+                ? $from
+                : null;
         [$previous, $next] = $lists->neighbors($did, $article->line, $from);
 
         return $this->render('article/show.html.twig', [
             'article' => $article,
             'from' => $from,
+            'category' => $category,
             'previous' => $previous,
             'next' => $next,
         ]);

@@ -2,8 +2,8 @@
 {# The list that the page of an article follows. Inside another component, "this" is that component. #}
 {% set list = this.list %}
 {# The routes of the shelves have their names. #}
-{% set route = shelf ? shelf.value : (feed ? 'feeds_show' : 'feeds') %}
-{% set route_parameters = feed ? {key: feed} : {} %}
+{% set route = shelf ? shelf.value : (feed ? 'feeds_show' : (category ? 'categories_show' : 'feeds')) %}
+{% set route_parameters = feed ? {key: feed} : (category ? {name: title} : {}) %}
 {% set progress = this.readings %}
 {# The unread lines rendered, which "Mark this page as read" marks. A shelf has no such button: its check is per line. #}
 {%
@@ -94,6 +94,10 @@
             <a href="{{ site }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex max-w-full items-center truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11" data-test="feed-site">{{ site|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</a>
         {% endif %}
     </header>
+
+    {% if not shelf and not feed %}
+        <twig:CategoryBar :current="category" />
+    {% endif %}
 
     {# Always there, so that a screen reader reads the message that comes in it. #}
     <div role="status" aria-live="polite">

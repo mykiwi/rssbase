@@ -227,6 +227,15 @@ edit.choose.submit: Utiliser ce flux
 edit.confirm.categories: "{count, plural, one {Sa catégorie devient publique aussi\u00A0: {categories}} other {Ses catégories deviennent publiques aussi\u00A0: {categories}}}"
 edit.error.category_too_long: Une catégorie a {max} caractères au plus.
 edit.error.too_many_categories: Un abonnement a {max} catégories au plus.
+
+categories.page_title: "{name}\u00A0: {app_name}"
+categories.bar.label: Catégories
+categories.bar.all: Tout
+
+subscriptions.filter.label: Filtrer par catégorie
+subscriptions.filter.all: Tous
+subscriptions.filter.none: Sans catégorie
+subscriptions.filter.empty: Aucun abonnement ici.
 subscriptions.library.missing: '{app_name} ne peut pas lire vos abonnements privés dans cette session. Approuvez de nouveau {app_name} pour les voir.'
 subscriptions.error.private_needs_approval: "Pour suivre des flux en privé, approuvez de nouveau {app_name}\u00A0: votre fournisseur demande votre accord."
 subscriptions.error.private_unknown: Votre fournisseur ne répond pas clairement pour l’instant, rien n’est enregistré. Réessayez dans un moment.

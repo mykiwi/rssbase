@@ -51,6 +51,14 @@ final class FeedList
     #[LiveProp]
     public ?string $error = null;
 
+    /** The folded name of the category that the list keeps, from the address of the page. */
+    #[LiveProp(url: true)]
+    public ?string $category = null;
+
+    /** Whether the list keeps the feeds without a category, from the address of the page. */
+    #[LiveProp(url: true)]
+    public bool $uncategorized = false;
+
     public function __construct(
         private readonly Subscriptions $subscriptions,
         private readonly FollowedFeeds $followedFeeds,

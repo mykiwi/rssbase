@@ -31,20 +31,37 @@ final class UnreadArticleRepository extends ServiceEntityRepository
      * A page of the unread articles of the account (ReadsArticleLines). The rows of a feed that the account left stay,
      * out of the list.
      *
-     * @param ?int $shownUpTo the last article that the list holds (ArrivedArticles), null for all
+     * @param ?int    $shownUpTo the last article that the list holds (ArrivedArticles), null for all
+     * @param ?string $category  the folded name of the category whose feeds the list keeps, null for all
      *
      * @return list<ArticleLine>
      */
+    // The bounds of a page, as every list takes them, then the last article that the list holds and its category.
+    // @mago-expect lint:excessive-parameter-list
     public function findLines(
         Did $did,
         ?ListCursor $before,
         ?ListCursor $after,
         int $limit = ArticlePage::SIZE + 1,
         ?int $shownUpTo = null,
+        ?string $category = null,
     ): array {
         $shelves = self::SHELVES;
         $followed = self::followedFeed('unread_article.feed_id');
         [$arrived, $arrival] = self::shownUpTo($shownUpTo);
+        [$inCategory, $categoryParameter] = null === $category
+            ? ['', []]
+            : [
+                <<<'SQL'
+                    AND EXISTS (
+                        SELECT 1 FROM account_feed_category
+                        WHERE account_feed_category.account_id = account.account_id
+                            AND account_feed_category.feed_id = account_feed.feed_id
+                            AND account_feed_category.folded = :category
+                    )
+                    SQL,
+                ['category' => $category],
+            ];
 
         return $this->pageOf('unread_article', static fn(string $place, string $order): string => <<<SQL
             SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
@@ -56,9 +73,9 @@ final class UnreadArticleRepository extends ServiceEntityRepository
             JOIN account_feed ON account_feed.account_id = account.account_id AND account_feed.feed_id = {$followed}
             JOIN article ON article.article_id = unread_article.article_id
             JOIN feed ON feed.feed_id = account_feed.feed_id
-            WHERE account.did = :did {$place} {$arrived}
+            WHERE account.did = :did {$place} {$arrived} {$inCategory}
             {$order} LIMIT {$limit}
-            SQL, ['did' => $did->value, ...$arrival], $before, $after);
+            SQL, ['did' => $did->value, ...$arrival, ...$categoryParameter], $before, $after);
     }
 
     /**

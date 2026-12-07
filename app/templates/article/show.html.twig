@@ -8,12 +8,14 @@
         set link = 'underline-offset-4 hover:text-foreground hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center'
     %}
 
-    {# Read from the history, a shelf or the list of a feed: the way back to it. The header leads to the unread
-       articles. #}
+    {# Read from the history, a shelf, a category or the list of a feed: the way back to it. The header leads to the
+       unread articles. #}
     {% if from == constant('App\\Article\\ArticleLists::HISTORY') %}
         <a href="{{ path('history') }}" class="inline-flex max-w-full items-center gap-1 self-start text-sm text-muted-foreground {{ link }}" data-test="back-to-list"><span aria-hidden="true">←</span> <span class="truncate">{{ 'history.title'|trans }}</span></a>
     {% elseif from in ['favorites', 'later'] %}
         <a href="{{ path(from) }}" class="inline-flex max-w-full items-center gap-1 self-start text-sm text-muted-foreground {{ link }}" data-test="back-to-list"><span aria-hidden="true">←</span> <span class="truncate">{{ from == 'favorites' ? 'shelves.favorites.title'|trans : 'shelves.later.title'|trans }}</span></a>
+    {% elseif category %}
+        <a href="{{ path('categories_show', {name: category}) }}" class="inline-flex max-w-full items-center gap-1 self-start text-sm text-muted-foreground {{ link }}" data-test="back-to-list"><span aria-hidden="true">←</span> <span class="truncate">{{ category }}</span></a>
     {% elseif from %}
         <a href="{{ path('feeds_show', {key: from}) }}" class="inline-flex max-w-full items-center gap-1 self-start text-sm text-muted-foreground {{ link }}" data-test="back-to-list"><span aria-hidden="true">←</span> <span class="truncate">{{ line.feed.title }}</span></a>
     {% endif %}

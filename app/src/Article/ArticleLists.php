@@ -22,6 +22,11 @@ final readonly class ArticleLists
      */
     public const string HISTORY = 'history';
 
+    /**
+     * The prefix of the list of the unread articles of a category, before its folded name.
+     */
+    public const string CATEGORY = 'category:';
+
     public function __construct(
         private ArticleRepository $articles,
         private UnreadArticleRepository $unread,
@@ -31,8 +36,8 @@ final readonly class ArticleLists
     ) {}
 
     /**
-     * @param ?string $list      null for the unread articles, the value of a Shelf, or the key of a feed, which is
-     *                           longer
+     * @param ?string $list      null for the unread articles, the value of a Shelf, the key of a feed, which is
+     *                           longer, or the folded name of a category after CATEGORY for its unread articles
      * @param ?int    $shownUpTo the last article that the list holds (ArrivedArticles), null for all: no article
      *                           arrives on a shelf
      *
@@ -53,6 +58,14 @@ final readonly class ArticleLists
         return match (true) {
             null === $list => $this->unread->findLines($did, $before, $after, $limit, $shownUpTo),
             null !== $shelf => $this->shelved->findLines($did, $shelf, $before, $after, $limit),
+            str_starts_with($list, self::CATEGORY) => $this->unread->findLines(
+                $did,
+                $before,
+                $after,
+                $limit,
+                $shownUpTo,
+                substr($list, \strlen(self::CATEGORY)),
+            ),
             default => $this->articles->findLines($did, $list, $before, $after, $limit, $shownUpTo),
         };
     }
@@ -71,17 +84,17 @@ final readonly class ArticleLists
     }
 
     /**
-     * The last article that a list of the unread articles, or of a feed, holds: the last one of RssBase when the list
+     * The last article that a list of the unread articles, of a category or of a feed, holds: the last one of RssBase when the list
      * first shows, and again on an empty first page, which hides nothing that the reader saw. That page then shows what
      * arrived, and holds what arrives next.
      */
-    public function shownUpTo(Did $did, ?string $feedKey, ?ListCursor $before, ?ListCursor $after, ?int $shownUpTo): int
+    public function shownUpTo(Did $did, ?string $list, ?ListCursor $before, ?ListCursor $after, ?int $shownUpTo): int
     {
         if (
             null === $shownUpTo
             || null === $before
             && null === $after
-            && [] === $this->lines($did, $feedKey, before: null, after: null, limit: 1, shownUpTo: $shownUpTo)
+            && [] === $this->lines($did, $list, before: null, after: null, limit: 1, shownUpTo: $shownUpTo)
         ) {
             return $this->arrived->last();
         }

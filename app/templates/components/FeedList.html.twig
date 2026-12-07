@@ -70,8 +70,35 @@
             </twig:ui:Empty:Header>
         </twig:ui:Empty>
     {% else %}
+        {% set categories = categories_of(subscriptions) %}
+        {%
+            set shown = uncategorized
+                ? subscriptions|filter(subscription => subscription.categories.names is empty)
+                : (
+                    category
+                        ? subscriptions|filter(subscription => category in subscription.categories.folded)
+                        : subscriptions
+                )
+        %}
+        {% if categories is not empty %}
+            {%
+                set pill = 'inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm whitespace-nowrap hover:bg-muted pointer-coarse:h-11 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground'
+            %}
+            <nav aria-label="{{ 'subscriptions.filter.label'|trans }}" class="-mx-1 mb-3 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]" data-test="subscriptions-filter">
+                <ul class="flex gap-1.5">
+                    <li><a href="{{ path('subscriptions') }}" class="{{ pill }}" {% if not category and not uncategorized %}aria-current="page"{% endif %}>{{ 'subscriptions.filter.all'|trans }}</a></li>
+                    {% for folded, name in categories %}
+                        <li><a href="{{ path('subscriptions', {category: folded}) }}" class="{{ pill }}" {% if category == folded %}aria-current="page"{% endif %} data-test="filter-category">{{ name }}</a></li>
+                    {% endfor %}
+                    <li><a href="{{ path('subscriptions', {uncategorized: 1}) }}" class="{{ pill }}" {% if uncategorized %}aria-current="page"{% endif %} data-test="filter-uncategorized">{{ 'subscriptions.filter.none'|trans }}</a></li>
+                </ul>
+            </nav>
+        {% endif %}
+        {% if shown is empty %}
+            <p class="text-sm text-muted-foreground" data-test="filter-empty">{{ 'subscriptions.filter.empty'|trans }}</p>
+        {% endif %}
         <twig:ui:Item:Group aria-label="{{ 'subscriptions.list.label'|trans }}" data-test="feed-list">
-            {% for subscription in subscriptions %}
+            {% for subscription in shown %}
                 {% set failure = failing[subscription.key] ?? null %}
                 <twig:ui:Item
                     variant="outline"

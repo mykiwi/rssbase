@@ -1,0 +1,29 @@
+{% set categories = this.categories %}
+{# Always one root: a live component needs it, with or without categories. #}
+<div {{ attributes.defaults({class: 'min-w-0'}) }} data-test="category-bar">
+    {% if categories is not empty %}
+        {%
+            set pill = 'group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm whitespace-nowrap underline-offset-4 hover:bg-muted pointer-coarse:h-11 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground'
+        %}
+        <nav aria-label="{{ 'categories.bar.label'|trans }}" class="-mx-1 mb-4 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
+            <ul class="flex gap-1.5">
+                <li>
+                    <a href="{{ path('feeds') }}" class="{{ pill }}" {% if current is null %}aria-current="page"{% endif %} data-test="category-all">{{ 'categories.bar.all'|trans }}</a>
+                </li>
+                {% for category in categories %}
+                    <li>
+                        <a href="{{ path('categories_show', {name: category.name}) }}" class="{{ pill }}" {% if current == category.folded %}aria-current="page"{% endif %} data-test="category-pill">
+                            {{- category.name -}}
+                            {% if category.unread > 0 %}
+                                <span class="rounded-full bg-primary/15 px-1.5 text-xs font-medium text-primary tabular-nums group-aria-[current=page]:bg-primary-foreground/20 group-aria-[current=page]:text-primary-foreground" data-test="category-unread">
+                                    <span aria-hidden="true">{{ category.unread >= constant('App\\Twig\\Components\\UnreadCount::CAP') ? '999+' : category.unread }}</span>
+                                    <span class="sr-only">{{ category.unread >= constant('App\\Twig\\Components\\UnreadCount::CAP') ? 'nav.unread_many'|trans : 'nav.unread'|trans({count: category.unread}) }}</span>
+                                </span>
+                            {% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+</div>

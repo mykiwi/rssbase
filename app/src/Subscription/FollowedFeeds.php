@@ -78,13 +78,20 @@ final readonly class FollowedFeeds
     }
 
     /**
-     * Reads at once the feeds of the account, or the one of them, that were not read in the last minutes.
+     * Reads at once the feeds of the account, the one of them or those of one of its categories (its folded name),
+     * that were not read in the last minutes.
      */
-    public function refresh(Did $did, ?string $feedKey = null): void
+    public function refresh(Did $did, ?string $feedKey = null, ?string $category = null): void
     {
         $now = $this->clock->now();
         $this->readings->now(
-            $this->index->takeUnreadSince($did, $now->modify(\sprintf('-%d seconds', Feed::RECENT)), $now, $feedKey),
+            $this->index->takeUnreadSince(
+                $did,
+                $now->modify(\sprintf('-%d seconds', Feed::RECENT)),
+                $now,
+                $feedKey,
+                $category,
+            ),
             $did,
         );
     }
@@ -95,14 +102,14 @@ final readonly class FollowedFeeds
      *
      * @return ?AwaitedReadings null once none is under way
      */
-    public function awaitedReadings(Did $did, ?string $feedKey = null): ?AwaitedReadings
+    public function awaitedReadings(Did $did, ?string $feedKey = null, ?string $category = null): ?AwaitedReadings
     {
         $listening = $this->readings->listening();
         if (null === $listening) {
             return null;
         }
 
-        $readings = $this->index->readingProgress($did, $listening->openedAt, $this->clock->now(), $feedKey);
+        $readings = $this->index->readingProgress($did, $listening->openedAt, $this->clock->now(), $feedKey, $category);
 
         return 0 === $readings['waiting']
             ? null

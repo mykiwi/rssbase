@@ -1,0 +1,7 @@
+{% extends 'reader.html.twig' %}
+
+{% block title %}{{ 'categories.page_title'|trans({name: name, app_name: app_name}) }}{% endblock %}
+
+{% block main %}
+    <twig:ArticleList :title="name" :category="folded" :before="before" :after="after" :unavailable="unavailable" />
+{% endblock %}

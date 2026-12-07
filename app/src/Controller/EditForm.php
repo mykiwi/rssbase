@@ -11,6 +11,7 @@ use App\AtProto\Space\Exception\SpaceRefused;
 use App\Feed\FeedTitle;
 use App\Subscription\Categories;
 use App\Subscription\CategoryName;
+use App\Subscription\CategorySpellings;
 use App\Subscription\Edit;
 use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\LibraryState;
@@ -61,7 +62,7 @@ final readonly class EditForm
             $this->twig->render('feeds/edit.html.twig', [
                 'subscription' => $subscription,
                 'form' => $form,
-                'suggestions' => self::suggestions($subscriptions),
+                'suggestions' => array_values(CategorySpellings::of($subscriptions)),
                 'error' => $error,
                 'confirm' => $confirm,
                 'unavailable' => false,
@@ -93,7 +94,7 @@ final readonly class EditForm
      */
     public function read(Request $request, array $subscriptions): Edit|TranslatableMessage
     {
-        $spellings = self::spellings($subscriptions);
+        $spellings = CategorySpellings::of($subscriptions);
         $names = [];
         foreach (array_filter($request->request->all('categories'), \is_string(...)) as $typed) {
             $name = CategoryName::of($typed);
@@ -137,37 +138,5 @@ final readonly class EditForm
     private static function visibilityOf(Request $request): Visibility
     {
         return 'private' === $request->request->getString('visibility') ? Visibility::Private : Visibility::Public;
-    }
-
-    /**
-     * @param list<Subscription> $subscriptions
-     *
-     * @return array<string, string> the spelling of each category of the account, by its folded form: the one of its
-     *                               oldest subscription
-     */
-    private static function spellings(array $subscriptions): array
-    {
-        usort($subscriptions, static fn(Subscription $a, Subscription $b): int => $a->createdAt <=> $b->createdAt);
-        $spellings = [];
-        foreach ($subscriptions as $subscription) {
-            foreach ($subscription->categories->names() as $name) {
-                $spellings[CategoryName::fold($name)] ??= $name;
-            }
-        }
-
-        return $spellings;
-    }
-
-    /**
-     * @param list<Subscription> $subscriptions
-     *
-     * @return list<string> the categories of the account, in alphabetical order
-     */
-    private static function suggestions(array $subscriptions): array
-    {
-        $names = array_values(self::spellings($subscriptions));
-        new \Collator('root')->sort($names);
-
-        return array_values($names);
     }
 }

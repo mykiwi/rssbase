@@ -46,6 +46,10 @@ final class ArticleList
     #[LiveProp]
     public ?string $feed = null;
 
+    /** The folded name of the category whose unread articles this list shows. */
+    #[LiveProp]
+    public ?string $category = null;
+
     /** The shelf whose page this is, which no feed reads: no "Refresh", no "Mark this page as read". */
     #[LiveProp]
     public ?Shelf $shelf = null;
@@ -72,7 +76,7 @@ final class ArticleList
         if (null !== $did && null === $this->shelf) {
             $this->shownUpTo = $this->lists->shownUpTo(
                 $did,
-                $this->feed,
+                $this->getList(),
                 ListCursor::tryFrom($this->before),
                 ListCursor::tryFrom($this->after),
                 $this->shownUpTo,
@@ -104,7 +108,9 @@ final class ArticleList
     {
         $did = $this->did();
 
-        return null === $did || null !== $this->shelf ? null : $this->followedFeeds->awaitedReadings($did, $this->feed);
+        return null === $did || null !== $this->shelf
+            ? null
+            : $this->followedFeeds->awaitedReadings($did, $this->feed, $this->category);
     }
 
     public function getFollowsAFeed(): bool
@@ -135,7 +141,7 @@ final class ArticleList
     {
         $did = $this->did();
         if (null !== $did && null === $this->shelf && null === $this->getReadings()) {
-            $this->followedFeeds->refresh($did, $this->feed);
+            $this->followedFeeds->refresh($did, $this->feed, $this->category);
             $this->emit(UnreadCount::CHANGED);
         }
     }
@@ -152,7 +158,11 @@ final class ArticleList
      */
     public function getList(): ?string
     {
-        return $this->shelf->value ?? $this->feed;
+        return (
+            $this->shelf->value
+            ?? $this->feed
+            ?? (null === $this->category ? null : ArticleLists::CATEGORY . $this->category)
+        );
     }
 
     private function showsReadArticles(): bool
