@@ -163,6 +163,7 @@ statistics.calendar.before_legend: Before the first article
 statistics.calendar.less: Less
 statistics.calendar.more: More
 statistics.calendar.note: 'Days in UTC. A day without articles may be a day when {app_name} did not read the feed: see "Readings".'
+statistics.calendar.note_without_readings: 'Days in UTC. {app_name} reads a feed only while one of its readers comes back within 30 days.'
 statistics.readings.title: Readings
 statistics.readings.day.read: '{date, date, medium}: read'
 statistics.readings.day.failed: '{date, date, medium}: {count, plural, one {# failed reading} other {# failed readings}}, {failures}'

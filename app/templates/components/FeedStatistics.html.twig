@@ -35,7 +35,11 @@
                     {{
                         include(
                             'feeds/_activity_calendar.html.twig',
-                            {calendar: statistics.calendar(year, this.locale), years: years}
+                            {
+                                calendar: statistics.calendar(year, this.locale),
+                                years: years,
+                                readings: readings is not null
+                            }
                         )
                     }}
                 {% endif %}

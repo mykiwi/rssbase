@@ -78,5 +78,12 @@
             </span>
         </span>
     </div>
-    <p id="activity-note" class="mt-2 text-xs text-muted-foreground">{{ 'statistics.calendar.note'|trans({app_name: app_name}) }}</p>
+    {# A day without articles may be a day not read: the history of the readings says which, when the feed has one. #}
+    <p id="activity-note" class="mt-2 text-xs text-muted-foreground">
+        {{-
+            readings
+                ? 'statistics.calendar.note'|trans({app_name: app_name})
+                : 'statistics.calendar.note_without_readings'|trans({app_name: app_name})
+        -}}
+    </p>
 </section>

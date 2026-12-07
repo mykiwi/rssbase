@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\Feed\FeedFailure;
-use App\Repository\FeedReadingRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\GetsServices;
@@ -13,8 +12,6 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Contracts\Translation\TranslatorInterface;
-use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
  * The failure of the last reading of a feed at the head of its page, and the history of its readings in its
@@ -23,8 +20,8 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 final class FeedReadingsTest extends WebTestCase
 {
     use ClockSensitiveTrait;
+    use CountsReadings;
     use GetsServices;
-    use InteractsWithLiveComponents;
     use SignsInToRead;
 
     public function testAFeedThatNeverAnsweredSaysItAndShowsItsReadingsWithoutArticles(): void
@@ -140,89 +137,23 @@ final class FeedReadingsTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="outage"]', text: 'From Dec 6, 2026 to Dec 7, 2026 · unreachable');
     }
 
-    public function testAnOlderYearShowsItsReadingsAndOutagesWithThePublicationCalendar(): void
+    public function testTheCalendarOfAFeedWithoutReadingsLeadsToNoReadings(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-12-07T12:00:00Z'));
         self::follow(self::BLOG, title: 'The Blog');
         FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
-        self::addArticles(self::BLOG, count: 3, from: '2025-03-04 10:00:00');
+        self::addArticles(self::BLOG, count: 3, from: '2026-12-05 10:00:00');
         $this->signInAndFollow();
-        self::read(self::BLOG, ['2025-03-10' => [FeedFailure::Unreachable], '2025-03-11' => [null]]);
-        $statistics = $this->createLiveComponent(
-            'FeedStatistics',
-            ['feed' => self::feedAddress(self::BLOG)->recordKey()],
-            $this->client,
+        // As a feed not read since the delivery of the history.
+        self::service(Connection::class)->executeStatement('DELETE FROM feed_reading_day');
+
+        $this->client->request('GET', self::feedPage(self::BLOG));
+
+        self::assertSelectorNotExists('[data-test="readings"]');
+        self::assertSelectorTextSame(
+            '#activity-note',
+            text: 'Days in UTC. RssBase reads a feed only while one of its readers comes back within 30 days.',
         );
-
-        $render = $statistics->call('showYear', ['year' => 2025])->render()->crawler();
-
-        static::assertCount(1, $render->filter('[data-test="calendar-periods"]'));
-        static::assertCount(365, $render->filter('#activity-grid-2025 td[data-date]'));
-        static::assertCount(365, $render->filter('#readings-grid-2025 td[data-date]'));
-        static::assertSame(
-            'Mar 10, 2025: 1 failed reading, unreachable',
-            $render->filter('#readings-grid-2025 [data-date="2025-03-10"]')->attr('aria-label'),
-        );
-        static::assertSame(
-            ['On Mar 10, 2025 · unreachable'],
-            $render->filter('[data-test="outage"]')->each(static fn(Crawler $outage): string => $outage->text()),
-        );
-    }
-
-    public function testTheReadingsOfAFeedThatTheAccountDoesNotFollowStayHidden(): void
-    {
-        self::mockTime(new \DateTimeImmutable('2026-12-07T12:00:00Z'));
-        FakeAtProtoNetwork::makeUnreachable('other.fake.test');
-        self::addArticles('https://other.fake.test/feed.xml', count: 2, from: '2026-12-06 10:00:00');
-        self::service(Connection::class)->executeStatement("UPDATE feed SET failure = 'unreachable'");
-        self::read('https://other.fake.test/feed.xml', ['2026-12-06' => [FeedFailure::Unreachable]]);
-        $this->signInAndFollow();
-
-        $render = $this
-            ->createLiveComponent(
-                'FeedStatistics',
-                ['feed' => self::feedAddress('https://other.fake.test/feed.xml')->recordKey()],
-                $this->client,
-            )
-            ->render()
-            ->crawler();
-
-        static::assertCount(0, $render->filter('[data-test="feed-failure"]'));
-        static::assertCount(0, $render->filter('[data-test="readings"]'));
-    }
-
-    public function testTheReadingsSpeakTheLanguageOfTheSite(): void
-    {
-        $translator = self::service(TranslatorInterface::class);
-
-        static::assertSame("7 déc. 2026\u{A0}: 3 échecs de lecture, injoignable", $translator->trans(
-            'statistics.readings.day.failed',
-            ['date' => new \DateTimeImmutable('2026-12-07'), 'count' => 3, 'failures' => 'injoignable'],
-            locale: 'fr',
-        ));
-        static::assertSame('Du 2 déc. 2026 au 3 déc. 2026', $translator->trans(
-            'statistics.readings.outage.range',
-            ['first' => new \DateTimeImmutable('2026-12-02'), 'last' => new \DateTimeImmutable('2026-12-03')],
-            locale: 'fr',
-        ));
-    }
-
-    /**
-     * Readings of a feed that RssBase knows, at 10:00 in UTC on their days.
-     *
-     * @param array<string, list<?FeedFailure>> $days the result of each reading, null when it succeeded
-     */
-    private static function read(string $feed, array $days): void
-    {
-        $feedId = self::service(Connection::class)
-            ->fetchOne('SELECT feed_id FROM feed WHERE url = :url', ['url' => $feed]);
-        static::assertIsInt($feedId);
-        foreach ($days as $day => $results) {
-            foreach ($results as $result) {
-                self::service(FeedReadingRepository::class)
-                    ->countReading($feedId, $result, new \DateTimeImmutable("{$day}T10:00:00Z"));
-            }
-        }
     }
 
     /**

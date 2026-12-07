@@ -163,6 +163,7 @@ statistics.calendar.before_legend: Avant le premier article
 statistics.calendar.less: Moins
 statistics.calendar.more: Plus
 statistics.calendar.note: "Jours en UTC. Un jour sans article peut être un jour où {app_name} ne lisait pas le flux\u00A0: voir «\u202FLectures\u202F»."
+statistics.calendar.note_without_readings: 'Jours en UTC. {app_name} ne lit un flux que tant qu’un de ses lecteurs revient dans les 30 jours.'
 statistics.readings.title: Lectures
 statistics.readings.day.read: "{date, date, medium}\u00A0: lu"
 statistics.readings.day.failed: "{date, date, medium}\u00A0: {count, plural, one {# échec de lecture} other {# échecs de lecture}}, {failures}"
