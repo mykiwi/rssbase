@@ -6,6 +6,7 @@ namespace App\Tests\Integration;
 
 use App\AtProto\Identity\Did;
 use App\Feed\FeedAddress;
+use App\Feed\Statistics\StatisticsRebuild;
 use App\Repository\AccountFeedRepository;
 use App\Repository\FeedRepository;
 use App\Repository\UnreadArticleRepository;
@@ -51,8 +52,8 @@ trait AddsArticles
 
     /**
      * Articles of a feed, one an hour from $from on, the oldest first. A feed that no account follows is added. As
-     * after a reading, they become unread for the accounts that follow the feed, and the feed still publishes all its
-     * articles: an account that subscribes later finds them unread.
+     * after a reading, they become unread for the accounts that follow the feed, the feed still publishes all its
+     * articles, so that an account that subscribes later finds them unread, and its statistics count them.
      *
      * @return list<Uuid> their ids, the oldest first
      */
@@ -88,6 +89,7 @@ trait AddsArticles
         $connection->executeStatement('UPDATE feed SET entry_count = (SELECT count(*) FROM article WHERE feed_id = :feed) WHERE feed_id = :feed', [
             'feed' => $feedId,
         ]);
+        StatisticsRebuild::run($connection, (int) $feedId);
         $unread = self::getContainer()->get(UnreadArticleRepository::class);
         static::assertInstanceOf(UnreadArticleRepository::class, $unread);
         $unread->addArrivals($ids);

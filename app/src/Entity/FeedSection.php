@@ -23,8 +23,9 @@ class FeedSection
     private ?int $id = null;
 
     /**
-     * A plain column rather than a relation, whose foreign key would add an index that uniq_feed_section already covers. SQLite
-     * does not enforce the foreign keys here: FeedRepository::eraseForgotten erases the row with its feed.
+     * A plain column rather than a relation, whose foreign key would add an index that uniq_feed_section already
+     * covers. SQLite does not enforce the foreign keys here: FeedRepository::eraseForgotten erases the row with its
+     * feed.
      */
     #[ORM\Column(name: 'feed_id')]
     private int $feedId;

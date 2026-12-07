@@ -222,8 +222,9 @@ final class FeedRepository extends ServiceEntityRepository
             LIMIT :limit
             SQL;
 
-        // SQLite does not enforce the foreign keys here: the read state of the articles goes first, explicitly.
-        foreach (['unread_article', 'read_article'] as $table) {
+        // SQLite does not enforce the foreign keys here: the read state of the articles and the counters of the
+        // statistics of the feed go first, explicitly.
+        foreach (['unread_article', 'read_article', 'feed_day', 'feed_section'] as $table) {
             $connection->executeStatement(
                 "DELETE FROM {$table} WHERE feed_id IN ({$forgotten})",
                 ['limit' => $limit],

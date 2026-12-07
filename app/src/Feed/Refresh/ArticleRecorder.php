@@ -64,7 +64,7 @@ final readonly class ArticleRecorder
         }
 
         $this->bodies->writeContents($feed->getRecordKey(), $contents);
-        $this->articles->record($feedId, $rows, $arrivals);
+        $this->articles->record($feedId, $rows, $arrivals, $known);
         if ([] !== $arrivals) {
             \Sentry\traceMetrics()->count('article.arrival', value: \count($arrivals));
         }

@@ -31,16 +31,18 @@ final class ArticleRepository extends ServiceEntityRepository
         ManagerRegistry $registry,
         private readonly UnreadArticleRepository $unread,
         private readonly MovedFeedRepository $moves,
+        private readonly FeedStatisticsRepository $statistics,
     ) {
         parent::__construct($registry, Article::class);
     }
 
     /**
-     * The articles of a feed that a reading finds again, with the digest of the content written for each.
+     * The articles of a feed that a reading finds again, with their address and the digest of the content written for
+     * each.
      *
      * @param list<string> $identities
      *
-     * @return array<string, array{id: Uuid, bodyHash: ?string}> by identity
+     * @return array<string, array{id: Uuid, url: ?string, bodyHash: ?string}> by identity
      */
     public function findKnown(int $feedId, array $identities): array
     {
@@ -52,15 +54,19 @@ final class ArticleRepository extends ServiceEntityRepository
             ->getEntityManager()
             ->getConnection()
             ->fetchAllAssociative(
-                'SELECT identity, article_id, body_hash FROM article WHERE feed_id = :feed AND identity IN (:identities)',
+                'SELECT identity, article_id, url, body_hash FROM article WHERE feed_id = :feed AND identity IN (:identities)',
                 ['feed' => $feedId, 'identities' => $identities],
                 ['identities' => ArrayParameterType::BINARY],
             );
 
         $known = [];
         foreach ($rows as $row) {
-            /** @var array{identity: string, article_id: string, body_hash: ?string} $row */
-            $known[$row['identity']] = ['id' => Uuid::fromBinary($row['article_id']), 'bodyHash' => $row['body_hash']];
+            /** @var array{identity: string, article_id: string, url: ?string, body_hash: ?string} $row */
+            $known[$row['identity']] = [
+                'id' => Uuid::fromBinary($row['article_id']),
+                'url' => $row['url'],
+                'bodyHash' => $row['body_hash'],
+            ];
         }
 
         return $known;
@@ -69,15 +75,19 @@ final class ArticleRepository extends ServiceEntityRepository
     /**
      * Inserts the new articles and updates the others, in one transaction. The date of an article never changes, and
      * a row that did not change is not written. The new articles become unread for the accounts that follow the feed;
-     * an article that the feed publishes again keeps its state. The feed keeps the number of its entries.
+     * an article that the feed publishes again keeps its state. The feed keeps the number of its entries, and the
+     * counters of its statistics follow the new articles and the new addresses.
      *
-     * @param list<EntryRow> $rows
-     * @param list<Uuid>     $arrivals the ids of the rows that are new articles
+     * @param list<EntryRow>                                                $rows
+     * @param list<Uuid>                                                    $arrivals the ids of the rows that are new
+     *                                                                                articles
+     * @param array<string, array{id: Uuid, url: ?string, bodyHash: ?string}> $known    the other rows as they were, by
+     *                                                                                identity (findKnown)
      */
-    public function record(int $feedId, array $rows, array $arrivals): void
+    public function record(int $feedId, array $rows, array $arrivals, array $known = []): void
     {
         $connection = $this->getEntityManager()->getConnection();
-        $connection->transactional(function () use ($connection, $feedId, $rows, $arrivals): void {
+        $connection->transactional(function () use ($connection, $feedId, $rows, $arrivals, $known): void {
             foreach ($rows as $row) {
                 $connection->executeStatement(<<<'SQL'
                     INSERT INTO article (
@@ -125,6 +135,8 @@ final class ArticleRepository extends ServiceEntityRepository
                 'feed' => $feedId,
             ]);
             $this->unread->addArrivals($arrivals);
+            $this->statistics->addArrivals($feedId, $arrivals);
+            $this->statistics->moveAddresses($feedId, $rows, $known);
             $connection->executeStatement('UPDATE account_feed SET skips_backlog = 0 WHERE feed_id = :feed AND skips_backlog = 1', [
                 'feed' => $feedId,
             ]);

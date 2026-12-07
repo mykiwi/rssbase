@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Repository\FeedStatisticsRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -12,7 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
  * statistics of the feed (App\Feed\Statistics\FeedStatistics). Derived from the articles, the same for all the readers
  * of the feed. ArticleRepository::record keeps it, App\Feed\Statistics\StatisticsRebuild computes it again.
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: FeedStatisticsRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_feed_day', columns: ['feed_id', 'day'])]
 class FeedDay
 {
@@ -22,8 +23,9 @@ class FeedDay
     private ?int $id = null;
 
     /**
-     * A plain column rather than a relation, whose foreign key would add an index that uniq_feed_day already covers. SQLite
-     * does not enforce the foreign keys here: FeedRepository::eraseForgotten erases the row with its feed.
+     * A plain column rather than a relation, whose foreign key would add an index that uniq_feed_day already
+     * covers. SQLite does not enforce the foreign keys here: FeedRepository::eraseForgotten erases the row with its
+     * feed.
      */
     #[ORM\Column(name: 'feed_id')]
     private int $feedId;
