@@ -2,7 +2,7 @@
    a row for each day of the week. The scroller runs from right to left, and its table from left to right: it opens on
    the most recent weeks without JavaScript, and only the calendar scrolls on a phone. A day is one line of HTML with
    its level: the class activity-days of app.css styles all of them. #}
-<section aria-labelledby="activity-title" class="activity-days" data-test="activity">
+<section aria-labelledby="activity-title" class="activity-days" data-controller="activity-grid" data-test="activity">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="activity-title" class="text-sm font-medium">{{ 'statistics.calendar.title'|trans }}</h2>
         {% if years is not empty %}
@@ -20,7 +20,15 @@
     </div>
 
     <div dir="rtl" class="mt-2 overflow-x-auto pb-1" data-test="activity-scroller">
-        <table dir="ltr" role="grid" aria-labelledby="activity-title" aria-describedby="activity-note" class="w-max border-separate border-spacing-[3px] text-[10px] leading-none text-muted-foreground" data-test="activity-grid">
+        <table
+            dir="ltr"
+            role="grid"
+            aria-labelledby="activity-title"
+            aria-describedby="activity-note"
+            class="w-max border-separate border-spacing-[3px] text-[10px] leading-none text-muted-foreground"
+            data-action="keydown->activity-grid#move pointerover->activity-grid#show focusin->activity-grid#show"
+            data-test="activity-grid"
+        >
             <thead>
                 <tr>
                     <td></td>
@@ -56,17 +64,24 @@
         </table>
     </div>
 
-    {# Each day says its number of articles: the legend only shows how the colors go. #}
-    <div aria-hidden="true" class="mt-1 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        {% if calendar.startsBeforeTheFeed %}
-            <span class="inline-flex items-center gap-1"><i data-level="before"></i>{{ 'statistics.calendar.before_legend'|trans }}</span>
-        {% endif %}
-        <span class="inline-flex items-center gap-[3px]">
-            <span class="me-1">{{ 'statistics.calendar.less'|trans }}</span>
-            {%- for level in 0..4 -%}
-                <i data-level="{{ level }}"></i>
-            {%- endfor -%}
-            <span class="ms-1">{{ 'statistics.calendar.more'|trans }}</span>
+    {# Each day says its number of articles: the line of the day and the legend are for the eyes only. #}
+    <div aria-hidden="true" class="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <p class="min-h-4 tabular-nums text-foreground" data-activity-grid-target="line" data-test="activity-line">
+            {%- if calendar.lastDay -%}
+                {{ 'statistics.calendar.day'|trans({count: calendar.lastDay.count, date: calendar.lastDay.date}) }}
+            {%- endif -%}
+        </p>
+        <span class="ms-auto inline-flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+            {% if calendar.startsBeforeTheFeed %}
+                <span class="inline-flex items-center gap-1"><i data-level="before"></i>{{ 'statistics.calendar.before_legend'|trans }}</span>
+            {% endif %}
+            <span class="inline-flex items-center gap-[3px]">
+                <span class="me-1">{{ 'statistics.calendar.less'|trans }}</span>
+                {%- for level in 0..4 -%}
+                    <i data-level="{{ level }}"></i>
+                {%- endfor -%}
+                <span class="ms-1">{{ 'statistics.calendar.more'|trans }}</span>
+            </span>
         </span>
     </div>
     <p id="activity-note" class="mt-2 text-xs text-muted-foreground">{{ 'statistics.calendar.note'|trans }}</p>
