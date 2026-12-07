@@ -1,0 +1,27 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% set title = feed.title ?? feed.url %}
+
+{% block title %}{{ 'admin.feed.page_title'|trans({title: title}) }}{% endblock %}
+
+{% block admin %}
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight break-words" data-test="admin-feed-title">{{ title }}</h1>
+    <p class="mt-1 truncate text-sm text-muted-foreground">{{ feed.url }}</p>
+    {% if failing %}
+        <p class="mt-3 text-sm text-destructive" data-test="feed-failure">
+            {%- if failing.lastSucceededAt -%}
+                {{ 'subscriptions.failure.since'|trans({since: failing.lastSucceededAt}) }}
+            {%- else -%}
+                {{ 'subscriptions.failure.never'|trans }}
+            {%- endif %} · {{ 'subscriptions.failure.reason'|trans({reason: failing.failure.value}) }} · {{ include('admin/_failure_cause.html.twig', {cause: feed.failureCause}) -}}
+        </p>
+    {% endif %}
+
+    <div class="mt-6 rounded-md border bg-card p-3 sm:p-4">
+        {% if calendar %}
+            {{ include('feeds/_readings.html.twig', {calendar: calendar, outages: outages, years: [], year: null}) }}
+        {% else %}
+            <p class="text-sm text-muted-foreground" data-test="no-reading">{{ 'admin.feed.no_reading'|trans }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

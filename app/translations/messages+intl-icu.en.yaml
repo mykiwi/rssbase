@@ -345,6 +345,7 @@ admin.spaces.outcome.no: No
 admin.nav.label: Administration tools
 admin.nav.stats: Statistics
 admin.nav.accounts: Accounts
+admin.nav.feeds: Failing feeds
 admin.nav.messenger: Messenger
 admin.nav.sentry: Sentry tests
 admin.nav.spaces: Spaces
@@ -395,6 +396,19 @@ admin.accounts.feeds: '{count, plural, =0 {No public feed} one {# public feed} o
 admin.accounts.seen: 'Seen {at, date, medium}'
 admin.accounts.never_seen: Never seen
 admin.accounts.next: Next accounts
+admin.feeds.page_title: 'Failing feeds: {app_name}'
+admin.feeds.title: Failing feeds
+admin.feeds.text: '{app_name} reads the feeds of the accounts seen in the last {days, plural, one {# day} other {# days}}. Here are those whose last reading failed, the most followed first, then the oldest outage. Their readers are counted, never named.'
+admin.feeds.none: No failing feed.
+admin.feeds.readers: '{count, plural, =0 {No reader} one {# reader} other {# readers}}'
+admin.feeds.succeeded: 'Last read on {at, date, medium}'
+admin.feeds.never_succeeded: Never read
+admin.feeds.next: Next feeds
+admin.feeds.status: 'HTTP {status}'
+admin.feeds.cause_unknown: unknown cause
+admin.feeds.cause: '{cause, select, timeout {timed out} dns {server not found} refused {connection refused} reset {connection reset} tls {certificate refused} blocked {private address refused} redirects {too many redirections} too_large {answer too large} not_a_feed {neither RSS nor Atom} invalid_address {invalid address} other {other network error}}'
+admin.feed.page_title: 'Readings of {title}: {app_name}'
+admin.feed.no_reading: '{app_name} has not read this feed since it keeps its readings.'
 
 import.upload.label: Import an OPML file
 import.upload.hint: Export your subscriptions as OPML from your former reader. You choose what stays private before anything is saved.

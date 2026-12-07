@@ -90,7 +90,11 @@
 
 {% macro label(day) %}
     {%- if day.state.value == 'failed' -%}
-        {%- set failures = day.failures|map(failure => 'subscriptions.failure.reason'|trans({reason: failure.value}))|join(', ') -%}
+        {%-
+            set failures = day.failures|map(
+                failure => 'subscriptions.failure.reason'|trans({reason: failure.value})
+            )|join(', ')
+        -%}
         {{ 'statistics.readings.day.failed'|trans({date: day.date, failures: failures}) }}
     {%- elseif day.state.value == 'unread' -%}
         {{ 'statistics.readings.day.unread'|trans({date: day.date}) }}

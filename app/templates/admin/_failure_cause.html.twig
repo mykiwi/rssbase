@@ -1,0 +1,9 @@
+{# The cause of the last failure of a feed (App\Feed\ReadingFailure::storedCause): the status of the answer, or a word of
+   App\Feed\FailureCause, or nothing for a failure from before RssBase kept it. #}
+{%- if cause is null -%}
+    {{ 'admin.feeds.cause_unknown'|trans }}
+{%- elseif cause matches '/^\\d+$/' -%}
+    {{ 'admin.feeds.status'|trans({status: cause}) }}
+{%- else -%}
+    {{ 'admin.feeds.cause'|trans({cause: cause}) }}
+{%- endif -%}
