@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\FeedReadingDay;
+use App\Feed\FailingFeed;
 use App\Feed\FeedFailure;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * The history of the readings of the feeds, feed_reading_day: a row for each feed and each day in UTC when RssBase
- * read it, with its number of readings and of failures by kind.
+ * read it, with its number of readings and of failures by kind. And the failure of the last reading of a feed.
  *
  * @extends ServiceEntityRepository<FeedReadingDay>
  */
@@ -79,5 +80,30 @@ final class FeedReadingRepository extends ServiceEntityRepository
                     SQL,
                 ['key' => $feedKey],
             );
+    }
+
+    /**
+     * @return ?FailingFeed null while the last reading of the feed succeeded, or for an unknown feed
+     */
+    public function findFailing(string $recordKey): ?FailingFeed
+    {
+        /** @var false|array{failure: string, last_succeeded_at: ?string} $row */
+        $row = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAssociative('SELECT failure, last_succeeded_at FROM feed WHERE record_key = :key AND failure IS NOT NULL', [
+                'key' => $recordKey,
+            ]);
+        $failure = false === $row ? null : FeedFailure::tryFrom($row['failure']);
+        if (false === $row || null === $failure) {
+            return null;
+        }
+
+        return new FailingFeed(
+            $failure,
+            null === $row['last_succeeded_at']
+                ? null
+                : new \DateTimeImmutable($row['last_succeeded_at'], new \DateTimeZone('UTC')),
+        );
     }
 }

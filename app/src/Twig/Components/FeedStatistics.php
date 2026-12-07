@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Feed\FailingFeed;
 use App\Feed\Statistics\FeedStatistics as Statistics;
+use App\Feed\Statistics\ReadingHistory;
+use App\Repository\FeedReadingRepository;
 use App\Repository\FeedStatisticsRepository;
 use App\Security\AtProtoUser;
 use App\Subscription\FollowedFeeds;
@@ -18,10 +21,11 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * The rhythm of a feed and its sections, under the address of its site on the first page of the feed: a summary,
- * then "Statistics", folded, with the activity calendar and the tree of the sections. A child of ArticleList, whose
- * actions do not render it again: "Statistics" stays open. The feed comes back from the browser at each action, so
- * the component shows nothing for a feed that the account does not follow.
+ * The rhythm of a feed, its readings and its sections, under the address of its site on the first page of the feed:
+ * the failure of its last reading, a summary, then "Statistics", folded, with the activity calendar, the history of
+ * the readings and the tree of the sections. A child of ArticleList, whose actions do not render it again:
+ * "Statistics" stays open. The feed comes back from the browser at each action, so the component shows nothing for a
+ * feed that the account does not follow.
  */
 #[AsLiveComponent]
 final class FeedStatistics
@@ -32,7 +36,7 @@ final class FeedStatistics
     #[LiveProp]
     public string $feed = '';
 
-    /** The year whose calendar shows, null for the last 12 months: only showYear() sets it, among the years of the feed. */
+    /** The year whose grids show, null for the last 12 months: only showYear() sets it, among the years of the feed. */
     #[LiveProp]
     public ?int $year = null;
 
@@ -42,8 +46,15 @@ final class FeedStatistics
 
     private ?Statistics $statistics = null;
 
+    private ?ReadingHistory $readings = null;
+
+    private ?bool $followed = null;
+
+    // One source for each part of the block, and the services of the account and of the time.
+    // @mago-expect lint:excessive-parameter-list
     public function __construct(
         private readonly FeedStatisticsRepository $repository,
+        private readonly FeedReadingRepository $readingRepository,
         private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
         private readonly ClockInterface $clock,
@@ -52,8 +63,7 @@ final class FeedStatistics
 
     public function getStatistics(): ?Statistics
     {
-        $user = $this->security->getUser();
-        if (!$user instanceof AtProtoUser || null === $this->followedFeeds->find($user->did, $this->feed)) {
+        if (!$this->isFollowed()) {
             return null;
         }
 
@@ -62,6 +72,35 @@ final class FeedStatistics
             $this->repository->sections($this->feed),
             $this->clock->now(),
         );
+    }
+
+    public function getReadings(): ?ReadingHistory
+    {
+        if (!$this->isFollowed()) {
+            return null;
+        }
+
+        return $this->readings ??= ReadingHistory::of($this->readingRepository->days($this->feed), $this->clock->now());
+    }
+
+    public function getFailing(): ?FailingFeed
+    {
+        return $this->isFollowed() ? $this->readingRepository->findFailing($this->feed) : null;
+    }
+
+    /**
+     * @return list<int> the years that the grids can show instead of the last 12 months, the most recent first: those
+     *                   with articles or readings
+     */
+    public function getYears(): array
+    {
+        $years = array_values(array_unique([
+            ...($this->getStatistics()?->years() ?? []),
+            ...($this->getReadings()?->years() ?? []),
+        ]));
+        rsort($years);
+
+        return $years;
     }
 
     public function getLocale(): string
@@ -76,6 +115,17 @@ final class FeedStatistics
     public function showYear(#[LiveArg] ?int $year = null): void
     {
         $this->open = true;
-        $this->year = \in_array($year, $this->getStatistics()?->years() ?? [], strict: true) ? $year : null;
+        $this->year = \in_array($year, $this->getYears(), strict: true) ? $year : null;
+    }
+
+    private function isFollowed(): bool
+    {
+        if (null === $this->followed) {
+            $user = $this->security->getUser();
+            $this->followed =
+                $user instanceof AtProtoUser && null !== $this->followedFeeds->find($user->did, $this->feed);
+        }
+
+        return $this->followed;
     }
 }

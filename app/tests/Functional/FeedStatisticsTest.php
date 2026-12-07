@@ -234,7 +234,7 @@ final class FeedStatisticsTest extends WebTestCase
     {
         $days = [];
         $statistics
-            ->filter('td[data-date]')
+            ->filter('[data-test="activity-grid"] td[data-date]')
             ->each(static function (Crawler $day) use (&$days): void {
                 $days[] = $day;
             });

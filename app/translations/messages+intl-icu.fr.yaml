@@ -160,7 +160,22 @@ statistics.calendar.before: "{date, date, medium}\u00A0: avant le premier articl
 statistics.calendar.before_legend: Avant le premier article
 statistics.calendar.less: Moins
 statistics.calendar.more: Plus
-statistics.calendar.note: 'Jours en UTC. RssBase ne lit un flux que tant qu’un de ses lecteurs revient dans les 30 jours.'
+statistics.calendar.note: 'Jours en UTC. Un jour sans article peut être un jour où {app_name} ne lisait pas le flux : voir « Lectures ».'
+statistics.readings.title: Lectures
+statistics.readings.day.read: "{date, date, medium}\u00A0: lu"
+statistics.readings.day.failed: "{date, date, medium}\u00A0: échec de lecture, {failures}"
+statistics.readings.day.unread: "{date, date, medium}\u00A0: non lu"
+statistics.readings.day.before: "{date, date, medium}\u00A0: avant l’historique"
+statistics.readings.legend.read: Lu
+statistics.readings.legend.failed: Échec
+statistics.readings.legend.unread: Non lu
+statistics.readings.legend.before: Avant l’historique
+statistics.readings.note: 'Jours en UTC. Un jour est en échec dès qu’une lecture échoue. {app_name} ne lit un flux que tant qu’un de ses lecteurs revient dans les 30 jours.'
+statistics.readings.outages.title: Dernières pannes
+statistics.readings.outages.none: Aucune panne sur cette période
+statistics.readings.outage.range: 'Du {first, date, medium} au {last, date, medium}'
+statistics.readings.outage.day: 'Le {first, date, medium}'
+statistics.readings.outage.since: 'Depuis le {first, date, medium}'
 
 statistics.sections.title: Rubriques
 statistics.sections.unsorted: Sans rubrique

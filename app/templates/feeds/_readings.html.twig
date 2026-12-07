@@ -1,0 +1,106 @@
+{# The history of the readings of a feed (App\Feed\Statistics\ReadingHistory): a grid of its days as the activity
+   calendar shows them, read, failed, not read or before the history, then its last outages. The ids of the grid and of
+   the line of the day change with the period, as in _activity_calendar.html.twig. #}
+{% set period = year ?? 'last' %}
+<section aria-labelledby="readings-title" class="activity-days" data-controller="activity-grid" data-test="readings">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="readings-title" class="text-sm font-medium">{{ 'statistics.readings.title'|trans }}</h2>
+        {{ include('feeds/_periods.html.twig') }}
+    </div>
+
+    <div dir="rtl" class="mt-2 overflow-x-auto pb-1" data-test="readings-scroller">
+        <table
+            id="readings-grid-{{ period }}"
+            dir="ltr"
+            role="grid"
+            aria-labelledby="readings-title"
+            aria-describedby="readings-note"
+            class="w-max border-separate border-spacing-[3px] text-[10px] leading-none text-muted-foreground"
+            data-action="keydown->activity-grid#move pointerover->activity-grid#show focusin->activity-grid#show"
+            data-test="readings-grid"
+        >
+            <thead>
+                <tr>
+                    <td></td>
+                    {% for header in calendar.monthHeaders %}
+                        <th scope="col" colspan="{{ header.span }}" class="h-4 p-0 text-start font-normal whitespace-nowrap">
+                            {%- if header.month %}{{ 'statistics.calendar.month'|trans({month: header.month}) }}{% endif -%}
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for weekday in calendar.weekdays %}
+                    {% set row = loop.index0 %}
+                    <tr>
+                        <th scope="row" class="pe-1.5 text-start font-normal whitespace-nowrap">
+                            <span aria-hidden="true" class="{{ weekday|date('N') in ['1', '3', '5'] ? '' : 'invisible' }}">{{ 'statistics.calendar.weekday'|trans({day: weekday}) }}</span>
+                            <span class="sr-only">{{ 'statistics.calendar.weekday_long'|trans({day: weekday}) }}</span>
+                        </th>
+                        {%- for week in calendar.weeks -%}
+                            {%- set day = week[row] -%}
+                            {%- if day is null -%}
+                                <td></td>
+                            {%- else -%}
+                                <td tabindex="{{ day is same as(calendar.lastDay) ? 0 : -1 }}" data-reading="{{ day.state.value }}" data-date="{{ day.date|date('Y-m-d') }}" aria-label="{{ _self.label(day) }}"></td>
+                            {%- endif -%}
+                        {%- endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Each day says its state: the line of the day and the legend are for the eyes only. #}
+    <div aria-hidden="true" class="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <p id="readings-line-{{ period }}" class="min-h-4 tabular-nums text-foreground" data-activity-grid-target="line" data-test="readings-line">
+            {%- if calendar.lastDay %}{{ _self.label(calendar.lastDay) }}{% endif -%}
+        </p>
+        <span class="ms-auto inline-flex flex-wrap items-center justify-end gap-x-4 gap-y-1" data-test="readings-legend">
+            <span class="inline-flex items-center gap-1"><i data-reading="read"></i>{{ 'statistics.readings.legend.read'|trans }}</span>
+            <span class="inline-flex items-center gap-1"><i data-reading="failed"></i>{{ 'statistics.readings.legend.failed'|trans }}</span>
+            <span class="inline-flex items-center gap-1"><i data-reading="unread"></i>{{ 'statistics.readings.legend.unread'|trans }}</span>
+            {% if calendar.startsBeforeTheFirstDay %}
+                <span class="inline-flex items-center gap-1"><i data-reading="before"></i>{{ 'statistics.readings.legend.before'|trans }}</span>
+            {% endif %}
+        </span>
+    </div>
+    <p id="readings-note" class="mt-2 text-xs text-muted-foreground">{{ 'statistics.readings.note'|trans({app_name: app_name}) }}</p>
+
+    <h3 class="mt-4 text-sm font-medium">{{ 'statistics.readings.outages.title'|trans }}</h3>
+    {% if outages is empty %}
+        <p class="mt-1 text-sm text-muted-foreground" data-test="no-outage">{{ 'statistics.readings.outages.none'|trans }}</p>
+    {% else %}
+        <ul class="mt-1 space-y-1 text-sm" data-test="outages">
+            {% for outage in outages %}
+                <li data-test="outage">
+                    {%- if outage.ongoing -%}
+                        {{ 'statistics.readings.outage.since'|trans({first: outage.first}) }}
+                    {%- elseif outage.first == outage.last -%}
+                        {{ 'statistics.readings.outage.day'|trans({first: outage.first}) }}
+                    {%- else -%}
+                        {{ 'statistics.readings.outage.range'|trans({first: outage.first, last: outage.last}) }}
+                    {%- endif %}
+                    <span class="text-muted-foreground">· {{ _self.failures(outage.failures) }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+
+{% macro label(day) %}
+    {%- if day.state.value == 'failed' -%}
+        {%- set failures = day.failures|map(failure => 'subscriptions.failure.reason'|trans({reason: failure.value}))|join(', ') -%}
+        {{ 'statistics.readings.day.failed'|trans({date: day.date, failures: failures}) }}
+    {%- elseif day.state.value == 'unread' -%}
+        {{ 'statistics.readings.day.unread'|trans({date: day.date}) }}
+    {%- elseif day.state.value == 'before' -%}
+        {{ 'statistics.readings.day.before'|trans({date: day.date}) }}
+    {%- else -%}
+        {{ 'statistics.readings.day.read'|trans({date: day.date}) }}
+    {%- endif -%}
+{% endmacro %}
+
+{% macro failures(failures) %}
+    {{- failures|map(failure => 'subscriptions.failure.reason'|trans({reason: failure.value}))|join(', ') -}}
+{% endmacro %}

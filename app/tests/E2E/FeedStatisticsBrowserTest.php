@@ -52,13 +52,15 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
         $page->keyboard()->press('End');
         self::expectFocusOn($page, 0);
         $page->keyboard()->press('Home');
-        expect($page->locator('td[data-date="' . new \DateTimeImmutable('tomorrow', new \DateTimeZone('UTC'))
-            ->modify('-1 year')
-            ->format('Y-m-d') . '"]'))->toBeFocused();
+        expect($page->locator(
+            '[data-test="activity-grid"] td[data-date="' . new \DateTimeImmutable('tomorrow', new \DateTimeZone('UTC'))
+                ->modify('-1 year')
+                ->format('Y-m-d') . '"]',
+        ))->toBeFocused();
         // The day that the keyboard left is out of the tab order: a single day of the grid takes the focus.
         expect($page->locator('[data-test="activity-grid"] td[tabindex="0"]'))->toHaveCount(1);
 
-        $page->locator('td[data-date="' . self::day(-1) . '"]')->hover();
+        $page->locator('[data-test="activity-grid"] td[data-date="' . self::day(-1) . '"]')->hover();
 
         expect($page->locator('[data-test="activity-line"]'))->toHaveText('3 articles on ' . self::day(-1, 'M j, Y'));
         self::assertNoBrowserError($page);
@@ -69,7 +71,7 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
         $page = $this->openArsTechnica();
         $year = self::day(-400, 'Y');
         $page->getByText('Statistics', ['exact' => true])->click();
-        $page->locator('td[data-date="' . self::day(0) . '"]')->focus();
+        $page->locator('[data-test="activity-grid"] td[data-date="' . self::day(0) . '"]')->focus();
         $page->keyboard()->press('ArrowLeft');
         $page->keyboard()->press('ArrowUp');
 
@@ -82,7 +84,30 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="activity-line"]'))->toHaveText("No articles on Dec 31, {$year}");
         $tabStop->focus();
         $page->keyboard()->press('ArrowLeft');
-        expect($page->locator('td[data-date="' . $year . '-12-24"]'))->toBeFocused();
+        expect($page->locator('[data-test="activity-grid"] td[data-date="' . $year . '-12-24"]'))->toBeFocused();
+        self::assertNoBrowserError($page);
+    }
+
+    public function testTabGoesFromTheCalendarToTheReadingsWhoseArrowsLeaveTheCalendarAsItIs(): void
+    {
+        $page = $this->openArsTechnica();
+        $page->getByText('Statistics', ['exact' => true])->click();
+        $page->locator('[data-test="activity-grid"] td[tabindex="0"]')->focus();
+
+        $page->keyboard()->press('Tab');
+
+        self::expectFocusOn($page, 0, grid: 'readings-grid');
+        expect($page->locator('[data-test="readings-line"]'))->toHaveText(self::day(0, 'M j, Y') . ': read');
+
+        $page->keyboard()->press('ArrowLeft');
+
+        self::expectFocusOn($page, -7, grid: 'readings-grid');
+        expect($page->locator('[data-test="readings-line"]'))
+            ->toHaveText(self::day(-7, 'M j, Y') . ': before the history');
+        expect($page->locator('[data-test="readings-grid"] td[tabindex="0"]'))->toHaveCount(1);
+        expect($page->locator('[data-test="activity-grid"] td[tabindex="0"]'))
+            ->toHaveAttribute('data-date', self::day(0));
+        expect($page->locator('[data-test="activity-line"]'))->toHaveText('2 articles on ' . self::day(0, 'M j, Y'));
         self::assertNoBrowserError($page);
     }
 
@@ -91,14 +116,14 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
         $page = $this->openArsTechnica();
         $page->setViewportSize(width: 390, height: 844);
         $page->getByText('Statistics', ['exact' => true])->click();
-        $today = $page->locator('td[data-date="' . self::day(0) . '"]');
+        $today = $page->locator('[data-test="activity-grid"] td[data-date="' . self::day(0) . '"]');
         expect($today)->toBeVisible();
 
         /** @var array{page: int, scroller: int, visible: int, right: float} $widths */
         $widths = $page->evaluate(<<<'JS'
             () => {
                 const scroller = document.querySelector('[data-test="activity-scroller"]');
-                const today = document.querySelector('td[tabindex="0"]').getBoundingClientRect();
+                const today = scroller.querySelector('td[tabindex="0"]').getBoundingClientRect();
 
                 return {
                     page: document.documentElement.scrollWidth,
@@ -162,8 +187,8 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
         return new \DateTimeImmutable("today {$offset} days 00:01", new \DateTimeZone('UTC'))->format($format);
     }
 
-    private static function expectFocusOn(PageInterface $page, int $offset): void
+    private static function expectFocusOn(PageInterface $page, int $offset, string $grid = 'activity-grid'): void
     {
-        expect($page->locator('td[data-date="' . self::day($offset) . '"]'))->toBeFocused();
+        expect($page->locator("[data-test=\"{$grid}\"] td[data-date=\"" . self::day($offset) . '"]'))->toBeFocused();
     }
 }

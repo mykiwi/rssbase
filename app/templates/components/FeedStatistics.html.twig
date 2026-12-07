@@ -1,6 +1,18 @@
 {% set statistics = this.statistics %}
+{% set readings = this.readings %}
+{% set failing = this.failing %}
+{% set years = this.years %}
 {# Always one root: a live component needs it, with or without statistics. #}
 <div {{ attributes.defaults({class: 'min-w-0'}) }} data-test="feed-statistics">
+    {% if failing %}
+        <p class="mt-1 text-sm text-destructive" data-test="feed-failure">
+            {%- if failing.lastSucceededAt -%}
+                {{ 'subscriptions.failure.since'|trans({since: failing.lastSucceededAt}) }}
+            {%- else -%}
+                {{ 'subscriptions.failure.never'|trans }}
+            {%- endif %} · {{ 'subscriptions.failure.reason'|trans({reason: failing.failure.value}) -}}
+        </p>
+    {% endif %}
     {% if statistics %}
         {# Rounded as the message writes it: ICU would round 0.05 down to 0.0. #}
         {% set rate = statistics.perDay|round(1) %}
@@ -9,6 +21,8 @@
             <span>{{ rate < 0.1 ? 'statistics.summary.rare'|trans({since: statistics.firstDay}) : 'statistics.summary.rate'|trans({rate: rate, since: statistics.firstDay}) }}</span>
             <span>{{ 'statistics.articles'|trans({count: statistics.total}) }}</span>
         </p>
+    {% endif %}
+    {% if statistics or readings %}
         {# Folded at the opening of the page: the articles stay at the top of the screen. #}
         <details class="group/statistics mt-1" {{ open ? 'open' }} data-test="statistics">
             <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-sm text-muted-foreground underline-offset-4 select-none hover:text-foreground hover:underline pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
@@ -17,13 +31,30 @@
             </summary>
 
             <div class="mt-2 mb-4 space-y-6 rounded-md border bg-card p-3 sm:p-4">
-                {{
-                    include(
-                        'feeds/_activity_calendar.html.twig',
-                        {calendar: statistics.calendar(year, this.locale), years: statistics.years}
-                    )
-                }}
-                {{ include('feeds/_sections.html.twig', {sections: statistics.sections}) }}
+                {% if statistics %}
+                    {{
+                        include(
+                            'feeds/_activity_calendar.html.twig',
+                            {calendar: statistics.calendar(year, this.locale), years: years}
+                        )
+                    }}
+                {% endif %}
+                {% if readings %}
+                    {# The choice of the year shows once, above the first grid. #}
+                    {{
+                        include(
+                            'feeds/_readings.html.twig',
+                            {
+                                calendar: readings.calendar(year, this.locale),
+                                outages: readings.outages(year, 5),
+                                years: statistics ? [] : years,
+                            }
+                        )
+                    }}
+                {% endif %}
+                {% if statistics %}
+                    {{ include('feeds/_sections.html.twig', {sections: statistics.sections}) }}
+                {% endif %}
             </div>
         </details>
     {% endif %}

@@ -1,0 +1,14 @@
+{# The choice of the period of the statistics of a feed: the last 12 months, or one of its years. It holds for both
+   grids and the outages. #}
+{% if years is not empty %}
+    {%
+        set pill = 'inline-flex h-7 items-center rounded-full border px-2.5 text-xs whitespace-nowrap tabular-nums hover:bg-muted pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+    %}
+    <div role="group" aria-label="{{ 'statistics.calendar.period'|trans }}" class="flex flex-wrap gap-1.5" data-test="calendar-periods">
+        {% for choice in [null]|merge(years) %}
+            <button type="button" class="{{ pill }}" aria-pressed="{{ choice == year ? 'true' : 'false' }}" data-action="live#action" data-live-action-param="showYear" {% if choice %}data-live-year-param="{{ choice }}"{% endif %} data-test="calendar-period">
+                {{- choice ? choice : 'statistics.calendar.last_twelve_months'|trans -}}
+            </button>
+        {% endfor %}
+    </div>
+{% endif %}

@@ -9,18 +9,7 @@
 <section aria-labelledby="activity-title" class="activity-days" data-controller="activity-grid" data-test="activity">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="activity-title" class="text-sm font-medium">{{ 'statistics.calendar.title'|trans }}</h2>
-        {% if years is not empty %}
-            {%
-                set pill = 'inline-flex h-7 items-center rounded-full border px-2.5 text-xs whitespace-nowrap tabular-nums hover:bg-muted pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
-            %}
-            <div role="group" aria-label="{{ 'statistics.calendar.period'|trans }}" class="flex flex-wrap gap-1.5" data-test="calendar-periods">
-                {% for choice in [null]|merge(years) %}
-                    <button type="button" class="{{ pill }}" aria-pressed="{{ choice == year ? 'true' : 'false' }}" data-action="live#action" data-live-action-param="showYear" {% if choice %}data-live-year-param="{{ choice }}"{% endif %} data-test="calendar-period">
-                        {{- choice ? choice : 'statistics.calendar.last_twelve_months'|trans -}}
-                    </button>
-                {% endfor %}
-            </div>
-        {% endif %}
+        {{ include('feeds/_periods.html.twig') }}
     </div>
 
     <div dir="rtl" class="mt-2 overflow-x-auto pb-1" data-test="activity-scroller">
@@ -89,5 +78,5 @@
             </span>
         </span>
     </div>
-    <p id="activity-note" class="mt-2 text-xs text-muted-foreground">{{ 'statistics.calendar.note'|trans }}</p>
+    <p id="activity-note" class="mt-2 text-xs text-muted-foreground">{{ 'statistics.calendar.note'|trans({app_name: app_name}) }}</p>
 </section>

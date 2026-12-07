@@ -52,7 +52,7 @@ final class FeedStatisticsComponentTest extends WebTestCase
 
         static::assertNotNull($render->filter('[data-test="statistics"]')->attr('open'));
         static::assertSame('2025', $render->filter('[aria-pressed="true"]')->text());
-        static::assertCount(365, $render->filter('td[data-date]'));
+        static::assertCount(365, $render->filter('[data-test="activity-grid"] td[data-date]'));
         static::assertSame(
             '3 articles on Mar 4, 2025',
             $render->filter('[data-date="2025-03-04"]')->attr('aria-label'),
