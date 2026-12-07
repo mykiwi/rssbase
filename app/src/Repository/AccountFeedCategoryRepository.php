@@ -79,6 +79,27 @@ final class AccountFeedCategoryRepository extends ServiceEntityRepository
     }
 
     /**
+     * The feeds of the index of the account that have this category, in this place or in any.
+     */
+    public function countFeeds(Did $did, string $folded, ?Place $place = null): int
+    {
+        return (int) $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne(
+                <<<'SQL'
+                    SELECT COUNT(*) FROM account
+                    JOIN account_feed_category ON account_feed_category.account_id = account.account_id
+                    JOIN account_feed ON account_feed.account_id = account_feed_category.account_id
+                        AND account_feed.feed_id = account_feed_category.feed_id
+                    WHERE account.did = :did AND account_feed_category.folded = :folded
+                        AND (:place IS NULL OR account_feed.place = :place)
+                    SQL,
+                ['did' => $did->value, 'folded' => $folded, 'place' => $place?->value],
+            );
+    }
+
+    /**
      * The categories of the account, each with its unread articles, those of the old addresses of its feeds included
      * (App\Entity\MovedFeed). Two spellings of one category, which other clients may write, show as the first one in
      * the order of the bytes.

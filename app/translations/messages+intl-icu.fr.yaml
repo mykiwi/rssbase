@@ -231,6 +231,18 @@ edit.error.too_many_categories: Un abonnement a {max} catégories au plus.
 categories.page_title: "{name}\u00A0: {app_name}"
 categories.bar.label: Catégories
 categories.bar.all: Tout
+categories.edit.page_title: "Modifier {name}\u00A0: {app_name}"
+categories.edit.title: Modifier la catégorie
+categories.edit.feeds: '{count, plural, one {# flux} other {# flux}}'
+categories.edit.rename: Nom
+categories.edit.rename_submit: Renommer
+categories.edit.rename_hint: Le nouveau nom s’applique à tous les flux de la catégorie. Un nom qui existe déjà réunit les deux catégories.
+categories.edit.rename_public: Au moins un de ces abonnements est public, donc le nouveau nom est lisible par tout le monde.
+categories.edit.delete: Supprimer la catégorie
+categories.edit.delete_confirm: "{count, plural, one {Retirer {name} de # flux\u202F? Le flux reste suivi.} other {Retirer {name} de # flux\u202F? Les flux restent suivis.}}"
+categories.edit.delete_submit: Supprimer
+categories.error.name: Une catégorie a un nom de {max} caractères au plus.
+categories.error.left: "{count, plural, one {# abonnement n’a pas pu être modifié\u00A0: votre compte n’a pas répondu. Réessayez.} other {# abonnements n’ont pas pu être modifiés\u00A0: votre compte n’a pas répondu. Réessayez.}}"
 
 subscriptions.filter.label: Filtrer par catégorie
 subscriptions.filter.all: Tous

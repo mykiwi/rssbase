@@ -231,6 +231,18 @@ edit.error.too_many_categories: A subscription has {max} categories at most.
 categories.page_title: '{name}: {app_name}'
 categories.bar.label: Categories
 categories.bar.all: All
+categories.edit.page_title: 'Edit {name}: {app_name}'
+categories.edit.title: Edit the category
+categories.edit.feeds: '{count, plural, one {# feed} other {# feeds}}'
+categories.edit.rename: Name
+categories.edit.rename_submit: Rename
+categories.edit.rename_hint: The new name goes on every feed of the category. A name that exists already makes one category of the two.
+categories.edit.rename_public: At least one of these subscriptions is public, so anyone can read the new name.
+categories.edit.delete: Delete the category
+categories.edit.delete_confirm: '{count, plural, one {Remove {name} from # feed? The feed stays followed.} other {Remove {name} from # feeds? The feeds stay followed.}}'
+categories.edit.delete_submit: Delete
+categories.error.name: A category has a name of {max} characters at most.
+categories.error.left: '{count, plural, one {# subscription could not be changed: your account didn’t answer. Try again.} other {# subscriptions could not be changed: your account didn’t answer. Try again.}}'
 
 subscriptions.filter.label: Filter by category
 subscriptions.filter.all: All

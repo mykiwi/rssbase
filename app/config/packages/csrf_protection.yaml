@@ -9,6 +9,7 @@ framework:
             - logout
             - subscribe
             - subscription_edit
+            - categories
             - reauthorize
             - import
             - import_start
