@@ -122,7 +122,10 @@ Run them from the repository root, through the dev shell:
   30 days), the subscriptions by place, the feeds by the result of their last reading, the articles, and the SQLite files
   (`App\Admin\SqliteFiles`), with the 20 feeds whose contents take the most room. `/admin/accounts` lists the accounts, the
   newest first, 50 a page, with their public subscriptions as their last visit left the index, never their private ones
-  (`App\Admin\AccountList`). `/admin/messenger` frames the dashboard of the workers of Messenger
+  (`App\Admin\AccountList`). `/admin/feeds` lists the feeds of those counts whose last reading failed, the most followed
+  first, then the oldest outage, 50 a page, with the number of their readers, never who they are, and the cause of the
+  last failure (`App\Admin\FailingFeedList`). Each opens the history of the readings of the feed over 12 months, followed
+  by the administrator or not. `/admin/messenger` frames the dashboard of the workers of Messenger
   (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`. The menu ends with links, in a tab of their own, to
   the tools of production: the application in Dokploy (`ADMIN_DEPLOYMENTS_URL`) and the issues of the error tracker
   (`ADMIN_SENTRY_URL`). Their addresses name hosts of production, so they are secrets of the vault of `app/config/secrets/prod/`
@@ -184,6 +187,14 @@ Run them from the repository root, through the dev shell:
   (`App\Repository\FeedStatisticsRepository`). The migration that created them filled them from the articles
   (`App\Feed\Statistics\StatisticsRebuild`, which the tests compare with the counters kept), and the erasure of a
   forgotten feed erases them. They count the articles of the feed only, not those of a feed it moved from.
+- The statistics of a feed show the history of its readings too, and its first page says when its last reading failed.
+  `App\Feed\Refresh\ReadingResult` counts every reading (hourly, "Refresh", a new subscription, the opening of an
+  imported feed) in `feed_reading_day`, a row by feed and by day in UTC with its failures by kind
+  (`App\Repository\FeedReadingRepository`), the same for all the readers of the feed, and the erasure of a forgotten feed
+  erases it. A day without a row is a day when RssBase did not read the feed; the days before the first row, from before
+  the migration that created the table, are before the history. A failure keeps its cause on the feed
+  (`feed.failure_cause`): the status of the answer, or a word of the closed list `App\Feed\FailureCause`, never the
+  message of the error, which holds the address of the site.
 - Read state is a mark per article, private to the account, kept in RssBase and never written to the PDS. An article of a followed feed is unread
   (a row of `unread_article`), read (a row of `read_article`, with the date of reading that orders the history), or older than the subscription
   (neither). A new article becomes unread for the accounts of the index of its feed, a feed that enters the index brings unread its
