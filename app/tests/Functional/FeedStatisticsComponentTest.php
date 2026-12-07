@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeRepository;
 use App\Tests\GetsServices;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -102,6 +104,37 @@ final class FeedStatisticsComponentTest extends WebTestCase
 
         static::assertSame('/a/ less than 1% 2 articles 0.3 a day', $render->filter('[data-section="/a/"]')->text());
         static::assertSame('/b/ 1% 5 articles 0.7 a day', $render->filter('[data-section="/b/"]')->text());
+    }
+
+    public function testTwoAccountsThatFollowAFeedSeeTheSameStatistics(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-07 12:00:00'));
+        self::follow(self::BLOG, title: 'The Blog');
+        FakeRepository::put(
+            FakeAtProtoNetwork::BOB_DID,
+            Subscription::COLLECTION,
+            self::feedAddress(self::BLOG)->recordKey(),
+            [
+                'feedUrl' => self::BLOG,
+                'title' => 'Blog of Bob',
+                'createdAt' => '2026-12-01T10:00:00.000Z',
+            ],
+        );
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        self::addArticles(self::BLOG, count: 30, from: '2026-11-20 10:00:00');
+        $this->signInAndFollow();
+        $alice = $this->statistics(self::BLOG)->filter('[data-test="feed-statistics"]')->text();
+
+        $this->client->getCookieJar()->clear();
+        $this->client->followRedirects(false);
+        self::answer(
+            $this->client,
+            self::submitHandle($this->client, FakeAtProtoNetwork::BOB),
+            FakeAtProtoNetwork::BOB_DID,
+        );
+
+        static::assertStringContainsString('30 articles', $alice);
+        static::assertSame($alice, $this->statistics(self::BLOG)->filter('[data-test="feed-statistics"]')->text());
     }
 
     public function testTheNumbersOfTheStatisticsFollowTheLanguageOfTheSite(): void
