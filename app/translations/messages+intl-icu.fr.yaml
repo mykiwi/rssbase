@@ -243,6 +243,7 @@ categories.edit.rename_public: Au moins un de ces abonnements est public, donc l
 categories.edit.delete: Supprimer la catégorie
 categories.edit.delete_confirm: "{count, plural, one {Retirer {name} de # flux\u202F? Le flux reste suivi.} other {Retirer {name} de # flux\u202F? Les flux restent suivis.}}"
 categories.edit.delete_submit: Supprimer
+categories.error.empty: Une catégorie a besoin d’un nom.
 categories.error.name: Une catégorie a un nom de {max} caractères au plus.
 categories.error.left: "{count, plural, one {# abonnement n’a pas pu être modifié\u00A0: votre compte n’a pas répondu. Réessayez.} other {# abonnements n’ont pas pu être modifiés\u00A0: votre compte n’a pas répondu. Réessayez.}}"
 

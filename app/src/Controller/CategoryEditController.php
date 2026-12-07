@@ -57,22 +57,30 @@ final class CategoryEditController extends AbstractController
         $this->checkWrite($request);
         $current = $this->nameOf($name);
         $to = CategoryName::of($request->request->getString('to'));
-        if (null === $to || CategoryName::isTooLong($to)) {
-            return $this->page($current, new TranslatableMessage('categories.error.name', [
-                'max' => CategoryName::MAX_GRAPHEMES,
-            ]));
+        if (null === $to) {
+            return $this->page($current, new TranslatableMessage('categories.error.empty'));
+        }
+
+        if (CategoryName::isTooLong($to)) {
+            return $this->page(
+                $current,
+                new TranslatableMessage('categories.error.name', [
+                    'max' => CategoryName::MAX_GRAPHEMES,
+                ]),
+                $to,
+            );
         }
 
         try {
             $left = $this->change->rename($current, $to);
         } catch (AccountNotFound|ProviderUnreachable|WriteRefused) {
-            return $this->page($current, new TranslatableMessage('subscriptions.error.not_changed'));
+            return $this->page($current, new TranslatableMessage('subscriptions.error.not_changed'), $to);
         }
 
         return (
             0 === $left
                 ? $this->redirectToRoute('categories_show', ['name' => $to], Response::HTTP_SEE_OTHER)
-                : $this->page($current, new TranslatableMessage('categories.error.left', ['count' => $left]))
+                : $this->page($current, new TranslatableMessage('categories.error.left', ['count' => $left]), $to)
         );
     }
 
@@ -95,7 +103,10 @@ final class CategoryEditController extends AbstractController
         );
     }
 
-    private function page(string $name, ?TranslatableMessage $error = null): Response
+    /**
+     * @param ?string $to the name that the user typed, which the field shows again: renaming again finishes the change
+     */
+    private function page(string $name, ?TranslatableMessage $error = null, ?string $to = null): Response
     {
         $did = $this->user()->did;
         $folded = CategoryName::fold($name);
@@ -104,6 +115,7 @@ final class CategoryEditController extends AbstractController
             'categories/edit.html.twig',
             [
                 'name' => $name,
+                'to' => $to ?? $name,
                 'feeds' => $this->categories->countFeeds($did, $folded),
                 'public' => $this->categories->countFeeds($did, $folded, Place::Repository) > 0,
                 'error' => $error,

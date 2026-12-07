@@ -56,6 +56,23 @@ final class CategoryEditTest extends WebTestCase
         );
     }
 
+    public function testARenameThatSomeFeedsDidNotTakeKeepsTheNewNameToTryAgain(): void
+    {
+        $this->client->request('GET', '/categories/Sprot/edit');
+        FakeRepository::failWrite(1);
+
+        $this->client->submitForm('Rename', ['to' => 'Sport']);
+
+        static::assertResponseStatusCodeSame(422);
+        static::assertSame('Sport', $this->client->getCrawler()->filter('[data-test="category-to"]')->attr('value'));
+        $this->client->submitForm('Rename');
+        static::assertResponseRedirects('/categories/Sport');
+        static::assertSame(
+            ['Sport'],
+            self::tagsOf(FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
+        );
+    }
+
     public function testDeletingTheCategoryKeepsItsFeedsFollowed(): void
     {
         $this->client->request('GET', '/categories/Sprot/edit');

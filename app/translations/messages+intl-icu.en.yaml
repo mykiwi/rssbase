@@ -243,6 +243,7 @@ categories.edit.rename_public: At least one of these subscriptions is public, so
 categories.edit.delete: Delete the category
 categories.edit.delete_confirm: '{count, plural, one {Remove {name} from # feed? The feed stays followed.} other {Remove {name} from # feeds? The feeds stay followed.}}'
 categories.edit.delete_submit: Delete
+categories.error.empty: A category needs a name.
 categories.error.name: A category has a name of {max} characters at most.
 categories.error.left: '{count, plural, one {# subscription could not be changed: your account didn’t answer. Try again.} other {# subscriptions could not be changed: your account didn’t answer. Try again.}}'
 

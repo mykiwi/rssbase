@@ -23,7 +23,7 @@
             <twig:ui:Field>
                 <twig:ui:Field:Label for="to">{{ 'categories.edit.rename'|trans }}</twig:ui:Field:Label>
                 <div class="flex flex-col gap-2 sm:flex-row">
-                    <twig:ui:Input type="text" id="to" name="to" value="{{ name }}" maxlength="64" required aria-describedby="to-hint" class="h-9 sm:flex-1 pointer-coarse:h-11" data-test="category-to" />
+                    <twig:ui:Input type="text" id="to" name="to" value="{{ to }}" maxlength="64" required aria-describedby="to-hint" class="h-9 sm:flex-1 pointer-coarse:h-11" data-test="category-to" />
                     <twig:ui:Button type="submit" size="lg">{{ 'categories.edit.rename_submit'|trans }}</twig:ui:Button>
                 </div>
                 <twig:ui:Field:Description id="to-hint">
