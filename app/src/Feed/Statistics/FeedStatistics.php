@@ -12,23 +12,28 @@ final readonly class FeedStatistics
 {
     private const string UTC = 'UTC';
 
-    public int $total;
+    /**
+     * The first day that the statistics count. A feed may announce the zero date of Hugo, 0001-01-01, or the epoch of
+     * Unix, from before the web: its articles keep that date in the lists, and count in the total only.
+     */
+    private const string FIRST_DAY = '1991-01-01';
 
     public \DateTimeImmutable $firstDay;
 
     /**
      * @param non-empty-array<string, int>                                      $days     the articles of each day
-     *                                                                                    that has some, by day
-     *                                                                                    "2026-12-07", in order
+     *                                                                                    from FIRST_DAY on, by
+     *                                                                                    day "2026-12-07", in order
      * @param list<array{site: string, path: string, count: int, first: string}> $sections the rows of feed_section
+     * @param int                                                               $total    all the articles kept
      */
     private function __construct(
         private array $days,
         private array $sections,
         private ActivityLevels $levels,
+        public int $total,
         public \DateTimeImmutable $today,
     ) {
-        $this->total = array_sum($days);
         $this->firstDay = self::day(array_key_first($days));
     }
 
@@ -38,25 +43,27 @@ final readonly class FeedStatistics
      *                                                                                    "2026-12-07", in order
      * @param list<array{site: string, path: string, count: int, first: string}> $sections the rows of feed_section
      *
-     * @return ?self null for a feed without articles
+     * @return ?self null for a feed without articles from FIRST_DAY on
      */
     public static function of(array $days, array $sections, \DateTimeImmutable $now): ?self
     {
-        if ([] === $days) {
+        $dated = array_filter($days, static fn(string $day): bool => $day >= self::FIRST_DAY, \ARRAY_FILTER_USE_KEY);
+        if ([] === $dated) {
             return null;
         }
 
         return new self(
-            $days,
+            $dated,
             $sections,
-            ActivityLevels::of(array_values($days)),
+            ActivityLevels::of(array_values($dated)),
+            array_sum($days),
             $now->setTimezone(new \DateTimeZone(self::UTC))->setTime(0, 0),
         );
     }
 
     public function perDay(): float
     {
-        return self::rate($this->total, $this->firstDay, $this->today);
+        return self::rate(array_sum($this->days), $this->firstDay, $this->today);
     }
 
     /**
@@ -122,7 +129,7 @@ final readonly class FeedStatistics
      */
     public function sections(): array
     {
-        return SectionTree::of($this->sections, $this->total, $this->today);
+        return SectionTree::of($this->sections, $this->total, $this->firstDay, $this->today);
     }
 
     private function lastTwelveMonths(): \DateTimeImmutable

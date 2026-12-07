@@ -60,6 +60,26 @@ final class FeedStatisticsTest extends TestCase
     }
 
     /**
+     * The zero date of Hugo, 0001-01-01, or the epoch of Unix, 1970-01-01: dates that a feed announces, before the web.
+     */
+    public function testTheDaysBefore1991StayOutOfTheRhythmAndTheYears(): void
+    {
+        $statistics = self::statistics([
+            '0000-01-01' => 1,
+            '0001-01-01' => 3,
+            '1970-01-01' => 1,
+            '2024-05-01' => 1,
+            '2026-12-07' => 2,
+        ]);
+
+        static::assertSame('2024-05-01', $statistics->firstDay->format('Y-m-d'));
+        static::assertSame([2026, 2024], $statistics->years());
+        static::assertSame(8, $statistics->total);
+        static::assertSame(3 / 951, $statistics->perDay());
+        static::assertNull(FeedStatistics::of(['0001-01-01' => 2], [], new \DateTimeImmutable(self::TODAY)));
+    }
+
+    /**
      * @param array<string, int> $days
      */
     private static function statistics(array $days): FeedStatistics

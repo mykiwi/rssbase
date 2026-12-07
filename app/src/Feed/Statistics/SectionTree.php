@@ -18,15 +18,20 @@ final readonly class SectionTree
     private function __construct(
         private array $sections,
         private int $total,
+        private \DateTimeImmutable $since,
         private \DateTimeImmutable $today,
     ) {}
 
     /**
      * @param list<array{site: string, path: string, count: int, first: string}> $rows
      *
+     * @param \DateTimeImmutable                                                $since the first day of the statistics,
+     *                                                                                  where the rate of a line that
+     *                                                                                  starts earlier starts
+     *
      * @return list<Section> the sites when the articles of the feed come from several, else the sections of its site
      */
-    public static function of(array $rows, int $total, \DateTimeImmutable $today): array
+    public static function of(array $rows, int $total, \DateTimeImmutable $since, \DateTimeImmutable $today): array
     {
         $sites = [];
         $sections = [];
@@ -43,7 +48,7 @@ final readonly class SectionTree
             $sections[$row['site']][self::parent($row['path'])][] = $row;
         }
 
-        $tree = new self($sections, $total, $today);
+        $tree = new self($sections, $total, $since, $today);
         if (\count($sites) <= 1) {
             $site = array_key_first($sites);
 
@@ -91,7 +96,11 @@ final readonly class SectionTree
             $name,
             $count,
             $count / $this->total,
-            FeedStatistics::rate($count, new \DateTimeImmutable($first, new \DateTimeZone('UTC')), $this->today),
+            FeedStatistics::rate(
+                $count,
+                max(new \DateTimeImmutable($first, new \DateTimeZone('UTC')), $this->since),
+                $this->today,
+            ),
             self::sorted($children),
         );
     }

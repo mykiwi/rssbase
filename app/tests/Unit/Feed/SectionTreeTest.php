@@ -58,6 +58,18 @@ final class SectionTreeTest extends TestCase
         static::assertSame(3.0, $tree[0]->perDay);
         static::assertSame(2.0, $tree[1]->perDay);
         static::assertNull($tree[2]->perDay);
+
+        // The zero date of Hugo: the rate runs from the first day of the statistics instead.
+        $aberrant = SectionTree::of(
+            [
+                self::row('blog.test', '', 14, first: '0001-01-01 00:00:00'),
+                self::row('blog.test', '/a/', 14, first: '0001-01-01 00:00:00'),
+            ],
+            total: 14,
+            since: new \DateTimeImmutable('2026-12-01'),
+            today: new \DateTimeImmutable(self::TODAY),
+        );
+        static::assertSame(2.0, $aberrant[0]->perDay);
     }
 
     public function testSectionsOfAsManyArticlesGoInAlphabeticalOrder(): void
@@ -123,7 +135,12 @@ final class SectionTreeTest extends TestCase
      */
     private static function tree(array $rows, int $total): array
     {
-        return SectionTree::of($rows, $total, new \DateTimeImmutable(self::TODAY));
+        return SectionTree::of(
+            $rows,
+            $total,
+            since: new \DateTimeImmutable('2026-01-01'),
+            today: new \DateTimeImmutable(self::TODAY),
+        );
     }
 
     /**
