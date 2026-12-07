@@ -169,10 +169,10 @@
     .activity-days [data-level='4'] {
         background-color: var(--activity-4);
     }
+    /* A shadow rather than an outline: a day that has the focus keeps the ring of :focus-visible. */
     .activity-days [data-level='before'],
     .activity-days [data-reading='before'] {
-        outline: 1px solid var(--border);
-        outline-offset: -1px;
+        box-shadow: inset 0 0 0 1px var(--border);
     }
     /* A day read without a failure is empty, as a day without articles. A day not read has no square, only a dot. */
     .activity-days [data-reading='read'] {

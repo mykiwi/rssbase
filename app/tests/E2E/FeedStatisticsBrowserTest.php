@@ -104,6 +104,8 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
         self::expectFocusOn($page, -7, grid: 'readings-grid');
         expect($page->locator('[data-test="readings-line"]'))
             ->toHaveText(self::day(-7, 'M j, Y') . ': before the history');
+        // The day before the history that has the focus shows the ring of the focus, not the outline of its state.
+        static::assertSame('2px', $page->evaluate('() => getComputedStyle(document.activeElement).outlineWidth'));
         expect($page->locator('[data-test="readings-grid"] td[tabindex="0"]'))->toHaveCount(1);
         expect($page->locator('[data-test="activity-grid"] td[tabindex="0"]'))
             ->toHaveAttribute('data-date', self::day(0));
