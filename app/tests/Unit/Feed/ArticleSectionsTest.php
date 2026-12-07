@@ -20,6 +20,10 @@ final class ArticleSectionsTest extends TestCase
         ['/Tennis-de-table/', '/Tennis-de-table/Actualites/', '/Tennis-de-table/Actualites/titre/'],
     ])]
     #[TestWith(['https://unblog.fr/2026/12/titre', []])]
+    #[TestWith(['https://blog.test/news/2026-12-07/titre', ['/news/']])]
+    #[TestWith(['https://blog.test/archives/2026_12/titre', ['/archives/']])]
+    #[TestWith(['https://blog.test/news/07.12.2026/titre', ['/news/']])]
+    #[TestWith(['https://blog.test/sport/6-nations/titre', ['/sport/', '/sport/6-nations/']])]
     #[TestWith(['https://blog.test/titre', []])]
     #[TestWith(['https://blog.test/', []])]
     #[TestWith(['https://blog.test', []])]
