@@ -245,6 +245,7 @@ categories.edit.delete_confirm: '{count, plural, one {Remove {name} from # feed?
 categories.edit.delete_submit: Delete
 categories.error.empty: A category needs a name.
 categories.error.name: A category has a name of {max} characters at most.
+categories.error.library: '{count, plural, one {# private subscription keeps the old category: approve {app_name} again to change it.} other {# private subscriptions keep the old category: approve {app_name} again to change them.}}'
 categories.error.left: '{count, plural, one {# subscription could not be changed: your account didn’t answer. Try again.} other {# subscriptions could not be changed: your account didn’t answer. Try again.}}'
 
 subscriptions.filter.label: Filter by category
@@ -398,6 +399,7 @@ import.folders.legend: Folders of the file
 import.folders.feeds: '{count, plural, one {# feed} other {# feeds}}'
 import.folders.public: '{count, plural, one {anyone can read it: # public feed} other {anyone can read it: # public feeds}}'
 import.folders.private: private
+import.folders.library: 'The public feeds got their categories. Your private feeds wait: approve {app_name} again, then add the categories again.'
 import.folders.submit: Add these categories
 import.folders.decline: Do not add
 import.summary.folders: Keep the folders of the file as categories

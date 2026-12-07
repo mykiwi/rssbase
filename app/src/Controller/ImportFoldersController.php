@@ -9,6 +9,7 @@ use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\Repository\OpmlImportFolderRepository;
 use App\Subscription\CategoryChange;
+use App\Subscription\LibraryAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,8 +27,12 @@ final class ImportFoldersController extends AbstractController
     public const string CSRF = 'import_folders';
 
     #[Route('/subscriptions/import/folders', name: 'subscriptions_import_folders', methods: ['POST'])]
-    public function __invoke(Request $request, OpmlImportFolderRepository $folders, CategoryChange $change): Response
-    {
+    public function __invoke(
+        Request $request,
+        OpmlImportFolderRepository $folders,
+        CategoryChange $change,
+        LibraryAccess $library,
+    ): Response {
         $did = $this->writer($request, self::CSRF);
         $chosen = array_values(array_filter($request->request->all('folders'), \is_string(...)));
 
@@ -38,16 +43,17 @@ final class ImportFoldersController extends AbstractController
                 $left = null;
             }
 
-            if (0 !== $left) {
+            // The feeds of the library that the session may not read are not written: the proposal waits for them.
+            $error = match (true) {
+                null === $left => new TranslatableMessage('subscriptions.error.not_changed'),
+                0 !== $left => new TranslatableMessage('categories.error.left', ['count' => $left]),
+                $library->isMissing($did) => new TranslatableMessage('import.folders.library'),
+                default => null,
+            };
+            if (null !== $error) {
                 return $this->render(
                     'subscriptions/import/folders.html.twig',
-                    [
-                        'proposal' => $folders->proposalOf($did),
-                        'chosen' => $chosen,
-                        'error' => null === $left
-                            ? new TranslatableMessage('subscriptions.error.not_changed')
-                            : new TranslatableMessage('categories.error.left', ['count' => $left]),
-                    ],
+                    ['proposal' => $folders->proposalOf($did), 'chosen' => $chosen, 'error' => $error],
                     new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY),
                 );
             }

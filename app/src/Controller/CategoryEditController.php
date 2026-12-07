@@ -12,6 +12,7 @@ use App\Security\AtProtoUser;
 use App\Subscription\CategoryChange;
 use App\Subscription\CategoryName;
 use App\Subscription\FollowedFeeds;
+use App\Subscription\LibraryAccess;
 use App\Subscription\Place;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +33,7 @@ final class CategoryEditController extends AbstractController
         private readonly AccountFeedCategoryRepository $categories,
         private readonly CategoryChange $change,
         private readonly FollowedFeeds $followedFeeds,
+        private readonly LibraryAccess $library,
     ) {}
 
     /**
@@ -80,7 +82,7 @@ final class CategoryEditController extends AbstractController
         return (
             0 === $left
                 ? $this->redirectToRoute('categories_show', ['name' => $to], Response::HTTP_SEE_OTHER)
-                : $this->page($current, new TranslatableMessage('categories.error.left', ['count' => $left]), $to)
+                : $this->page($current, $this->left($left), $to)
         );
     }
 
@@ -121,6 +123,18 @@ final class CategoryEditController extends AbstractController
                 'error' => $error,
             ],
             new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY),
+        );
+    }
+
+    /**
+     * Why some subscriptions kept the category: the account did not answer, or the session may not read the library,
+     * which approving RssBase again gives.
+     */
+    private function left(int $left): TranslatableMessage
+    {
+        return new TranslatableMessage(
+            $this->library->isMissing($this->user()->did) ? 'categories.error.library' : 'categories.error.left',
+            ['count' => $left],
         );
     }
 

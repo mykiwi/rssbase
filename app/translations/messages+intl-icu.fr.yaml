@@ -245,6 +245,7 @@ categories.edit.delete_confirm: "{count, plural, one {Retirer {name} de # flux\u
 categories.edit.delete_submit: Supprimer
 categories.error.empty: Une catégorie a besoin d’un nom.
 categories.error.name: Une catégorie a un nom de {max} caractères au plus.
+categories.error.library: "{count, plural, one {# abonnement privé garde l’ancienne catégorie\u00A0: approuvez {app_name} de nouveau pour le modifier.} other {# abonnements privés gardent l’ancienne catégorie\u00A0: approuvez {app_name} de nouveau pour les modifier.}}"
 categories.error.left: "{count, plural, one {# abonnement n’a pas pu être modifié\u00A0: votre compte n’a pas répondu. Réessayez.} other {# abonnements n’ont pas pu être modifiés\u00A0: votre compte n’a pas répondu. Réessayez.}}"
 
 subscriptions.filter.label: Filtrer par catégorie
@@ -398,6 +399,7 @@ import.folders.legend: Dossiers du fichier
 import.folders.feeds: '{count, plural, one {# flux} other {# flux}}'
 import.folders.public: "{count, plural, one {lisible par tout le monde\u00A0: # flux public} other {lisible par tout le monde\u00A0: # flux publics}}"
 import.folders.private: privée
+import.folders.library: "Les flux publics ont reçu leurs catégories. Vos flux privés attendent\u00A0: approuvez {app_name} de nouveau, puis ajoutez de nouveau les catégories."
 import.folders.submit: Ajouter ces catégories
 import.folders.decline: Ne pas ajouter
 import.summary.folders: Garder les dossiers du fichier comme catégories

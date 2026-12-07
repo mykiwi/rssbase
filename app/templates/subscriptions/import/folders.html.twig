@@ -8,6 +8,9 @@
 
     {% if error %}
         <p role="alert" class="mt-4 max-w-prose text-sm text-destructive" data-test="import-folders-error">{{ error|trans }}</p>
+        {% if error.message == 'import.folders.library' %}
+            {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-4'}) }}
+        {% endif %}
     {% endif %}
 
     {# Checked at first; after a failure, as the user left them: a folder unchecked never becomes a public category. #}

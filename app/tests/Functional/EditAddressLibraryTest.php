@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use App\AtProto\Identity\Did;
 use App\Feed\FeedAddress;
 use App\Repository\AccountFeedRows;
+use App\Subscription\Categories;
 use App\Subscription\Copies;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
@@ -22,7 +23,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * A session that no longer reads the library still knows its feeds through the index: the address of one of them is
- * refused as a new address, and never written in the public repository.
+ * refused as a new address, and never written in the public repository; a category of one of them asks for the
+ * approval before it changes.
  */
 final class EditAddressLibraryTest extends WebTestCase
 {
@@ -35,6 +37,50 @@ final class EditAddressLibraryTest extends WebTestCase
     private const string PRIVATE = 'https://secret.fake.test/feed.xml?token=s3cr3t';
 
     public function testTheAddressOfAFeedFollowedInPrivateIsRefusedWithoutTheAccessToTheLibrary(): void
+    {
+        $this->signInWithoutTheLibrary();
+
+        $this->client->request('GET', '/feeds/' . self::key(self::PUBLIC) . '/edit');
+        $form = $this->client->getCrawler()->filter('[data-test="edit"]');
+        $this->client->request('POST', (string) $form->attr('action'), [
+            '_csrf_token' => $form->filter('[name="_csrf_token"]')->attr('value'),
+            'title' => '',
+            'address' => self::PRIVATE,
+            'categories' => [],
+            'visibility' => 'public',
+        ]);
+
+        static::assertResponseStatusCodeSame(422);
+        static::assertSame(
+            'You already follow this feed.',
+            $this->client->getCrawler()->filter('[data-test="edit-error"]')->text(),
+        );
+        static::assertSame(
+            [self::key(self::PUBLIC)],
+            array_keys(FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
+        );
+    }
+
+    public function testARenameThatAPrivateFeedCannotTakeAsksForTheApproval(): void
+    {
+        $this->signInWithoutTheLibrary();
+        $this->client->request('GET', '/categories/Paid/edit');
+
+        $this->client->submitForm('Rename', ['to' => 'Letters']);
+
+        static::assertResponseStatusCodeSame(422);
+        static::assertStringContainsString(
+            'approve',
+            $this->client->getCrawler()->filter('[data-test="category-error"]')->text(),
+        );
+        static::assertCount(1, $this->client->getCrawler()->filter('[data-test="reauthorize"]'));
+    }
+
+    /**
+     * Alice follows a public feed, and a private one in "Paid" that a visit able to read the library indexed, then
+     * signs in with the permissions that RssBase asked for before it updated the records of the library.
+     */
+    private function signInWithoutTheLibrary(): void
     {
         FakeAtProtoNetwork::reset();
         self::resetRateLimiters();
@@ -65,29 +111,11 @@ final class EditAddressLibraryTest extends WebTestCase
                     null,
                     new \DateTimeImmutable('2026-11-20'),
                     Copies::one(Place::Space, $private->recordKey()),
+                    null,
+                    Categories::of(['Paid']),
                 )],
                 new \DateTimeImmutable(),
             );
-
-        $this->client->request('GET', '/feeds/' . self::key(self::PUBLIC) . '/edit');
-        $form = $this->client->getCrawler()->filter('[data-test="edit"]');
-        $this->client->request('POST', (string) $form->attr('action'), [
-            '_csrf_token' => $form->filter('[name="_csrf_token"]')->attr('value'),
-            'title' => '',
-            'address' => self::PRIVATE,
-            'categories' => [],
-            'visibility' => 'public',
-        ]);
-
-        static::assertResponseStatusCodeSame(422);
-        static::assertSame(
-            'You already follow this feed.',
-            $this->client->getCrawler()->filter('[data-test="edit-error"]')->text(),
-        );
-        static::assertSame(
-            [self::key(self::PUBLIC)],
-            array_keys(FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
-        );
     }
 
     private static function key(string $feed): string

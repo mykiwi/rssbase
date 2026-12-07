@@ -10,7 +10,10 @@
     </p>
 
     {% if error %}
-        <p role="alert" class="mt-4 max-w-prose text-sm text-destructive" data-test="category-error">{{ error|trans }}</p>
+        <p role="alert" id="category-error" class="mt-4 max-w-prose text-sm text-destructive" data-test="category-error">{{ error|trans }}</p>
+        {% if error.message == 'categories.error.library' %}
+            {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-4'}) }}
+        {% endif %}
     {% endif %}
 
     {% if not app.user.canWrite %}
