@@ -18,6 +18,11 @@
       "date": "2026-12-07",
       "type": "Planification",
       "description": "Plan en 10 étapes : customTitle et tags (noms de Skyreader), champs inconnus gardés, #update et permission update du space, index des catégories, mémo des anciennes adresses, barre de catégories ; pitch réaligné (règles 6, 16, 24)."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Implémentation",
+      "description": "10 étapes livrées en 12 commits, castor qa vert (737 tests, 20 e2e), Igor sans finding, couverture des lignes changées 85 % (migrations, accesseurs d'entités et traductions d'erreurs de « S'abonner » non couverts). EXPLAIN sur 200 flux, 55 000 articles, 5 000 non-lus, 20 mémos et 5 000 comptes : listes avant/après équivalentes (non-lus 18 → 16 ms, compteurs ~1 ms), liste d'une catégorie 1,4 ms et 8 ms au pire, barre 1 ms ; page d'un flux à une adresse en ordre d'index, tri de 0,5 ms avec une ancienne adresse. Écarts : SubscriptionEdit délègue à VisibilityChange et à AddressChange, et non l'inverse ; SubscriptionRecord, CategoryName et CategorySpellings sortis pour les limites de Mago ; écran « Modifier » en EditForm, EditAddress, EditsAsTheUser et UnsubscribeController (/feeds/{key}/unsubscribe) ; catégories en cases cochées retirables sans JavaScript ; purge des mémos dans AccountFeedRepository::removeAbsentSince avec l'horloge de la base, ForgottenFeeds ayant 5 dépendances, mémos d'un compte absent 30 jours gardés ; renommer et supprimer sur un écran /categories/{name}/edit ; barre dans ArticleList ; filtre d'« Abonnements » en LiveProp d'URL et fonction Twig categories_of ; graphie de la barre en ordre des octets ; catégories au-delà de 10 non comptées dans le message de l'import ; ResetsTheReading vide aussi shelved_article ; baseline Igor pour trois services ; séparateur de la ligne hors des catégories. Trouvé à la démo : après un changement d'adresse, un article que le nouveau flux republie s'affiche deux fois sur la page du flux."
     }
   ]
 }

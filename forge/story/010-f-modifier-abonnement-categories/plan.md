@@ -230,61 +230,61 @@ Toutes les migrations sont générées par `bin/console doctrine:migrations:diff
 
 ## Ordre d'exécution
 
-1. [ ] **Lexicon, modèle d'un abonnement et champs gardés**
+1. [x] **Lexicon, modèle d'un abonnement et champs gardés**
    - Objectif : `customTitle`, `tags` et les champs inconnus vivent dans `Subscription`. Toute réécriture existante (visibilité, « Annuler », déplacement vers le space) les garde.
    - Fichiers : `subscription.json`, `lexicons/README.md`, `Categories.php`, `Subscription.php`, `RemovedFeed.php`, `SpaceAccessOnLoginListener.php`, `CategoriesTest.php`, `SubscriptionRecordTest.php`.
    - Vérification : `castor qa:phpunit`. Un changement de visibilité d'un record qui porte `tags` les garde.
    - Commitable seule : oui.
 
-2. [ ] **Mise à jour en place et permission `update`**
+2. [x] **Mise à jour en place et permission `update`**
    - Objectif : `Write::update`, `replace` dans les trois stores, colonnes de `private_subscription`, `action=update` dans la permission, faux PDS qui accepte `#update`.
    - Fichiers : `Write.php`, les stores, `PrivateSubscription.php`, `PrivateSubscriptionRepository.php`, `services.yaml`, `FakeRepositoryWrites.php`, `FakeSpaceWrites.php`, migration.
    - Vérification : tests des stores et de `Scope`. Une session accordée sans `update` voit « Approuver de nouveau » (`ReauthorizeTest`).
    - Commitable seule : oui.
 
-3. [ ] **Index des catégories**
+3. [x] **Index des catégories**
    - Objectif : `account_feed_category` réécrite par `follow` ; titre de l'index `customTitle ?? title`.
    - Fichiers : `AccountFeedCategory.php`, `AccountFeedCategoryRepository.php`, `AccountFeedRepository.php`, `AccountFeedRows.php`, migration, `AccountFeedCategoryTest.php`.
    - Vérification : tests d'intégration. EXPLAIN de l'écriture et de la lecture des catégories.
    - Commitable seule : oui.
 
-4. [ ] **Écran « Modifier » sans changement d'adresse**
+4. [x] **Écran « Modifier » sans changement d'adresse**
    - Objectif : titre, catégories, visibilité et désabonnement depuis la page du flux et « Abonnements » ; confirmation publique avec catégories, aussi dans `FeedList`.
    - Fichiers : `Edit.php`, `SubscriptionEdit.php`, `VisibilityChange.php`, `EditSubscriptionController.php`, `edit.html.twig`, `categories_field_controller.js`, `FeedList.*`, `feeds/show.html.twig`, traductions, `SubscriptionEditTest.php`, `EditSubscriptionTest.php`.
    - Vérification : tests fonctionnels des critères du pitch, sauf l'adresse. `castor start`, captures de l'écran en français et en anglais, sur écran large et mobile.
    - Commitable seule : oui.
 
-5. [ ] **Changement d'adresse et mémo des anciennes adresses**
+5. [x] **Changement d'adresse et mémo des anciennes adresses**
    - Objectif : nouvelle adresse par la recherche et le choix de « S'abonner » ; mémo ; flux visibles dans les listes, les compteurs et la page d'un article ; aucun non-lu au nouveau flux ; effacement et purge.
    - Fichiers : `MovedFeed.php`, `MovedFeedRepository.php`, migration, `ReadsArticleLines.php`, les repositories des listes, `FeedRepository.php`, `ForgottenFeeds.php`, `SubscriptionEdit.php`, `EditSubscriptionController.php`, `edit_choose.html.twig`, `MovedFeedTest.php`.
    - Vérification : tests d'intégration et fonctionnels. EXPLAIN avant et après de chaque requête de liste changée, sur une base de test remplie (200 flux, 50 000 articles, 5 000 non-lus, 20 mémos), avec les plans gardés dans l'entrée de changelog.
    - Commitable seule : oui.
 
-6. [ ] **Listes par catégorie et barre**
+6. [x] **Listes par catégorie et barre**
    - Objectif : `/categories/{name}`, `ArticleList` et `ArticleLists` par catégorie, `from` dans la page d'un article, « Actualiser » sur une liste de clés, `CategoryBar` et ses compteurs, filtre d'« Abonnements ».
    - Fichiers : `CategoriesController.php`, `categories/show.html.twig`, `CategoryBar.*`, `ArticleList.*`, `ArticleLists.php`, `ArticleController.php`, `article/show.html.twig`, `FollowedFeeds.php`, `AccountFeedRepository.php`, `UnreadArticleRepository.php`, `FeedList.*`, `feeds/index.html.twig`, traductions, `CategoriesTest.php`.
    - Vérification : tests fonctionnels. EXPLAIN de la liste d'une catégorie et des compteurs groupés.
    - Commitable seule : oui.
 
-7. [ ] **Renommer et supprimer une catégorie**
+7. [x] **Renommer et supprimer une catégorie**
    - Objectif : `CategoryChange` sur les trois lieux, par lots de 200, avec un message d'échec partiel et une relance.
    - Fichiers : `CategoryChange.php`, `CategoriesController.php`, `categories/show.html.twig`, traductions, `CategoryChangeTest.php`.
    - Vérification : tests d'intégration et fonctionnels.
    - Commitable seule : oui.
 
-8. [ ] **Dossiers de l'import proposés en catégories**
+8. [x] **Dossiers de l'import proposés en catégories**
    - Objectif : dossiers gardés au dépôt, proposition sur `/subscriptions/import`, écriture des catégories cochées, lien depuis « Import terminé ».
    - Fichiers : `OpmlFeed.php`, `OpmlFile.php`, `OpmlImportFolder.php`, `OpmlImportFolderRepository.php`, migration, `Imports.php`, `OpmlImportRepository.php`, `ImportController.php`, `ImportFoldersController.php`, `folders.html.twig`, `_done.html.twig`, traductions, `ImportFoldersTest.php`, `OpmlFileTest.php`.
    - Vérification : tests fonctionnels avec `Fixtures/opml/freshrss.opml`.
    - Commitable seule : oui.
 
-9. [ ] **Export OPML par dossiers**
+9. [x] **Export OPML par dossiers**
    - Objectif : les abonnements privés gardés chez RssBase s'exportent rangés par catégorie.
    - Fichiers : `SubscriptionsOpml.php` et son test.
    - Vérification : test unitaire.
    - Commitable seule : oui.
 
-10. [ ] **Navigateur et QA finale**
+10. [x] **Navigateur et QA finale**
     - Objectif : test E2E de l'écran et de la barre, QA complète, couverture des lignes changées.
     - Fichiers : `EditSubscriptionBrowserTest.php`.
     - Vérification : `nix develop -c castor qa`, `nix develop -c castor qa:coverage --since=main`.
@@ -314,7 +314,7 @@ Toutes les migrations sont générées par `bin/console doctrine:migrations:diff
 
 ## Questions ouvertes
 
-- **Plus de 10 catégories après une proposition d'import** : un flux qui a déjà des catégories reçoit des dossiers qui dépassent 10. Options : (a) garder les catégories existantes, ajouter les dossiers jusqu'à 10 et compter les autres dans le message, (b) refuser la proposition pour ce flux. Recommandé : (a), le reste de la proposition s'applique.
-- **Nom d'une catégorie dans l'adresse** : `/categories/{name}`. Options : (a) la graphie affichée, encodée, (b) la forme pliée. Recommandé : (a), l'adresse reste lisible, et la route retrouve la catégorie par sa forme pliée.
-- **Graphie affichée quand des records divergent** : deux records écrits par d'autres clients portent « sport » et « Sport ». Options : (a) celle de l'abonnement le plus ancien, (b) la plus fréquente. Recommandé : (a), elle est stable et explicable.
-- **Ordre des `tags` dans le record** : options : (a) triés par forme pliée, (b) dans l'ordre de saisie. Recommandé : (a), une réécriture sans changement ne produit pas de différence.
+- **Plus de 10 catégories après une proposition d'import** : un flux qui a déjà des catégories reçoit des dossiers qui dépassent 10. Options : (a) garder les catégories existantes, ajouter les dossiers jusqu'à 10 et compter les autres dans le message, (b) refuser la proposition pour ce flux. Recommandé : (a), le reste de la proposition s'applique. → tranché : (a), sans compter dans le message les catégories laissées de côté.
+- **Nom d'une catégorie dans l'adresse** : `/categories/{name}`. Options : (a) la graphie affichée, encodée, (b) la forme pliée. Recommandé : (a), l'adresse reste lisible, et la route retrouve la catégorie par sa forme pliée. → tranché : (a).
+- **Graphie affichée quand des records divergent** : deux records écrits par d'autres clients portent « sport » et « Sport ». Options : (a) celle de l'abonnement le plus ancien, (b) la plus fréquente. Recommandé : (a), elle est stable et explicable. → tranché : (a) pour l'écran « Modifier » et le filtre d'« Abonnements » ; la barre et la liste d'une catégorie, qui lisent l'index, prennent la première graphie dans l'ordre des octets.
+- **Ordre des `tags` dans le record** : options : (a) triés par forme pliée, (b) dans l'ordre de saisie. Recommandé : (a), une réécriture sans changement ne produit pas de différence. → tranché : (a).
