@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Feed\Feed as ReadFeed;
 use App\Feed\FeedAddress;
 use App\Feed\FeedFailure;
+use App\Feed\ReadingFailure;
 use App\Feed\Validators;
 use App\Repository\FeedRepository;
 use Doctrine\DBAL\Types\Types;
@@ -114,6 +115,13 @@ class Feed
     private ?FeedFailure $failure = null;
 
     /**
+     * Why the last reading failed, for the administrators (ReadingFailure::storedCause): null while the feed answers, and
+     * for a failure from before RssBase kept it.
+     */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $failureCause = null;
+
+    /**
      * The failed readings in a row, which space the next ones.
      */
     #[ORM\Column(type: Types::SMALLINT, options: ['default' => 0])]
@@ -183,6 +191,7 @@ class Feed
         $this->lastFetchedAt = $now;
         $this->lastSucceededAt = $now;
         $this->failure = null;
+        $this->failureCause = null;
         $this->failures = 0;
         $this->nextFetchAt = $now->modify(\sprintf('+%d seconds', self::INTERVAL));
     }
@@ -201,11 +210,12 @@ class Feed
         $this->iconCheckedAt = $now;
     }
 
-    public function failed(FeedFailure $failure, \DateTimeImmutable $now): void
+    public function failed(ReadingFailure $failure, \DateTimeImmutable $now): void
     {
         $spacing = min(self::INTERVAL * (2 ** min($this->failures, 16)), self::MAX_SPACING);
         $this->lastFetchedAt = $now;
-        $this->failure = $failure;
+        $this->failure = $failure->failure;
+        $this->failureCause = $failure->storedCause();
         ++$this->failures;
         $this->nextFetchAt = $now->modify(\sprintf('+%d seconds', $spacing));
     }
@@ -278,6 +288,11 @@ class Feed
     public function getFailure(): ?FeedFailure
     {
         return $this->failure;
+    }
+
+    public function getFailureCause(): ?string
+    {
+        return $this->failureCause;
     }
 
     public function getFailures(): int

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Feed\Refresh;
 
 use App\Entity\Feed;
-use App\Feed\FeedFailure;
+use App\Feed\ReadingFailure;
 
 /**
  * What a reading leaves on a feed: its state, then the articles it found. The hourly readings and the opening of an
@@ -17,11 +17,11 @@ final readonly class ReadingResult
         private ArticleRecorder $recorder,
     ) {}
 
-    public function apply(Feed $feed, Reading|FeedFailure $reading, \DateTimeImmutable $now): void
+    public function apply(Feed $feed, Reading|ReadingFailure $reading, \DateTimeImmutable $now): void
     {
         \Sentry\traceMetrics()->count('feed.reading', value: 1, attributes: ['result' => self::result($reading)]);
 
-        if ($reading instanceof FeedFailure) {
+        if ($reading instanceof ReadingFailure) {
             $feed->failed($reading, $now);
 
             return;
@@ -35,10 +35,10 @@ final readonly class ReadingResult
         }
     }
 
-    private static function result(Reading|FeedFailure $reading): string
+    private static function result(Reading|ReadingFailure $reading): string
     {
         return match (true) {
-            $reading instanceof FeedFailure => $reading->value,
+            $reading instanceof ReadingFailure => $reading->failure->value,
             null === $reading->feed => 'unchanged',
             default => 'changed',
         };

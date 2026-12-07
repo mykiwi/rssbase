@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Subscription\Import;
 
 use App\Feed\FeedAddress;
-use App\Feed\FeedFailure;
+use App\Feed\ReadingFailure;
 use App\Feed\Refresh\Reading;
 use App\Feed\Refresh\ReadingResult;
 use App\Repository\FeedRepository;
@@ -23,7 +23,7 @@ final readonly class FirstReading
         private ClockInterface $clock,
     ) {}
 
-    public function apply(FeedAddress $address, ImportChoice $choice, Reading|FeedFailure $reading): void
+    public function apply(FeedAddress $address, ImportChoice $choice, Reading|ReadingFailure $reading): void
     {
         $now = $this->clock->now();
         $this->feeds->addMissing([$address], $now);

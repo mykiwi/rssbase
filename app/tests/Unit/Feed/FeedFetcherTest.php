@@ -8,6 +8,7 @@ use App\AtProto\BoundedHttpClient;
 use App\AtProto\Deadline;
 use App\Feed\Exception\FeedNotFound;
 use App\Feed\Exception\FeedUnreachable;
+use App\Feed\FailureCause;
 use App\Feed\FeedAddress;
 use App\Feed\FeedFetcher;
 use App\Feed\Validators;
@@ -89,9 +90,12 @@ final class FeedFetcherTest extends TestCase
             contentType: 'text/html',
         );
 
-        $this->expectException(FeedNotFound::class);
-
-        $this->fetcher->fetch(self::address('https://blog.fake.test/feed.xml'), self::deadline());
+        try {
+            $this->fetcher->fetch(self::address('https://blog.fake.test/feed.xml'), self::deadline());
+            static::fail('The missing feed was not reported.');
+        } catch (FeedNotFound $exception) {
+            static::assertSame($status, $exception->status);
+        }
     }
 
     #[TestWith([500])]
@@ -110,7 +114,7 @@ final class FeedFetcherTest extends TestCase
             $this->fetcher->fetch(self::address('https://blog.fake.test/feed.xml'), self::deadline());
             static::fail('The refusal was not reported.');
         } catch (FeedUnreachable $exception) {
-            static::assertStringContainsString((string) $status, $exception->getMessage());
+            static::assertSame($status, $exception->cause);
         }
     }
 
@@ -142,9 +146,12 @@ final class FeedFetcherTest extends TestCase
         $deadline = Deadline::in(15.0, $clock);
         $clock->sleep(16);
 
-        $this->expectException(FeedUnreachable::class);
-
-        $this->fetcher->fetch(self::address('https://blog.fake.test/feed.xml'), $deadline);
+        try {
+            $this->fetcher->fetch(self::address('https://blog.fake.test/feed.xml'), $deadline);
+            static::fail('The deadline was not reported.');
+        } catch (FeedUnreachable $exception) {
+            static::assertSame(FailureCause::Timeout, $exception->cause);
+        }
     }
 
     private static function address(string $url): FeedAddress

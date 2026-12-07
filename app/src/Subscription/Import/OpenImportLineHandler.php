@@ -7,9 +7,11 @@ namespace App\Subscription\Import;
 use App\Feed\Exception\FeedTooLarge;
 use App\Feed\Exception\FeedUnreachable;
 use App\Feed\Exception\NoFeedFound;
+use App\Feed\FailureCause;
 use App\Feed\FeedAddress;
 use App\Feed\FeedFailure;
 use App\Feed\FeedLocator;
+use App\Feed\ReadingFailure;
 use App\Feed\Refresh\Reading;
 use App\Mercure\AccountHub;
 use App\Repository\OpmlImportLineRepository;
@@ -62,23 +64,25 @@ final readonly class OpenImportLineHandler
             $this->lines->markOpened($line->id, $opened->feed);
         }
 
-        if ($opened instanceof FeedFailure) {
-            $this->lines->markFailed($line->id, $address->recordKey(), $opened);
+        if ($opened instanceof ReadingFailure) {
+            $this->lines->markFailed($line->id, $address->recordKey(), $opened->failure);
         }
     }
 
-    private function open(FeedAddress $address): Reading|FeedFailure
+    private function open(FeedAddress $address): Reading|ReadingFailure
     {
         try {
             $located = $this->locator->locate($address->value);
-        } catch (FeedUnreachable) {
-            return FeedFailure::Unreachable;
-        } catch (FeedTooLarge|NoFeedFound) {
-            return FeedFailure::Unreadable;
+        } catch (FeedUnreachable $exception) {
+            return new ReadingFailure(FeedFailure::Unreachable, $exception->cause);
+        } catch (FeedTooLarge) {
+            return new ReadingFailure(FeedFailure::Unreadable, FailureCause::TooLarge);
+        } catch (NoFeedFound) {
+            return new ReadingFailure(FeedFailure::Unreadable, FailureCause::NotAFeed);
         }
 
         return null === $located->feed || null === $located->document
-            ? FeedFailure::Unreadable
+            ? new ReadingFailure(FeedFailure::Unreadable, FailureCause::NotAFeed)
             : new Reading($located->document, $located->feed);
     }
 }

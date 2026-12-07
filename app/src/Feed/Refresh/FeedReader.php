@@ -9,9 +9,11 @@ use App\Entity\Feed;
 use App\Feed\Exception\FeedNotFound;
 use App\Feed\Exception\FeedTooLarge;
 use App\Feed\Exception\FeedUnreachable;
+use App\Feed\FailureCause;
 use App\Feed\FeedDocument;
 use App\Feed\FeedFailure;
 use App\Feed\FeedFetcher;
+use App\Feed\ReadingFailure;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -29,11 +31,11 @@ final readonly class FeedReader
         private ClockInterface $clock,
     ) {}
 
-    public function read(Feed $feed): Reading|FeedFailure
+    public function read(Feed $feed): Reading|ReadingFailure
     {
         $address = $feed->address();
         if (null === $address) {
-            return FeedFailure::Unreachable;
+            return new ReadingFailure(FeedFailure::Unreachable, FailureCause::InvalidAddress);
         }
 
         try {
@@ -42,12 +44,12 @@ final readonly class FeedReader
                 Deadline::in(self::MAX_DURATION, $this->clock),
                 $feed->validators(),
             );
-        } catch (FeedNotFound) {
-            return FeedFailure::NotFound;
+        } catch (FeedNotFound $exception) {
+            return new ReadingFailure(FeedFailure::NotFound, $exception->status);
         } catch (FeedTooLarge) {
-            return FeedFailure::Unreadable;
-        } catch (FeedUnreachable) {
-            return FeedFailure::Unreachable;
+            return new ReadingFailure(FeedFailure::Unreadable, FailureCause::TooLarge);
+        } catch (FeedUnreachable $exception) {
+            return new ReadingFailure(FeedFailure::Unreachable, $exception->cause);
         }
 
         if (!$document->modified) {
@@ -56,6 +58,8 @@ final readonly class FeedReader
 
         $read = FeedDocument::read($document->content, $document->kept, $document->location);
 
-        return null === $read ? FeedFailure::Unreadable : new Reading($document, $read);
+        return null === $read
+            ? new ReadingFailure(FeedFailure::Unreadable, FailureCause::NotAFeed)
+            : new Reading($document, $read);
     }
 }

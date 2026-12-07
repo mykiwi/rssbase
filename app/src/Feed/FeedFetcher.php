@@ -57,7 +57,10 @@ final readonly class FeedFetcher
             $kept = $moved ? $address : $kept;
         }
 
-        throw new FeedUnreachable(\sprintf('"%s" redirects more than %d times.', $address, self::MAX_REDIRECTS));
+        throw new FeedUnreachable(
+            \sprintf('"%s" redirects more than %d times.', $address, self::MAX_REDIRECTS),
+            FailureCause::Redirects,
+        );
     }
 
     /**
@@ -73,7 +76,7 @@ final readonly class FeedFetcher
     ): FetchedDocument|Redirection {
         $left = $deadline->left();
         if ($left <= 0) {
-            throw new FeedUnreachable(\sprintf('"%s" took too long.', $address));
+            throw new FeedUnreachable(\sprintf('"%s" took too long.', $address), FailureCause::Timeout);
         }
 
         try {
@@ -97,7 +100,11 @@ final readonly class FeedFetcher
                 throw new FeedTooLarge(\sprintf('"%s" is too large.', $address), previous: $exception);
             }
 
-            throw new FeedUnreachable(\sprintf('"%s" does not answer.', $address), previous: $exception);
+            throw new FeedUnreachable(
+                \sprintf('"%s" does not answer.', $address),
+                FailureCause::ofTransport($exception->getMessage()),
+                $exception,
+            );
         }
 
         if (304 === $status && !$validators->none()) {
@@ -105,15 +112,14 @@ final readonly class FeedFetcher
         }
 
         if (\in_array($status, self::GONE, strict: true)) {
-            throw new FeedNotFound(\sprintf('"%s" answered %d.', $address, $status));
+            throw new FeedNotFound(\sprintf('"%s" answered %d.', $address, $status), $status);
         }
 
         return (
-            Redirection::of($status, $headers['location'][0] ?? null, $address) ?? throw new FeedUnreachable(\sprintf(
-                '"%s" answered %d.',
-                $address,
+            Redirection::of($status, $headers['location'][0] ?? null, $address) ?? throw new FeedUnreachable(
+                \sprintf('"%s" answered %d.', $address, $status),
                 $status,
-            ))
+            )
         );
     }
 }

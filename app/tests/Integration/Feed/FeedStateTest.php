@@ -44,6 +44,29 @@ final class FeedStateTest extends KernelTestCase
         static::assertSame('not_found', $this->failureState()[0]);
     }
 
+    public function testAFailureKeepsItsCauseUntilAReadingSucceeds(): void
+    {
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        $this->refresh();
+        static::assertSame('refused', $this->feed()['failure_cause']);
+
+        FakeAtProtoNetwork::reset();
+        FakeAtProtoNetwork::publish(self::FEED, body: '', status: 403, contentType: 'text/html');
+        $this->clock->sleep(3601);
+        $this->refresh();
+        static::assertSame(['unreachable', '403'], [$this->feed()['failure'], $this->feed()['failure_cause']]);
+
+        FakeWeb::page(self::FEED);
+        $this->clock->sleep(7201);
+        $this->refresh();
+        static::assertSame(['unreadable', 'not_a_feed'], [$this->feed()['failure'], $this->feed()['failure_cause']]);
+
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [['guid' => 'a', 'title' => 'Back']]);
+        $this->clock->sleep(14_401);
+        $this->refresh();
+        static::assertNull($this->feed()['failure_cause']);
+    }
+
     public function testAFeedReadInTheLastFiveMinutesIsNotReadAgain(): void
     {
         FakeWeb::feed(self::FEED, title: 'Blog', items: [['guid' => 'a', 'title' => 'A']]);

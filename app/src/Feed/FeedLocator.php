@@ -52,7 +52,10 @@ final readonly class FeedLocator
             1 === preg_match('~^[a-z][a-z0-9+.-]*://~i', $typed) ? $typed : "https://{$typed}",
         );
         $document = $this->fetch(
-            $address ?? throw new FeedUnreachable(\sprintf('"%s" is not an address.', $typed)),
+            $address ?? throw new FeedUnreachable(
+                \sprintf('"%s" is not an address.', $typed),
+                FailureCause::InvalidAddress,
+            ),
             $deadline,
         );
 
@@ -125,7 +128,7 @@ final readonly class FeedLocator
         try {
             return $this->fetcher->fetch($address, $deadline);
         } catch (FeedNotFound $exception) {
-            throw new FeedUnreachable($exception->getMessage(), previous: $exception);
+            throw new FeedUnreachable($exception->getMessage(), $exception->status, $exception);
         }
     }
 }
