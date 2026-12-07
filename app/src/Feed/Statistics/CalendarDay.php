@@ -7,7 +7,7 @@ namespace App\Feed\Statistics;
 /**
  * A day of the activity calendar of a feed, up to today.
  */
-final readonly class CalendarDay
+final readonly class CalendarDay implements CalendarCell
 {
     /**
      * @param int  $level         from 0, no article, to 4 (FeedStatistics::level)
@@ -20,4 +20,9 @@ final readonly class CalendarDay
         public int $level,
         public bool $beforeTheFeed,
     ) {}
+
+    public function isBeforeTheFirstDay(): bool
+    {
+        return $this->beforeTheFeed;
+    }
 }

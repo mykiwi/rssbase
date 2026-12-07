@@ -82,7 +82,7 @@ final readonly class FeedStatistics
      */
     public function years(): array
     {
-        if ($this->firstDay >= $this->lastTwelveMonths()) {
+        if ($this->firstDay >= ActivityCalendar::lastTwelveMonths($this->today)) {
             return [];
         }
 
@@ -97,31 +97,20 @@ final readonly class FeedStatistics
 
     /**
      * @param ?int $year null for the last 12 months
+     *
+     * @return ActivityCalendar<CalendarDay>
      */
     public function calendar(?int $year, string $locale): ActivityCalendar
     {
-        [$from, $to] = null === $year
-            ? [$this->lastTwelveMonths(), $this->today]
-            : [self::day("{$year}-01-01"), self::day("{$year}-12-31")];
+        return ActivityCalendar::ofYear($year, $this->today, $locale, function (\DateTimeImmutable $day): ?CalendarDay {
+            if ($day > $this->today) {
+                return null;
+            }
 
-        $calendar = \IntlCalendar::createInstance(self::UTC, $locale);
-        $firstWeekday = $calendar?->getFirstDayOfWeek();
+            $count = $this->days[$day->format('Y-m-d')] ?? 0;
 
-        return ActivityCalendar::of(
-            $from,
-            $to,
-            // From 1 for Sunday in ICU to 0 for Sunday in PHP.
-            \is_int($firstWeekday) ? $firstWeekday - 1 : 1,
-            function (\DateTimeImmutable $day): ?CalendarDay {
-                if ($day > $this->today) {
-                    return null;
-                }
-
-                $count = $this->days[$day->format('Y-m-d')] ?? 0;
-
-                return new CalendarDay($day, $count, $this->levels->level($count), $day < $this->firstDay);
-            },
-        );
+            return new CalendarDay($day, $count, $this->levels->level($count), $day < $this->firstDay);
+        });
     }
 
     /**
@@ -130,12 +119,6 @@ final readonly class FeedStatistics
     public function sections(): array
     {
         return SectionTree::of($this->sections, $this->total, $this->firstDay, $this->today);
-    }
-
-    private function lastTwelveMonths(): \DateTimeImmutable
-    {
-        // In two steps: on February 29, "-1 year +1 day" would skip March 1.
-        return $this->today->modify('+1 day')->modify('-1 year');
     }
 
     private static function day(string $day): \DateTimeImmutable

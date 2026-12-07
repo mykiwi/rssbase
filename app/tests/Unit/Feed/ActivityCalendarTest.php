@@ -96,6 +96,8 @@ final class ActivityCalendarTest extends TestCase
 
     /**
      * @param array<string, int> $days
+     *
+     * @return ActivityCalendar<CalendarDay>
      */
     private static function calendar(array $days, ?int $year, string $locale): ActivityCalendar
     {
@@ -105,6 +107,8 @@ final class ActivityCalendarTest extends TestCase
     }
 
     /**
+     * @param ActivityCalendar<CalendarDay> $calendar
+     *
      * @return array<string, CalendarDay> the days of the period, in order
      */
     private static function days(ActivityCalendar $calendar): array
