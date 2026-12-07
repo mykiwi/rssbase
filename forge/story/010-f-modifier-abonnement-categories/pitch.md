@@ -56,7 +56,7 @@ Au cadrage, la demande comprenait aussi des statistiques par flux : le nombre d'
 1. Chaque abonnement a un écran « Modifier ». On l'ouvre depuis la page du flux, parmi les actions à droite de son titre, et depuis la ligne du flux dans « Abonnements ».
 2. L'écran réunit le titre, l'adresse, les catégories et la visibilité, ainsi que « Se désabonner ». Rien n'est écrit avant « Enregistrer ». Quitter l'écran sans enregistrer ne change rien.
 3. « Se désabonner » se comporte comme aujourd'hui (message et « Annuler » pendant 8 secondes) et ramène à « Abonnements ».
-4. Si l'enregistrement rend l'abonnement public, la confirmation de « Rendre public » s'affiche avant toute écriture. Elle montre l'adresse **et les catégories** qui seront publiées.
+4. Si l'enregistrement rend l'abonnement public, la confirmation de « Rendre public » s'affiche avant toute écriture. Elle montre l'adresse, le titre choisi **et les catégories** qui seront publiés. Les champs qu'une autre application a mis dans l'abonnement privé ne sont pas publiés : l'écran ne peut pas les montrer.
 
 **Le titre**
 
@@ -70,9 +70,9 @@ Au cadrage, la demande comprenait aussi des statistiques par flux : le nombre d'
 9. Une adresse qui désigne un autre flux déjà suivi affiche « Vous suivez déjà ce flux » et ne change rien. Une adresse qui désigne le flux actuel, sous une autre forme, ne change rien non plus.
 10. Après le changement, l'abonnement garde sa visibilité, ses catégories, sa date d'abonnement (donc sa place dans la liste) et son titre s'il a été choisi. Sinon, il prend celui qu'annonce le nouveau flux.
 11. Les articles déjà parus à la nouvelle adresse ne deviennent pas non lus. Seuls ceux qui paraissent ensuite arrivent en non lus.
-12. Les articles de l'ancienne adresse restent tels qu'ils étaient. Les non lus restent dans « Articles ». La page du flux montre les articles des deux adresses, et l'Historique, « Favoris » et « À lire plus tard » gardent les leurs. RssBase ne lit plus l'ancienne adresse pour ce compte.
+12. Les articles de l'ancienne adresse restent tels qu'ils étaient. Les non lus restent dans « Articles ». La page du flux montre les articles des deux adresses : ceux de l'ancienne parus jusqu'au changement, et une seule fois un article que la nouvelle adresse publie de nouveau. L'Historique, « Favoris » et « À lire plus tard » gardent les leurs. RssBase ne lit plus l'ancienne adresse pour ce compte.
 13. Plusieurs changements successifs gardent les articles de toutes les adresses précédentes.
-14. Le lien entre les anciennes adresses et la nouvelle reste chez RssBase, comme l'état de lecture : une autre application ne voit que la nouvelle adresse. Se désabonner oublie ce lien. Une adresse changée par une autre application compte comme un désabonnement suivi d'un nouvel abonnement.
+14. Le lien entre les anciennes adresses et la nouvelle reste chez RssBase, comme l'état de lecture : une autre application ne voit que la nouvelle adresse. Se désabonner oublie ce lien un jour plus tard (« Annuler » le retrouve d'ici là), et suivre de nouveau l'ancienne adresse l'oublie aussitôt. Une adresse changée par une autre application compte comme un désabonnement suivi d'un nouvel abonnement.
 15. Sur un abonnement privé, la nouvelle adresse reste privée et n'est jamais publiée.
 
 **Les catégories**
@@ -95,42 +95,42 @@ Au cadrage, la demande comprenait aussi des statistiques par flux : le nombre d'
 
 **Gérer une catégorie**
 
-28. La liste d'une catégorie propose « Renommer » et « Supprimer ».
+28. La liste d'une catégorie mène, par « Modifier », à l'écran de la catégorie, qui propose « Renommer » et « Supprimer ».
 29. Renommer change le nom sur tous les abonnements qui la portent. Renommer en un nom qui existe déjà, à la casse près, fusionne les deux catégories. Si la catégorie est portée par un abonnement public, l'écran dit que le nouveau nom sera lisible par tout le monde.
 30. Supprimer demande une confirmation, qui donne le nombre de flux concernés. La catégorie est retirée de tous ses flux, et ces flux restent suivis.
-31. Si une partie des abonnements n'a pas pu être réécrite, par exemple parce que le fournisseur ne répond pas, un message le dit. L'action peut être relancée, et aucun abonnement n'est perdu.
+31. Si une partie des abonnements n'a pas pu être réécrite, par exemple parce que le fournisseur ne répond pas, un message le dit. L'action peut être relancée, et aucun abonnement n'est perdu. Quand ce sont des abonnements privés que la session ne peut plus modifier, le message propose « Approuver de nouveau ».
 
 **L'import OPML**
 
 32. La revue de l'import ne change pas : on choisit public, privé ou ignorer pour chaque flux.
-33. Une fois l'import terminé, si le fichier avait des dossiers, sa page propose de les ajouter comme catégories. Chaque dossier se coche ou non. Il affiche son nombre de flux et dit si la catégorie sera lisible par tout le monde, c'est-à-dire s'il contient au moins un flux importé en public. Rien n'est ajouté sans validation.
+33. Une fois l'import terminé, si le fichier avait des dossiers, sa page propose de les ajouter comme catégories. Chaque dossier se coche ou non. Il affiche son nombre de flux et dit si la catégorie sera lisible par tout le monde, c'est-à-dire s'il contient au moins un flux importé en public. Rien n'est ajouté sans validation. Un dossier dont le nom dépasse 64 caractères n'est pas proposé. La proposition reste jusqu'au choix ou au prochain import, et « Abonnements » y mène tant qu'elle attend. Redéposer un fichier dont tous les flux sont déjà suivis propose aussi ses dossiers.
 34. Une catégorie s'ajoute aux flux importés de son dossier, publics ou privés. Les flux ignorés ne la reçoivent pas. Un flux présent dans deux dossiers du fichier reçoit les deux catégories. Un flux placé dans des dossiers imbriqués reçoit seulement le nom du dossier qui le contient directement, comme aujourd'hui.
 35. Les abonnements privés gardés chez RssBase s'exportent en OPML rangés dans des dossiers : un flux apparaît sous chacune de ses catégories.
 
 ## Critères d'acceptation
 
-- [ ] La page d'un flux et sa ligne dans « Abonnements » ouvrent l'écran « Modifier » du flux.
-- [ ] Renommer un flux affiche le nouveau titre dans « Articles », « Abonnements », la page du flux et la page d'un article, et le même titre se lit dans l'abonnement enregistré dans le compte.
-- [ ] Vider le titre redonne le titre que le flux annonçait le jour de l'abonnement.
-- [ ] Quitter l'écran « Modifier » sans enregistrer ne change rien.
-- [ ] Changer l'adresse d'un flux garde sa visibilité, ses catégories, sa date d'abonnement et son titre choisi.
-- [ ] Après un changement d'adresse, les articles déjà parus à la nouvelle adresse ne sont pas non lus, et un article paru ensuite arrive en non lu.
-- [ ] Après un changement d'adresse, l'Historique, « Favoris », « À lire plus tard » et la page du flux montrent toujours les articles de l'ancienne adresse, et les non-lus de l'ancienne adresse restent dans « Articles ».
-- [ ] Une nouvelle adresse qui désigne un autre flux déjà suivi affiche « Vous suivez déjà ce flux » et ne change rien.
-- [ ] Changer l'adresse ou le titre d'un flux ne change rien pour un autre compte qui suit le même flux.
-- [ ] Sur un abonnement public, l'écran « Modifier » dit que ses catégories seront lisibles par tout le monde. Sur un abonnement privé, il dit qu'elles restent privées.
-- [ ] Rendre public un abonnement, depuis « Abonnements » ou l'écran « Modifier », affiche une confirmation qui montre l'adresse et les catégories publiées.
-- [ ] Les catégories d'un abonnement public se lisent dans le compte sans connexion. Celles d'un abonnement privé ne s'y lisent pas.
-- [ ] « Sport » et « sport » saisis sur deux flux forment une seule catégorie.
-- [ ] La barre des catégories d'« Articles » les liste par ordre alphabétique, chacune avec son nombre de non-lus.
-- [ ] La liste d'une catégorie ne montre que les non-lus de ses flux, et « Marquer la page comme lue » n'y marque que ceux affichés.
-- [ ] Un article d'un flux à deux catégories, lu depuis l'une, n'est plus non lu dans l'autre.
-- [ ] Renommer une catégorie change son nom sur tous ses flux. La renommer en un nom existant fusionne les deux.
-- [ ] Supprimer une catégorie la retire de tous ses flux, qui restent suivis.
-- [ ] Après l'import d'un fichier avec des dossiers, la page de l'import propose chaque dossier, avec son nombre de flux et la mention publique quand elle s'applique. Seuls les dossiers cochés deviennent des catégories.
-- [ ] Un flux présent dans deux dossiers du fichier importé reçoit les deux catégories.
-- [ ] L'export OPML des abonnements privés gardés chez RssBase range chaque flux sous ses catégories.
-- [ ] Les libellés de l'écran « Modifier », des catégories et de la proposition d'import existent en français et en anglais.
+- [x] La page d'un flux et sa ligne dans « Abonnements » ouvrent l'écran « Modifier » du flux.
+- [x] Renommer un flux affiche le nouveau titre dans « Articles », « Abonnements », la page du flux et la page d'un article, et le même titre se lit dans l'abonnement enregistré dans le compte.
+- [x] Vider le titre redonne le titre que le flux annonçait le jour de l'abonnement.
+- [x] Quitter l'écran « Modifier » sans enregistrer ne change rien.
+- [x] Changer l'adresse d'un flux garde sa visibilité, ses catégories, sa date d'abonnement et son titre choisi.
+- [x] Après un changement d'adresse, les articles déjà parus à la nouvelle adresse ne sont pas non lus, et un article paru ensuite arrive en non lu.
+- [x] Après un changement d'adresse, l'Historique, « Favoris », « À lire plus tard » et la page du flux montrent toujours les articles de l'ancienne adresse, et les non-lus de l'ancienne adresse restent dans « Articles ».
+- [x] Une nouvelle adresse qui désigne un autre flux déjà suivi affiche « Vous suivez déjà ce flux » et ne change rien.
+- [x] Changer l'adresse ou le titre d'un flux ne change rien pour un autre compte qui suit le même flux.
+- [x] Sur un abonnement public, l'écran « Modifier » dit que ses catégories seront lisibles par tout le monde. Sur un abonnement privé, il dit qu'elles restent privées.
+- [x] Rendre public un abonnement, depuis « Abonnements » ou l'écran « Modifier », affiche une confirmation qui montre l'adresse et les catégories publiées.
+- [x] Les catégories d'un abonnement public se lisent dans le compte sans connexion. Celles d'un abonnement privé ne s'y lisent pas.
+- [x] « Sport » et « sport » saisis sur deux flux forment une seule catégorie.
+- [x] La barre des catégories d'« Articles » les liste par ordre alphabétique, chacune avec son nombre de non-lus.
+- [x] La liste d'une catégorie ne montre que les non-lus de ses flux, et « Marquer la page comme lue » n'y marque que ceux affichés.
+- [x] Un article d'un flux à deux catégories, lu depuis l'une, n'est plus non lu dans l'autre.
+- [x] Renommer une catégorie change son nom sur tous ses flux. La renommer en un nom existant fusionne les deux.
+- [x] Supprimer une catégorie la retire de tous ses flux, qui restent suivis.
+- [x] Après l'import d'un fichier avec des dossiers, la page de l'import propose chaque dossier, avec son nombre de flux et la mention publique quand elle s'applique. Seuls les dossiers cochés deviennent des catégories.
+- [x] Un flux présent dans deux dossiers du fichier importé reçoit les deux catégories.
+- [x] L'export OPML des abonnements privés gardés chez RssBase range chaque flux sous ses catégories.
+- [x] Les libellés de l'écran « Modifier », des catégories et de la proposition d'import existent en français et en anglais.
 
 ## Hors scope
 

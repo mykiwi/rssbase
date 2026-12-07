@@ -8,6 +8,7 @@
     "categories",
     "lexicon"
   ],
+  "backlog": "modifier-abonnement-categories",
   "changelog": [
     {
       "date": "2026-12-07",
@@ -23,6 +24,30 @@
       "date": "2026-12-07",
       "type": "Implémentation",
       "description": "10 étapes livrées en 12 commits, castor qa vert (737 tests, 20 e2e), Igor sans finding, couverture des lignes changées 85 % (migrations, accesseurs d'entités et traductions d'erreurs de « S'abonner » non couverts). EXPLAIN sur 200 flux, 55 000 articles, 5 000 non-lus, 20 mémos et 5 000 comptes : listes avant/après équivalentes (non-lus 18 → 16 ms, compteurs ~1 ms), liste d'une catégorie 1,4 ms et 8 ms au pire, barre 1 ms ; page d'un flux à une adresse en ordre d'index, tri de 0,5 ms avec une ancienne adresse. Écarts : SubscriptionEdit délègue à VisibilityChange et à AddressChange, et non l'inverse ; SubscriptionRecord, CategoryName et CategorySpellings sortis pour les limites de Mago ; écran « Modifier » en EditForm, EditAddress, EditsAsTheUser et UnsubscribeController (/feeds/{key}/unsubscribe) ; catégories en cases cochées retirables sans JavaScript ; purge des mémos dans AccountFeedRepository::removeAbsentSince avec l'horloge de la base, ForgottenFeeds ayant 5 dépendances, mémos d'un compte absent 30 jours gardés ; renommer et supprimer sur un écran /categories/{name}/edit ; barre dans ArticleList ; filtre d'« Abonnements » en LiveProp d'URL et fonction Twig categories_of ; graphie de la barre en ordre des octets ; catégories au-delà de 10 non comptées dans le message de l'import ; ResetsTheReading vide aussi shelved_article ; baseline Igor pour trois services ; séparateur de la ligne hors des catégories. Trouvé à la démo : après un changement d'adresse, un article que le nouveau flux republie s'affiche deux fois sur la page du flux."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Review",
+      "description": "Revue ouverte : CORRECTIONS REQUISES, 3 bloquants, 9 importants, 20 mineurs."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Review",
+      "description": "Prêt à commiter ; 3 bloquants, 9 importants et 17 mineurs corrigés en 18 commits (07:13 à 07:30, dont la baseline d'Igor) : [BUG] contenu d'un article d'une ancienne adresse lu dans le fichier de son flux, [SECU] adresse d'un flux privé refusée par les clés de l'index, [SECU] dossiers décochés gardés après un échec, [BUG] réécriture sur les deux clés d'un même flux, [ROBUSTESSE] relecture après une réponse perdue et OldAddressKept, [SECU] titre montré et champs d'un autre client non publiés au passage public, [BUG] mémo effacé quand l'ancien flux est suivi de nouveau, [BUG] nom saisi gardé après un renommage partiel, [BUG] clé du dossier suivant le flux ouvert, [PLAN] dossiers proposés pour un fichier déjà suivi, [UX] « Approuver de nouveau » sans la bibliothèque, [UX] lien durable depuis « Abonnements », [UX] ancienne adresse coupée au changement et copie en double cachée, [BUG] graphie existante gardée, [ROBUSTESSE] copie périmée remplacée et ligne locale disparue, [PERF] effacement des étagères par article_id, [BUG] arriéré sauté pour un flux périmé, [A11Y] mentions, pastilles, suffixe « non lu », erreur reliée au champ, cibles de 44 pt, [I18N] {app_name}, [UX] dossiers trop longs écartés, [ROBUSTESSE] forget limité à l'import terminé, [DOC] graphie et NFC, mémos d'un compte absent, commentaires et AGENTS.md. Dette : recherche refaite à la confirmation, liste d'une catégorie à 100 000 non-lus, noms « x/edit » et « .. »."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Sync",
+      "description": "16 écarts relevés, dont 14 réalignés dans le pitch et le plan ; 22/22 critères d'acceptation et 6/7 critères de sortie cochés ; ligne de backlog modifier-abonnement-categories ajoutée ; 5 dettes ouvertes, dont l'essai sur Eurosky."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Livraison",
+      "description": "Modifier le titre, l'adresse et la visibilité d'un abonnement sans perdre ses articles, ranger ses flux par catégories gardées dans le compte, les lire une à une, et garder les dossiers d'un fichier OPML."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-07",
+    "release": null
+  }
 }

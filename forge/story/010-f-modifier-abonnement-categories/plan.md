@@ -7,20 +7,20 @@
 
 ## Approche retenue
 
-Le record `io.rssbase.feed.subscription` gagne deux champs optionnels aux noms et aux limites de Skyreader : `customTitle`, le titre choisi par le compte, et `tags`, ses catégories (10 au plus, de 64 graphèmes chacune). `title` garde son sens, le titre du flux à l'abonnement. `Subscription` porte ces deux champs, et aussi les champs qu'il ne connaît pas (`extra`) : toute réécriture rend le record avec ce qu'un autre client y a mis. Aujourd'hui, un changement de visibilité les efface. Une modification qui garde la clé et le lieu est une mise à jour en place : `Write::update`, soit `#update` dans `com.atproto.repo.applyWrites` et `com.atproto.space.applyWrites`, et un `UPDATE` dans `private_subscription`. La permission du space demande donc `action=update`. Une modification qui change la clé (nouvelle adresse) ou le lieu (visibilité) écrit la nouvelle copie avant de supprimer l'ancienne, comme `VisibilityChange` aujourd'hui. Un service `SubscriptionEdit` porte ces cas, et `VisibilityChange` en devient un cas particulier.
+Le record `io.rssbase.feed.subscription` gagne deux champs optionnels aux noms et aux limites de Skyreader : `customTitle`, le titre choisi par le compte, et `tags`, ses catégories (10 au plus, de 64 graphèmes chacune). `title` garde son sens, le titre du flux à l'abonnement. `Subscription` porte ces deux champs, et aussi les champs qu'il ne connaît pas (`extra`) : toute réécriture rend le record avec ce qu'un autre client y a mis, sauf le passage du privé au public, qui ne les publie pas : la confirmation ne peut pas les montrer. Aujourd'hui, un changement de visibilité les efface. Une modification qui garde la clé et le lieu est une mise à jour en place : `Write::update`, soit `#update` dans `com.atproto.repo.applyWrites` et `com.atproto.space.applyWrites`, et un `UPDATE` dans `private_subscription`. La permission du space demande donc `action=update`. Une modification qui change la clé (nouvelle adresse) ou le lieu (visibilité) écrit la nouvelle copie avant de supprimer l'ancienne, comme `VisibilityChange` aujourd'hui. Un service `SubscriptionEdit` porte la mise à jour en place et délègue le changement de visibilité à `VisibilityChange`, le changement d'adresse à `AddressChange`.
 
-Côté RssBase, deux tables s'ajoutent à l'index. `account_feed_category` porte les catégories de chaque flux suivi. Elle est réécrite par `AccountFeedRepository::follow` comme le titre et le lieu. Les listes par catégorie, leurs compteurs et le filtre de « Abonnements » la joignent. `moved_feed` est le mémo des anciennes adresses : pour un compte, l'ancien flux et le flux qui le continue. Un fragment SQL partagé, « les flux visibles du compte » (les lignes de `account_feed`, plus les anciens flux dont le successeur y est), remplace la jointure sur `account_feed` dans les requêtes qui montrent des articles. Les requêtes qui choisissent les flux à lire (`takeDue`, `takeUnreadSince`, `readingProgress`, `findFailingFor`) restent sur `account_feed` : un ancien flux n'est plus lu pour ce compte. L'écran « Modifier » est une page servie par un contrôleur (`/feeds/{key}/edit`, jeton CSRF), qui reprend la recherche d'un flux et la page de choix de « S'abonner ». La liste d'une catégorie est `ArticleList` avec une catégorie, servie à `/categories/{name}`. Les dossiers d'un fichier OPML sont gardés dès le dépôt dans `opml_import_folder`, et proposés sur `/subscriptions/import` une fois l'import terminé.
+Côté RssBase, deux tables s'ajoutent à l'index. `account_feed_category` porte les catégories de chaque flux suivi. Elle est réécrite par `AccountFeedRepository::follow` comme le titre et le lieu. Les listes par catégorie, leurs compteurs et le filtre de « Abonnements » la joignent. `moved_feed` est le mémo des anciennes adresses : pour un compte, l'ancien flux et le flux qui le continue. Un fragment SQL partagé, « les flux visibles du compte » (les lignes de `account_feed`, plus les anciens flux dont le successeur y est), remplace la jointure sur `account_feed` dans les requêtes qui montrent des articles. Les requêtes qui choisissent les flux à lire (`takeDue`, `takeUnreadSince`, `readingProgress`, `findFailingFor`) restent sur `account_feed` : un ancien flux n'est plus lu pour ce compte. L'écran « Modifier » est une page servie par un contrôleur (`/feeds/{key}/edit`, jeton CSRF), qui reprend la recherche d'un flux et la page de choix de « S'abonner ». La liste d'une catégorie est `ArticleList` avec une catégorie, servie à `/categories/{name}`, et son écran « Modifier » (renommer, supprimer) à `/categories/{name}/edit`. La page d'un flux montre les articles d'une ancienne adresse parus jusqu'au changement (`moved_at`), et cache la copie d'un article que la nouvelle adresse publie de nouveau avec la même identité. Les dossiers d'un fichier OPML sont gardés dès le dépôt dans `opml_import_folder`, et proposés sur `/subscriptions/import` une fois l'import terminé.
 
 ### Mécanismes mobilisés
 
 - **`com.atproto.repo.applyWrites` et `com.atproto.space.applyWrites` avec `#update`** : une modification qui garde la clé ne passe pas par une suppression. Aucune copie ne manque entre deux appels, et la clé dérivée de l'adresse reste la même. Les deux lexicons définissent `#update`. La permission `repo:io.rssbase.feed.subscription` n'a pas de liste d'actions et l'accorde déjà.
 - **Écriture avant suppression** (`VisibilityChange::move`) : reprise pour l'adresse et la visibilité, avec la relecture par `has()` quand une réponse se perd.
-- **`AccountFeedRows::addImported`** : un flux qui entre dans l'index par un changement d'adresse n'apporte aucun non-lu (règle 11 du pitch), comme un flux importé. `skips_backlog` couvre le flux qui n'a encore jamais été lu.
+- **`AccountFeedRows::addImported`** : un flux qui entre dans l'index par un changement d'adresse n'apporte aucun non-lu (règle 11 du pitch), comme un flux importé. `skips_backlog` couvre le flux qui n'a encore jamais été lu, ou dont la dernière lecture réussie a plus de deux intervalles de lecture.
 - **Index reconstruit à chaque visite** (`AccountFeedRepository::follow`) : la comparaison des flux qui changent inclut les catégories, qui sont réécrites dans la même transaction que le titre et le lieu.
 - **Contrôleur et jeton CSRF**, comme `SubscribeController` : la recherche d'une adresse prend jusqu'à 15 s et passe par le limiteur `feed_lookups`. La page de choix entre plusieurs flux existe déjà.
 - **Contrôleur Stimulus** pour les pastilles de catégories : ajout, retrait et suggestions d'un `<datalist>` des catégories du compte. Les catégories partent en champs cachés `categories[]`.
 - **Live Component pour la barre des catégories** (`CategoryBar`) : il se réaffiche sur `readStateChanged`, comme `UnreadCount`, pour garder les compteurs à jour.
-- **Tâche de chaque minute** (`ForgottenFeeds`, lancée par `RefreshDueFeedsHandler`) : elle purge les mémos sans successeur suivi depuis un jour, et épargne de l'effacement un ancien flux qu'un mémo cite.
+- **Tâche de chaque minute** (`RefreshDueFeedsHandler`) : `AccountFeedRepository::removeAbsentSince` purge les mémos sans successeur suivi depuis un jour, avec l'horloge de la base, et garde ceux d'un compte absent depuis 30 jours ; `ForgottenFeeds` épargne de l'effacement un flux qu'un mémo cite. Un mémo dont l'ancien flux entre de nouveau dans l'index est effacé aussitôt (`MovedFeedRepository::forgetFrom`).
 - **Pliage de casse Unicode** (`mb_convert_case(..., MB_CASE_FOLD)` après une normalisation NFC par `intl`) : il donne la clé d'égalité de deux catégories (règle 17), stockée et indexée dans `account_feed_category.folded`.
 
 ### Alternatives écartées
@@ -102,9 +102,9 @@ Unicité `(account_id, from_feed_id)`. Index `(account_id, to_feed_id)`. Un nouv
 | `opml_import_folder_id` | identifiant, auto | non | |
 | `opml_import_id` | ManyToOne `OpmlImport` | non | supprimée explicitement avec l'import qu'un nouveau dépôt remplace |
 | `folder` | string(512) | non | le nom du dossier le plus proche, tel que le fichier l'écrit |
-| `feed_key` | string(52) | non | la clé de l'adresse du fichier |
+| `feed_key` | string(52) | non | la clé de l'adresse du fichier, remplacée par celle du flux que l'import ouvre |
 
-Index `(opml_import_id, folder)`. Toutes les lignes sont écrites au dépôt, y compris celles des flux déjà suivis, et un flux peut avoir plusieurs dossiers. Elles sont supprimées une fois la proposition validée ou refusée.
+Index `(opml_import_id, folder)`. Toutes les lignes sont écrites au dépôt, y compris celles des flux déjà suivis, et un flux peut avoir plusieurs dossiers. Elles sont supprimées une fois la proposition écrite ou refusée, et gardées tant que des flux n'ont pas reçu leurs catégories. Un dossier de plus de 64 caractères n'est pas proposé.
 
 Toutes les migrations sont générées par `bin/console doctrine:migrations:diff` sur la base de l'application, pas sur celle des workers.
 
@@ -119,7 +119,13 @@ Toutes les migrations sont générées par `bin/console doctrine:migrations:diff
 | `app/src/Subscription/Edit.php` | Ce que l'écran demande : titre choisi, catégories, visibilité, flux de la nouvelle adresse. |
 | `app/src/Subscription/CategoryChange.php` | Renomme ou supprime une catégorie dans tous les abonnements du compte, par lieu et par lots de 200, et rend ce qui n'a pas pu être écrit. |
 | `app/src/Controller/EditSubscriptionController.php` | `GET`/`POST /feeds/{key}/edit`, `POST /feeds/{key}/edit/choose`. Confirmation avant de rendre public, erreurs de « S'abonner ». |
-| `app/src/Controller/CategoriesController.php` | `GET /categories/{name}`, `POST /categories/{name}/rename`, `POST /categories/{name}/delete`. |
+| `app/src/Controller/CategoriesController.php` | `GET /categories/{name}`. |
+| `app/src/Controller/CategoryEditController.php` | `GET /categories/{name}/edit`, `POST /categories/{name}/rename`, `POST /categories/{name}/delete`. |
+| `app/src/Controller/EditForm.php`, `EditAddress.php`, `EditsAsTheUser.php`, `UnsubscribeController.php` | L'écran « Modifier » découpé pour les limites de Mago : rendu et choix, recherche de la nouvelle adresse, droits d'écriture, `POST /feeds/{key}/unsubscribe`. |
+| `app/src/Subscription/AddressChange.php`, `Exception/OldAddressKept.php` | Le changement d'adresse : écriture, relecture après une réponse perdue, mémo, suppression de l'ancien record, et l'ancien record qui reste. |
+| `app/src/Subscription/SubscriptionRecord.php`, `CategoryName.php`, `CategorySpellings.php` | Lecture et écriture d'un record, pliage d'un nom, graphie de chaque catégorie du compte (sortis pour les limites de Mago). |
+| `app/src/Twig/CategoryFunctions.php`, `ImportFolders.php` | Fonctions Twig `categories_of` et `import_folders_pending`. |
+| `app/templates/categories/edit.html.twig`, `app/templates/feeds/_category_chip.html.twig` | L'écran d'une catégorie, une pastille du champ des catégories. |
 | `app/src/Controller/ImportFoldersController.php` | `POST /subscriptions/import/folders` : écrit les catégories des dossiers cochés et efface la proposition. |
 | `app/src/Twig/Components/CategoryBar.php` | La barre de pastilles d'« Articles » et des catégories, avec les non-lus de chacune. |
 | `app/src/Entity/AccountFeedCategory.php` | Index des catégories (voir Modèle de données). |
@@ -145,6 +151,9 @@ Toutes les migrations sont générées par `bin/console doctrine:migrations:diff
 | `app/tests/Functional/CategoriesTest.php` | Barre et compteurs, liste d'une catégorie, page marquée lue, Précédent et Suivant, « Actualiser », renommer, supprimer, filtre d'« Abonnements ». |
 | `app/tests/Functional/ImportFoldersTest.php` | Proposition après l'import, dossiers cochés, flux déjà suivis, flux dans deux dossiers, mention publique, refus. |
 | `app/tests/E2E/EditSubscriptionBrowserTest.php` | Pastilles du champ dans un navigateur, enregistrement, barre des catégories sur « Articles ». |
+| `app/tests/Functional/EditAddressTest.php`, `EditAddressLibraryTest.php`, `CategoryEditTest.php` | Changement d'adresse, adresse privée refusée sans la bibliothèque, écran d'une catégorie. |
+| `app/tests/Integration/Subscription/AddressChangeTest.php`, `StoresReplaceTest.php`, `SignsInAlice.php` | Réponse perdue et ancien record gardé, `replace` des trois stores. |
+| `app/tests/Unit/Subscription/SubscriptionsOpmlTest.php` | Export OPML par catégories. |
 
 ### Fichiers à modifier
 
@@ -174,13 +183,16 @@ Toutes les migrations sont générées par `bin/console doctrine:migrations:diff
 | `app/templates/article/show.html.twig` | Lien de retour vers une liste de catégorie. |
 | `app/src/Subscription/FollowedFeeds.php` | `refresh` et `awaitedReadings` pour une liste de clés. |
 | `app/src/Twig/Components/FeedList.php` et `app/templates/components/FeedList.html.twig` | Catégories de chaque ligne, filtre par catégorie et « Sans catégorie », lien « Modifier », catégories dans la confirmation de « Rendre public ». |
-| `app/templates/feeds/show.html.twig`, `app/templates/feeds/index.html.twig` | Lien « Modifier » parmi les actions du titre, barre des catégories. |
+| `app/templates/feeds/show.html.twig` | Lien « Modifier » parmi les actions du titre. La barre des catégories vit dans `ArticleList`. |
 | `app/src/Subscription/Import/OpmlFeed.php`, `OpmlFile.php` | Une liste de dossiers par flux : le dossier le plus proche de chaque occurrence. |
 | `app/src/Subscription/Import/Imports.php`, `app/src/Repository/OpmlImportRepository.php` | Écrire les dossiers au dépôt, avant d'écarter les flux suivis. Les effacer avec l'import remplacé. |
 | `app/src/Controller/ImportController.php` | En état `Done` avec des dossiers en attente, afficher la proposition au lieu de rediriger. |
 | `app/templates/subscriptions/import/_done.html.twig` | Lien vers la proposition quand le fichier avait des dossiers. |
+| `app/templates/subscriptions/index.html.twig`, `app/src/Controller/SubscriptionsPage.php`, `app/templates/subscriptions/_notices.html.twig` | Lien durable vers la proposition qui attend, message après un désabonnement depuis l'écran « Modifier ». |
+| `app/src/Article/ReadableArticle.php`, `app/src/Twig/Components/ArticleReader.php` | Le contenu d'un article d'une ancienne adresse se lit dans le fichier de son propre flux. |
+| `app/src/Repository/OpmlImportLineRepository.php`, `app/src/Subscription/Import/Deposit.php` | La clé des dossiers suit le flux ouvert ; un dépôt dont tous les flux sont suivis propose ses dossiers. |
+| `app/config/packages/csrf_protection.yaml`, `app/igor-baseline.json`, `AGENTS.md` | Jetons des nouveaux formulaires, écritures des stores vérifiées, règles du domaine. |
 | `app/src/Subscription/SubscriptionsOpml.php` | Ranger chaque flux sous chacune de ses catégories. |
-| `app/src/EventListener/SpaceAccessOnLoginListener.php` | Emporter `customTitle` et `tags` au déplacement vers le space. |
 | `app/tests/Fake/FakeRepositoryWrites.php`, `FakeSpaceWrites.php` | Accepter `#update` sur une clé existante, refuser sur une clé absente. |
 | `app/translations/messages+intl-icu.en.yaml`, `messages+intl-icu.fr.yaml` | Libellés de l'écran « Modifier », des catégories, de la barre, de « Renommer », de « Supprimer », des mentions publiques et de la proposition. |
 
@@ -292,12 +304,12 @@ Toutes les migrations sont générées par `bin/console doctrine:migrations:diff
 
 ## Critères de sortie
 
-- [ ] `nix develop -c castor qa` est vert : Mago, symfony-lsp, `lint:*`, Igor, traductions, suites `default` et `e2e`.
-- [ ] `castor qa:coverage --since=main` ne liste aucune ligne changée de `src/` sans test, sauf celles justifiées dans l'entrée de changelog.
-- [ ] Chaque requête ajoutée ou changée a son EXPLAIN avant et après sur des données représentatives, résumé dans l'entrée de changelog de l'implémentation. Aucune ne parcourt `unread_article` ou `read_article` sans index.
-- [ ] Un record qui porte des champs inconnus les garde après une modification, un changement de visibilité et « Annuler ».
-- [ ] Les requêtes qui choisissent les flux à lire (`takeDue`, `takeUnreadSince`, `readingProgress`, `findFailingFor`) n'incluent pas les anciens flux d'un mémo.
-- [ ] `lexicons/io/rssbase/feed/subscription.json` est un JSON valide et `lexicons/README.md` documente les deux champs.
+- [x] `nix develop -c castor qa` est vert : Mago, symfony-lsp, `lint:*`, Igor, traductions, suites `default` et `e2e`.
+- [x] `castor qa:coverage --since=main` ne liste aucune ligne changée de `src/` sans test, sauf celles justifiées dans l'entrée de changelog.
+- [x] Chaque requête ajoutée ou changée a son EXPLAIN avant et après sur des données représentatives, résumé dans l'entrée de changelog de l'implémentation. Aucune ne parcourt `unread_article` ou `read_article` sans index.
+- [x] Un record qui porte des champs inconnus les garde après une modification, un changement de visibilité et « Annuler ».
+- [x] Les requêtes qui choisissent les flux à lire (`takeDue`, `takeUnreadSince`, `readingProgress`, `findFailingFor`) n'incluent pas les anciens flux d'un mémo.
+- [x] `lexicons/io/rssbase/feed/subscription.json` est un JSON valide et `lexicons/README.md` documente les deux champs.
 - [ ] Essai manuel sur un compte Eurosky, après le déploiement : « Approuver de nouveau », puis modification du titre et des catégories d'un abonnement privé, relue dans le space.
 
 ## Risques et mitigations
