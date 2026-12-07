@@ -189,6 +189,14 @@ final class ImportFoldersTest extends WebTestCase
             '/subscriptions/import',
             $summary->filter('[data-test="import-summary-folders"]')->attr('href'),
         );
+        // The message goes, the way to the proposal stays.
+        static::assertSame(
+            '/subscriptions/import',
+            $this->client
+                ->request('GET', '/subscriptions')
+                ->filter('[data-test="import-folders-pending"]')
+                ->attr('href'),
+        );
 
         return $this->client->request('GET', '/subscriptions/import');
     }

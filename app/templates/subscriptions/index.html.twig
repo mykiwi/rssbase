@@ -43,6 +43,12 @@
             </twig:ui:Field>
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
         </form>
+        {# The folders of the last import wait for the choice of the user until it makes it, or imports again. #}
+        {% if not import_running and import_folders_pending() %}
+            <p class="mt-4 text-sm">
+                <a href="{{ path('subscriptions_import') }}" class="font-medium underline underline-offset-4 pointer-coarse:inline-block pointer-coarse:py-3" data-test="import-folders-pending">{{ 'import.summary.folders'|trans }}</a>
+            </p>
+        {% endif %}
         {% if import_running %}
             <p class="mt-4 text-sm">
                 <a href="{{ path('subscriptions_import') }}" class="font-medium underline underline-offset-4 pointer-coarse:inline-block pointer-coarse:py-3" data-test="import-running">{{ 'import.running_link'|trans }}</a>
