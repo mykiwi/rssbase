@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "title": "Modifier un abonnement et ranger ses flux par catégories",
+  "created": "2026-12-07",
+  "updated": "2026-12-07",
+  "tags": [
+    "abonnements",
+    "categories",
+    "lexicon"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-07",
+      "type": "Création",
+      "description": "Pitch rédigé : écran Modifier (titre, adresse sans perdre ses articles, visibilité), catégories multiples dans le compte et publiques sur un abonnement public, lecture par catégorie, dossiers OPML proposés après l'import."
+    },
+    {
+      "date": "2026-12-07",
+      "type": "Planification",
+      "description": "Plan en 10 étapes : customTitle et tags (noms de Skyreader), champs inconnus gardés, #update et permission update du space, index des catégories, mémo des anciennes adresses, barre de catégories ; pitch réaligné (règles 6, 16, 24)."
+    }
+  ]
+}
