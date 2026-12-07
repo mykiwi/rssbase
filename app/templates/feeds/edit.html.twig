@@ -1,0 +1,174 @@
+{% extends 'reader.html.twig' %}
+
+{% block title %}
+    {%- if unavailable -%}
+        {{ 'edit.unavailable_title'|trans({app_name: app_name}) }}
+    {%- else -%}
+        {{ 'edit.page_title'|trans({title: subscription.displayTitle, app_name: app_name}) }}
+    {%- endif -%}
+{% endblock %}
+
+{% block main %}
+    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'edit.title'|trans }}</h1>
+
+    {% if unavailable %}
+        <twig:ui:Alert role="status" class="mt-4" data-test="edit-unavailable">
+            <twig:ui:Alert:Description>{{ 'edit.unavailable'|trans }}</twig:ui:Alert:Description>
+        </twig:ui:Alert>
+    {% else %}
+        {% set key = subscription.key %}
+        <p class="mt-1 text-sm text-muted-foreground">
+            <a href="{{ path('feeds_show', {key: key}) }}" class="underline-offset-4 hover:text-foreground hover:underline pointer-coarse:inline-block pointer-coarse:py-3" data-test="edit-feed">{{ subscription.displayTitle }}</a>
+        </p>
+
+        {% if error %}
+            <p role="alert" class="mt-4 max-w-prose text-sm text-destructive" data-test="edit-error">{{ error|trans }}</p>
+            {% if error.message == 'subscriptions.error.write_refused' %}
+                {{ include('subscriptions/_reauthorize.html.twig', {class: 'mt-4'}) }}
+            {% endif %}
+        {% endif %}
+
+        {% if not app.user.canWrite %}
+            <twig:ui:Alert role="status" class="mt-4" data-test="edit-without-write">
+                <twig:ui:Alert:Description>{{ 'edit.without_write'|trans }}</twig:ui:Alert:Description>
+            </twig:ui:Alert>
+        {% elseif confirm %}
+            {# Publishing a feed publishes its address and its categories: the screen shows them before it writes. #}
+            {# Set out of the alert: a variable set in the content of a component stays there. #}
+            {% set names = confirm.categories.names %}
+            <form method="post" action="{{ path('feeds_update', {key: key}) }}" class="mt-6 max-w-2xl" data-test="edit-confirm">
+                <twig:ui:Alert
+                    role="alertdialog"
+                    aria-labelledby="confirm-title"
+                    aria-describedby="confirm-text"
+                    class="gap-1 px-3 py-2.5"
+                    data-test="confirm-public"
+                >
+                    <twig:ui:Alert:Title id="confirm-title"><h2>{{ 'subscriptions.visibility.confirm.title'|trans }}</h2></twig:ui:Alert:Title>
+                    <twig:ui:Alert:Description id="confirm-text">{{ 'subscriptions.visibility.confirm.text'|trans }}</twig:ui:Alert:Description>
+                    <p class="font-mono text-sm break-all" data-test="confirm-address">{{ subscription.feed.value }}</p>
+                    {% if names is not empty %}
+                        <p class="mt-1 text-sm" data-test="confirm-categories">{{ 'edit.confirm.categories'|trans({count: names|length, categories: names|join(', ')}) }}</p>
+                    {% endif %}
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <twig:ui:Button type="submit" size="sm" autofocus data-test="confirm-public-submit">{{ 'subscriptions.visibility.confirm.submit'|trans }}</twig:ui:Button>
+                        <twig:ui:Button as="a" variant="outline" size="sm" href="{{ path('feeds_edit', {key: key}) }}" data-test="confirm-public-cancel">{{ 'subscriptions.visibility.confirm.cancel'|trans }}</twig:ui:Button>
+                    </div>
+                </twig:ui:Alert>
+                <input type="hidden" name="title" value="{{ form.title }}">
+                {% for name in names %}
+                    <input type="hidden" name="categories[]" value="{{ name }}">
+                {% endfor %}
+                <input type="hidden" name="visibility" value="public">
+                <input type="hidden" name="confirmed" value="1">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(constant('App\\Controller\\EditSubscriptionController::CSRF')) }}" data-controller="csrf-protection">
+            </form>
+        {% else %}
+            {# "group": the hint of the categories follows the visibility checked below, before anything is saved. #}
+            <form method="post" action="{{ path('feeds_update', {key: key}) }}" class="group mt-6 flex max-w-2xl flex-col gap-6" data-test="edit">
+                <twig:ui:Field>
+                    <twig:ui:Field:Label for="title">{{ 'edit.field.title'|trans }}</twig:ui:Field:Label>
+                    <twig:ui:Input
+                        type="text"
+                        id="title"
+                        name="title"
+                        value="{{ form.title }}"
+                        placeholder="{{ subscription.title ?? subscription.feed.value }}"
+                        maxlength="512"
+                        aria-describedby="title-hint"
+                        class="h-9 pointer-coarse:h-11"
+                        data-test="edit-title"
+                    />
+                    <twig:ui:Field:Description id="title-hint">{{ 'edit.field.title_hint'|trans }}</twig:ui:Field:Description>
+                </twig:ui:Field>
+
+                <twig:ui:Field>
+                    <twig:ui:Field:Label>{{ 'edit.field.address'|trans }}</twig:ui:Field:Label>
+                    <p class="font-mono text-sm break-all text-muted-foreground" data-test="edit-address">{{ subscription.feed.value }}</p>
+                </twig:ui:Field>
+
+                <fieldset
+                    class="flex flex-col gap-2"
+                    aria-describedby="categories-hint categories-public categories-private"
+                    {{ stimulus_controller('categories-field') }}
+                    data-test="edit-categories"
+                >
+                    <legend class="mb-2 text-sm font-medium">{{ 'edit.field.categories'|trans }}</legend>
+                    {# A category is a checked box: unchecking it removes the category, with or without JavaScript. #}
+                    <div class="flex flex-wrap gap-1.5 empty:hidden" data-categories-field-target="list">
+                        {%- for name in form.categories -%}
+                            {{ include('feeds/_category_chip.html.twig', {name: name}) }}
+                        {%- endfor -%}
+                    </div>
+                    <template data-categories-field-target="template">{{ include('feeds/_category_chip.html.twig', {name: ''}) }}</template>
+                    <div class="flex gap-2">
+                        <twig:ui:Input
+                            type="text"
+                            name="categories[]"
+                            list="category-suggestions"
+                            maxlength="64"
+                            autocomplete="off"
+                            aria-label="{{ 'edit.field.categories_new'|trans }}"
+                            placeholder="{{ 'edit.field.categories_new'|trans }}"
+                            class="h-9 min-w-0 flex-1 pointer-coarse:h-11"
+                            data-categories-field-target="input"
+                            data-action="keydown.enter->categories-field#add:prevent"
+                            data-test="edit-category-new"
+                        />
+                        <twig:ui:Button type="button" variant="outline" hidden data-categories-field-target="add" data-action="categories-field#add" class="pointer-coarse:h-11" data-test="edit-category-add">{{ 'edit.field.categories_add'|trans }}</twig:ui:Button>
+                    </div>
+                    <datalist id="category-suggestions">
+                        {% for suggestion in suggestions %}
+                            <option value="{{ suggestion }}"></option>
+                        {% endfor %}
+                    </datalist>
+                    <p id="categories-hint" class="text-sm text-muted-foreground">{{ 'edit.field.categories_hint'|trans({max: constant('App\\Subscription\\Categories::MAX')}) }}</p>
+                    <p id="categories-public" class="text-sm text-muted-foreground group-has-[#visibility-private:checked]:hidden" data-test="categories-public">{{ 'edit.field.categories_public'|trans }}</p>
+                    <p id="categories-private" class="hidden text-sm text-muted-foreground group-has-[#visibility-private:checked]:block" data-test="categories-private">{{ 'edit.field.categories_private'|trans }}</p>
+                </fieldset>
+
+                <fieldset class="flex flex-col gap-2" data-test="edit-visibility">
+                    <legend class="mb-2 text-sm font-medium">{{ 'edit.field.visibility'|trans }}</legend>
+                    {%
+                        set visibilities = {
+                            public: {label: 'edit.visibility.public'|trans, hint: 'edit.visibility.public_hint'|trans},
+                            private: {
+                                label: 'edit.visibility.private'|trans,
+                                hint: 'edit.visibility.private_hint'|trans
+                            },
+                        }
+                    %}
+                    {% for visibility, text in visibilities %}
+                        {% set checked = form.private == (visibility == 'private') %}
+                        <twig:ui:Item as="label" variant="outline" size="sm" class="cursor-pointer border-dotted hover:bg-muted/50 has-checked:border-solid has-checked:border-primary/60 has-checked:bg-primary/5">
+                            <twig:ui:Item:Media>
+                                <input type="radio" id="visibility-{{ visibility }}" name="visibility" value="{{ visibility }}" {{ checked ? 'checked' }} class="size-4 accent-primary" data-test="edit-{{ visibility }}">
+                            </twig:ui:Item:Media>
+                            <twig:ui:Item:Content class="min-w-0">
+                                <twig:ui:Item:Title class="text-base">{{ text.label }}</twig:ui:Item:Title>
+                                <twig:ui:Item:Description class="line-clamp-none">{{ text.hint }}</twig:ui:Item:Description>
+                            </twig:ui:Item:Content>
+                        </twig:ui:Item>
+                    {% endfor %}
+                </fieldset>
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(constant('App\\Controller\\EditSubscriptionController::CSRF')) }}" data-controller="csrf-protection">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <twig:ui:Button type="submit" size="lg" data-test="edit-save">{{ 'edit.save'|trans }}</twig:ui:Button>
+                    <twig:ui:Button as="a" variant="link" size="sm" href="{{ path('feeds_show', {key: key}) }}" class="self-start px-0 sm:self-auto" data-test="edit-cancel">{{ 'edit.cancel'|trans }}</twig:ui:Button>
+                </div>
+            </form>
+
+            <form method="post" action="{{ path('feeds_unsubscribe', {key: key}) }}" class="mt-10 max-w-2xl border-t border-dotted pt-6" data-test="edit-unsubscribe">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(constant('App\\Controller\\EditSubscriptionController::CSRF')) }}" data-controller="csrf-protection">
+                <twig:ui:Button
+                    type="submit"
+                    variant="outline"
+                    aria-label="{{ 'subscriptions.unsubscribe.label'|trans({title: subscription.displayTitle}) }}"
+                    class="text-destructive hover:bg-destructive/10 hover:text-destructive pointer-coarse:h-11"
+                    data-test="edit-unsubscribe-submit"
+                >{{ 'subscriptions.unsubscribe.submit'|trans }}</twig:ui:Button>
+            </form>
+        {% endif %}
+    {% endif %}
+{% endblock %}

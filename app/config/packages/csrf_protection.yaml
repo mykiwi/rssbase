@@ -8,6 +8,7 @@ framework:
             - provider
             - logout
             - subscribe
+            - subscription_edit
             - reauthorize
             - import
             - import_start

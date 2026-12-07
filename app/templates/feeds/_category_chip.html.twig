@@ -1,0 +1,6 @@
+{# A category of the screen "Edit": a checked box, which unchecking removes. #}
+<label class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2.5 text-sm text-foreground not-has-checked:border-dashed not-has-checked:bg-transparent not-has-checked:text-muted-foreground not-has-checked:line-through has-focus-visible:ring-2 has-focus-visible:ring-ring pointer-coarse:h-11" data-test="category-chip">
+    <input type="checkbox" name="categories[]" value="{{ name }}" checked class="sr-only" data-categories-field-target="box">
+    <span data-categories-field-target="name">{{ name }}</span>
+    <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</label>

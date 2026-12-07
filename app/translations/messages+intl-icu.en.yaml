@@ -198,6 +198,33 @@ subscriptions.visibility.confirm.title: 'Make this subscription public?'
 subscriptions.visibility.confirm.text: This address will be published in your account (your PDS) and visible to anyone on the Atmosphere. If you make it private later, it moves to a private space of your account, but other services may have saved it in the meantime.
 subscriptions.visibility.confirm.submit: Make public
 subscriptions.visibility.confirm.cancel: Cancel
+
+edit.link: Edit
+edit.link_label: Edit {title}
+edit.page_title: 'Edit {title}: {app_name}'
+edit.unavailable_title: 'Edit a subscription: {app_name}'
+edit.title: Edit the subscription
+edit.unavailable: 'Your account doesn’t answer right now: the subscription can’t be read. Try again in a moment.'
+edit.without_write: 'RssBase can’t write in your account: this subscription can’t be changed.'
+edit.field.title: Title
+edit.field.title_hint: Empty, the title of the feed shows.
+edit.field.address: Address of the feed
+edit.field.categories: Categories
+edit.field.categories_new: Add a category
+edit.field.categories_add: Add
+edit.field.categories_hint: '{max} at most. Uncheck a category to remove it.'
+edit.field.categories_public: 'Public subscription: anyone can read its categories, like its address.'
+edit.field.categories_private: 'Private subscription: its categories stay private.'
+edit.field.visibility: Visibility
+edit.visibility.public: Public
+edit.visibility.public_hint: Anyone on the Atmosphere can read its address and its categories.
+edit.visibility.private: Private
+edit.visibility.private_hint: 'Stored in a private space of your account: only your provider and the apps you authorize can read it.'
+edit.save: Save
+edit.cancel: Cancel
+edit.confirm.categories: '{count, plural, one {Its category becomes public too: {categories}} other {Its categories become public too: {categories}}}'
+edit.error.category_too_long: A category has {max} characters at most.
+edit.error.too_many_categories: A subscription has {max} categories at most.
 subscriptions.library.missing: '{app_name} can’t read your private subscriptions in this session. Approve {app_name} again to see them.'
 subscriptions.error.private_needs_approval: 'To follow feeds in private, approve {app_name} again: your provider asks for your agreement.'
 subscriptions.error.private_unknown: Your provider doesn’t answer clearly right now, so nothing is kept. Try again in a moment.

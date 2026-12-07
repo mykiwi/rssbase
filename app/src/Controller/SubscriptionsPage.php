@@ -7,8 +7,11 @@ namespace App\Controller;
 use App\Security\AtProtoUser;
 use App\Subscription\Import\Imports;
 use App\Subscription\Import\ImportState;
+use App\Subscription\RemovedFeed;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 use Twig\Environment;
 
@@ -22,6 +25,7 @@ final readonly class SubscriptionsPage
         private Environment $twig,
         private Security $security,
         private Imports $imports,
+        private RequestStack $requests,
     ) {}
 
     /**
@@ -53,6 +57,20 @@ final readonly class SubscriptionsPage
     }
 
     /**
+     * The subscription that the screen "Edit" just deleted, which the list offers to put back.
+     */
+    private function removed(): ?RemovedFeed
+    {
+        $session = $this->requests->getSession();
+        $flashes = $session instanceof FlashBagAwareSessionInterface
+            ? $session->getFlashBag()->get(RemovedFeed::FLASH)
+            : [];
+        $removed = array_values(array_filter($flashes, static fn(mixed $flash): bool => $flash instanceof RemovedFeed));
+
+        return $removed[0] ?? null;
+    }
+
+    /**
      * @param array<string, mixed> $variables
      */
     private function page(array $variables, int $status): Response
@@ -67,6 +85,7 @@ final readonly class SubscriptionsPage
             'import_error' => null,
             'import_running' =>
                 $user instanceof AtProtoUser && ImportState::Running === $this->imports->stateOf($user->did),
+            'removed' => $this->removed(),
             ...$variables,
         ]), $status);
     }

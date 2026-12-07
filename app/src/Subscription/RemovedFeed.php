@@ -13,6 +13,11 @@ use App\AtProto\JsonObject;
  */
 final class RemovedFeed
 {
+    /**
+     * The flash of the subscription that the screen "Edit" deleted, which "Subscriptions" offers to put back.
+     */
+    public const string FLASH = 'unsubscribed';
+
     /** The value of the record, in JSON. */
     public string $record = '{}';
 

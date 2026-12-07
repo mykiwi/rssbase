@@ -54,14 +54,21 @@ final class VisibilityTest extends WebTestCase
         );
     }
 
-    public function testMakingASubscriptionPublicShowsItsAddressFirst(): void
+    public function testMakingASubscriptionPublicShowsItsAddressAndItsCategoriesFirst(): void
     {
-        FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), self::VALUE);
+        FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(), [
+            ...self::VALUE,
+            'tags' => ['Paid'],
+        ]);
         $this->signIn();
         $component = $this->feedList();
 
         $confirm = $component->call('confirmPublic', ['key' => self::key()])->render()->crawler();
         static::assertSame(self::FEED, $confirm->filter('[data-test="confirm-address"]')->text());
+        static::assertSame(
+            'Its category becomes public too: Paid',
+            $confirm->filter('[data-test="confirm-categories"]')->text(),
+        );
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
         $render = $component->call('makePublic', ['key' => self::key()])->render()->crawler();

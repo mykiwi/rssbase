@@ -95,6 +95,9 @@
                         </twig:ui:Item:Title>
                         <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary">
                             <span class="inline-flex max-w-full min-w-0"><a href="{{ subscription.link }}" target="_blank" rel="noopener noreferrer" class="{{ meta_link }} max-w-full" data-test="feed-link"><span class="truncate">{{ subscription.link|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</span></a></span>
+                            {% for name in subscription.categories.names %}
+                                <span class="rounded-full border px-1.5 leading-5" data-test="feed-category">{{ name }}</span>
+                            {% endfor %}
                             {% if failure %}
                                 <span class="text-destructive" data-test="feed-failure">
                                     {%- if failure.lastSucceededAt -%}
@@ -122,6 +125,10 @@
                                 <twig:ui:Alert:Title id="confirm-title-{{ subscription.key }}"><h3>{{ 'subscriptions.visibility.confirm.title'|trans }}</h3></twig:ui:Alert:Title>
                                 <twig:ui:Alert:Description id="confirm-text-{{ subscription.key }}">{{ 'subscriptions.visibility.confirm.text'|trans }}</twig:ui:Alert:Description>
                                 <p class="font-mono text-sm break-all" data-test="confirm-address">{{ subscription.feed.value }}</p>
+                                {% set names = subscription.categories.names %}
+                                {% if names is not empty %}
+                                    <p class="mt-1 text-sm" data-test="confirm-categories">{{ 'edit.confirm.categories'|trans({count: names|length, categories: names|join(', ')}) }}</p>
+                                {% endif %}
                                 <div class="mt-2 flex flex-wrap gap-2">
                                     <twig:ui:Button size="sm" data-action="live#action" data-live-action-param="makePublic" data-live-key-param="{{ subscription.key }}" data-test="confirm-public-submit">{{ 'subscriptions.visibility.confirm.submit'|trans }}</twig:ui:Button>
                                     <twig:ui:Button variant="outline" size="sm" data-action="live#action" data-live-action-param="confirmPublic" data-confirm-target="cancel" data-test="confirm-public-cancel">{{ 'subscriptions.visibility.confirm.cancel'|trans }}</twig:ui:Button>
@@ -129,6 +136,15 @@
                             </twig:ui:Alert>
                         {% endif %}
                         <twig:ui:Item:Actions class="flex-wrap gap-1">
+                            <twig:ui:Button
+                                as="a"
+                                variant="ghost"
+                                size="sm"
+                                href="{{ path('feeds_edit', {key: subscription.key}) }}"
+                                aria-label="{{ 'edit.link_label'|trans({title: subscription.displayTitle}) }}"
+                                class="text-muted-foreground"
+                                data-test="edit-link"
+                            >{{ 'edit.link'|trans }}</twig:ui:Button>
                             {% if confirming != subscription.key %}
                                 <div class="flex items-center gap-1" data-test="visibility">
                                     {% if private %}

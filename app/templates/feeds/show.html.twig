@@ -3,5 +3,6 @@
 {% block title %}{{ 'feed.page_title'|trans({title: feed.title, app_name: app_name}) }}{% endblock %}
 
 {% block main %}
+    {{ include('subscriptions/_notices.html.twig') }}
     <twig:ArticleList :title="feed.title" :site="feed.siteUrl" :feed="feed.key" :before="before" :after="after" :unavailable="unavailable" />
 {% endblock %}

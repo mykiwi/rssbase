@@ -198,6 +198,33 @@ subscriptions.visibility.confirm.title: "Rendre cet abonnement public\u202F?"
 subscriptions.visibility.confirm.text: Cette adresse sera publiée dans votre compte (votre PDS) et visible de tous sur l’Atmosphere. Si vous la rendez privée ensuite, elle passera dans un espace privé de votre compte, mais d’autres services auront pu l’enregistrer entre-temps.
 subscriptions.visibility.confirm.submit: Rendre public
 subscriptions.visibility.confirm.cancel: Annuler
+
+edit.link: Modifier
+edit.link_label: Modifier {title}
+edit.page_title: "Modifier {title}\u00A0: {app_name}"
+edit.unavailable_title: "Modifier un abonnement\u00A0: {app_name}"
+edit.title: Modifier l’abonnement
+edit.unavailable: "Votre compte ne répond pas pour l’instant\u00A0: l’abonnement ne peut pas être lu. Réessayez dans un moment."
+edit.without_write: "RssBase ne peut pas écrire dans votre compte\u00A0: cet abonnement ne peut pas être modifié."
+edit.field.title: Titre
+edit.field.title_hint: Vide, le titre du flux s’affiche.
+edit.field.address: Adresse du flux
+edit.field.categories: Catégories
+edit.field.categories_new: Ajouter une catégorie
+edit.field.categories_add: Ajouter
+edit.field.categories_hint: '{max} au plus. Décochez une catégorie pour la retirer.'
+edit.field.categories_public: "Abonnement public\u00A0: ses catégories sont lisibles par tout le monde, comme son adresse."
+edit.field.categories_private: "Abonnement privé\u00A0: ses catégories restent privées."
+edit.field.visibility: Visibilité
+edit.visibility.public: Public
+edit.visibility.public_hint: N’importe qui sur l’Atmosphere peut lire son adresse et ses catégories.
+edit.visibility.private: Privé
+edit.visibility.private_hint: "Rangé dans un espace privé de votre compte\u00A0: seuls votre fournisseur et les applications que vous autorisez peuvent le lire."
+edit.save: Enregistrer
+edit.cancel: Annuler
+edit.confirm.categories: "{count, plural, one {Sa catégorie devient publique aussi\u00A0: {categories}} other {Ses catégories deviennent publiques aussi\u00A0: {categories}}}"
+edit.error.category_too_long: Une catégorie a {max} caractères au plus.
+edit.error.too_many_categories: Un abonnement a {max} catégories au plus.
 subscriptions.library.missing: '{app_name} ne peut pas lire vos abonnements privés dans cette session. Approuvez de nouveau {app_name} pour les voir.'
 subscriptions.error.private_needs_approval: "Pour suivre des flux en privé, approuvez de nouveau {app_name}\u00A0: votre fournisseur demande votre accord."
 subscriptions.error.private_unknown: Votre fournisseur ne répond pas clairement pour l’instant, rien n’est enregistré. Réessayez dans un moment.
