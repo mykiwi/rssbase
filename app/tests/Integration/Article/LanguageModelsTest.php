@@ -12,6 +12,7 @@ use App\Tests\Fake\FakeLanguageModels;
 use App\Tests\Fake\FakeSentryTransport;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\Integration\Feed\RefreshesTheFeed;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -39,9 +40,21 @@ final class LanguageModelsTest extends KernelTestCase
         ]));
     }
 
-    public function testAnAnswerOutOfTheFormAskedForGoesToTheNextModel(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function answersOutOfTheForm(): iterable
     {
-        FakeLanguageModels::answer(LanguageModels::MISTRAL_MODEL, 'This article is a deal.');
+        yield 'a sentence' => ['This article is a deal.'];
+        yield 'a JSON string' => ['"promotion"'];
+        yield 'a JSON number' => ['42'];
+        yield 'JSON null' => ['null'];
+    }
+
+    #[DataProvider('answersOutOfTheForm')]
+    public function testAnAnswerOutOfTheFormAskedForGoesToTheNextModel(string $answer): void
+    {
+        FakeLanguageModels::answer(LanguageModels::MISTRAL_MODEL, $answer);
         FakeLanguageModels::answer(
             LanguageModels::OPENROUTER_MODEL,
             "```json\n"
@@ -55,6 +68,7 @@ final class LanguageModelsTest extends KernelTestCase
             [['kind' => 'affiliate', 'model' => LanguageModels::OPENROUTER_MODEL]],
             $this->connection->fetchAllAssociative('SELECT kind, model FROM article_analysis'),
         );
+        self::assertTheHandlerDidNotFail();
     }
 
     public function testWhenNoModelAnswersTheArticleIsQueuedAgainThenLeftToTheCatchUp(): void
@@ -73,7 +87,17 @@ final class LanguageModelsTest extends KernelTestCase
         \Sentry\traceMetrics()->flush();
         static::assertSame(3, FakeSentryTransport::counter('article.analysis', ['result' => 'retried']));
         static::assertSame(1, FakeSentryTransport::counter('article.analysis', ['result' => 'failed']));
-        static::assertSame([], FakeSentryTransport::events());
+        self::assertTheHandlerDidNotFail();
+    }
+
+    /**
+     * The transports of the tests handle a message in the request that sends it, and ArticleAnalyses logs a handler
+     * that fails rather than failing the reading: the log tells.
+     */
+    private static function assertTheHandlerDidNotFail(): void
+    {
+        \Sentry\logger()->flush();
+        static::assertNotContains('The analysis of an article did not start.', FakeSentryTransport::logMessages());
     }
 
     private function refreshAFeedWhoseAnalysisIsOn(): void

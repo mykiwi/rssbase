@@ -9,6 +9,7 @@ use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformException;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\PlatformOptions;
+use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -78,8 +79,7 @@ final readonly class LanguageModels
                     PlatformOptions::MAX_OUTPUT_TOKENS => self::MAX_OUTPUT_TOKENS,
                     'temperature' => 0.2,
                 ]);
-                // Symfony AI decodes the JSON of the answer, out of a block of Markdown if need be.
-                $answer = AnalysisAnswer::fromArray($result->asObject());
+                $answer = AnalysisAnswer::fromArray(self::decoded($result));
             } catch (PlatformException|HttpClientException|InvalidAnswer $exception) {
                 // The class of the error only: the message of an API may repeat the article.
                 $this->logger->warning('A language model did not analyze an article.', [
@@ -113,6 +113,24 @@ final readonly class LanguageModels
         }
 
         return $routes;
+    }
+
+    /**
+     * The JSON of the answer, which Symfony AI decodes, out of a block of Markdown if need be. For a bare value, such as
+     * "promotion" or 42, symfony/ai-platform 1.0.0-BETA1 gives it to ObjectResult, which takes an object or an array
+     * only: a TypeError (StructuredOutput\ResultConverter::convertTextToObject).
+     *
+     * @throws InvalidAnswer when the answer is a bare value
+     */
+    private static function decoded(DeferredResult $result): object|array
+    {
+        // The TypeError of the bare value only: remove it once Symfony AI throws one of its exceptions instead.
+        // @mago-expect analysis:avoid-catching-error
+        try {
+            return $result->asObject();
+        } catch (\TypeError $error) {
+            throw new InvalidAnswer('The answer is not an object.', previous: $error);
+        }
     }
 
     private static function tokens(mixed $usage): ?int
