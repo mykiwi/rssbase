@@ -9,15 +9,10 @@ use App\Article\Analysis\AnalyzeArticle;
 use App\Article\Analysis\AnalyzeArticleHandler;
 use App\Article\Analysis\LanguageModels;
 use App\Article\ArticleBodies;
-use App\Repository\ArticleAnalysisRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeLanguageModels;
 use App\Tests\Fake\FakeSentryTransport;
-use App\Tests\Fake\FakeWeb;
-use App\Tests\Integration\Feed\RefreshesTheFeed;
-use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Uid\Uuid;
 
 /**
  * A reading queues each new article of a feed whose analysis is on, and the worker of the analyses asks a language
@@ -25,9 +20,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final class AnalyzeArticleTest extends KernelTestCase
 {
-    use RefreshesTheFeed;
-
-    private const string ARTICLE = 'https://blog.fake.test/deal';
+    use AnalyzesTheFeed;
 
     public function testANewArticleOfAFeedWhoseAnalysisIsOnIsAnalyzedOnceForAllItsReaders(): void
     {
@@ -72,46 +65,6 @@ final class AnalyzeArticleTest extends KernelTestCase
         static::assertCount(1, FakeLanguageModels::requests());
     }
 
-    public function testAFeedWhoseAnalysisIsOffQueuesNothing(): void
-    {
-        self::publishOneArticle('A post', self::words(200));
-
-        $this->refresh();
-
-        static::assertCount(1, $this->articles());
-        static::assertSame([], FakeLanguageModels::requests());
-        static::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM article_analysis'));
-    }
-
-    public function testWithoutAKeyOfALanguageModelNothingIsQueued(): void
-    {
-        $keys = [];
-        foreach (['MISTRAL_API_KEY', 'OPENROUTER_API_KEY'] as $key) {
-            $keys[$key] = $_ENV[$key] ?? null;
-            $_ENV[$key] = '';
-            $_SERVER[$key] = '';
-        }
-
-        try {
-            self::ensureKernelShutdown();
-            $this->connection = self::service(Connection::class);
-            self::publishOneArticle('A post', self::words(200));
-            self::turnAnalysis(true);
-
-            $this->refresh();
-
-            static::assertCount(1, $this->articles());
-            static::assertSame([], FakeLanguageModels::requests());
-        } finally {
-            foreach ($keys as $key => $value) {
-                $_ENV[$key] = $value;
-                $_SERVER[$key] = $value;
-            }
-
-            self::ensureKernelShutdown();
-        }
-    }
-
     public function testAnExcerptBringsTheFullArticleWhichStaysForItsReaders(): void
     {
         self::publishOneArticle('A deal', '<p>Read more on the site.</p>');
@@ -147,45 +100,5 @@ final class AnalyzeArticleTest extends KernelTestCase
             (string) json_encode(FakeLanguageModels::requests()[0]->all()),
         );
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM article_analysis'));
-    }
-
-    public function testTheWorkerLeavesAloneAnArticleOfAFeedWhoseAnalysisIsOff(): void
-    {
-        self::publishOneArticle('A post', self::words(200));
-        $this->refresh();
-
-        self::service(AnalyzeArticleHandler::class)(new AnalyzeArticle(self::articleId()->toRfc4122()));
-
-        static::assertSame([], FakeLanguageModels::requests());
-    }
-
-    private static function publishOneArticle(string $title, string $description): void
-    {
-        FakeWeb::feed(self::FEED, title: 'The Blog', items: [[
-            'guid' => 'deal',
-            'title' => $title,
-            'link' => self::ARTICLE,
-            'pubDate' => 'Wed, 25 Nov 2026 09:00:00 GMT',
-            'description' => $description,
-        ]]);
-    }
-
-    private static function turnAnalysis(bool $on): void
-    {
-        static::assertTrue(
-            self::service(ArticleAnalysisRepository::class)->turnAnalysis(self::address()->recordKey(), $on),
-        );
-    }
-
-    private static function articleId(): Uuid
-    {
-        $id = self::service(Connection::class)->fetchOne('SELECT article_id FROM article');
-
-        return Uuid::fromBinary((string) $id);
-    }
-
-    private static function words(int $count): string
-    {
-        return implode(' ', array_map(static fn(int $word): string => "word{$word}", range(0, $count - 1)));
     }
 }

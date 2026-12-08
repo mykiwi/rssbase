@@ -132,7 +132,7 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 
 - **Kill switch** :
   - par flux : `app:feed:analysis off <adresse>`, immédiat ; le handler revérifie le drapeau et ignore les messages déjà en file pour ce flux ;
-  - global : `MISTRAL_API_KEY` et `OPENROUTER_API_KEY` vides en variables réelles dans Dokploy (elles l'emportent sur le coffre), puis redémarrage du conteneur, sans nouvelle image ; plus rien n'est mis en file, et le handler ignore les messages restants ;
+  - global : `ARTICLE_ANALYSIS=0` dans l'environnement du conteneur (Dokploy), puis redémarrage, sans nouvelle image ; plus rien n'est mis en file, et le handler ignore les messages restants. Vider les clés ne suffirait pas : Symfony lit le coffre pour une variable vide ;
   - le plus rapide : arrêter le consumer `analyses` ; les messages attendent dans la base des workers.
 - **Comportement en panne de dépendance** : Mistral refuse ou ne répond pas, OpenRouter prend le relais. Les deux en échec : réessais à 1, 4 et 16 min, puis le rattrapage horaire pendant 48 h ; au-delà, l'article reste sans analyse. La lecture des flux n'attend jamais : la mise en file est une écriture dans la base des workers.
 - **Cohabitation ancienne/nouvelle version** : oui. Au déploiement, aucun flux n'est activé : l'application se comporte comme avant tant que la commande n'a pas activé un flux. Une nouvelle version du prompt cohabite avec les analyses plus anciennes, que le rattrapage remplace pour les articles de moins de 48 h.
@@ -199,7 +199,7 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 6. [ ] **Mettre en production et mesurer**
    - Objectif : comptes Mistral et OpenRouter créés, entraînement désactivé ; clés dans le coffre (`bin/console secrets:set MISTRAL_API_KEY --env=prod`, de même pour `OPENROUTER_API_KEY`) ; déploiement ; 3 à 5 flux activés par la commande ; 7 jours de mesure ; limites réelles des offres relevées et reportées dans le rate limiter.
    - Fichiers : `app/config/secrets/prod/`, `app/config/packages/rate_limiter.yaml`.
-   - Vérification : cibles de §Métriques relevées ; kill switch testé (un flux coupé ne reçoit plus d'analyse ; clés vidées dans Dokploy et conteneur redémarré, plus rien n'est mis en file).
+   - Vérification : cibles de §Métriques relevées ; kill switch testé (un flux coupé ne reçoit plus d'analyse ; `ARTICLE_ANALYSIS=0` dans Dokploy et conteneur redémarré, plus rien n'est mis en file).
    - Commitable seule : non (dépend des comptes externes).
 
 7. [x] **Documenter**
@@ -221,7 +221,7 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 - [ ] Attente moyenne des lectures `feeds_now` sur une semaine au plus de 79,1 s (baseline de 71,876 s + 10 %).
 - [ ] Moins de 2 % des articles des flux activés sans analyse après 48 h.
 - [ ] Aucune offre payante souscrite, tokens consommés sous les quotas gratuits.
-- [ ] Kill switch **testé** en production : un flux coupé par `app:feed:analysis off` ne reçoit plus d'analyse ; clés vidées dans Dokploy et conteneur redémarré, plus aucun message `AnalyzeArticle` n'est mis en file.
+- [ ] Kill switch **testé** en production : un flux coupé par `app:feed:analysis off` ne reçoit plus d'analyse ; `ARTICLE_ANALYSIS=0` dans Dokploy et conteneur redémarré, plus aucun message `AnalyzeArticle` n'est mis en file.
 - [ ] Un flux non activé se comporte comme avant : tests existants verts, aucun article complet téléchargé sans clic d'un lecteur.
 - [ ] `AGENTS.md` aligné.
 

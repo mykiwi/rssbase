@@ -34,9 +34,11 @@ final readonly class LanguageModels
      */
     private const int MAX_OUTPUT_TOKENS = 400;
 
-    // The platforms and their keys, one pair per platform.
+    // The switch, then the platforms and their keys, one pair per platform.
     // @mago-expect lint:excessive-parameter-list
     public function __construct(
+        #[Autowire(env: 'bool:ARTICLE_ANALYSIS')]
+        private bool $enabled,
         #[Autowire(service: 'ai.platform.mistral')]
         private PlatformInterface $mistral,
         #[Autowire(service: 'ai.platform.openrouter')]
@@ -53,11 +55,13 @@ final readonly class LanguageModels
     ) {}
 
     /**
-     * Whether a platform has its key: without any, RssBase queues no analysis.
+     * Whether the analyses are on, and a platform has its key: otherwise RssBase queues no analysis. An empty key in the
+     * environment does not turn them off once the keys are in the vault: Symfony reads the vault for a variable whose
+     * value is empty. ARTICLE_ANALYSIS=0 does.
      */
     public function isConfigured(): bool
     {
-        return [] !== $this->routes();
+        return $this->enabled && [] !== $this->routes();
     }
 
     /**

@@ -221,7 +221,8 @@ Run them from the repository root, through the dev shell:
   consumes: Mistral (`ministral-8b-2512`) answers first, OpenRouter (`google/gemma-4-26b-a4b-it:free`) when Mistral refuses or does not
   answer, both free offers, a request per second at most (the limiter `language_models`), with a JSON schema whose answer
   `App\Article\Analysis\AnalysisAnswer` checks. Without `MISTRAL_API_KEY` and `OPENROUTER_API_KEY`, secrets of the vault of
-  `app/config/secrets/prod/`, nothing is queued. When the feed gives an excerpt of less than 150 words, the page of the article is fetched
+  `app/config/secrets/prod/`, nothing is queued. `ARTICLE_ANALYSIS=0` turns
+  the analyses off: an empty key does not once the keys are in the vault, as Symfony reads the vault for an empty variable. When the feed gives an excerpt of less than 150 words, the page of the article is fetched
   first and kept as its full text. When no model answers, the handler queues the article again 1, 4 and 16 minutes later, without an event
   in Sentry, and each hour on the half hour the catch-up queues again the articles of the last 48 hours that have no analysis of the current
   `AnalysisPrompt::VERSION`. The content of the articles of an analyzed feed leaves RssBase for these two services, even when the feed is
