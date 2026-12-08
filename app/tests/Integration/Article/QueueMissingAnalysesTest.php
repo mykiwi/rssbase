@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Article;
 
 use App\Article\Analysis\AnalysisPrompt;
+use App\Article\Analysis\AnalyzeArticle;
+use App\Article\Analysis\ArticleAnalyses;
 use App\Article\Analysis\QueueMissingAnalyses;
 use App\Article\Analysis\QueueMissingAnalysesHandler;
 use App\Repository\ArticleAnalysisRepository;
@@ -16,8 +18,12 @@ use App\Tests\Integration\AddsArticles;
 use App\Tests\Integration\ResetsTheReading;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
+use Symfony\Component\Messenger\Transport\TransportFactoryInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -62,6 +68,37 @@ final class QueueMissingAnalysesTest extends KernelTestCase
         static::assertCount(2, FakeLanguageModels::requests());
         \Sentry\traceMetrics()->flush();
         static::assertSame(2, FakeSentryTransport::counter('article.analysis.queued', ['origin' => 'catch_up']));
+    }
+
+    public function testTheCatchUpWaitsWhileTheQueueOfTheAnalysesHoldsMessages(): void
+    {
+        self::addArticles(self::BLOG, count: 1, from: '2026-11-25 05:00', prefix: 'Missed');
+        self::service(ArticleAnalysisRepository::class)
+            ->turnAnalysis(self::feedAddress(self::BLOG)->recordKey(), on: true);
+        $factory = self::getContainer()->get('messenger.transport_factory');
+        $serializer = self::getContainer()->get('messenger.default_serializer');
+        $queues = self::getContainer()->get('doctrine.dbal.workers_connection');
+        static::assertInstanceOf(TransportFactoryInterface::class, $factory);
+        static::assertInstanceOf(SerializerInterface::class, $serializer);
+        static::assertInstanceOf(Connection::class, $queues);
+        // The transport of production, on a queue of its own.
+        $waiting = $factory->createTransport('doctrine://workers?queue_name=analyses_waiting', [], $serializer);
+        $waiting->send(new Envelope(new AnalyzeArticle(Uuid::v7()->toRfc4122())));
+
+        try {
+            new QueueMissingAnalysesHandler(
+                self::service(ArticleAnalysisRepository::class),
+                self::service(ArticleAnalyses::class),
+                self::service(ClockInterface::class),
+                $waiting,
+            )(new QueueMissingAnalyses());
+        } finally {
+            $queues->executeStatement("DELETE FROM messenger_messages WHERE queue_name = 'analyses_waiting'");
+        }
+
+        static::assertSame([], FakeLanguageModels::requests());
+        \Sentry\traceMetrics()->flush();
+        static::assertSame(0, FakeSentryTransport::counter('article.analysis.queued'));
     }
 
     private static function analysis(Uuid $article, int $promptVersion): void
