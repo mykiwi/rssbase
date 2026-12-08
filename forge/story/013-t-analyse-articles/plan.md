@@ -21,7 +21,7 @@ Quand une lecture trouve de nouveaux articles, `ArticleRecorder::record` (`app/s
 
 Le handler prend le titre, l'adresse sans sa chaîne de requête et le texte que le flux donne (`TextToAnalyze`). Quand ce texte est un extrait trop court (moins de 150 mots pour commencer), il télécharge l'article complet comme `FetchFullArticleHandler` le fait pour un lecteur, et le garde en `full_content` avec l'état `fetched` : un lecteur qui ouvre l'article n'a pas à le redemander. Il envoie ensuite environ 6 000 caractères du texte au modèle, avec un schéma JSON, et enregistre la réponse validée dans `article_analysis` : le type du contenu, le piège à clics et un titre proposé, la question et une réponse courte, le modèle qui a répondu et la version du prompt.
 
-Le modèle passe par Symfony AI. `LanguageModels` essaie Mistral (`ministral-8b-2512`, offre gratuite Experiment), puis OpenRouter (`google/gemma-4-26b-a4b-it:free`) quand Mistral refuse, ne répond pas ou répond hors du schéma : une boucle maison, car le `FailoverPlatform` de Symfony AI envoie le même modèle à chaque plateforme et ne voit pas les erreurs HTTP, qui arrivent à la lecture du résultat. Un rate limiter (`language_models`) tient la cadence sous la limite de l'offre gratuite. Quand aucun modèle ne répond, le handler remet l'article en file 1, 4 puis 16 minutes plus tard (`DelayStamp`), sans échouer le message : un refus d'une offre gratuite ne fait pas d'événement Sentry. Une tâche horaire, sur la demi-heure, remet en file les articles des flux activés de moins de 48 h qui n'ont pas d'analyse, ou dont l'analyse vient d'une version plus ancienne du prompt, sauf quand la file des analyses attend encore des messages.
+Le modèle passe par Symfony AI. `LanguageModels` essaie Mistral (`ministral-8b-2512`, au million de tokens, seulement quand sa clé est posée), puis OpenRouter (`google/gemma-4-26b-a4b-it:free`, gratuit) quand Mistral refuse, ne répond pas ou répond hors du schéma : une boucle maison, car le `FailoverPlatform` de Symfony AI envoie le même modèle à chaque plateforme et ne voit pas les erreurs HTTP, qui arrivent à la lecture du résultat. Un rate limiter (`language_models`) tient la cadence sous la limite de l'offre gratuite. Quand aucun modèle ne répond, le handler remet l'article en file 1, 4 puis 16 minutes plus tard (`DelayStamp`), sans échouer le message : un refus d'une offre gratuite ne fait pas d'événement Sentry. Une tâche horaire, sur la demi-heure, remet en file les articles des flux activés de moins de 48 h qui n'ont pas d'analyse, ou dont l'analyse vient d'une version plus ancienne du prompt, sauf quand la file des analyses attend encore des messages.
 
 **Impact sur les clients existants** :
 
@@ -141,7 +141,7 @@ Le coffre de production (`app/config/secrets/prod/`) reçoit les clés à l'éta
 - **Modules clients impactés** : la lecture des flux (`ArticleRecorder`), l'article complet (`FetchFullArticleHandler`), l'effacement des flux oubliés (`FeedRepository::eraseForgotten`), le Scheduler (`FeedSchedule`).
 - **Migration de données** : une migration, sans backfill. La nouvelle table naît vide et la colonne vaut 0 pour tous les flux.
 - **Impacts prod / infra** :
-  - compte Mistral (offre Experiment, numéro de téléphone vérifié, entraînement désactivé dans la console) et compte OpenRouter (réglages de confidentialité qu'exigent les modèles gratuits à vérifier), clés dans le coffre de production ;
+  - compte OpenRouter (réglages de confidentialité qu'exigent les modèles gratuits à vérifier, clé à crédit nul), clé dans le coffre de production. Mistral n'a plus d'API gratuite : son Free mode répond 402 sans crédits prépayés ; sa clé ne se pose qu'avec du pay-as-you-go ;
   - PHP et FrankenPHP recompilés pour `fileinfo` : `castor nix:cache` avant le push, sinon la CI dépasse ses 15 minutes ;
   - un second processus PHP dans le conteneur de production, de l'ordre de 100 Mo ;
   - des requêtes HTTPS sortantes vers `api.mistral.ai` et `openrouter.ai`, et vers les sites des articles dont l'extrait est court.
@@ -225,7 +225,7 @@ Le coffre de production (`app/config/secrets/prod/`) reçoit les clés à l'éta
    - Commitable seule : oui.
 
 6. [ ] **Mettre en production et mesurer**
-   - Objectif : baseline de `RefreshFeeds` relevée sur 7 jours une fois `421b670` en production, avant toute activation ; comptes Mistral et OpenRouter créés, entraînement désactivé ; clés dans le coffre (`bin/console secrets:set MISTRAL_API_KEY --env=prod`, de même pour `OPENROUTER_API_KEY`) ; déploiement ; 3 à 5 flux activés par la commande ; 7 jours de mesure ; limites réelles des offres relevées et reportées dans le rate limiter.
+   - Objectif : baseline de `RefreshFeeds` relevée sur 7 jours une fois `421b670` en production, avant toute activation ; compte OpenRouter créé, clé dans le coffre (`bin/console secrets:set OPENROUTER_API_KEY --env=prod`) ; Mistral seulement avec des crédits prépayés ; déploiement ; 3 à 5 flux activés par la commande ; 7 jours de mesure ; limites réelles des offres relevées et reportées dans le rate limiter.
    - Fichiers : `app/config/secrets/prod/`, `app/config/packages/rate_limiter.yaml`.
    - Vérification : cibles de §Métriques relevées ; kill switch testé (un flux coupé ne reçoit plus d'analyse ; `ARTICLE_ANALYSIS=0` dans Dokploy et conteneur redémarré, plus rien n'est mis en file).
    - Commitable seule : non (dépend des comptes externes).
@@ -257,7 +257,7 @@ Le coffre de production (`app/config/secrets/prod/`) reçoit les clés à l'éta
 
 | Risque | Probabilité | Mitigation |
 |---|---|---|
-| Une offre gratuite change ou disparaît | moyenne | `LanguageModels` passe à l'autre fournisseur ; l'offre payante de Ministral 3 8B coûte 0,15 $ par million de tokens ; `llama-server` en dernier lien (étape 8). |
+| Une offre gratuite change ou disparaît | élevée, arrivé pour Mistral avant la mise en prod | `LanguageModels` passe à l'autre fournisseur ; l'offre payante de Ministral 3 8B coûte 0,15 $ par million de tokens ; `llama-server` en dernier lien (étape 8). |
 | OpenRouter ne respecte pas le schéma (mode JSON seulement pour Gemma 4) | moyenne | Réponse validée avant l'écriture ; une réponse invalide compte comme un échec et repasse au rattrapage. |
 | Les fournisseurs gratuits gardent les contenus envoyés ou s'en servent pour l'entraînement | moyenne | Entraînement désactivé chez Mistral, réglages de confidentialité d'OpenRouter vérifiés, seuls les flux activés partent, et leurs articles sont publics. |
 | Un flux activé, suivi seulement en privé, est révélé à un fournisseur | moyenne | Risque accepté au cadrage, à rappeler dans le pitch de la feature d'activation par les lecteurs. |
@@ -273,4 +273,4 @@ Le coffre de production (`app/config/secrets/prod/`) reçoit les clés à l'éta
 - **Machine et modèle du `llama-server`** : quelle machine du tailnet, et quel modèle. Options : (a) Ministral 3 8B, le même que chez Mistral, environ 5 Go en Q4 ; (b) Gemma 4 26B A4B, le même que chez OpenRouter, plus rapide sur CPU avec ses 4B actifs mais plus gourmand en RAM. Recommandé : (a) sur une machine d'au moins 8 Go, branché après la mesure de l'étape 6.
 - **Seuil d'extrait** : sous combien de mots le texte du flux est un extrait. Recommandé : 150 mots pour commencer, ajusté sur ce que montrent les premiers flux activés.
 - **Faux des fournisseurs en test** : Options : (a) simulation au niveau HTTP, comme la `mock_response_factory` des clients scopés ; (b) `MockPlatformFactory` de Symfony AI. Recommandé : (a), qui fait tourner les vrais bridges, le schéma et le basculement ; (b) seulement si le bundle ne permet pas d'injecter le client HTTP. → tranché : (a), option `http_client` de chaque plateforme du bundle et `FakeLanguageModels`.
-- **Limites exactes des offres gratuites** : Mistral les affiche seulement dans sa console ; OpenRouter annonce 50 requêtes par jour sans crédits et 1 000 après un achat unique de 10 $. Recommandé : relever les valeurs à l'étape 6 et régler le rate limiter dessus.
+- **Limites exactes des offres gratuites** : OpenRouter annonce 50 requêtes par jour sans crédits et 1 000 après un achat unique de 10 $. Recommandé : relever les valeurs à l'étape 6 et régler le rate limiter dessus. → Mistral tranché le 2026-12-08 : plus d'API gratuite, démarrage avec OpenRouter seul.

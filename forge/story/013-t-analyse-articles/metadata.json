@@ -35,6 +35,11 @@
       "date": "2026-12-08",
       "type": "Sync",
       "description": "10 écarts réalignés dans le plan, 3/8 critères de sortie cochés (les 5 autres attendent la production), stack et backlog mis à jour, 4 dettes ouvertes dont 1 critique."
+    },
+    {
+      "date": "2026-12-08",
+      "type": "Planification",
+      "description": "Démarrage avec OpenRouter seul : Mistral n'a plus d'API gratuite, sa clé ne se pose qu'avec des crédits prépayés."
     }
   ]
 }

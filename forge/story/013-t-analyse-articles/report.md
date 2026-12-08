@@ -6,7 +6,7 @@
 
 ## Synthèse
 
-- **Écarts** : 10, tous réalignés dans `plan.md`.
+- **Écarts** : 11, tous réalignés dans `plan.md`.
 - **Non livré** : 2 (mise en production et mesure, secours `llama-server`).
 - **Dette** : 4 items, dont 1 critique.
 
@@ -27,6 +27,7 @@ Le basculement entre fournisseurs, les réessais et le kill switch ont changé d
 | Faux des fournisseurs branchés dans `FakeAtProtoNetwork` | `FakeLanguageModels`, faux client HTTP dédié | Mago : complexité de `FakeAtProtoNetwork` | `plan.md` §Périmètre, §Questions ouvertes |
 | Rattrapage horaire sans heure fixe | Sur la demi-heure (`from: '00:30'`) | Sans heure de départ, la période part du démarrage du worker, qui redémarre chaque heure en prod | `plan.md` §Approche retenue |
 | Rattrapage par une jointure simple | `CROSS JOIN` | Avec des paramètres liés et sans statistiques, SQLite lisait toute la table `article` (74 ms sur 400 000 articles, contre 1 ms) ; l'`EXPLAIN` de l'implémentation, en valeurs littérales après `ANALYZE`, ne le montrait pas (review [PERF]) | — (détail de requête) |
+| Mistral, offre gratuite Experiment, en premier | OpenRouter gratuit seul au démarrage ; Mistral seulement avec des crédits prépayés | L'offre Experiment n'existe plus : la documentation de Mistral dit que le Free mode ne donne aucun usage de l'API (402) ; décision du 2026-12-08 | `plan.md` §Approche retenue, §Impacts transverses, étape 6, §Questions ouvertes |
 | Le texte du flux et l'adresse de l'article envoyés tels quels | `TextToAnalyze` s'arrête si l'article est effacé pendant le téléchargement ; l'adresse part sans sa chaîne de requête | Review [BUG] et [SECU] | `plan.md` §Approche retenue, §Périmètre, §Stratégie de test |
 
 ### Non implémenté
@@ -57,3 +58,4 @@ Le basculement entre fournisseurs, les réessais et le kill switch ont changé d
 - **Un `EXPLAIN` SQLite se fait avec des paramètres liés, sans `ANALYZE`** : la production n'a pas de `sqlite_stat1`, et des valeurs littérales donnent au planificateur une information que DBAL ne lui donne pas.
 - **Une variable d'environnement vide ne masque pas le coffre de Symfony** : un kill switch a besoin d'une valeur non vide, pas d'une clé vidée.
 - **Vérifier dans `vendor/` le comportement d'un composant en bêta avant de le brancher** : `FailoverPlatform` et la sortie structurée de Symfony AI ne faisaient pas ce que leur documentation laissait penser.
+- **Une offre gratuite se vérifie sur la documentation du fournisseur, pas sur les comparatifs** : l'offre Experiment de Mistral, citée par plusieurs guides de 2026, n'existait plus au moment d'ouvrir le compte.
