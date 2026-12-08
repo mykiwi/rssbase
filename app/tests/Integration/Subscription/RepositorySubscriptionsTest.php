@@ -54,6 +54,22 @@ final class RepositorySubscriptionsTest extends KernelTestCase
         self::service(Stores::class)->of(Place::Repository)->of(self::alice());
     }
 
+    public function testAPdsThatFailsWhileTheDirectoryDoesNotAnswerIsKept(): void
+    {
+        self::service(AccountPds::class)->of(self::alice());
+        FakeAtProtoNetwork::makeUnreachable('pds.fake.test');
+        FakeAtProtoNetwork::makeUnreachable('plc.directory');
+
+        try {
+            self::service(Stores::class)->of(Place::Repository)->of(self::alice());
+            static::fail('The read of an unreachable PDS succeeded.');
+        } catch (ProviderUnreachable) { // @mago-expect lint:no-empty-catch-clause
+            // The PDS and the directory do not answer.
+        }
+
+        static::assertSame(FakeAtProtoNetwork::PDS, self::service(AccountPds::class)->of(self::alice())->value);
+    }
+
     public function testARepositoryThatDidNotChangeIsNotListedAgain(): void
     {
         $store = self::service(Stores::class)->of(Place::Repository);

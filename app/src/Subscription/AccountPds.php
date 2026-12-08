@@ -31,26 +31,35 @@ final readonly class AccountPds
      */
     public function of(Did $did): Pds
     {
-        $endpoint = $this->cache->get(self::key($did), fn(): string => $this->didResolver->resolve($did)->pds->value);
-
-        return Pds::tryFrom($endpoint) ?? throw new ProviderUnreachable(\sprintf('No PDS for "%s".', $did));
+        return $this->read($did, beta: null);
     }
 
     /**
-     * Reads the DID document again, for a kept PDS that failed: the account may have moved to another one.
+     * Reads the DID document again, for a kept PDS that failed: the account may have moved to another one. The kept
+     * PDS stays when the DID document does not answer.
      *
      * @throws AccountNotFound
      * @throws ProviderUnreachable
      */
     public function refresh(Did $did): Pds
     {
-        $this->cache->delete(self::key($did));
-
-        return $this->of($did);
+        return $this->read($did, beta: \INF);
     }
 
-    private static function key(Did $did): string
+    /**
+     * @param ?float $beta \INF to read the DID document even when a PDS is kept
+     *
+     * @throws AccountNotFound
+     * @throws ProviderUnreachable
+     */
+    private function read(Did $did, ?float $beta): Pds
     {
-        return hash('sha256', $did->value);
+        $endpoint = $this->cache->get(
+            hash('sha256', $did->value),
+            fn(): string => $this->didResolver->resolve($did)->pds->value,
+            $beta,
+        );
+
+        return Pds::tryFrom($endpoint) ?? throw new ProviderUnreachable(\sprintf('No PDS for "%s".', $did));
     }
 }
