@@ -19,6 +19,8 @@
       # sentry/sentry sends its events with it.
       curl
       dom
+      # symfony/ai-platform requires it.
+      fileinfo
       filter
       iconv
       # nixpkgs builds intl against ICU 73. Drop this override once it uses the ICU passed by flake.nix or a later one.

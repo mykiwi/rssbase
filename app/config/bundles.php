@@ -19,4 +19,5 @@ return [
     Sentry\SentryBundle\SentryBundle::class => ['all' => true],
     Zenstruck\Messenger\Monitor\ZenstruckMessengerMonitorBundle::class => ['all' => true],
     IgorPhp\IgorBundle\IgorPhpBundle::class => ['dev' => true],
+    Symfony\AI\AiBundle\AiBundle::class => ['all' => true],
 ];

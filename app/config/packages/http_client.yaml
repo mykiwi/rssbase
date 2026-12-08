@@ -14,6 +14,12 @@ http_client:
             scope: '^https?://'
             headers:
                 User-Agent: '%app.name%'
+        # The APIs of the language models (config/packages/ai.yaml), whose addresses the configuration gives. An
+        # answer takes a few seconds: a provider that hangs must not hold the worker of the analyses.
+        language_model.http_client:
+            scope: '^https://'
+            timeout: 30
+            max_duration: 60
 
 when@test:
     http_client:
@@ -25,4 +31,8 @@ when@test:
             feed.http_client:
                 scope: '^https?://'
                 # And for every site.
+                mock_response_factory: App\Tests\Fake\FakeAtProtoNetwork
+            language_model.http_client:
+                scope: '^https://'
+                # And for the APIs of the language models.
                 mock_response_factory: App\Tests\Fake\FakeAtProtoNetwork

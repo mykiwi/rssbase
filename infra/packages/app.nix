@@ -59,7 +59,7 @@ let
       "/composer.json"
       "/composer.lock"
     ];
-    vendorHash = "sha256-zU887oYcq7dlfe4nPtX1Vv6iP2aUKu4Fhy2qHYuDhI0=";
+    vendorHash = "sha256-mOGCQpqYdxVaqHb6oa4z6zxzRRYqXbr2OU4zWDptIM4=";
   };
 
   # With the plugins of Composer: the one of symfony/runtime writes vendor/autoload_runtime.php,

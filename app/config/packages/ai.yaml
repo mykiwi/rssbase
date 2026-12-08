@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schema.json
+# The language models that analyze the articles of the feeds whose analysis is on (App\Article\Analysis\): Mistral
+# first, OpenRouter when Mistral does not answer. A platform without its key is never called, and without any key
+# RssBase queues no analysis. The keys are secrets of the vault of config/secrets/prod.
+ai:
+    platform:
+        mistral:
+            api_key: '%env(MISTRAL_API_KEY)%'
+            http_client: language_model.http_client
+        openrouter:
+            api_key: '%env(OPENROUTER_API_KEY)%'
+            http_client: language_model.http_client
