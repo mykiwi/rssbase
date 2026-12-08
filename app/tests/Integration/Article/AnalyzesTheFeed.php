@@ -20,7 +20,10 @@ trait AnalyzesTheFeed
 {
     use RefreshesTheFeed;
 
-    private const string ARTICLE = 'https://blog.fake.test/deal';
+    /**
+     * Its query holds a token, as the links of some private feeds do.
+     */
+    private const string ARTICLE = 'https://blog.fake.test/deal?from=rss&token=s3cr3t';
 
     private static function publishOneArticle(string $title, string $description): void
     {

@@ -76,7 +76,8 @@ final class AnalysisPrompt
     {
         $article = "Title: {$title}\n";
         if (null !== $url) {
-            $article .= "Address: {$url}\n";
+            // Without its query: the link of an article of a private feed may hold a token, and the path says enough.
+            $article .= 'Address: ' . substr($url, offset: 0, length: strcspn($url, characters: '?#')) . "\n";
         }
 
         $article .= "\nText:\n" . mb_substr($text, start: 0, length: self::TEXT_LENGTH);

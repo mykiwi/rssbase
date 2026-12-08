@@ -50,10 +50,10 @@ final class AnalyzeArticleTest extends KernelTestCase
         [$request] = FakeLanguageModels::requests();
         static::assertSame(LanguageModels::MISTRAL_MODEL, $request->string('model'));
         static::assertSame(AnalysisPrompt::responseFormat(), $request->object('response_format')?->all());
-        static::assertStringContainsString(
-            'Title: Is this the deal of the year?',
-            (string) json_encode($request->all()),
-        );
+        $prompt = (string) json_encode($request->all(), \JSON_UNESCAPED_SLASHES);
+        static::assertStringContainsString('Title: Is this the deal of the year?', $prompt);
+        static::assertStringContainsString('Address: https://blog.fake.test/deal\\n', $prompt);
+        static::assertStringNotContainsString('s3cr3t', $prompt);
 
         \Sentry\traceMetrics()->flush();
         static::assertSame(1, FakeSentryTransport::counter('article.analysis.queued', ['origin' => 'arrival']));
