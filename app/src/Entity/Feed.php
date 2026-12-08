@@ -142,6 +142,13 @@ class Feed
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $entryCount = null;
 
+    /**
+     * Whether a language model analyzes the new articles of the feed (App\Article\Analysis\). Off by default. Written in
+     * SQL only (ArticleAnalysisRepository::turnAnalysis).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $analysisEnabled = false;
+
     public function __construct(string $recordKey, string $url, \DateTimeImmutable $nextFetchAt)
     {
         $this->recordKey = $recordKey;
@@ -167,6 +174,11 @@ class Feed
     public function wasPrivate(): bool
     {
         return $this->wasPrivate;
+    }
+
+    public function isAnalysisEnabled(): bool
+    {
+        return $this->analysisEnabled;
     }
 
     public function wasReadRecently(\DateTimeImmutable $now): bool

@@ -87,13 +87,22 @@ final class ForgottenFeedsTest extends KernelTestCase
         static::assertSame([self::BLOG], self::feeds());
     }
 
-    public function testTheReadStateOfAnErasedFeedLeavesWithItAndTheOtherStays(): void
+    public function testTheReadStateAndTheAnalysesOfAnErasedFeedLeaveWithItAndTheOthersStay(): void
     {
         $letters = self::addArticles(self::LETTERS, count: 2, from: '2026-11-20 10:00');
         $blog = self::addArticles(self::BLOG, count: 2, from: '2026-11-20 10:00');
+        $connection = self::service(Connection::class);
         foreach ([$letters, $blog] as [$unread, $read]) {
             self::state('unread_article', $unread);
             self::state('read_article', $read);
+            $connection->executeStatement(
+                "INSERT INTO article_analysis (article_id, feed_id, kind, clickbait, question, model, prompt_version,
+                    analyzed_at)
+                SELECT article_id, feed_id, 'editorial', 0, 0, 'ministral-8b-2512', 1, CURRENT_TIMESTAMP
+                FROM article WHERE article_id = :article",
+                ['article' => $unread->toBinary()],
+                ['article' => ParameterType::BINARY],
+            );
         }
 
         self::follow(FakeAtProtoNetwork::ALICE_DID, self::LETTERS, Place::Space);
@@ -101,8 +110,11 @@ final class ForgottenFeedsTest extends KernelTestCase
 
         self::service(ForgottenFeeds::class)->erase();
 
-        $connection = self::service(Connection::class);
-        foreach (['unread_article' => $blog[0], 'read_article' => $blog[1]] as $table => $kept) {
+        foreach ([
+            'unread_article' => $blog[0],
+            'read_article' => $blog[1],
+            'article_analysis' => $blog[0],
+        ] as $table => $kept) {
             static::assertSame([$kept->toBinary()], $connection->fetchFirstColumn("SELECT article_id FROM {$table}"));
         }
     }

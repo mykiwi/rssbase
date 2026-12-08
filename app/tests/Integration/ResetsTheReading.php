@@ -10,9 +10,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * The feeds, their articles and their statistics, the read state, the index of the accounts, the private
- * subscriptions that RssBase keeps and the imports start empty: each suite has its own database and directory of
- * contents (castor qa runs them at the same time).
+ * The feeds, their articles, their analyses and their statistics, the read state, the index of the accounts, the
+ * private subscriptions that RssBase keeps and the imports start empty: each suite has its own database and directory
+ * of contents (castor qa runs them at the same time).
  *
  * @require-extends KernelTestCase
  */
@@ -26,6 +26,7 @@ trait ResetsTheReading
         foreach ([
             'unread_article',
             'read_article',
+            'article_analysis',
             'feed_day',
             'feed_section',
             'feed_reading_day',
