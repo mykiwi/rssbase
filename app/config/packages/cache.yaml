@@ -14,6 +14,11 @@ cache:
         cache.space_support:
             adapter: cache.app
             default_lifetime: 3600
+        # App\AtProto\CachedDnsHttpClient: the address of each host that the clients reach, shared by every worker.
+        # Five minutes, the shortest lifetime that most DNS records ask for.
+        cache.host_addresses:
+            adapter: cache.app
+            default_lifetime: 300
         # App\Feed\Icon\SiteIcons: shared by the worker, which finds the icons, and the pages, which show them.
         cache.site_icons:
             adapter: cache.app

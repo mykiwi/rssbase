@@ -48,6 +48,10 @@ services:
         arguments: ['@atproto.public_network_client']
 
     atproto.public_network_client:
+        class: App\AtProto\CachedDnsHttpClient
+        arguments: ['@atproto.no_private_network_client']
+
+    atproto.no_private_network_client:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
         arguments: ['@atproto.http_client']
 
@@ -61,6 +65,10 @@ services:
             $name: feed
 
     feed.public_network_client:
+        class: App\AtProto\CachedDnsHttpClient
+        arguments: ['@feed.no_private_network_client']
+
+    feed.no_private_network_client:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
         arguments: ['@feed.http_client']
 
@@ -105,8 +113,8 @@ when@test:
         App\Tests\Fake\:
             resource: '../tests/Fake/'
 
-        # NoPrivateNetworkHttpClient resolves each host through DNS before sending anything: the tests
-        # call the fake network directly.
+        # CachedDnsHttpClient and NoPrivateNetworkHttpClient resolve each host through DNS before sending
+        # anything: the tests call the fake network directly.
         atproto.public_network_client: '@atproto.http_client'
         feed.public_network_client: '@feed.http_client'
         App\AtProto\Identity\DnsTxtRecords: '@App\Tests\Fake\FakeAtProtoNetwork'
