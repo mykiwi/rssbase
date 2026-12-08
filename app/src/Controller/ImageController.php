@@ -10,6 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionUtils;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -117,6 +118,10 @@ final class ImageController extends AbstractController
      * signed out meanwhile, and the token would sign them in again. Symfony skips that step the same way in
      * Security::persistTokenInTargetFirewall(). A session that changed its id in this request, as a refresh of the
      * tokens does, stays open: only an open session sends its new id to the browser.
+     *
+     * PHP adds a cookie of its own to the answer, with the id that the request gave, and AbstractSessionListener removes
+     * it only from a session still open. Left there, it would give the browser back the id that a refresh of the tokens
+     * in another request of the page has just replaced: that id is refused 5 minutes later.
      */
     private static function releaseSession(Request $request): void
     {
@@ -126,6 +131,7 @@ final class ImageController extends AbstractController
         }
 
         $session->save();
+        SessionUtils::popSessionCookie($session->getName(), $session->getId());
         $request->attributes->remove('_security_firewall_run');
     }
 
