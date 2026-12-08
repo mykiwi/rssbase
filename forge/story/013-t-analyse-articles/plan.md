@@ -143,7 +143,7 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 | Métrique | Baseline | Cible | Méthode de mesure |
 |---|---|---|---|
 | Part des articles des flux activés analysés dans l'heure qui suit leur arrivée | n/a (aucune analyse) | **≥ 95 %** sur 7 jours | Compteurs Sentry `article.analysis.queued` et `article.analysis` (`result: analyzed`), distribution `article.analysis.delay` (de l'arrivée à l'analyse), tous avec `origin: arrival` pour laisser de côté le rattrapage, lus dans Rustrak |
-| Attente moyenne des lectures `feeds_now` (`RefreshFeed`) | **71,876 s** sur la semaine au 2026-12-08 (33 268 messages, traitement moyen 264 ms), commit `1ea0437` | **≤ 79,1 s** (+10 %) | `/admin/messenger/monitor/statistics?period=in-last-week`, valeur exacte dans l'infobulle de « Average Wait Time » |
+| Attente moyenne des lectures `feeds_now` (`RefreshFeeds`) | **à remesurer** : 71,876 s pour `RefreshFeed` sur la semaine au 2026-12-08 (33 268 messages, commit `1ea0437`), mais `421b670` a remplacé ces messages par des lots de 50 flux, dont l'attente ne se compare pas ; nouvelle baseline sur 7 jours une fois `421b670` en production, avant d'activer un flux | **≤ baseline + 10 %** | `/admin/messenger/monitor/statistics?period=in-last-week`, ligne `RefreshFeeds`, valeur exacte dans l'infobulle de « Average Wait Time » |
 | Part des articles des flux activés sans analyse après 48 h | n/a | **< 2 %** | Requête sur `article` et `article_analysis`, limitée aux flux activés |
 | Coût des fournisseurs | n/a | **0 €** | Aucune offre payante souscrite ; tokens par jour (compteur `article.analysis.tokens`, par fournisseur) sous les quotas gratuits |
 
@@ -197,7 +197,7 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
    - Commitable seule : oui.
 
 6. [ ] **Mettre en production et mesurer**
-   - Objectif : comptes Mistral et OpenRouter créés, entraînement désactivé ; clés dans le coffre (`bin/console secrets:set MISTRAL_API_KEY --env=prod`, de même pour `OPENROUTER_API_KEY`) ; déploiement ; 3 à 5 flux activés par la commande ; 7 jours de mesure ; limites réelles des offres relevées et reportées dans le rate limiter.
+   - Objectif : baseline de `RefreshFeeds` relevée sur 7 jours une fois `421b670` en production, avant toute activation ; comptes Mistral et OpenRouter créés, entraînement désactivé ; clés dans le coffre (`bin/console secrets:set MISTRAL_API_KEY --env=prod`, de même pour `OPENROUTER_API_KEY`) ; déploiement ; 3 à 5 flux activés par la commande ; 7 jours de mesure ; limites réelles des offres relevées et reportées dans le rate limiter.
    - Fichiers : `app/config/secrets/prod/`, `app/config/packages/rate_limiter.yaml`.
    - Vérification : cibles de §Métriques relevées ; kill switch testé (un flux coupé ne reçoit plus d'analyse ; `ARTICLE_ANALYSIS=0` dans Dokploy et conteneur redémarré, plus rien n'est mis en file).
    - Commitable seule : non (dépend des comptes externes).
@@ -218,7 +218,7 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 
 - [ ] `castor qa` vert : Mago, symfony-lsp, lint, audit Igor, traductions, suites `default` et `e2e`.
 - [ ] Au moins 95 % des articles des flux activés analysés dans l'heure, sur 7 jours de production.
-- [ ] Attente moyenne des lectures `feeds_now` sur une semaine au plus de 79,1 s (baseline de 71,876 s + 10 %).
+- [ ] Attente moyenne des lectures `feeds_now` (`RefreshFeeds`) sur une semaine au plus 10 % au-dessus de la baseline remesurée après `421b670`.
 - [ ] Moins de 2 % des articles des flux activés sans analyse après 48 h.
 - [ ] Aucune offre payante souscrite, tokens consommés sous les quotas gratuits.
 - [ ] Kill switch **testé** en production : un flux coupé par `app:feed:analysis off` ne reçoit plus d'analyse ; `ARTICLE_ANALYSIS=0` dans Dokploy et conteneur redémarré, plus aucun message `AnalyzeArticle` n'est mis en file.
