@@ -54,7 +54,7 @@ class ArticleAnalysis
     private ?string $shortAnswer;
 
     /**
-     * The model that answered, as its platform names it: a failover may have asked another one than the first.
+     * The model that answered, as its platform names it.
      */
     #[ORM\Column(length: 128)]
     private string $model;

@@ -17,17 +17,11 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
 
 /**
- * The language models that analyze the articles, in the order RssBase asks them: Mistral, then OpenRouter when Mistral
- * refuses or does not answer (config/packages/ai.yaml). A platform without its key is never asked. The free offers
- * limit the requests per second: the limiter "language_models" spaces them, per platform.
- *
- * Not the FailoverPlatform of Symfony AI: it asks each platform for the same model, and it misses the errors of an API,
- * which come when the result is read.
+ * The language model that analyzes the articles: a free model of OpenRouter (config/packages/ai.yaml). The free offer
+ * limits the requests per second: the limiter "language_models" spaces them.
  */
 final readonly class LanguageModels
 {
-    public const string MISTRAL_MODEL = 'ministral-8b-2512';
-
     public const string OPENROUTER_MODEL = 'google/gemma-4-26b-a4b-it:free';
 
     /**
@@ -35,18 +29,13 @@ final readonly class LanguageModels
      */
     private const int MAX_OUTPUT_TOKENS = 400;
 
-    // The switch, then the platforms and their keys, one pair per platform.
-    // @mago-expect lint:excessive-parameter-list
+    private const string PLATFORM = 'openrouter';
+
     public function __construct(
         #[Autowire(env: 'bool:ARTICLE_ANALYSIS')]
         private bool $enabled,
-        #[Autowire(service: 'ai.platform.mistral')]
-        private PlatformInterface $mistral,
         #[Autowire(service: 'ai.platform.openrouter')]
         private PlatformInterface $openRouter,
-        #[Autowire(env: 'MISTRAL_API_KEY')]
-        #[\SensitiveParameter]
-        private string $mistralKey,
         #[Autowire(env: 'OPENROUTER_API_KEY')]
         #[\SensitiveParameter]
         private string $openRouterKey,
@@ -56,63 +45,46 @@ final readonly class LanguageModels
     ) {}
 
     /**
-     * Whether the analyses are on, and a platform has its key: otherwise RssBase queues no analysis. An empty key in the
-     * environment does not turn them off once the keys are in the vault: Symfony reads the vault for a variable whose
+     * Whether the analyses are on, and the platform has its key: otherwise RssBase queues no analysis. An empty key in
+     * the environment does not turn them off once the key is in the vault: Symfony reads the vault for a variable whose
      * value is empty. ARTICLE_ANALYSIS=0 does.
      */
     public function isConfigured(): bool
     {
-        return $this->enabled && [] !== $this->routes();
+        return $this->enabled && '' !== $this->openRouterKey;
     }
 
     /**
-     * @return ?Answered null when no model gave an answer in the form asked for
+     * @return ?Answered null when the model gave no answer in the form asked for
      */
     public function analyze(MessageBag $messages): ?Answered
     {
-        foreach ($this->routes() as [$name, $platform, $model]) {
-            $this->limiter->create($name)->reserve()->wait();
+        $this->limiter->create(self::PLATFORM)->reserve()->wait();
 
-            try {
-                $result = $platform->invoke($model, $messages, [
-                    'response_format' => AnalysisPrompt::responseFormat(),
-                    PlatformOptions::MAX_OUTPUT_TOKENS => self::MAX_OUTPUT_TOKENS,
-                    'temperature' => 0.2,
-                ]);
-                $answer = AnalysisAnswer::fromArray(self::decoded($result));
-            } catch (PlatformException|HttpClientException|InvalidAnswer $exception) {
-                // The class of the error only: the message of an API may repeat the article.
-                $this->logger->warning('A language model did not analyze an article.', [
-                    'platform' => $name,
-                    'model' => $model,
-                    'error' => $exception::class,
-                ]);
+        try {
+            $result = $this->openRouter->invoke(self::OPENROUTER_MODEL, $messages, [
+                'response_format' => AnalysisPrompt::responseFormat(),
+                PlatformOptions::MAX_OUTPUT_TOKENS => self::MAX_OUTPUT_TOKENS,
+                'temperature' => 0.2,
+            ]);
+            $answer = AnalysisAnswer::fromArray(self::decoded($result));
+        } catch (PlatformException|HttpClientException|InvalidAnswer $exception) {
+            // The class of the error only: the message of an API may repeat the article.
+            $this->logger->warning('A language model did not analyze an article.', [
+                'platform' => self::PLATFORM,
+                'model' => self::OPENROUTER_MODEL,
+                'error' => $exception::class,
+            ]);
 
-                continue;
-            }
-
-            return new Answered($answer, $name, $model, self::tokens($result->getMetadata()->get('token_usage')));
+            return null;
         }
 
-        return null;
-    }
-
-    /**
-     * @return list<array{string, PlatformInterface, non-empty-string}> the name, the platform and the model of each
-     *                                                                 platform that has its key, in order
-     */
-    private function routes(): array
-    {
-        $routes = [];
-        if ('' !== $this->mistralKey) {
-            $routes[] = ['mistral', $this->mistral, self::MISTRAL_MODEL];
-        }
-
-        if ('' !== $this->openRouterKey) {
-            $routes[] = ['openrouter', $this->openRouter, self::OPENROUTER_MODEL];
-        }
-
-        return $routes;
+        return new Answered(
+            $answer,
+            self::PLATFORM,
+            self::OPENROUTER_MODEL,
+            self::tokens($result->getMetadata()->get('token_usage')),
+        );
     }
 
     /**

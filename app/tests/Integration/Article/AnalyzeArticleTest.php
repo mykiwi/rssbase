@@ -25,7 +25,7 @@ final class AnalyzeArticleTest extends KernelTestCase
     public function testANewArticleOfAFeedWhoseAnalysisIsOnIsAnalyzedOnceForAllItsReaders(): void
     {
         self::publishOneArticle('Is this the deal of the year?', self::words(200));
-        FakeLanguageModels::answer(LanguageModels::MISTRAL_MODEL, [
+        FakeLanguageModels::answer(LanguageModels::OPENROUTER_MODEL, [
             'kind' => 'promotion',
             'clickbait' => true,
             'suggested_title' => 'A robot vacuum at 199 euros',
@@ -43,12 +43,12 @@ final class AnalyzeArticleTest extends KernelTestCase
         static::assertSame('A robot vacuum at 199 euros', $analysis['suggested_title']);
         static::assertSame(1, $analysis['question']);
         static::assertSame('Yes, for a week.', $analysis['short_answer']);
-        static::assertSame(LanguageModels::MISTRAL_MODEL, $analysis['model']);
+        static::assertSame(LanguageModels::OPENROUTER_MODEL, $analysis['model']);
         static::assertSame(AnalysisPrompt::VERSION, $analysis['prompt_version']);
         static::assertSame('2026-11-25 12:00:00', $analysis['analyzed_at']);
 
         [$request] = FakeLanguageModels::requests();
-        static::assertSame(LanguageModels::MISTRAL_MODEL, $request->string('model'));
+        static::assertSame(LanguageModels::OPENROUTER_MODEL, $request->string('model'));
         static::assertSame(AnalysisPrompt::responseFormat(), $request->object('response_format')?->all());
         $prompt = (string) json_encode($request->all(), \JSON_UNESCAPED_SLASHES);
         static::assertStringContainsString('Title: Is this the deal of the year?', $prompt);
@@ -61,7 +61,7 @@ final class AnalyzeArticleTest extends KernelTestCase
             'result' => 'analyzed',
             'origin' => 'arrival',
         ]));
-        static::assertSame(960, FakeSentryTransport::counter('article.analysis.tokens', ['platform' => 'mistral']));
+        static::assertSame(960, FakeSentryTransport::counter('article.analysis.tokens', ['platform' => 'openrouter']));
 
         // The same version of the prompt has nothing more to say.
         self::service(AnalyzeArticleHandler::class)(new AnalyzeArticle(self::articleId()->toRfc4122()));

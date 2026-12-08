@@ -8,7 +8,7 @@ use App\AtProto\JsonObject;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * The chat completions of Mistral and OpenRouter, as the analyses of the articles call them (App\Article\Analysis\):
+ * The chat completions of OpenRouter, as the analyses of the articles call them (App\Article\Analysis\):
  * the client of the language models answers through it in the tests. A test gives the answer of a model; a model
  * without one answers that the article is editorial, with nothing to add. FakeOutages makes an API refuse or not
  * answer, as for any host.

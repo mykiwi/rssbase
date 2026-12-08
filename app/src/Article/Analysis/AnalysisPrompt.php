@@ -39,7 +39,7 @@ final class AnalysisPrompt
         TEXT;
 
     /**
-     * The JSON schema of the answer, as the chat completions of Mistral and OpenRouter take it.
+     * The JSON schema of the answer, as the chat completions of OpenRouter take it.
      *
      * @return array<string, mixed>
      */

@@ -274,7 +274,7 @@ edit.error.category_too_long: A category has {max} characters at most.
 edit.error.too_many_categories: A subscription has {max} categories at most.
 edit.analysis.title: Analysis of the articles
 edit.analysis.admin: Admin
-edit.analysis.on: 'Analysis on: a language model reads each new article of this feed (Mistral, then OpenRouter), for all its readers.'
+edit.analysis.on: 'Analysis on: a language model reads each new article of this feed (through OpenRouter), for all its readers.'
 edit.analysis.off: 'Analysis off: the new articles of this feed go to no language model.'
 edit.analysis.unconfigured: 'No model is configured on this server: nothing goes while a key is missing or ARTICLE_ANALYSIS is 0.'
 edit.analysis.turn_on: Analyze this feed

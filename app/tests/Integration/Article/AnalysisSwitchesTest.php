@@ -38,7 +38,7 @@ final class AnalysisSwitchesTest extends KernelTestCase
     public static function switchedOff(): iterable
     {
         yield 'the switch at 0' => [['ARTICLE_ANALYSIS' => '0']];
-        yield 'no key' => [['MISTRAL_API_KEY' => '', 'OPENROUTER_API_KEY' => '']];
+        yield 'no key' => [['OPENROUTER_API_KEY' => '']];
     }
 
     /**
