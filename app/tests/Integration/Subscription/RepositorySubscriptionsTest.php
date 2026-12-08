@@ -54,6 +54,54 @@ final class RepositorySubscriptionsTest extends KernelTestCase
         self::service(Stores::class)->of(Place::Repository)->of(self::alice());
     }
 
+    public function testARepositoryThatDidNotChangeIsNotListedAgain(): void
+    {
+        $store = self::service(Stores::class)->of(Place::Repository);
+        $store->of(self::alice());
+        $listings = self::listings();
+
+        $subscriptions = $store->of(self::alice());
+
+        static::assertCount(1, $subscriptions);
+        static::assertSame($listings, self::listings());
+    }
+
+    public function testASubscriptionWrittenElsewhereShowsAtTheNextRead(): void
+    {
+        $store = self::service(Stores::class)->of(Place::Repository);
+        $store->of(self::alice());
+
+        FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, 'news.fake.test', [
+            'feedUrl' => 'https://news.fake.test/feed.xml',
+            'createdAt' => '2026-11-25T10:00:00.000Z',
+        ]);
+
+        static::assertCount(2, $store->of(self::alice()));
+    }
+
+    public function testAPdsThatGivesNoRevisionIsListedAtEachRead(): void
+    {
+        FakeAtProtoNetwork::publish(
+            FakeAtProtoNetwork::PDS . '/xrpc/com.atproto.sync.getLatestCommit?did=' . FakeAtProtoNetwork::ALICE_DID,
+            ['error' => 'MethodNotImplemented'],
+            status: 501,
+        );
+        $store = self::service(Stores::class)->of(Place::Repository);
+        $store->of(self::alice());
+        $listings = self::listings();
+
+        static::assertCount(1, $store->of(self::alice()));
+        static::assertSame($listings + 1, self::listings());
+    }
+
+    private static function listings(): int
+    {
+        return \count(array_filter(FakeAtProtoNetwork::requests(), static fn(string $request): bool => str_contains(
+            $request,
+            '/xrpc/com.atproto.repo.listRecords',
+        )));
+    }
+
     private static function alice(): Did
     {
         return Did::fromString(FakeAtProtoNetwork::ALICE_DID);

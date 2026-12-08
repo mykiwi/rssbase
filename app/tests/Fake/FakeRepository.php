@@ -8,14 +8,16 @@ use App\AtProto\JsonObject;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * The repositories of the fake PDS: listRecords and getRecord for anyone, applyWrites for the holder of an access
- * token, with a DPoP proof bound to it and the nonce of the PDS. A batch of writes applies in full or not at all,
+ * The repositories of the fake PDS: listRecords, getRecord and getLatestCommit for anyone, applyWrites for the holder
+ * of an access token, with a DPoP proof bound to it and the nonce of the PDS. A batch of writes applies in full or not at all,
  * and a creation on an existing key fails it, as in the reference PDS. Its state is static, like the rest of the
  * fake network.
  */
 final class FakeRepository
 {
     private const string XRPC = FakeAtProtoNetwork::PDS . '/xrpc/com.atproto.repo.';
+
+    private const string LATEST_COMMIT = FakeAtProtoNetwork::PDS . '/xrpc/com.atproto.sync.getLatestCommit';
 
     /** @var array<string, array<string, array<string, array<array-key, mixed>>>> the records by DID, collection and key */
     private static array $records = [];
@@ -85,7 +87,7 @@ final class FakeRepository
 
     public static function handles(string $url): bool
     {
-        return str_starts_with($url, self::XRPC);
+        return str_starts_with($url, self::XRPC) || str_starts_with($url, self::LATEST_COMMIT);
     }
 
     /**
@@ -103,6 +105,7 @@ final class FakeRepository
             'GET /xrpc/com.atproto.repo.listRecords' => self::json(...$reads->list($query)),
             'GET /xrpc/com.atproto.repo.getRecord' => self::json(...$reads->get($query)),
             'POST /xrpc/com.atproto.repo.applyWrites' => self::apply($url, $options),
+            'GET /xrpc/com.atproto.sync.getLatestCommit' => self::json(...$reads->latestCommit($query)),
             default => self::json(501, ['error' => 'MethodNotImplemented']),
         };
     }

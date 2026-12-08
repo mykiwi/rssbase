@@ -5,6 +5,11 @@ cache:
         cache.account_pds:
             adapter: cache.app
             default_lifetime: 86400
+        # App\Subscription\Store\RepositorySubscriptions: the public subscriptions of an account, with the revision of
+        # its repository. One item by account, replaced when the revision changes.
+        cache.repository_subscriptions:
+            adapter: cache.app
+            default_lifetime: 86400
         # App\AtProto\Space\SpaceProbe: whether the PDS of an account serves spaces, which changes with its software.
         cache.space_support:
             adapter: cache.app
@@ -24,4 +29,6 @@ when@test:
             cache.account_pds:
                 adapter: cache.adapter.array
             cache.space_support:
+                adapter: cache.adapter.array
+            cache.repository_subscriptions:
                 adapter: cache.adapter.array

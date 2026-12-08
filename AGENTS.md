@@ -154,7 +154,8 @@ Run them from the repository root, through the dev shell:
   reading that a reader waits for passes before the hourly ones. The articles are public content of the sites, shared by their readers, never user data: their rows live in the `article`
   table, their contents in one SQLite file per feed in `ARTICLES_DIR` (`App\Article\ArticleBodies`). `account_feed` is an index of the
   subscriptions of each account, rebuilt from its PDS and its library at each opening of "Articles", of a feed, of "History" or of "Subscriptions": the lists join it, so an
-  account sees only the articles of its feeds.
+  account sees only the articles of its feeds. The public subscriptions stay in a cache with the revision of the repository
+  (`App\Subscription\Store\RepositorySubscriptions`): while the revision stays, the PDS does not list them again.
 - The content of an article reaches a page only through `App\Article\ArticleContent`, which cleans it, and its images only through the signed
   relay `/images`: the browser of a reader contacts no site but RssBase, YouTube and Vimeo.
 - Subscriptions are public by default and can be switched to private per feed. Favorites are private, stored in spaces. A private

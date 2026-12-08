@@ -63,6 +63,22 @@ final readonly class RepoClient
     }
 
     /**
+     * The revision of the last commit of the repository, which changes with each write: null when the PDS does not
+     * give it.
+     *
+     * @see https://docs.bsky.app/docs/api/com-atproto-sync-get-latest-commit
+     *
+     * @throws ProviderUnreachable
+     */
+    public function revision(Pds $pds, Did $did): ?string
+    {
+        [$status, $answer] = $this->get($pds->url('/xrpc/com.atproto.sync.getLatestCommit'), ['did' => $did->value]);
+        $revision = $answer->string('rev');
+
+        return 200 === $status && null !== $revision && '' !== $revision ? $revision : null;
+    }
+
+    /**
      * @throws ProviderUnreachable
      */
     public function hasRecords(Pds $pds, Did $did, string $collection): bool

@@ -7,7 +7,7 @@ namespace App\Tests\Fake;
 use App\AtProto\JsonObject;
 
 /**
- * listRecords and getRecord in the fake PDS, which anyone may call: the records are public.
+ * listRecords, getRecord and getLatestCommit in the fake PDS, which anyone may call: the records are public.
  */
 final readonly class FakeRepositoryReads
 {
@@ -66,6 +66,18 @@ final readonly class FakeRepositoryReads
                 ? [400, ['error' => 'RecordNotFound', 'message' => 'Could not locate record']]
                 : [200, self::answer($repo, $collection, $key, $value)]
         );
+    }
+
+    /**
+     * The revision changes with the records of the repository, as each commit of a PDS gives a new one.
+     *
+     * @return array{int, array<string, mixed>} the status and the body of the answer
+     */
+    public function latestCommit(JsonObject $query): array
+    {
+        $repo = $this->records[FakeField::text($query, name: 'did')] ?? [];
+
+        return [200, ['cid' => 'bafyfakecommit', 'rev' => hash('xxh128', serialize($repo))]];
     }
 
     /**
