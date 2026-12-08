@@ -17,6 +17,23 @@
 {%
     set meta_link = 'inline-flex min-w-0 items-center underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11'
 %}
+{#
+    The lines write the markup of ui:Item, ui:Button and ui:Badge, with the classes that these components give them
+    once tailwind_merge has merged them: a component for each part made 8 renders by line, half a second for 650 feeds.
+#}
+{%
+    set line = {
+        item: 'group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-border gap-2.5 px-3 py-2.5 border-dotted',
+        failing_item: 'group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted gap-2.5 px-3 py-2.5 border-dotted border-destructive/60 bg-destructive/5',
+        content: 'flex flex-1 flex-col group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none min-w-0 basis-full gap-0.5 sm:basis-0',
+        title: 'items-center gap-2 font-medium underline-offset-4 line-clamp-none w-full min-w-0 text-base',
+        description: 'text-start font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary',
+        actions: 'flex items-center flex-wrap gap-1',
+        button: "group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3.5 text-muted-foreground",
+        destructive_button: "group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3.5 text-destructive hover:bg-destructive/10 hover:text-destructive",
+        badge: 'group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3! border-border [a]:hover:bg-muted [a]:hover:text-muted-foreground text-muted-foreground',
+    }
+%}
 
 <div {{ attributes.defaults(listener).defaults({class: 'mt-8'}) }} data-test="feeds">
     {# Always there, so that a screen reader reads the message that comes in it. #}
@@ -100,17 +117,18 @@
         <twig:ui:Item:Group aria-label="{{ 'subscriptions.list.label'|trans }}" data-test="feed-list">
             {% for subscription in shown %}
                 {% set failure = failing[subscription.key] ?? null %}
-                <twig:ui:Item
-                    variant="outline"
-                    size="sm"
+                <div
+                    data-slot="item"
+                    data-variant="outline"
+                    data-size="sm"
+                    class="{{ failure ? line.failing_item : line.item }}"
                     role="listitem"
-                    class="border-dotted {{ failure ? 'border-destructive/60 bg-destructive/5' }}"
                     data-test="feed"
                     data-feed="{{ subscription.feed.value }}"
                     id="feed-{{ subscription.key }}"
                 >
-                    <twig:ui:Item:Content class="min-w-0 basis-full gap-0.5 sm:basis-0">
-                        <twig:ui:Item:Title class="line-clamp-none w-full min-w-0 text-base">
+                    <div data-slot="item-content" class="{{ line.content }}">
+                        <div data-slot="item-title" class="{{ line.title }}">
                             <a href="{{ path('feeds_show', {key: subscription.key}) }}" class="inline-flex max-w-full min-w-0 items-center underline-offset-4 hover:text-primary hover:underline pointer-coarse:min-h-11" data-test="feed-title"><span class="truncate">{{ subscription.displayTitle }}</span></a>
                             {%- set unread = unread_counts[subscription.key] ?? 0 %}
                             {% if unread > 0 %}
@@ -119,8 +137,8 @@
                                     <span class="sr-only">{{ unread >= constant('App\\Twig\\Components\\UnreadCount::CAP') ? 'nav.unread_many'|trans : 'nav.unread'|trans({count: unread}) }}</span>
                                 </span>
                             {% endif %}
-                        </twig:ui:Item:Title>
-                        <twig:ui:Item:Description class="meta-line line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary">
+                        </div>
+                        <p data-slot="item-description" class="{{ line.description }}">
                             <span class="inline-flex max-w-full min-w-0"><a href="{{ subscription.link }}" target="_blank" rel="noopener noreferrer" class="{{ meta_link }} max-w-full" data-test="feed-link"><span class="truncate">{{ subscription.link|replace({'https://': '', 'http://': ''})|trim('/', 'right') }}</span></a></span>
                             {% if subscription.categories.names is not empty %}
                                 {# One item of the meta line: its separator comes after the categories, not in them. #}
@@ -139,8 +157,8 @@
                                     {%- endif %} · {{ 'subscriptions.failure.reason'|trans({reason: failure.failure.value}) -}}
                                 </span>
                             {% endif %}
-                        </twig:ui:Item:Description>
-                    </twig:ui:Item:Content>
+                        </p>
+                    </div>
                     {% if can_write %}
                         {% set private = subscription.copies.place.isPrivate %}
                         {% if confirming == subscription.key %}
@@ -170,48 +188,52 @@
                                 </div>
                             </twig:ui:Alert>
                         {% endif %}
-                        <twig:ui:Item:Actions class="flex-wrap gap-1">
-                            <twig:ui:Button
-                                as="a"
-                                variant="ghost"
-                                size="sm"
+                        <div data-slot="item-actions" class="{{ line.actions }}">
+                            <a
+                                data-slot="button"
+                                data-variant="ghost"
+                                data-size="sm"
+                                class="{{ line.button }}"
                                 href="{{ path('feeds_edit', {key: subscription.key}) }}"
                                 aria-label="{{ 'edit.link_label'|trans({title: subscription.displayTitle}) }}"
-                                class="text-muted-foreground"
                                 data-test="edit-link"
-                            >{{ 'edit.link'|trans }}</twig:ui:Button>
+                            >{{ 'edit.link'|trans }}</a>
                             {% if confirming != subscription.key %}
                                 <div class="flex items-center gap-1" data-test="visibility">
                                     {% if private %}
-                                        <twig:ui:Badge variant="outline" class="text-muted-foreground" data-test="private-badge">{{ 'subscriptions.private.badge'|trans }}</twig:ui:Badge>
+                                        <span data-slot="badge" data-variant="outline" class="{{ line.badge }}" data-test="private-badge">{{ 'subscriptions.private.badge'|trans }}</span>
                                     {% endif %}
-                                    <twig:ui:Button
-                                        variant="ghost"
-                                        size="sm"
+                                    <button
+                                        type="button"
+                                        data-slot="button"
+                                        data-variant="ghost"
+                                        data-size="sm"
+                                        class="{{ line.button }}"
                                         id="visibility-{{ subscription.key }}"
                                         data-action="live#action"
                                         data-live-action-param="{{ private ? 'confirmPublic' : 'makePrivate' }}"
                                         data-live-key-param="{{ subscription.key }}"
                                         aria-label="{{ private ? 'subscriptions.visibility.make_public_label'|trans({title: subscription.displayTitle}) : 'subscriptions.visibility.make_private_label'|trans({title: subscription.displayTitle}) }}"
-                                        class="text-muted-foreground"
                                         data-test="toggle-visibility"
-                                    >{{ private ? 'subscriptions.visibility.make_public'|trans : 'subscriptions.visibility.make_private'|trans }}</twig:ui:Button>
+                                    >{{ private ? 'subscriptions.visibility.make_public'|trans : 'subscriptions.visibility.make_private'|trans }}</button>
                                 </div>
                             {% endif %}
-                            <twig:ui:Button
-                                variant="ghost"
-                                size="sm"
+                            <button
+                                type="button"
+                                data-slot="button"
+                                data-variant="ghost"
+                                data-size="sm"
+                                class="{{ line.destructive_button }}"
                                 id="unsubscribe-{{ subscription.key }}"
                                 data-action="live#action"
                                 data-live-action-param="unsubscribe"
                                 data-live-key-param="{{ subscription.key }}"
                                 aria-label="{{ 'subscriptions.unsubscribe.label'|trans({title: subscription.displayTitle}) }}"
-                                class="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 data-test="unsubscribe"
-                            >{{ 'subscriptions.unsubscribe.submit'|trans }}</twig:ui:Button>
-                        </twig:ui:Item:Actions>
+                            >{{ 'subscriptions.unsubscribe.submit'|trans }}</button>
+                        </div>
                     {% endif %}
-                </twig:ui:Item>
+                </div>
             {% endfor %}
         </twig:ui:Item:Group>
     {% endif %}
