@@ -2,7 +2,7 @@
 
 > Carte des capacités fonctionnelles et backlog priorisé dérivé de `forge/vision.md`.
 
-_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-07._
+_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-08._
 
 _Glossaire des notions de l'interface : [`glossaire.md`](glossaire.md)._
 
@@ -182,7 +182,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Story `005-f-lecture-chronologique` · **livrée**
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
 
-### V2 — Court terme post-lancement · `6/10 livrées`
+### V2 — Court terme post-lancement · `7/10 livrées`
 
 - [x] `curseur-lecture` — Permettre à un utilisateur de ne voir que ses articles non lus, de marquer lue une page ou un article, et de retrouver ses lectures dans un historique, pour reprendre là où il s'est arrêté.
   - Story `008-f-marquer-lu` · **livrée**
@@ -211,8 +211,8 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [x] `statistiques-flux` — Permettre à un utilisateur de voir à quel rythme un flux publie et dans quelles rubriques, pour juger la place qu'il prend dans sa lecture et préparer le filtre par rubrique.
   - Story `011-f-statistiques-flux` · **livrée**
   - C2.10 · P5 · dép. `lecture-chronologique` · Vision : horizon 3-6 mois (remplacer FreshRSS au quotidien) / principe 4
-- [ ] `historique-lectures` — Permettre à un utilisateur de voir quand et pourquoi la lecture d'un flux échoue, et à un administrateur de voir les flux en échec avec leur cause, pour distinguer un site qui se tait d'un flux que RssBase n'arrive pas à lire.
-  - Story `012-f-historique-lectures` · **clôture en cours**
+- [x] `historique-lectures` — Permettre à un utilisateur de voir quand et pourquoi la lecture d'un flux échoue, et à un administrateur de voir les flux en échec avec leur cause, pour distinguer un site qui se tait d'un flux que RssBase n'arrive pas à lire.
+  - Story `012-f-historique-lectures` · **livrée**
   - C3.8 · P5 · dép. `statistiques-flux` · Vision : horizon 3-6 mois (remplacer FreshRSS au quotidien)
 
 ### V3 — Long terme · `0/2 livrées`
@@ -231,7 +231,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 ### Capacités par horizon
 
 - **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6 (retirée par `bascule-public-prive`), C3.1, C3.2, C3.3 · planifiées : —
-- **V2** — livrées : C1.2, C1.3, C2.2, C2.5, C2.7, C2.8, C2.9, C2.10, C3.4, C3.5, C3.6 · planifiées : C1.4, C3.7, C3.8, C4.1, C4.2, C4.3
+- **V2** — livrées : C1.2, C1.3, C2.2, C2.5, C2.7, C2.8, C2.9, C2.10, C3.4, C3.5, C3.6, C3.8 · planifiées : C1.4, C3.7, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
 ### Capacités non couvertes (à challenger)
@@ -244,7 +244,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 - **P2** : supporté en MVP (C1.4 portée par `connexion-atproto`).
 - **P3** : supporté en V2 : import OPML (C2.2) livré par `import-opml`, après le retrait de C2.6 ; les dossiers du fichier en catégories (C2.9) livrés par `modifier-abonnement-categories`.
 - **P4** : partiellement supporté : état de lecture et historique (C3.4, C3.5, C3.6) livrés en V2 par `curseur-lecture` ; favoris (C4.1) pas encore.
-- **P5** : supporté en V2 : abonnements privés et bascule de visibilité (C2.5, C2.7) livrés par `bascule-public-prive` ; modification et catégories (C2.8, C2.9) livrées par `modifier-abonnement-categories` ; rythme et rubriques d'un flux (C2.10) livrés par `statistiques-flux` ; échecs de lecture d'un flux (C3.8) en clôture avec `historique-lectures`.
+- **P5** : supporté en V2 : abonnements privés et bascule de visibilité (C2.5, C2.7) livrés par `bascule-public-prive` ; modification et catégories (C2.8, C2.9) livrées par `modifier-abonnement-categories` ; rythme et rubriques d'un flux (C2.10) livrés par `statistiques-flux` ; échecs de lecture d'un flux (C3.8) livrés par `historique-lectures`.
 - **P6** : non supporté avant la V3.
 
 ## Notes pour `/feature-pitch`

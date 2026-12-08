@@ -30,6 +30,11 @@
       "date": "2026-12-08",
       "type": "Review",
       "description": "Prêt à commiter ; 4 importants et 9 mineurs corrigés : [BUG] kill switch ARTICLE_ANALYSIS, une clé vide retombant sur le coffre ; [ROBUSTESSE] réponse JSON scalaire (TypeError de Symfony AI) ; [PLAN] baseline à remesurer sur RefreshFeeds après 421b670 ; [DOC] ArticleBodies à deux écrivains ; [PERF] CROSS JOIN du rattrapage ; [BUG] article effacé pendant l'analyse ; [BUG] fichier d'un flux revenu ; [ROBUSTESSE] rattrapage en attente d'une file vide ; [PLAN] origine des métriques ; [TEST] preuves de « rien en file » et « handler sans échec » ; [STYLE] articleExists ; [SECU] adresse sans requête ; [DOC] FeedSchedule. Reste en dette : [ROBUSTESSE] quota épuisé."
+    },
+    {
+      "date": "2026-12-08",
+      "type": "Sync",
+      "description": "10 écarts réalignés dans le plan, 3/8 critères de sortie cochés (les 5 autres attendent la production), stack et backlog mis à jour, 4 dettes ouvertes dont 1 critique."
     }
   ]
 }

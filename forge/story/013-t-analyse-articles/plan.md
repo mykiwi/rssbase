@@ -17,11 +17,11 @@ L'analyse n'est jamais active par défaut : un flux est analysé seulement quand
 
 ## Approche retenue
 
-Quand une lecture trouve de nouveaux articles, `ArticleRecorder::record` (`app/src/Feed/Refresh/ArticleRecorder.php:52-70`) met en file un message `AnalyzeArticle` par nouvel article, si le flux est activé et qu'un fournisseur est configuré. Le transport `analyses` a son propre consumer, un second `messenger:consume analyses` lancé par `castor start` et par l'entrypoint de l'image de production. Un appel au modèle, de 1 à 20 s, ne retarde donc jamais une lecture `feeds_now`.
+Quand une lecture trouve de nouveaux articles, `ArticleRecorder::record` (`app/src/Feed/Refresh/ArticleRecorder.php:52-70`) met en file un message `AnalyzeArticle` par nouvel article, si le flux est activé, que l'interrupteur `ARTICLE_ANALYSIS` est à 1 et qu'un fournisseur a sa clé. Le transport `analyses` a son propre consumer, un second `messenger:consume analyses` lancé par `castor start` et par l'entrypoint de l'image de production. Un appel au modèle, de 1 à 20 s, ne retarde donc jamais une lecture `feeds_now`.
 
-Le handler prend le titre, l'adresse et le texte que le flux donne. Quand ce texte est un extrait trop court (moins de 150 mots pour commencer), il télécharge l'article complet comme `FetchFullArticleHandler` le fait pour un lecteur, et le garde en `full_content` avec l'état `fetched` : un lecteur qui ouvre l'article n'a pas à le redemander. Il envoie ensuite environ 6 000 caractères du texte au modèle, avec un schéma JSON, et enregistre la réponse validée dans `article_analysis` : le type du contenu, le piège à clics et un titre proposé, la question et une réponse courte, le modèle qui a répondu et la version du prompt.
+Le handler prend le titre, l'adresse sans sa chaîne de requête et le texte que le flux donne (`TextToAnalyze`). Quand ce texte est un extrait trop court (moins de 150 mots pour commencer), il télécharge l'article complet comme `FetchFullArticleHandler` le fait pour un lecteur, et le garde en `full_content` avec l'état `fetched` : un lecteur qui ouvre l'article n'a pas à le redemander. Il envoie ensuite environ 6 000 caractères du texte au modèle, avec un schéma JSON, et enregistre la réponse validée dans `article_analysis` : le type du contenu, le piège à clics et un titre proposé, la question et une réponse courte, le modèle qui a répondu et la version du prompt.
 
-Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`ministral-8b-2512`, offre gratuite Experiment), puis OpenRouter (`google/gemma-4-26b-a4b-it:free`). Un rate limiter tient la cadence sous la limite de l'offre gratuite, et les erreurs 429 et 5xx sont réessayées de façon espacée. Une tâche horaire remet en file les articles des flux activés de moins de 48 h qui n'ont pas d'analyse, ou dont l'analyse vient d'une version plus ancienne du prompt.
+Le modèle passe par Symfony AI. `LanguageModels` essaie Mistral (`ministral-8b-2512`, offre gratuite Experiment), puis OpenRouter (`google/gemma-4-26b-a4b-it:free`) quand Mistral refuse, ne répond pas ou répond hors du schéma : une boucle maison, car le `FailoverPlatform` de Symfony AI envoie le même modèle à chaque plateforme et ne voit pas les erreurs HTTP, qui arrivent à la lecture du résultat. Un rate limiter (`language_models`) tient la cadence sous la limite de l'offre gratuite. Quand aucun modèle ne répond, le handler remet l'article en file 1, 4 puis 16 minutes plus tard (`DelayStamp`), sans échouer le message : un refus d'une offre gratuite ne fait pas d'événement Sentry. Une tâche horaire, sur la demi-heure, remet en file les articles des flux activés de moins de 48 h qui n'ont pas d'analyse, ou dont l'analyse vient d'une version plus ancienne du prompt, sauf quand la file des analyses attend encore des messages.
 
 **Impact sur les clients existants** :
 
@@ -32,8 +32,8 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 
 ### Mécanismes mobilisés
 
-- **Pattern** : file asynchrone avec un consumer dédié, réessais espacés et rattrapage périodique ; basculement entre fournisseurs ; sortie structurée par un schéma JSON, validée avant l'écriture.
-- **Lib / composant** : nouvelles dépendances Composer `symfony/ai-bundle`, `symfony/ai-mistral-platform`, `symfony/ai-open-router-platform` et `symfony/ai-failover-platform` (`v1.0.0-BETA1`). `symfony/ai-platform` requiert l'extension PHP `fileinfo`, ajoutée dans `infra/packages/php.nix`. Le reste vient de l'existant : Messenger, Scheduler (`FeedSchedule`), RateLimiter, Validator, HttpClient.
+- **Pattern** : file asynchrone avec un consumer dédié, réessais espacés relancés par le handler et rattrapage périodique ; basculement entre fournisseurs ; sortie structurée par un schéma JSON, validée avant l'écriture ; interrupteur global par l'environnement.
+- **Lib / composant** : nouvelles dépendances Composer `symfony/ai-bundle`, `symfony/ai-mistral-platform`, `symfony/ai-open-router-platform` (`v1.0.0-BETA1`), qui tire `symfony/ai-generic-platform` ; pas de `symfony/ai-failover-platform`. `symfony/ai-platform` requiert l'extension PHP `fileinfo`, ajoutée dans `infra/packages/php.nix`. Le reste vient de l'existant : Messenger, Scheduler (`FeedSchedule`), RateLimiter, Validator, HttpClient.
 - **Mécanisme d'extension** : configuration du bundle (clé `ai:`), un transport et un routage Messenger, un message récurrent dans `FeedSchedule`, une commande console, des handlers `#[AsMessageHandler]`. Aucune modification de dépendance tierce.
 
 ### Alternatives écartées
@@ -62,24 +62,38 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 
 | Fichier | Rôle |
 |---|---|
-| `app/config/packages/ai.yaml` | Plateformes Mistral et OpenRouter, plateforme `failover` qui les enchaîne, clés lues dans l'environnement. |
-| `app/src/Article/Analysis/AnalyzeArticle.php` | Message : l'identifiant d'un article à analyser. |
-| `app/src/Article/Analysis/AnalyzeArticleHandler.php` | Lit l'article et son texte, télécharge l'article complet si l'extrait est court, appelle le modèle, valide et enregistre la réponse, compte les métriques. |
-| `app/src/Article/Analysis/AnalysisAnswer.php` | La réponse attendue du modèle et ses contraintes de validation ; son schéma est celui envoyé au modèle. |
+| `app/config/packages/ai.yaml` | Plateformes Mistral et OpenRouter, clés lues dans l'environnement, client HTTP `language_model.http_client`. |
+| `app/src/Article/Analysis/AnalyzeArticle.php` | Message : l'identifiant d'un article à analyser, son origine et ses tentatives. |
+| `app/src/Article/Analysis/AnalyzeArticleHandler.php` | Appelle les modèles, enregistre la réponse, relance l'article plus tard quand aucun ne répond, compte les métriques. |
+| `app/src/Article/Analysis/TextToAnalyze.php` | Le texte envoyé au modèle : celui du flux, ou la page de l'article téléchargée et gardée quand le flux ne donne qu'un extrait ; s'arrête si l'article a été effacé entre-temps. |
+| `app/src/Article/Analysis/LanguageModels.php` | L'interrupteur, Mistral puis OpenRouter, le limiteur, la lecture de la réponse. |
+| `app/src/Article/Analysis/AnalysisAnswer.php` | La réponse décodée, vérifiée champ par champ. |
+| `app/src/Article/Analysis/InvalidAnswer.php` | Une réponse hors du schéma. |
+| `app/src/Article/Analysis/Answered.php` | La réponse, la plateforme, le modèle et les tokens. |
 | `app/src/Article/Analysis/ArticleKind.php` | Les types de contenu : `editorial`, `promotion`, `affiliate`, `sponsored`. |
-| `app/src/Article/Analysis/AnalysisPrompt.php` | Le prompt et sa version : une nouvelle version fait relancer les analyses des articles récents. |
-| `app/src/Article/Analysis/ArticleAnalyses.php` | Dit si l'analyse est active (au moins une clé de fournisseur) et met en file les nouveaux articles d'un flux activé. |
+| `app/src/Article/Analysis/AnalysisOrigin.php` | L'origine d'une analyse, `arrival` ou `catch_up`, pour les métriques. |
+| `app/src/Article/Analysis/AnalysisPrompt.php` | Le prompt, le schéma JSON et leur version : une nouvelle version fait relancer les analyses des articles récents. |
+| `app/src/Article/Analysis/ArticleToAnalyze.php` | Ce qu'une analyse lit d'un article et de son flux. |
+| `app/src/Article/Analysis/ArticleAnalyses.php` | Met en file les articles à analyser, dans une transaction de la base des workers. |
 | `app/src/Article/Analysis/QueueMissingAnalyses.php` | Message horaire du rattrapage. |
-| `app/src/Article/Analysis/QueueMissingAnalysesHandler.php` | Remet en file les articles des flux activés de moins de 48 h sans analyse à jour. |
+| `app/src/Article/Analysis/QueueMissingAnalysesHandler.php` | Remet en file les articles des flux activés de moins de 48 h sans analyse à jour, quand la file est vide. |
 | `app/src/Article/Full/FullTextFetcher.php` | Le téléchargement et l'enregistrement de l'article complet, tirés de `FetchFullArticleHandler` pour servir aussi à l'analyse. |
 | `app/src/Entity/ArticleAnalysis.php` | Entité de la table `article_analysis`. |
-| `app/src/Repository/ArticleAnalysisRepository.php` | Écrit une analyse, liste les articles à rattraper. |
+| `app/src/Repository/ArticleAnalysisRepository.php` | Le drapeau d'un flux (`turnAnalysis`), l'article à analyser, l'écriture d'une analyse, les articles à rattraper. |
 | `app/src/Command/FeedAnalysisCommand.php` | `app:feed:analysis on\|off <adresse du flux>` : active ou coupe l'analyse d'un flux. |
-| `app/src/Migrations/` (nouvelle migration) | Table `article_analysis` et colonne `feed.analysis_enabled`, générées par `make:migration`. |
-| `app/tests/Fake/FakeLanguageModels.php` | Réponses simulées de Mistral et d'OpenRouter (succès, 429, 5xx, réponse hors schéma). |
-| `app/tests/Integration/Article/AnalyzeArticleTest.php` | Mise en file, handler et basculement (voir Stratégie de test). |
-| `app/tests/Integration/Article/QueueMissingAnalysesTest.php` | Rattrapage des analyses manquantes. |
+| `app/src/Migrations/Version20261208134036.php` | Table `article_analysis` et colonne `feed.analysis_enabled`, générées par `doctrine:migrations:diff`. |
+| `app/tests/Fake/FakeLanguageModels.php` | Faux client HTTP des APIs de Mistral et d'OpenRouter. |
+| `app/tests/Unit/Article/AnalysisAnswerTest.php` | Réponses lues ou refusées. |
+| `app/tests/Integration/Article/AnalyzesTheFeed.php` | Le flux d'un article, pour les tests suivants. |
+| `app/tests/Integration/Article/AnalyzeArticleTest.php` | Analyse, article complet, page qui ne répond pas. |
+| `app/tests/Integration/Article/AnalysisSwitchesTest.php` | Flux coupé, interrupteur à 0, pas de clé : rien en file. |
+| `app/tests/Integration/Article/LanguageModelsTest.php` | Basculement, réponses hors du schéma, réessais. |
+| `app/tests/Integration/Article/ArticleErasedDuringAnalysisTest.php` | Article effacé pendant le téléchargement de sa page. |
+| `app/tests/Integration/Article/QueueMissingAnalysesTest.php` | Rattrapage, et attente d'une file vide. |
 | `app/tests/Functional/FeedAnalysisCommandTest.php` | Activation et coupure d'un flux par la commande. |
+| `app/src/Twig/Components/FeedAnalysisSwitch.php`, `app/templates/components/FeedAnalysisSwitch.html.twig` | Bloc « Analyse des articles » de l'écran « Modifier », pour les administrateurs : l'état et le bouton. |
+| `app/src/Controller/FeedAnalysisController.php` | `POST /feeds/{key}/analysis`, pour `ADMIN_DIDS`, avec jeton CSRF : active ou coupe l'analyse et revient à l'écran. |
+| `app/tests/Functional/FeedAnalysisSwitchTest.php` | Bob active puis coupe l'analyse ; Alice ne voit pas le bouton et reçoit un 403. |
 
 ### Fichiers à modifier
 
@@ -88,29 +102,39 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 | `app/src/Feed/Refresh/ArticleRecorder.php` | Met en file l'analyse des nouveaux articles d'un flux activé. |
 | `app/src/Article/Full/FetchFullArticleHandler.php` | Passe par `FullTextFetcher`, sans changement de comportement. |
 | `app/src/Article/ArticleText.php` | Rend accessibles le texte brut d'un contenu et son nombre de mots. |
+| `app/src/Article/ArticleBodies.php` | Commentaires : deux workers écrivent les fichiers. |
+| `app/templates/feeds/edit.html.twig` | Inclut `FeedAnalysisSwitch` pour les administrateurs. |
+| `app/config/packages/csrf_protection.yaml` | Jeton sans état `feed_analysis`. |
+| `app/translations/messages+intl-icu.en.yaml`, `app/translations/messages+intl-icu.fr.yaml` | Libellés `edit.analysis.*`. |
 | `app/src/Entity/Feed.php` | Ajoute `analysisEnabled`. |
-| `app/src/Repository/FeedRepository.php` | `eraseForgotten` efface aussi `article_analysis` ; lecture et écriture du drapeau d'un flux. |
-| `app/src/Feed/Refresh/FeedSchedule.php` | Ajoute le message horaire `QueueMissingAnalyses`. |
-| `app/config/packages/messenger.yaml` | Transport `analyses` (réessais à 1, 4 et 16 min), routage de `AnalyzeArticle`, `sync://` en test. |
-| `app/config/packages/rate_limiter.yaml` | Limiteur `article_analyses`, à la cadence de l'offre gratuite de Mistral. |
-| `app/config/bundles.php` | `AiBundle`, ajouté par la recette. |
-| `app/.env` | `MISTRAL_API_KEY=` et `OPENROUTER_API_KEY=` vides : sans clé, rien n'est mis en file. |
-| `app/config/secrets/prod/` | `MISTRAL_API_KEY` et `OPENROUTER_API_KEY` chiffrés dans le coffre de production. |
-| `app/composer.json`, `app/composer.lock` | Les quatre paquets de Symfony AI. |
+| `app/src/Repository/FeedRepository.php` | `eraseForgotten` efface aussi `article_analysis`. |
+| `app/src/Feed/Refresh/FeedSchedule.php` | Ajoute le message horaire `QueueMissingAnalyses`, sur la demi-heure. |
+| `app/config/packages/messenger.yaml` | Transport `analyses` sans réessai de Messenger, routage de `AnalyzeArticle`, `sync://` en test. |
+| `app/config/packages/rate_limiter.yaml` | Limiteur `language_models`, un appel par seconde et par plateforme, sans limite en test. |
+| `app/config/packages/http_client.yaml` | Client `language_model.http_client` (30 s sans réponse, 60 s en tout), `FakeLanguageModels` en test. |
+| `app/config/bundles.php`, `app/symfony.lock`, `app/config/reference.php`, `app/config/schema.json` | `AiBundle` et ses recettes. |
+| `app/.env` | `ARTICLE_ANALYSIS=1`, `MISTRAL_API_KEY=` et `OPENROUTER_API_KEY=` vides. |
+| `app/.env.test` | Clés factices, pour `FakeLanguageModels`. |
+| `app/composer.json`, `app/composer.lock` | Les paquets de Symfony AI. |
+| `app/tests/Fake/FakeAtProtoNetwork.php` | Remet `FakeLanguageModels` à zéro. |
+| `app/tests/Integration/Feed/ForgottenFeedsTest.php`, `app/tests/Integration/ResetsTheReading.php` | Les analyses d'un flux oublié s'effacent ; la table repart vide à chaque test. |
 | `infra/packages/php.nix` | Extension `fileinfo`. |
-| `infra/packages/app.nix` | `vendorHash` réécrit par `castor prod:build`. |
+| `infra/packages/app.nix` | `vendorHash`. |
 | `castor.php` | `castor start` lance un second consumer, `messenger:consume analyses`, dans sa propre boucle. |
+| `.castor/qa.php` | Le bridge de symfony-lsp tourne avec 512 Mo, le conteneur ne tenant plus dans 128 Mo avec `symfony/ai-bundle`. |
 | `infra/packages/docker-image-prod.nix` | L'entrypoint lance le second consumer en boucle, à côté du premier. |
-| `AGENTS.md` | Le consumer des analyses, la commande `app:feed:analysis`, les secrets des fournisseurs, les nouvelles métriques. |
+| `AGENTS.md` | Le consumer des analyses, la commande, l'interrupteur, les secrets des fournisseurs, les nouvelles métriques. |
+
+Le coffre de production (`app/config/secrets/prod/`) reçoit les clés à l'étape 6.
 
 ## Hors scope
 
 - **Le réglage par abonnement** : feature suivante (`/feature-pitch`). Elle choisira son stockage (lexicon ou library) et étendra l'éligibilité à « au moins un lecteur l'a demandé », lu dans l'index `account_feed`.
 - **Tout affichage d'une analyse** : titre proposé, réponse courte, type de contenu. Chacun sera une feature, avec son nom dans le glossaire : le type n'est pas une « catégorie », mot qui désigne déjà le tag d'un abonnement.
-- **Le secours `llama-server`** : branché en dernier lien du `failover` quand une machine du tailnet le servira (étape 8, Questions ouvertes). La clôture de la story ne l'exige pas.
+- **Le secours `llama-server`** : ajouté en dernier dans `LanguageModels` quand une machine du tailnet le servira (étape 8, Questions ouvertes). La clôture de la story ne l'exige pas.
 - **Un critère de qualité des réponses** : écarté au cadrage. Les features jugeront la qualité de ce qu'elles affichent.
 - **L'analyse des articles parus avant l'activation d'un flux**, au-delà des 48 h du rattrapage.
-- **Un écran d'administration** pour activer un flux : la commande suffit jusqu'à la feature.
+- **Un réglage pour les lecteurs** : le bouton « Analyser ce flux » de l'écran « Modifier », ajouté après la review à la demande, est réservé aux administrateurs (`ADMIN_DIDS`).
 
 ## Impacts transverses
 
@@ -151,11 +175,15 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 
 | Code | Type | Ce qu'on vérifie |
 |---|---|---|
-| `app/src/Feed/Refresh/ArticleRecorder.php` | integration | La lecture d'un flux activé met en file une analyse par nouvel article ; un flux non activé, ou l'absence de clé, n'en met aucune ; un article déjà connu n'est pas remis en file. |
-| `app/src/Article/Analysis/AnalyzeArticleHandler.php` | integration | Réponse de Mistral enregistrée avec ses champs, le modèle et la version du prompt ; extrait court : article complet téléchargé (`FakeWeb`), gardé en `full_content` avec l'état `fetched`, puis envoyé ; contenu complet dans le flux : aucun téléchargement ; Mistral en 429 ou en 5xx : réponse d'OpenRouter enregistrée avec son modèle ; les deux en échec : exception qui déclenche le réessai ; réponse hors schéma : rejetée sans écriture ; flux coupé ou article effacé entre-temps : rien n'est écrit. |
-| `app/src/Article/Analysis/QueueMissingAnalysesHandler.php` | integration | Remet en file les articles des flux activés de moins de 48 h sans analyse ou d'une version plus ancienne ; ignore les articles plus anciens, les flux non activés et les analyses à jour. |
+| `app/src/Article/Analysis/AnalyzeArticleHandler.php` | integration | `AnalyzeArticleTest` : réponse de Mistral enregistrée avec ses champs, le modèle et la version du prompt, compteurs par origine, adresse envoyée sans sa requête ; extrait court : article complet téléchargé, gardé en `full_content` avec l'état `fetched`, puis envoyé ; page qui ne répond pas : l'extrait part, l'état reste. |
+| `app/src/Article/Analysis/ArticleAnalyses.php`, `LanguageModels.php` | integration | `AnalysisSwitchesTest` : flux coupé, `ARTICLE_ANALYSIS=0` ou pas de clé : rien en file (compteur `article.analysis.queued` à 0), aucun appel ; le worker laisse l'article d'un flux coupé. |
+| `app/src/Article/Analysis/LanguageModels.php` | integration | `LanguageModelsTest` : Mistral en 429 : OpenRouter répond ; phrase, valeur JSON nue ou `null` de Mistral : OpenRouter répond, le handler n'échoue pas ; aucun modèle : 3 réessais puis échec, sans échec du handler. |
+| `app/src/Article/Analysis/TextToAnalyze.php` | integration | `ArticleErasedDuringAnalysisTest` : flux effacé pendant le téléchargement : ni appel ni analyse, fichier effacé ; flux revenu entre-temps : son fichier reste. |
+| `app/src/Article/Analysis/QueueMissingAnalysesHandler.php` | integration | Remet en file les articles des flux activés de moins de 48 h sans analyse ou d'une version plus ancienne ; ignore les autres ; attend quand une vraie file Doctrine tient un message. |
+| `app/src/Article/Analysis/AnalysisAnswer.php` | unit | Textes suivant leurs drapeaux et leurs longueurs ; réponses hors du schéma refusées. |
 | `app/src/Repository/FeedRepository.php` | integration | `eraseForgotten` efface les analyses d'un flux oublié. |
 | `app/src/Command/FeedAnalysisCommand.php` | functional | `on` et `off` changent le drapeau ; une adresse inconnue échoue avec un message. |
+| `app/src/Controller/FeedAnalysisController.php`, `FeedAnalysisSwitch` | functional | `FeedAnalysisSwitchTest` : un administrateur voit l'état et bascule l'analyse ; un lecteur ne voit pas le bloc et reçoit un 403 sur la route. |
 | `app/src/Article/Full/FetchFullArticleHandler.php` | functional | `FullArticleTest` reste vert : comportement inchangé pour un lecteur. |
 
 **Hors scope tests** :
@@ -209,27 +237,27 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
    - Commitable seule : oui.
 
 8. [ ] **Brancher `llama-server` en dernier secours (conditionnelle)**
-   - Objectif : quand une machine du tailnet sert le modèle, le bridge `symfony/ai-generic-platform` devient le dernier lien du `failover`.
+   - Objectif : quand une machine du tailnet sert le modèle, le bridge `symfony/ai-generic-platform` devient la dernière plateforme de `LanguageModels`.
    - Fichiers : `app/composer.json`, `app/composer.lock`, `app/config/packages/ai.yaml`, `app/.env`.
    - Vérification : Mistral et OpenRouter coupés en local, une analyse vient de `llama-server`.
    - Commitable seule : oui ; hors des critères de sortie.
 
 ## Critères de sortie
 
-- [ ] `castor qa` vert : Mago, symfony-lsp, lint, audit Igor, traductions, suites `default` et `e2e`.
+- [x] `castor qa` vert : Mago, symfony-lsp, lint, audit Igor, traductions, suites `default` et `e2e`.
 - [ ] Au moins 95 % des articles des flux activés analysés dans l'heure, sur 7 jours de production.
 - [ ] Attente moyenne des lectures `feeds_now` (`RefreshFeeds`) sur une semaine au plus 10 % au-dessus de la baseline remesurée après `421b670`.
 - [ ] Moins de 2 % des articles des flux activés sans analyse après 48 h.
 - [ ] Aucune offre payante souscrite, tokens consommés sous les quotas gratuits.
 - [ ] Kill switch **testé** en production : un flux coupé par `app:feed:analysis off` ne reçoit plus d'analyse ; `ARTICLE_ANALYSIS=0` dans Dokploy et conteneur redémarré, plus aucun message `AnalyzeArticle` n'est mis en file.
-- [ ] Un flux non activé se comporte comme avant : tests existants verts, aucun article complet téléchargé sans clic d'un lecteur.
-- [ ] `AGENTS.md` aligné.
+- [x] Un flux non activé se comporte comme avant : tests existants verts, aucun article complet téléchargé sans clic d'un lecteur.
+- [x] `AGENTS.md` aligné.
 
 ## Risques et mitigations
 
 | Risque | Probabilité | Mitigation |
 |---|---|---|
-| Une offre gratuite change ou disparaît | moyenne | Le `failover` passe à l'autre fournisseur ; l'offre payante de Ministral 3 8B coûte 0,15 $ par million de tokens ; `llama-server` en dernier lien (étape 8). |
+| Une offre gratuite change ou disparaît | moyenne | `LanguageModels` passe à l'autre fournisseur ; l'offre payante de Ministral 3 8B coûte 0,15 $ par million de tokens ; `llama-server` en dernier lien (étape 8). |
 | OpenRouter ne respecte pas le schéma (mode JSON seulement pour Gemma 4) | moyenne | Réponse validée avant l'écriture ; une réponse invalide compte comme un échec et repasse au rattrapage. |
 | Les fournisseurs gratuits gardent les contenus envoyés ou s'en servent pour l'entraînement | moyenne | Entraînement désactivé chez Mistral, réglages de confidentialité d'OpenRouter vérifiés, seuls les flux activés partent, et leurs articles sont publics. |
 | Un flux activé, suivi seulement en privé, est révélé à un fournisseur | moyenne | Risque accepté au cadrage, à rappeler dans le pitch de la feature d'activation par les lecteurs. |
@@ -244,5 +272,5 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 
 - **Machine et modèle du `llama-server`** : quelle machine du tailnet, et quel modèle. Options : (a) Ministral 3 8B, le même que chez Mistral, environ 5 Go en Q4 ; (b) Gemma 4 26B A4B, le même que chez OpenRouter, plus rapide sur CPU avec ses 4B actifs mais plus gourmand en RAM. Recommandé : (a) sur une machine d'au moins 8 Go, branché après la mesure de l'étape 6.
 - **Seuil d'extrait** : sous combien de mots le texte du flux est un extrait. Recommandé : 150 mots pour commencer, ajusté sur ce que montrent les premiers flux activés.
-- **Faux des fournisseurs en test** : Options : (a) simulation au niveau HTTP, comme la `mock_response_factory` des clients scopés ; (b) `MockPlatformFactory` de Symfony AI. Recommandé : (a), qui fait tourner les vrais bridges, le schéma et le `failover` ; (b) seulement si le bundle ne permet pas d'injecter le client HTTP.
+- **Faux des fournisseurs en test** : Options : (a) simulation au niveau HTTP, comme la `mock_response_factory` des clients scopés ; (b) `MockPlatformFactory` de Symfony AI. Recommandé : (a), qui fait tourner les vrais bridges, le schéma et le basculement ; (b) seulement si le bundle ne permet pas d'injecter le client HTTP. → tranché : (a), option `http_client` de chaque plateforme du bundle et `FakeLanguageModels`.
 - **Limites exactes des offres gratuites** : Mistral les affiche seulement dans sa console ; OpenRouter annonce 50 requêtes par jour sans crédits et 1 000 après un achat unique de 10 $. Recommandé : relever les valeurs à l'étape 6 et régler le rate limiter dessus.
