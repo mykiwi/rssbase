@@ -7,8 +7,8 @@ namespace App\Tests\Integration\Subscription;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
 use App\Feed\FeedAddress;
-use App\Feed\Refresh\RefreshFeed;
-use App\Feed\Refresh\RefreshFeedHandler;
+use App\Feed\Refresh\RefreshFeeds;
+use App\Feed\Refresh\RefreshFeedsHandler;
 use App\Repository\AccountFeedRepository;
 use App\Repository\AccountRepository;
 use App\Subscription\FollowedFeeds;
@@ -152,7 +152,7 @@ final class FollowedFeedsTest extends KernelTestCase
         );
 
         // The reading that the first page asked for ends, failed or not.
-        self::service(RefreshFeedHandler::class)(new RefreshFeed($taken[0]));
+        self::service(RefreshFeedsHandler::class)(new RefreshFeeds([$taken[0]]));
         static::assertSame(
             ['read' => 1, 'waiting' => 0],
             $index->readingProgress(self::alice(), since: $now, now: $now, feedKey: null),

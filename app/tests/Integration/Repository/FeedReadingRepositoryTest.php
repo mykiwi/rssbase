@@ -9,8 +9,8 @@ use App\Feed\FeedAddress;
 use App\Feed\FeedFailure;
 use App\Feed\ReadingFailure;
 use App\Feed\Refresh\ForgottenFeeds;
-use App\Feed\Refresh\RefreshFeed;
-use App\Feed\Refresh\RefreshFeedHandler;
+use App\Feed\Refresh\RefreshFeeds;
+use App\Feed\Refresh\RefreshFeedsHandler;
 use App\Repository\FeedReadingRepository;
 use App\Repository\FeedRepository;
 use App\Subscription\Import\FirstReading;
@@ -90,7 +90,7 @@ final class FeedReadingRepositoryTest extends KernelTestCase
         FakeWeb::feed(self::FEED, title: 'Blog', items: [['guid' => 'a', 'title' => 'A']]);
         FakeWeb::feed($other->value, title: 'Other', items: [['guid' => 'b', 'title' => 'B']]);
         $this->refresh();
-        self::service(RefreshFeedHandler::class)(new RefreshFeed($other->recordKey()));
+        self::service(RefreshFeedsHandler::class)(new RefreshFeeds([$other->recordKey()]));
         $this->connection->executeStatement('UPDATE feed SET was_private = 1 WHERE url = :url', ['url' => self::FEED]);
 
         self::service(ForgottenFeeds::class)->erase();

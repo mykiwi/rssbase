@@ -7,8 +7,8 @@ namespace App\Tests\Integration\Feed;
 use App\Article\ArticleBodies;
 use App\AtProto\Identity\Did;
 use App\Feed\FeedAddress;
-use App\Feed\Refresh\RefreshFeed;
-use App\Feed\Refresh\RefreshFeedHandler;
+use App\Feed\Refresh\RefreshFeeds;
+use App\Feed\Refresh\RefreshFeedsHandler;
 use App\Repository\FeedRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\GetsServices;
@@ -47,7 +47,7 @@ trait RefreshesTheFeed
 
     private function refresh(?Did $announceTo = null): void
     {
-        self::service(RefreshFeedHandler::class)(new RefreshFeed(self::address()->recordKey(), $announceTo));
+        self::service(RefreshFeedsHandler::class)(new RefreshFeeds([self::address()->recordKey()], $announceTo));
     }
 
     /**

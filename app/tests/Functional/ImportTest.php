@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\AtProto\Space\SpaceSupport;
-use App\Feed\Refresh\RefreshFeed;
-use App\Feed\Refresh\RefreshFeedHandler;
+use App\Feed\Refresh\RefreshFeeds;
+use App\Feed\Refresh\RefreshFeedsHandler;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
@@ -159,9 +159,9 @@ final class ImportTest extends WebTestCase
         $doctrine = self::getContainer()->get('doctrine');
         static::assertInstanceOf(ManagerRegistry::class, $doctrine);
         $doctrine->getManager()->clear();
-        $handler = self::getContainer()->get(RefreshFeedHandler::class);
-        static::assertInstanceOf(RefreshFeedHandler::class, $handler);
-        $handler(new RefreshFeed(self::key($feed)));
+        $handler = self::getContainer()->get(RefreshFeedsHandler::class);
+        static::assertInstanceOf(RefreshFeedsHandler::class, $handler);
+        $handler(new RefreshFeeds([self::key($feed)]));
     }
 
     /**

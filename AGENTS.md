@@ -151,7 +151,9 @@ Run them from the repository root, through the dev shell:
 - RssBase reads the followed feeds once for all their readers, in the worker of Messenger: each hour on the beat of `App\Feed\Refresh\FeedSchedule`,
   while an account that follows the feed came back in the last 30 days, and at once when a reader waits (a new subscription, a feed
   not read for 2 hours at the opening of a page, "Refresh"). One worker consumes `async feeds_now scheduler_default feeds imports` in that order, so a
-  reading that a reader waits for passes before the hourly ones. The articles are public content of the sites, shared by their readers, never user data: their rows live in the `article`
+  reading that a reader waits for passes before the hourly ones. The readings that a reader waits for go 50 to a message, which reads them 6
+  at a time and writes each one as it ends (`App\Feed\FeedFetcher::fetchEach`): one worker still writes everything. An hourly reading is a
+  message of its own, so that a waited reading never waits behind several. The articles are public content of the sites, shared by their readers, never user data: their rows live in the `article`
   table, their contents in one SQLite file per feed in `ARTICLES_DIR` (`App\Article\ArticleBodies`). `account_feed` is an index of the
   subscriptions of each account, rebuilt from its PDS and its library at each opening of "Articles", of a feed, of "History" or of "Subscriptions": the lists join it, so an
   account sees only the articles of its feeds. The public subscriptions stay in a cache with the revision of the repository

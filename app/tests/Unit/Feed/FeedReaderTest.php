@@ -70,7 +70,7 @@ final class FeedReaderTest extends TestCase
             new NativeClock(),
         );
 
-        return $reader->read(new Feed('key', $url, new \DateTimeImmutable()));
+        return $reader->readEach([new Feed('key', $url, new \DateTimeImmutable())])->current();
     }
 
     private static function assertFailure(FeedFailure $failure, int|FailureCause $cause, mixed $reading): void

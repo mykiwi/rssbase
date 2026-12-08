@@ -6,20 +6,25 @@ namespace App\Tests\Integration\Feed;
 
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
+use App\Feed\FeedAddress;
 use App\Feed\FeedEntry;
 use App\Feed\Refresh\EntryRow;
+use App\Feed\Refresh\RefreshFeeds;
+use App\Feed\Refresh\RefreshFeedsHandler;
 use App\Mercure\AccountListening;
 use App\Repository\AccountRepository;
 use App\Repository\ArticleRepository;
+use App\Repository\FeedRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeHub;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\Integration\AddsArticles;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
 
-final class RefreshFeedHandlerTest extends KernelTestCase
+final class RefreshFeedsHandlerTest extends KernelTestCase
 {
     use AddsArticles;
     use RefreshesTheFeed;
@@ -184,6 +189,76 @@ final class RefreshFeedHandlerTest extends KernelTestCase
             [[AccountListening::topicOf($did)]],
             array_map(static fn($update): array => $update->getTopics(), FakeHub::updates()),
         );
+    }
+
+    public function testFeedsReadTogetherKeepEachTheirReadingAndTheEndOfEachIsAnnounced(): void
+    {
+        $gone = FeedAddress::tryFrom('https://gone.fake.test/feed.xml') ?? throw new \LogicException();
+        $recent = FeedAddress::tryFrom('https://recent.fake.test/feed.xml') ?? throw new \LogicException();
+        self::service(FeedRepository::class)->addMissing([$gone, $recent], $this->clock->now());
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [['guid' => 'a', 'title' => 'A']]);
+        FakeAtProtoNetwork::publish($gone->value, body: '', status: 410, contentType: 'text/html');
+        FakeWeb::feed($recent->value, title: 'Read before', items: []);
+        $handler = self::service(RefreshFeedsHandler::class);
+        $handler(new RefreshFeeds([$recent->recordKey()]));
+        FakeWeb::feed($recent->value, title: 'Changed since', items: []);
+        $this->connection->executeStatement('UPDATE feed SET requested_at = :now', ['now' => '2026-11-25 12:00:00']);
+        FakeHub::reset();
+        $did = Did::fromString(FakeAtProtoNetwork::ALICE_DID);
+
+        $handler(new RefreshFeeds([
+            self::address()->recordKey(),
+            $gone->recordKey(),
+            $recent->recordKey(),
+            'unknown',
+        ], $did));
+
+        static::assertSame(
+            [
+                self::FEED => ['title' => 'Blog', 'failure' => null, 'requested_at' => null],
+                $gone->value => ['title' => null, 'failure' => 'not_found', 'requested_at' => null],
+                // Read in the last minutes: not read again.
+                $recent->value => ['title' => 'Read before', 'failure' => null, 'requested_at' => null],
+            ],
+            $this->connection->fetchAllAssociativeIndexed('SELECT url, title, failure, requested_at FROM feed'),
+        );
+        static::assertSame(['A'], array_column($this->articles(), 'title'));
+        static::assertCount(4, FakeHub::updates());
+    }
+
+    public function testAReadingThatIsNotWrittenFailsTheMessageAndItsPagesStopWaitingForTheOthers(): void
+    {
+        $other = FeedAddress::tryFrom('https://other.fake.test/feed.xml') ?? throw new \LogicException();
+        self::service(FeedRepository::class)->addMissing([$other], $this->clock->now());
+        FakeWeb::feed(self::FEED, title: 'Blog', items: []);
+        FakeWeb::feed($other->value, title: 'Other', items: []);
+        $this->connection->executeStatement('UPDATE feed SET requested_at = :now', ['now' => '2026-11-25 12:00:00']);
+        // The disk refuses the first reading that ends, whichever it is.
+        $this->connection->executeStatement(<<<'SQL'
+            CREATE TEMP TRIGGER refuse_reading BEFORE INSERT ON feed_reading_day
+            BEGIN SELECT RAISE(ABORT, 'disk I/O error'); END
+            SQL);
+        FakeHub::reset();
+
+        try {
+            self::service(RefreshFeedsHandler::class)(
+                new RefreshFeeds(
+                    [self::address()->recordKey(), $other->recordKey()],
+                    Did::fromString(FakeAtProtoNetwork::ALICE_DID),
+                ),
+            );
+            static::fail('The reading that was not written did not fail the message.');
+        } catch (DriverException $exception) {
+            static::assertStringContainsString('disk I/O error', $exception->getMessage());
+        } finally {
+            $this->connection->executeStatement('DROP TRIGGER IF EXISTS temp.refuse_reading');
+        }
+
+        static::assertSame(
+            [null, null],
+            $this->connection->fetchFirstColumn('SELECT requested_at FROM feed ORDER BY url'),
+        );
+        static::assertCount(2, FakeHub::updates());
     }
 
     public function testAReadingFindsTheIconOfTheSiteThenTheRootIconOfASiteWithout(): void

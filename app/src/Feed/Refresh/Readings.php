@@ -21,6 +21,12 @@ use Zenstruck\Messenger\Monitor\Stamp\DisableMonitoringStamp;
  */
 final readonly class Readings
 {
+    /**
+     * Feeds that a message of readings that a reader waits for reads at once, in a few seconds: a worker that stops in
+     * the middle loses the readings of one message, which the pages stop waiting for when their request expires.
+     */
+    private const int FEEDS_PER_MESSAGE = 50;
+
     public function __construct(
         private MessageBusInterface $bus,
         private AccountListener $listener,
@@ -30,8 +36,8 @@ final readonly class Readings
     ) {}
 
     /**
-     * Readings that a reader waits for, before the hourly ones. The account hears when each one ends, and its page
-     * listens for them.
+     * Readings that a reader waits for, before the hourly ones, several at once. The account hears when each one
+     * ends, and its page listens for them.
      *
      * @param list<string> $feedKeys
      */
@@ -42,7 +48,10 @@ final readonly class Readings
         }
 
         $this->dispatch(
-            array_map(static fn(string $feedKey): RefreshFeed => new RefreshFeed($feedKey, $announceTo), $feedKeys),
+            array_map(
+                static fn(array $chunk): RefreshFeeds => new RefreshFeeds($chunk, $announceTo),
+                array_chunk($feedKeys, self::FEEDS_PER_MESSAGE),
+            ),
             new TransportNamesStamp(['feeds_now']),
         );
     }
@@ -56,14 +65,15 @@ final readonly class Readings
     }
 
     /**
-     * The hourly readings stay out of the history of the dashboard of the workers: 24 rows per feed and per day.
+     * The hourly readings stay out of the history of the dashboard of the workers: 24 rows per feed and per day. Each
+     * message reads one feed, so that a reading that a reader waits for never waits behind several of them.
      *
      * @param list<string> $feedKeys
      */
     public function hourly(array $feedKeys): void
     {
         $this->dispatch(
-            array_map(static fn(string $feedKey): RefreshFeed => new RefreshFeed($feedKey), $feedKeys),
+            array_map(static fn(string $feedKey): RefreshFeeds => new RefreshFeeds([$feedKey]), $feedKeys),
             new DisableMonitoringStamp(),
         );
     }
@@ -72,7 +82,7 @@ final readonly class Readings
      * The queues are in the SQLite database of the workers, where each message alone is a transaction that waits for
      * the disk: 600 messages take 12 s one by one, and 0.3 s in one transaction. A message that fails leaves the others.
      *
-     * @param list<RefreshFeed> $refreshes
+     * @param list<RefreshFeeds> $refreshes
      */
     private function dispatch(array $refreshes, TransportNamesStamp|DisableMonitoringStamp $stamp): void
     {
@@ -85,8 +95,8 @@ final readonly class Readings
                 try {
                     $this->bus->dispatch($refresh, [$stamp]);
                 } catch (MessengerException $exception) {
-                    $this->logger->warning('A reading of a feed did not start.', [
-                        'feed' => $refresh->feedKey,
+                    $this->logger->warning('The readings of feeds did not start.', [
+                        'feeds' => $refresh->feedKeys,
                         'exception' => $exception,
                     ]);
                 }

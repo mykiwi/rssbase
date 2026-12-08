@@ -13,11 +13,12 @@ use App\Feed\FailureCause;
 use App\Feed\FeedDocument;
 use App\Feed\FeedFailure;
 use App\Feed\FeedFetcher;
+use App\Feed\FetchedDocument;
 use App\Feed\ReadingFailure;
 use Psr\Clock\ClockInterface;
 
 /**
- * Reads a known feed again, conditionally, and tells why it failed.
+ * Reads known feeds again, conditionally, several at once, and tells why each one failed.
  */
 final readonly class FeedReader
 {
@@ -26,32 +27,51 @@ final readonly class FeedReader
      */
     private const float MAX_DURATION = 15.0;
 
+    /**
+     * Feeds read at the same time. A reading waits for the network most of its time: the worker writes what a reading
+     * found while the requests of the others wait. Six, the connections that curl opens to a host at most: a request
+     * that waits for one of them spends its max_duration waiting, and several feeds of a slow site would time out.
+     */
+    private const int CONCURRENCY = 6;
+
     public function __construct(
         private FeedFetcher $fetcher,
         private ClockInterface $clock,
     ) {}
 
-    public function read(Feed $feed): Reading|ReadingFailure
+    /**
+     * @param list<Feed> $feeds
+     *
+     * @return \Generator<Feed, Reading|ReadingFailure> each reading, as soon as it ends
+     */
+    public function readEach(array $feeds): \Generator
     {
-        $address = $feed->address();
-        if (null === $address) {
-            return new ReadingFailure(FeedFailure::Unreachable, FailureCause::InvalidAddress);
+        $documents = [];
+        foreach ($feeds as $index => $feed) {
+            $address = $feed->address();
+            if (null === $address) {
+                yield $feed => new ReadingFailure(FeedFailure::Unreachable, FailureCause::InvalidAddress);
+
+                continue;
+            }
+
+            $documents[$index] = [$address, $feed->validators()];
         }
 
-        try {
-            $document = $this->fetcher->fetch(
-                $address,
-                Deadline::in(self::MAX_DURATION, $this->clock),
-                $feed->validators(),
-            );
-        } catch (FeedNotFound $exception) {
-            return new ReadingFailure(FeedFailure::NotFound, $exception->status);
-        } catch (FeedTooLarge) {
-            return new ReadingFailure(FeedFailure::Unreadable, FailureCause::TooLarge);
-        } catch (FeedUnreachable $exception) {
-            return new ReadingFailure(FeedFailure::Unreachable, $exception->cause);
+        $fetched = $this->fetcher->fetchEach(
+            $documents,
+            fn(): Deadline => Deadline::in(self::MAX_DURATION, $this->clock),
+            self::CONCURRENCY,
+        );
+        foreach ($fetched as $index => $document) {
+            yield $feeds[$index] => $document instanceof FetchedDocument
+                ? self::reading($document)
+                : self::failure($document);
         }
+    }
 
+    private static function reading(FetchedDocument $document): Reading|ReadingFailure
+    {
         if (!$document->modified) {
             return new Reading($document, feed: null);
         }
@@ -61,5 +81,14 @@ final readonly class FeedReader
         return null === $read
             ? new ReadingFailure(FeedFailure::Unreadable, FailureCause::NotAFeed)
             : new Reading($document, $read);
+    }
+
+    private static function failure(FeedNotFound|FeedTooLarge|FeedUnreachable $failure): ReadingFailure
+    {
+        return match (true) {
+            $failure instanceof FeedNotFound => new ReadingFailure(FeedFailure::NotFound, $failure->status),
+            $failure instanceof FeedTooLarge => new ReadingFailure(FeedFailure::Unreadable, FailureCause::TooLarge),
+            default => new ReadingFailure(FeedFailure::Unreachable, $failure->cause),
+        };
     }
 }
