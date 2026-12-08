@@ -189,5 +189,10 @@
                 >{{ 'subscriptions.unsubscribe.submit'|trans }}</twig:ui:Button>
             </form>
         {% endif %}
+
+        {# Out of the forms of the account: the analysis of a feed writes nothing in it. #}
+        {% if is_granted('ADMIN') and not confirm %}
+            <twig:FeedAnalysisSwitch feedKey="{{ key }}" />
+        {% endif %}
     {% endif %}
 {% endblock %}

@@ -215,8 +215,9 @@ Run them from the repository root, through the dev shell:
 - Feeds display chronologically. No ranking algorithm.
 - A language model may analyze the new articles of a feed (`App\Article\Analysis\`): its kind (`editorial`, `promotion`, `affiliate`,
   `sponsored`), whether its title is clickbait, with a factual title, and whether its title asks a question, with the short answer of the
-  text. The analysis of a feed is off by default; `bin/console app:feed:analysis on|off <address>` turns it on or off, the feature of the
-  readers to come. The analyses are public content of the sites, shared by the readers of the feed, in the table `article_analysis`, and
+  text. The analysis of a feed is off by default; `bin/console app:feed:analysis on|off <address>` turns it on or off, and so does the
+  button "Analyze this feed" of the screen "Edit", for the accounts of `ADMIN_DIDS` only (`App\Twig\Components\FeedAnalysisSwitch`,
+  `App\Controller\FeedAnalysisController`), until the feature of the readers. The analyses are public content of the sites, shared by the readers of the feed, in the table `article_analysis`, and
   nothing shows them yet. A reading queues each new article of an analyzed feed on the transport `analyses`, which a worker of its own
   consumes: Mistral (`ministral-8b-2512`) answers first, OpenRouter (`google/gemma-4-26b-a4b-it:free`) when Mistral refuses or does not
   answer, both free offers, a request per second at most (the limiter `language_models`), with a JSON schema whose answer

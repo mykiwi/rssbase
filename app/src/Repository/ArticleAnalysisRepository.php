@@ -46,6 +46,19 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
         return false !== $known;
     }
 
+    /**
+     * @return ?bool null when RssBase does not know the feed
+     */
+    public function isAnalysisOn(string $recordKey): ?bool
+    {
+        $on = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne('SELECT analysis_enabled FROM feed WHERE record_key = :key', ['key' => $recordKey]);
+
+        return false === $on ? null : 1 === (int) $on;
+    }
+
     public function findToAnalyze(Uuid $article): ?ArticleToAnalyze
     {
         $row = $this

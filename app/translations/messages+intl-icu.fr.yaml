@@ -272,6 +272,13 @@ edit.confirm.title: "Son titre devient public aussi\u00A0: {title}"
 edit.confirm.categories: "{count, plural, one {Sa catégorie devient publique aussi\u00A0: {categories}} other {Ses catégories deviennent publiques aussi\u00A0: {categories}}}"
 edit.error.category_too_long: Une catégorie a {max} caractères au plus.
 edit.error.too_many_categories: Un abonnement a {max} catégories au plus.
+edit.analysis.title: Analyse des articles
+edit.analysis.admin: Administration
+edit.analysis.on: "Analyse activée\u00A0: un modèle de langue lit chaque nouvel article de ce flux (Mistral, puis OpenRouter), pour tous ses lecteurs."
+edit.analysis.off: "Analyse désactivée\u00A0: les nouveaux articles de ce flux ne partent chez aucun modèle de langue."
+edit.analysis.unconfigured: "Aucun modèle n’est configuré sur ce serveur\u00A0: rien ne part tant qu’une clé manque ou que ARTICLE_ANALYSIS vaut 0."
+edit.analysis.turn_on: Analyser ce flux
+edit.analysis.turn_off: Arrêter l’analyse
 edit.old_address_kept: "L’abonnement suit sa nouvelle adresse, mais votre compte n’a pas supprimé l’ancienne\u00A0: désabonnez-vous-en dans Abonnements."
 
 categories.page_title: "{name}\u00A0: {app_name}"
