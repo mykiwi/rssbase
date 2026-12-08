@@ -1,33 +1,33 @@
-{% extends 'admin/layout.html.twig' %}
+{% extends '@EasyAdmin/page/content.html.twig' %}
 
-{% block title %}{{ 'admin.feeds.page_title'|trans }}{% endblock %}
+{% block page_title %}{{ 'admin.feeds.page_title'|trans }}{% endblock %}
+{% block content_title %}{{ 'admin.feeds.title'|trans }}{% endblock %}
 
-{% block admin %}
-    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'admin.feeds.title'|trans }}</h1>
-    <p class="mt-3 text-sm text-muted-foreground">{{ 'admin.feeds.text'|trans({days: absence_days, app_name: app_name}) }}</p>
+{% block main %}
+    <p>{{ 'admin.feeds.text'|trans({days: absence_days, app_name: app_name}) }}</p>
 
     {% if feeds is empty %}
-        <p class="mt-6 text-sm text-muted-foreground" data-test="feeds-none">{{ 'admin.feeds.none'|trans }}</p>
+        <p data-test="feeds-none">{{ 'admin.feeds.none'|trans }}</p>
     {% else %}
-        <ul class="mt-6 divide-y divide-dotted rounded-lg border border-dotted" data-test="failing-feeds">
+        <ul class="list-group ea-not-prose" data-test="failing-feeds">
             {% for feed in feeds %}
-                <li data-test="failing-feed">
-                    <a href="{{ path('admin_feed', {key: feed.key}) }}" class="flex min-h-11 items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/50">
-                        <span class="min-w-0 flex-1">
-                            <span class="block truncate font-medium" data-test="failing-feed-title">{{ feed.title }}</span>
+                <li class="list-group-item list-group-item-action p-0" data-test="failing-feed">
+                    <a href="{{ path('admin_feed', {key: feed.key}) }}" class="d-flex align-items-center gap-3 px-3 py-2 text-reset text-decoration-none">
+                        <span class="flex-grow-1 text-truncate">
+                            <span class="d-block text-truncate fw-semibold" data-test="failing-feed-title">{{ feed.title }}</span>
                             {% if feed.title != feed.url %}
-                                <span class="block truncate text-xs text-muted-foreground">{{ feed.url }}</span>
+                                <span class="d-block text-truncate small text-body-secondary">{{ feed.url }}</span>
                             {% endif %}
                             {% if feed.site_url %}
-                                <span class="block truncate text-xs text-muted-foreground" data-test="failing-feed-site">{{ feed.site_url }}</span>
+                                <span class="d-block text-truncate small text-body-secondary" data-test="failing-feed-site">{{ feed.site_url }}</span>
                             {% endif %}
-                            <span class="block text-xs text-destructive" data-test="failing-feed-cause">
+                            <span class="d-block small text-danger" data-test="failing-feed-cause">
                                 {{- 'subscriptions.failure.reason'|trans({reason: feed.failure.value}) }} · {{ include('admin/_failure_cause.html.twig', {cause: feed.cause}) -}}
                             </span>
                         </span>
-                        <span class="shrink-0 text-right text-xs text-muted-foreground">
-                            <span class="block" data-test="failing-feed-readers">{{ 'admin.feeds.readers'|trans({count: feed.readers}) }}</span>
-                            <span class="block" data-test="failing-feed-since">
+                        <span class="flex-shrink-0 text-end small text-body-secondary">
+                            <span class="d-block" data-test="failing-feed-readers">{{ 'admin.feeds.readers'|trans({count: feed.readers}) }}</span>
+                            <span class="d-block" data-test="failing-feed-since">
                                 {{-
                                     feed.last_succeeded_at
                                         ? 'admin.feeds.succeeded'|trans({at: feed.last_succeeded_at})
@@ -41,7 +41,7 @@
         </ul>
 
         {% if next %}
-            <twig:ui:Button as="a" variant="outline" href="{{ path('admin_feeds', {page: next}) }}" class="mt-4 self-start" data-test="feeds-next">{{ 'admin.feeds.next'|trans }}</twig:ui:Button>
+            <a href="{{ path('admin_feeds', {page: next}) }}" class="btn btn-secondary mt-3" data-test="feeds-next">{{ 'admin.feeds.next'|trans }}</a>
         {% endif %}
     {% endif %}
 {% endblock %}

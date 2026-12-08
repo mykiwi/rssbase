@@ -13,6 +13,8 @@ final readonly class Bytes
     private const array UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
 
     private function __construct(
+        /** The number itself, which the bars of the home of the administration compare. */
+        public int $bytes,
         public float|int $size,
         public string $unit,
     ) {}
@@ -26,6 +28,6 @@ final readonly class Bytes
             ++$power;
         }
 
-        return new self($size, self::UNITS[$power]);
+        return new self($bytes, $size, self::UNITS[$power]);
     }
 }

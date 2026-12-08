@@ -31,10 +31,12 @@ var/make/bundles: vendor/composer/installed.json
 	mkdir -p $(@D)
 	touch $@
 
-# The @source lines of assets/styles/app.css limit the search for class names to these directories.
+# The @source lines of assets/styles/app.css limit the search for class names to these directories; the stylesheet of
+# the administration, built with it, searches two templates only.
 var/tailwind/app.built.css: config/packages/symfonycasts_tailwind.yaml assets/vendor/installed.php \
 		$(shell find assets templates src -type f -not -path 'assets/vendor/*')
 	bin/console tailwind:build
+	bin/console tailwind:build assets/styles/admin.css
 	touch $@
 
 # The Node.js server of playwright-php, installed by npm ci from its own lock, which gives the Playwright whose

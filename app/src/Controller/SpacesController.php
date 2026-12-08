@@ -15,17 +15,17 @@ use App\Security\AtProtoUser;
 use App\Security\AuthorizationFlow;
 use App\Security\SpaceAccess;
 use App\Subscription\AccountPds;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Checks the library of the signed-in account against its real provider: whether the session holds the access, whether
- * the PDS serves spaces, and a round trip in the space on demand. The tokens never leave the session.
+ * the PDS serves spaces, and a round trip in the space on demand. The tokens never leave the session. A page of
+ * EasyAdmin (#[AdminRoute]), as the trial shows its outcomes on it.
  */
-#[Route('/admin/spaces')]
 #[IsGranted(AdminVoter::ADMIN)]
 final class SpacesController extends AbstractController
 {
@@ -36,13 +36,13 @@ final class SpacesController extends AbstractController
         private readonly AuthorizationFlow $flow,
     ) {}
 
-    #[Route('', name: 'admin_spaces', methods: ['GET'])]
+    #[AdminRoute('/spaces', name: 'spaces', options: ['methods' => 'GET'])]
     public function show(Request $request): Response
     {
         return $this->page($request, outcomes: []);
     }
 
-    #[Route('/trial', name: 'admin_spaces_trial', methods: ['POST'])]
+    #[AdminRoute('/spaces/trial', name: 'spaces_trial', options: ['methods' => 'POST'])]
     public function trial(Request $request, SpaceTrial $trial): Response
     {
         if (!$this->isCsrfTokenValid('admin_spaces', $request->request->getString('_csrf_token'))) {

@@ -1,16 +1,18 @@
-{% extends 'admin/layout.html.twig' %}
+{% extends '@EasyAdmin/page/content.html.twig' %}
 
 {% set title = feed.title ?? feed.url %}
 
-{% block title %}{{ 'admin.feed.page_title'|trans({title: title, app_name: app_name}) }}{% endblock %}
+{% block page_title %}{{ 'admin.feed.page_title'|trans({title: title, app_name: app_name}) }}{% endblock %}
+{% block content_title %}<span class="text-break" data-test="admin-feed-title">{{ title }}</span>{% endblock %}
 
-{% block admin %}
-    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight break-words" data-test="admin-feed-title">{{ title }}</h1>
+{# The calendar of the readings is the one of the page of the feed (feeds/_readings.html.twig): the stylesheet of the
+   administration (assets/styles/admin.css) holds its utilities and its colors. #}
+{% block main %}
     {% if feed.title %}
-        <p class="mt-1 truncate text-sm text-muted-foreground">{{ feed.url }}</p>
+        <p class="text-truncate">{{ feed.url }}</p>
     {% endif %}
     {% if failing %}
-        <p class="mt-3 text-sm text-destructive" data-test="feed-failure">
+        <p class="text-danger" data-test="feed-failure">
             {%- if failing.lastSucceededAt -%}
                 {{ 'subscriptions.failure.since'|trans({since: failing.lastSucceededAt}) }}
             {%- else -%}
@@ -19,11 +21,15 @@
         </p>
     {% endif %}
 
-    <div class="mt-6 rounded-md border bg-card p-3 sm:p-4">
-        {% if calendar %}
-            {{ include('feeds/_readings.html.twig', {calendar: calendar, outages: outages, years: [], year: null}) }}
-        {% else %}
-            <p class="text-sm text-muted-foreground" data-test="no-reading">{{ 'admin.feed.no_reading'|trans }}</p>
-        {% endif %}
+    <div class="card ea-not-prose">
+        <div class="card-body">
+            {% if calendar %}
+                {{
+                    include('feeds/_readings.html.twig', {calendar: calendar, outages: outages, years: [], year: null})
+                }}
+            {% else %}
+                <p class="mb-0 text-body-secondary" data-test="no-reading">{{ 'admin.feed.no_reading'|trans }}</p>
+            {% endif %}
+        </div>
     </div>
 {% endblock %}

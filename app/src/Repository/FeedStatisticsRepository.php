@@ -134,6 +134,22 @@ final class FeedStatisticsRepository extends ServiceEntityRepository
     }
 
     /**
+     * The new articles of all the feeds, by day, for the home of the administration.
+     *
+     * @return array<string, int> the articles of each day from this one that has some, by day "2026-12-07"
+     */
+    public function articlesByDaySince(\DateTimeImmutable $from): array
+    {
+        /** @var array<string, int> */
+        return $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllKeyValue('SELECT day, SUM(article_count) FROM feed_day WHERE day >= :from GROUP BY day', [
+                'from' => $from->format('Y-m-d'),
+            ]);
+    }
+
+    /**
      * @return list<array{site: string, path: string, count: int, first: string}> every site and section of the feed
      */
     public function sections(string $feedKey): array

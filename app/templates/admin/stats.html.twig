@@ -1,167 +1,334 @@
-{% extends 'admin/layout.html.twig' %}
+{% extends '@EasyAdmin/page/content.html.twig' %}
 
-{% block title %}{{ 'admin.stats.page_title'|trans }}{% endblock %}
+{% block page_title %}{{ 'admin.stats.page_title'|trans }}{% endblock %}
+{% block content_title %}{{ 'admin.stats.title'|trans }}{% endblock %}
 
 {% macro bytes(bytes) %}{{ 'admin.stats.bytes'|trans({size: bytes.size, unit: bytes.unit}) }}{% endmacro %}
 
-{% block admin %}
-    {% import _self as format %}
+{# The title of a card, its icon before it (FontAwesome, which EasyAdmin brings). #}
+{% macro title(id, icon, text) %}
+    <h2 id="{{ id }}" class="rb-card-title">
+        <span class="rb-card-icon" aria-hidden="true">{{ component('ea:Icon', {name: icon}) }}</span>
+        {{- text -}}
+    </h2>
+{% endmacro %}
 
-    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'admin.stats.title'|trans }}</h1>
+{# The figures of a card, the first one large: {label, value or text, test, file}. Each is a stat-* of the tests. #}
+{% macro figures(figures) %}
+    <dl class="rb-figures">
+        {% for figure in figures %}
+            <div data-test="stat-{{ figure.test }}">
+                <dt>
+                    {{- figure.label -}}
+                    {% if figure.file ?? null %}<span class="d-block text-truncate" title="{{ figure.file }}" data-test="stat-file">{{ figure.file }}</span>{% endif -%}
+                </dt>
+                <dd data-test="stat-value">{{ figure.text ?? 'admin.stats.number'|trans({count: figure.value}) }}</dd>
+            </div>
+        {% endfor %}
+    </dl>
+{% endmacro %}
 
-    {% set sections = [
-        {
-            id: 'accounts',
-            title: 'admin.stats.accounts'|trans,
-            stats: [
-                {label: 'admin.stats.accounts.signed_in'|trans, value: accounts.signedIn, test: 'accounts-signed-in'},
-                {
-                    label: 'admin.stats.accounts.seen_last_hour'|trans,
-                    value: accounts.seenLastHour,
-                    test: 'accounts-seen-last-hour'
-                },
-                {
-                    label: 'admin.stats.accounts.readers'|trans({days: absence_days}),
-                    value: accounts.readers,
-                    test: 'accounts-readers'
-                },
-            ],
-        },
-        {
-            id: 'subscriptions',
-            title: 'admin.stats.subscriptions'|trans,
-            stats: [
-                {
-                    label: 'admin.stats.subscriptions.all'|trans,
-                    value: subscriptions|reduce((sum, count) => sum + count, 0),
-                    test: 'subscriptions-all'
-                },
-                {
-                    label: 'admin.stats.subscriptions.repository'|trans,
-                    value: subscriptions.repository,
-                    test: 'subscriptions-repository'
-                },
-                {
-                    label: 'admin.stats.subscriptions.space'|trans,
-                    value: subscriptions.space,
-                    test: 'subscriptions-space'
-                },
-                {
-                    label: 'admin.stats.subscriptions.local'|trans,
-                    value: subscriptions.local,
-                    test: 'subscriptions-local'
-                },
-            ],
-        },
-        {
-            id: 'feeds',
-            title: 'admin.stats.feeds'|trans,
-            text: 'admin.stats.feeds.text'|trans({days: absence_days, app_name: app_name}),
-            stats: [
-                {label: 'admin.stats.feeds.known'|trans, value: feeds, test: 'feeds-known'},
-                {
-                    label: 'admin.stats.feeds.read'|trans,
-                    value: read_feeds|reduce((sum, count) => sum + count, 0),
-                    test: 'feeds-read'
-                },
-            ]|merge(
-                read_feeds|map(
-                    (count, state) =>
-                        {
-                            label: 'admin.stats.feeds.state'|trans({state: state}),
-                            value: count,
-                            test: 'feeds-' ~ state|replace({'_': '-'}),
-                        }
-                )
-            ),
-        },
-        {
-            id: 'articles',
-            title: 'admin.stats.articles'|trans,
-            stats: [
-                {label: 'admin.stats.articles.stored'|trans, value: articles, test: 'articles-stored'},
-            ],
-        },
-        {
-            id: 'sqlite',
-            title: 'admin.stats.sqlite'|trans,
-            text: 'admin.stats.sqlite.text'|trans,
-            stats: [
-                {
-                    label: 'admin.stats.sqlite.application'|trans,
-                    file: databases.application.file,
-                    text: format.bytes(databases.application.size),
-                    test: 'sqlite-application',
-                },
-                {
-                    label: 'admin.stats.sqlite.workers'|trans,
-                    file: databases.workers.file,
-                    text: format.bytes(databases.workers.size),
-                    test: 'sqlite-workers',
-                },
-                {
-                    label: 'admin.stats.sqlite.articles'|trans,
-                    file: article_contents.directory ~ '/',
-                    text: format.bytes(article_contents.size),
-                    test: 'sqlite-articles',
-                },
-                {
-                    label: 'admin.stats.sqlite.application_free'|trans,
-                    text: format.bytes(databases.application.free),
-                    test: 'sqlite-application-free',
-                },
-                {
-                    label: 'admin.stats.sqlite.workers_free'|trans,
-                    text: format.bytes(databases.workers.free),
-                    test: 'sqlite-workers-free',
-                },
-                {label: 'admin.stats.sqlite.files'|trans, value: article_contents.files, test: 'sqlite-articles-files'},
-            ],
-        },
-    ] %}
+{# One whole split into its parts: a block each, wide as its share, which prints it when it fits (the tall segmented
+   bar of the dataviz skill), then the legend that names each part with its figure and its share.
+   parts: {label, value, test, fill, dark_text}. #}
+{% macro segments(label, parts) %}
+    {% set total = parts|reduce((sum, part) => sum + part.value, 0) %}
+    <div class="rb-segments" role="img" aria-label="{{ label }}">
+        {% for part in parts|filter((part) => part.value > 0) %}
+            {% set share = part.value / total %}
+            <span class="rb-segment" style="flex: {{ part.value }} 1 0; --rb-fill: var({{ part.fill }})" title="{{ part.label }}"{% if part.dark_text ?? false %} data-on-light{% endif %}>
+                {%- if share >= 0.12 %}{{ 'admin.stats.share'|trans({share: share}) }}{% endif -%}
+            </span>
+        {% else %}
+            <span class="rb-segments-empty"></span>
+        {% endfor %}
+    </div>
+    <dl class="rb-legend">
+        {% for part in parts %}
+            <div data-test="stat-{{ part.test }}">
+                <dt><span class="rb-swatch" style="--rb-fill: var({{ part.fill }})" aria-hidden="true"></span>{{ part.label }}</dt>
+                <dd data-test="stat-value">{{ 'admin.stats.number'|trans({count: part.value}) }}</dd>
+                <dd class="rb-share">{% if total > 0 %}{{ 'admin.stats.share'|trans({share: part.value / total}) }}{% endif %}</dd>
+            </div>
+        {% endfor %}
+    </dl>
+{% endmacro %}
 
-    {% for section in sections %}
-        <section class="mt-8" aria-labelledby="stats-{{ section.id }}">
-            <h2 id="stats-{{ section.id }}" class="text-base font-medium">{{ section.title }}</h2>
-            {% if section.text is defined %}
-                <p class="mt-1 text-sm text-muted-foreground">{{ section.text }}</p>
-            {% endif %}
-            <dl class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {% for stat in section.stats %}
-                    <div class="flex flex-col rounded-lg border border-dotted p-3" data-test="stat-{{ stat.test }}">
-                        <dt class="text-sm text-muted-foreground">
-                            {{- stat.label -}}
-                            {% if stat.file ?? null %}<span class="block truncate text-xs" title="{{ stat.file }}" data-test="stat-file">{{ stat.file }}</span>{% endif -%}
-                        </dt>
-                        <dd class="mt-auto pt-1 text-2xl font-medium tabular-nums" data-test="stat-value">{{ stat.text ?? 'admin.stats.number'|trans({count: stat.value}) }}</dd>
-                    </div>
+{# A column for each day, from the oldest, its parts stacked from the baseline: days hold the value of each part by its
+   key, and the readout of the day. The line under the chart writes the day under the pointer (the controller
+   chart-readout), the last day otherwise, and the table under it every day. #}
+{% macro columns(id, label, days, parts) %}
+    {% set max = max(days|map((day) => parts|reduce((sum, part) => sum + day[part.key], 0))|merge([1])) %}
+    <div data-controller="chart-readout" data-action="pointerover->chart-readout#show pointerleave->chart-readout#reset">
+        <div class="d-flex gap-2">
+            <div class="d-flex flex-column justify-content-between text-end small text-body-secondary" aria-hidden="true" style="font-variant-numeric: tabular-nums">
+                <span>{{ 'admin.stats.number'|trans({count: max}) }}</span>
+                <span>{{ 'admin.stats.number'|trans({count: 0}) }}</span>
+            </div>
+            <div class="rb-columns flex-grow-1" role="img" aria-label="{{ label }}" aria-describedby="{{ id }}-table">
+                {% for day in days %}
+                    <span class="rb-column" data-readout="{{ day.readout }}">
+                        {%- for part in parts|filter((part) => day[part.key] > 0) -%}
+                            <span style="height: {{ (day[part.key] / max * 100)|round(2) }}%; --rb-fill: var({{ part.fill }})"></span>
+                        {%- endfor -%}
+                    </span>
                 {% endfor %}
-            </dl>
-        </section>
-    {% endfor %}
-
-    {% if article_contents.largest is not empty %}
-        <section class="mt-8" aria-labelledby="stats-largest">
-            <h2 id="stats-largest" class="text-base font-medium">{{ 'admin.stats.largest'|trans }}</h2>
-            <p class="mt-1 text-sm text-muted-foreground">{{ 'admin.stats.largest.text'|trans }}</p>
-            <ol class="mt-3 divide-y divide-dotted rounded-lg border border-dotted" data-test="largest-contents">
-                {% for key, size in article_contents.largest %}
-                    {% set site = largest_sites[key] ?? null %}
-                    <li class="flex items-center gap-3 px-3 py-2 text-sm" data-test="largest-content">
-                        <span class="min-w-0 flex-1">
-                            {% if site %}
-                                {% set address = site.site_url ?? site.url %}
-                                <a href="{{ address }}" target="_blank" rel="noopener noreferrer" class="block truncate font-medium underline-offset-4 hover:underline" data-test="largest-content-site">{{ site.title ?? address }}</a>
-                                <span class="block truncate text-xs text-muted-foreground">{{ address }}</span>
-                            {% else %}
-                                <span class="block truncate text-muted-foreground" data-test="largest-content-site">{{ 'admin.stats.largest.unknown'|trans }}</span>
-                                <span class="block truncate font-mono text-xs text-muted-foreground">{{ key }}</span>
-                            {% endif %}
-                        </span>
-                        <span class="shrink-0 tabular-nums" data-test="largest-content-size">{{ format.bytes(size) }}</span>
-                    </li>
-                {% endfor %}
-            </ol>
-        </section>
+            </div>
+        </div>
+        <div class="rb-axis" aria-hidden="true">
+            <span>{{ 'admin.stats.axis.day'|trans({day: (days|first).day}) }}</span>
+            <span>{{ 'admin.stats.axis.day'|trans({day: (days|last).day}) }}</span>
+        </div>
+        <p class="rb-readout" data-chart-readout-target="line" aria-hidden="true">{{ (days|last).readout }}</p>
+    </div>
+    {% if parts|length > 1 %}
+        <dl class="rb-legend mt-2">
+            {% for part in parts %}
+                <div><dt><span class="rb-swatch" style="--rb-fill: var({{ part.fill }})" aria-hidden="true"></span>{{ part.label }}</dt></div>
+            {% endfor %}
+        </dl>
     {% endif %}
+    <details class="rb-table" id="{{ id }}-table">
+        <summary>{{ 'admin.stats.table'|trans }}</summary>
+        <table class="table table-sm mt-2 mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'admin.stats.table.day'|trans }}</th>
+                    {% for part in parts %}<th scope="col" class="text-end">{{ part.label }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for day in days|reverse %}
+                    <tr>
+                        <th scope="row" class="fw-normal">{{ 'admin.stats.table.date'|trans({day: day.day}) }}</th>
+                        {% for part in parts %}<td class="text-end">{{ 'admin.stats.number'|trans({count: day[part.key]}) }}</td>{% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </details>
+{% endmacro %}
+
+{% block main %}
+    {% import _self as chart %}
+
+    <div class="rb-charts ea-not-prose">
+        <div class="row g-3">
+            <section class="col-12 col-lg-4" aria-labelledby="stats-accounts">
+                <div class="rb-card">
+                    {{ chart.title('stats-accounts', 'fa-solid fa-user-group', 'admin.stats.accounts'|trans) }}
+                    {{ chart.figures([
+                        {
+                            label: 'admin.stats.accounts.readers'|trans({days: absence_days}),
+                            value: accounts.readers,
+                            test: 'accounts-readers'
+                        },
+                        {
+                            label: 'admin.stats.accounts.seen_last_hour'|trans,
+                            value: accounts.seenLastHour,
+                            test: 'accounts-seen-last-hour'
+                        },
+                        {
+                            label: 'admin.stats.accounts.signed_in'|trans,
+                            value: accounts.signedIn,
+                            test: 'accounts-signed-in'
+                        },
+                    ]) }}
+                </div>
+            </section>
+
+            <section class="col-12 col-md-6 col-lg-4" aria-labelledby="stats-subscriptions">
+                <div class="rb-card">
+                    {{ chart.title('stats-subscriptions', 'fa-solid fa-rss', 'admin.stats.subscriptions'|trans) }}
+                    {{ chart.figures([
+                        {
+                            label: 'admin.stats.subscriptions.all'|trans,
+                            value: subscriptions|reduce((sum, count) => sum + count, 0),
+                            test: 'subscriptions-all'
+                        },
+                    ]) }}
+                    {{ chart.segments('admin.stats.subscriptions.chart'|trans, [
+                        {
+                            label: 'admin.stats.subscriptions.repository'|trans,
+                            value: subscriptions.repository,
+                            test: 'subscriptions-repository',
+                            fill: '--rb-series-1'
+                        },
+                        {
+                            label: 'admin.stats.subscriptions.space'|trans,
+                            value: subscriptions.space,
+                            test: 'subscriptions-space',
+                            fill: '--rb-series-2'
+                        },
+                        {
+                            label: 'admin.stats.subscriptions.local'|trans,
+                            value: subscriptions.local,
+                            test: 'subscriptions-local',
+                            fill: '--rb-series-3'
+                        },
+                    ]) }}
+                </div>
+            </section>
+
+            <section class="col-12 col-md-6 col-lg-4" aria-labelledby="stats-feeds">
+                <div class="rb-card">
+                    {{ chart.title('stats-feeds', 'fa-solid fa-arrows-rotate', 'admin.stats.feeds'|trans) }}
+                    <p class="rb-card-text">{{ 'admin.stats.feeds.text'|trans({days: absence_days, app_name: app_name}) }}</p>
+                    {{ chart.figures([
+                        {
+                            label: 'admin.stats.feeds.read'|trans,
+                            value: read_feeds|reduce((sum, count) => sum + count, 0),
+                            test: 'feeds-read'
+                        },
+                        {label: 'admin.stats.feeds.known'|trans, value: feeds, test: 'feeds-known'},
+                    ]) }}
+                    {%
+                        set fills = {
+                            ok: '--rb-series-1',
+                            unreachable: '--rb-series-2',
+                            unreadable: '--rb-series-3',
+                            not_found: '--rb-series-4'
+                        }
+                    %}
+                    {{ chart.segments(
+                        'admin.stats.feeds.chart'|trans,
+                        read_feeds|map(
+                            (count, state) =>
+                                {
+                                    label: 'admin.stats.feeds.state'|trans({state: state}),
+                                    value: count,
+                                    test: 'feeds-' ~ state|replace({'_': '-'}),
+                                    fill: fills[state],
+                                    dark_text: state == 'not_found',
+                                }
+                        )
+                    ) }}
+                </div>
+            </section>
+
+            <section class="col-12 col-xl-6" aria-labelledby="stats-articles">
+                <div class="rb-card">
+                    {{ chart.title('stats-articles', 'fa-solid fa-newspaper', 'admin.stats.articles'|trans) }}
+                    {{ chart.figures([
+                        {label: 'admin.stats.articles.stored'|trans, value: articles, test: 'articles-stored'},
+                    ]) }}
+                    {{
+                        chart.columns(
+                            'stats-articles-days',
+                            'admin.stats.articles.days'|trans({days: days|length}),
+                            days|map(
+                                (day) =>
+                                    day|merge(
+                                        {readout: 'admin.stats.articles.day'|trans({day: day.day, count: day.articles})}
+                                    )
+                            ),
+                            [{key: 'articles', label: 'admin.stats.table.articles'|trans, fill: '--rb-series-1'}]
+                        )
+                    }}
+                </div>
+            </section>
+
+            <section class="col-12 col-xl-6" aria-labelledby="stats-readings">
+                <div class="rb-card">
+                    {{ chart.title('stats-readings', 'fa-solid fa-chart-column', 'admin.stats.readings'|trans) }}
+                    <p class="rb-card-text">{{ 'admin.stats.readings.days'|trans({days: days|length}) }}</p>
+                    {{ chart.columns(
+                        'stats-readings-days',
+                        'admin.stats.readings.days'|trans({days: days|length}),
+                        days|map((day) => day|merge({
+                                    succeeded: day.readings - day.failed,
+                                    readout: 'admin.stats.readings.day'|trans(
+                                        {day: day.day, readings: day.readings, failed: day.failed}
+                                    ),
+                                })),
+                        [
+                            {key: 'failed', label: 'admin.stats.readings.failed'|trans, fill: '--rb-failed'},
+                            {key: 'succeeded', label: 'admin.stats.readings.succeeded'|trans, fill: '--rb-rest'},
+                        ]
+                    ) }}
+                </div>
+            </section>
+
+            <section class="col-12" aria-labelledby="stats-sqlite">
+                <div class="rb-card">
+                    {{ chart.title('stats-sqlite', 'fa-solid fa-database', 'admin.stats.sqlite'|trans) }}
+                    <p class="rb-card-text">{{ 'admin.stats.sqlite.text'|trans }}</p>
+                    <div class="row g-3">
+                        {% for figures in [
+                            [
+                                {
+                                    label: 'admin.stats.sqlite.application'|trans,
+                                    file: databases.application.file,
+                                    text: chart.bytes(databases.application.size),
+                                    test: 'sqlite-application'
+                                },
+                                {
+                                    label: 'admin.stats.sqlite.application_free'|trans,
+                                    text: chart.bytes(databases.application.free),
+                                    test: 'sqlite-application-free'
+                                },
+                            ],
+                            [
+                                {
+                                    label: 'admin.stats.sqlite.workers'|trans,
+                                    file: databases.workers.file,
+                                    text: chart.bytes(databases.workers.size),
+                                    test: 'sqlite-workers'
+                                },
+                                {
+                                    label: 'admin.stats.sqlite.workers_free'|trans,
+                                    text: chart.bytes(databases.workers.free),
+                                    test: 'sqlite-workers-free'
+                                },
+                            ],
+                            [
+                                {
+                                    label: 'admin.stats.sqlite.articles'|trans,
+                                    file: article_contents.directory ~ '/',
+                                    text: chart.bytes(article_contents.size),
+                                    test: 'sqlite-articles'
+                                },
+                                {
+                                    label: 'admin.stats.sqlite.files'|trans,
+                                    value: article_contents.files,
+                                    test: 'sqlite-articles-files'
+                                },
+                            ],
+                        ] %}
+                            <div class="col-12 col-md-4">{{ chart.figures(figures) }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            {% if article_contents.largest is not empty %}
+                {% set largest = (article_contents.largest|first).bytes %}
+                <section class="col-12" aria-labelledby="stats-largest">
+                    <div class="rb-card">
+                        {{ chart.title('stats-largest', 'fa-solid fa-box-archive', 'admin.stats.largest'|trans) }}
+                        <p class="rb-card-text">{{ 'admin.stats.largest.text'|trans }}</p>
+                        <ol class="rb-bars" data-test="largest-contents">
+                            {% for key, size in article_contents.largest %}
+                                {% set site = largest_sites[key] ?? null %}
+                                <li data-test="largest-content">
+                                    <span class="text-truncate">
+                                        {% if site %}
+                                            {% set address = site.site_url ?? site.url %}
+                                            <a href="{{ address }}" target="_blank" rel="noopener noreferrer" title="{{ address }}" data-test="largest-content-site">{{ site.title ?? address }}</a>
+                                        {% else %}
+                                            <span class="text-body-secondary" title="{{ key }}" data-test="largest-content-site">{{ 'admin.stats.largest.unknown'|trans }}</span>
+                                        {% endif %}
+                                    </span>
+                                    <span class="rb-bar">
+                                        <span style="width: {{ (size.bytes / max(largest, 1) * 100)|round(2) }}%"></span>
+                                        <span data-test="largest-content-size">{{ chart.bytes(size) }}</span>
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    </div>
 {% endblock %}

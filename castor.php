@@ -37,13 +37,14 @@ function start(): void
         [
             'bash',
             '-c',
-            // A background job of a non-interactive shell ignores CTRL+C: the trap stops the watcher of the
-            // stylesheet and the workers of Messenger once FrankenPHP exits, through CTRL+C, "castor stop" or a
+            // A background job of a non-interactive shell ignores CTRL+C: the trap stops the watchers of the
+            // stylesheets and the workers of Messenger once FrankenPHP exits, through CTRL+C, "castor stop" or a
             // crash. A worker of Messenger keeps the code it started with: when a file of src/ or config/ changes,
             // it is asked to stop after its message, and the loop starts it again, as after a crash. The analyses
             // of the articles have their own worker: a call to a language model must not delay a reading.
             <<<'BASH'
                 bin/console tailwind:build --watch & watcher=$!
+                bin/console tailwind:build assets/styles/admin.css --watch & admin_watcher=$!
                 (
                     trap 'kill $consumer 2>/dev/null; exit' TERM
                     while :; do
@@ -69,7 +70,7 @@ function start(): void
                         fi
                     done
                 ) & code=$!
-                trap "kill $watcher $worker $analyses $code" EXIT
+                trap "kill $watcher $admin_watcher $worker $analyses $code" EXIT
                 frankenphp run "$@"
                 BASH,
             'start',

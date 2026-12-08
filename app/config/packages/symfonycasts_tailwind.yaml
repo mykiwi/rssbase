@@ -3,3 +3,8 @@ symfonycasts_tailwind:
     # Set by the dev shell. Without it, the bundle downloads the binary of binary_version.
     binary: '%env(default::TAILWIND_BINARY)%'
     binary_version: 'v4.3.5'
+    # The reading site, then the administration (assets/admin.js), built one at a time: tailwind:build takes the first
+    # without an argument, and the other as its argument.
+    input_css:
+        - assets/styles/app.css
+        - assets/styles/admin.css

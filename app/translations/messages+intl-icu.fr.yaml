@@ -353,17 +353,17 @@ admin.spaces.step.gone: Disparu
 admin.spaces.outcome.ok: Oui
 admin.spaces.outcome.no: Non
 
-admin.nav.label: Outils d’administration
 admin.nav.stats: Statistiques
 admin.nav.accounts: Comptes
 admin.nav.feeds: Flux en échec
 admin.nav.messenger: Messenger
 admin.nav.ai: Données IA
+admin.nav.operations: Exploitation
+admin.nav.back: Retour à {app_name}
 admin.nav.sentry: Tests Sentry
 admin.nav.spaces: Espaces
 admin.nav.deployments: Déploiements
 admin.nav.sentry_issues: Sentry
-admin.nav.new_tab: (s’ouvre dans un nouvel onglet)
 
 admin.stats.page_title: "Statistiques : {app_name}"
 admin.stats.title: Statistiques
@@ -396,12 +396,25 @@ admin.stats.sqlite.files: Fichiers des contenus
 admin.stats.largest: Plus gros contenus
 admin.stats.largest.text: Les flux dont les contenus prennent le plus de place, avec leur site.
 admin.stats.largest.unknown: Aucun flux pour ce fichier
+admin.stats.share: '{share, number, percent}'
+admin.stats.subscriptions.chart: Abonnements par lieu
+admin.stats.feeds.chart: Flux lus, par le résultat de leur dernière lecture
+admin.stats.articles.days: Nouveaux articles des {days} derniers jours
+admin.stats.articles.day: "{day, date, medium}\u00A0: {count, plural, =0 {aucun nouvel article} one {# nouvel article} other {# nouveaux articles}}"
+admin.stats.readings: Lectures
+admin.stats.readings.days: Les lectures des flux des {days} derniers jours, et celles qui ont échoué.
+admin.stats.readings.day: "{day, date, medium}\u00A0: {readings, plural, =0 {aucune lecture} one {# lecture} other {# lectures}}, {failed, plural, =0 {aucune en échec} other {# en échec}}"
+admin.stats.readings.failed: En échec
+admin.stats.readings.succeeded: Sans échec
+admin.stats.table: Voir les chiffres
+admin.stats.table.day: Jour
+admin.stats.table.date: '{day, date, medium}'
+admin.stats.table.articles: Nouveaux articles
+admin.stats.axis.day: '{day, date, ::dMMM}'
 
 admin.messenger.page_title: "Messenger : {app_name}"
 admin.messenger.frame: Tableau de bord des workers de Messenger
 
-admin.ai.page_title: "Données IA\u00A0: {app_name}"
-admin.ai.frame: Appels au modèle de langue et analyses des articles
 admin.ai.calls: Appels au modèle
 admin.ai.call: Appel
 admin.ai.analyses: Analyses

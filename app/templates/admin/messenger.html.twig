@@ -1,0 +1,16 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}{{ 'admin.messenger.page_title'|trans }}{% endblock %}
+
+{# The dashboard of the workers has pages of its own (MessengerMonitorController): its frame takes the whole content
+   area of EasyAdmin, without its header, beside the menu. The title stays for a screen reader. #}
+{% block main_content_wrapper %}
+    <section class="main-content rb-frame">
+        <h1 class="visually-hidden">{{ 'admin.nav.messenger'|trans }}</h1>
+        <iframe
+            src="{{ path('zenstruck_messenger_monitor_dashboard') }}"
+            title="{{ 'admin.messenger.frame'|trans }}"
+            data-test="messenger-frame"
+        ></iframe>
+    </section>
+{% endblock %}

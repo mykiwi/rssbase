@@ -122,23 +122,31 @@ Run them from the repository root, through the dev shell:
   The decryption key of the vault, `prod.decrypt.private.php`, stays out of Git: production receives it as `SYMFONY_DECRYPTION_SECRET`, the output of
   `php -r 'echo base64_encode(require "config/secrets/prod/prod.decrypt.private.php");'`. A real environment variable wins over the vault.
 - The pages under `/admin` are for the accounts whose DID `ADMIN_DIDS` lists, separated by commas, in `app/.env`
-  (`App\Security\AdminVoter`). The tests list Bob instead (`app/.env.test`). The menu of their account leads to `/admin`, whose
-  menu leads to each tool. `/admin` shows the numbers of RssBase: the accounts (those of the gauges of Sentry and the readers of
-  30 days), the subscriptions by place, the feeds by the result of their last reading, the articles, and the SQLite files
-  (`App\Admin\SqliteFiles`), with the 20 feeds whose contents take the most room. `/admin/accounts` lists the accounts, the
+  (`App\Security\AdminVoter`), and a rule of `access_control` reserves all of `/admin` to them. The tests list Bob instead
+  (`app/.env.test`). The menu of their account leads to `/admin`, an EasyAdmin dashboard (`App\Controller\Admin\AdminDashboardController`)
+  whose menu leads to every tool: the pages of `AdminController`, `SentryController` and `SpacesController` are pages of
+  EasyAdmin through `#[AdminRoute]`, on Bootstrap markup that EasyAdmin styles. `/admin` shows the numbers of RssBase in
+  cards with charts (the method of the dataviz skill): the accounts (those of the gauges of Sentry and the readers of 30 days),
+  the subscriptions by place and the feeds by the result of their last reading as segmented bars, the new articles and the
+  readings of the feeds, failed or not, of the last 30 days as columns (`feed_day`, `feed_reading_day`), and the SQLite files
+  (`App\Admin\SqliteFiles`), with the 20 feeds whose contents take the most room as bars. `/admin/accounts` lists the accounts, the
   newest first, 50 a page, with their public subscriptions as their last visit left the index, never their private ones
   (`App\Admin\AccountList`). `/admin/feeds` lists the feeds of those counts whose last reading failed, the most followed
   first, then the oldest outage, 50 a page, with the number of their readers, never who they are, and the cause of the
   last failure (`App\Admin\FailingFeedList`). Each opens the history of the readings of the feed over 12 months, followed
   by the administrator or not. `/admin/messenger` frames the dashboard of the workers of Messenger
-  (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`. `/admin/ai` frames the pages of EasyAdmin
-  (`App\Controller\Admin\`, served on `/admin/ai/data`): the calls to the language model and the analyses of the articles, to
-  browse, filter and search, read only. A rule of `access_control` reserves all of `/admin` to `ADMIN_DIDS`, the routes that
-  EasyAdmin generates too; EasyAdmin serves its CSS and its JavaScript from `public/bundles/`, which `assets:install` fills
-  (`make bundles`, and the build of `infra/packages/app.nix`). The menu ends with links, in a tab of their own, to
-  the tools of production: the application in Dokploy (`ADMIN_DEPLOYMENTS_URL`) and the issues of the error tracker
-  (`ADMIN_SENTRY_URL`). Their addresses name hosts of production, so they are secrets of the vault of `app/config/secrets/prod/`
-  (`bin/console secrets:set ADMIN_SENTRY_URL --env=prod`); empty, as in `app/.env`, the menu leaves the link out.
+  (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`. `/admin/language-model-call` and
+  `/admin/article-analysis` list the calls to the language model and the analyses of the articles, to browse, filter and
+  search, read only. The pages of EasyAdmin load `assets/admin.js`, not the assets of the reading site: EasyAdmin keeps its
+  styles in the cascade layer `ea`, which the preflight and the base of `app.css` override. Its stylesheet, `assets/styles/admin.css`,
+  is a build of Tailwind of its own (`bin/console tailwind:build assets/styles/admin.css`, which `make stylesheet`, `castor start`
+  and `infra/packages/app.nix` run after the one of `app.css`), with the utilities of the calendar of the readings only, its
+  colors for the light and the dark scheme of EasyAdmin, and the styles of the charts. EasyAdmin serves its own CSS and
+  JavaScript from `public/bundles/`, which `assets:install` fills (`make bundles`, and the build of `infra/packages/app.nix`).
+  The menu ends with links, in a tab of their own, to the tools of production: the application in Dokploy
+  (`ADMIN_DEPLOYMENTS_URL`) and the issues of the error tracker (`ADMIN_SENTRY_URL`). Their addresses name hosts of production,
+  so they are secrets of the vault of `app/config/secrets/prod/` (`bin/console secrets:set ADMIN_SENTRY_URL --env=prod`);
+  empty, as in `app/.env`, the menu leaves the link out.
 - The OAuth tokens and the DPoP key live in the PHP session, in `app/var/sessions/<environment>`. The `account` table is only a trace of the logins:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
 - RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`), and for the library of the account:

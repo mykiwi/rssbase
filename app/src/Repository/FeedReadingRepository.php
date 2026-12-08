@@ -83,6 +83,30 @@ final class FeedReadingRepository extends ServiceEntityRepository
     }
 
     /**
+     * The readings of all the feeds, by day, and those that failed, for the home of the administration.
+     *
+     * @return array<string, array{readings: int, failed: int}> each day from this one when RssBase read a feed, by day
+     *                                                         "2026-12-07"
+     */
+    public function readingsByDaySince(\DateTimeImmutable $from): array
+    {
+        /** @var array<string, array{readings: int, failed: int}> */
+        return $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociativeIndexed(
+                <<<'SQL'
+                    SELECT day, SUM(reading_count) AS readings,
+                        SUM(unreachable_count + unreadable_count + not_found_count) AS failed
+                    FROM feed_reading_day
+                    WHERE day >= :from
+                    GROUP BY day
+                    SQL,
+                ['from' => $from->format('Y-m-d')],
+            );
+    }
+
+    /**
      * @return ?FailingFeed null while the last reading of the feed succeeded, or for an unknown feed
      */
     public function findFailing(string $recordKey): ?FailingFeed

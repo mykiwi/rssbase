@@ -125,6 +125,7 @@ stdenvNoCC.mkDerivation {
     mkdir -p var/tailwind/v${tailwindcss_4.version}
     ln -s ${lib.getExe tailwindcss_4} var/tailwind/v${tailwindcss_4.version}/tailwindcss-linux-x64
     php bin/console tailwind:build --minify
+    php bin/console tailwind:build assets/styles/admin.css --minify
 
     php bin/console asset-map:compile
 

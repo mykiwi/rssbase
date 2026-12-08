@@ -1,0 +1,312 @@
+/* The stylesheet of the pages of the administration (EasyAdmin, assets/admin.js), apart from the one of the reading
+   site: EasyAdmin keeps its styles in the cascade layer "ea", which the preflight and the base of app.css override. A
+   build of its own (bin/console tailwind:build assets/styles/admin.css) holds the utilities of the calendar of the
+   readings of a feed only, without preflight, then the charts of the home. */
+@layer theme, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './activity.css';
+
+@source '../../templates/feeds/_readings.html.twig';
+@source '../../templates/feeds/_periods.html.twig';
+
+/* The colors of the reading site that the calendar uses, taken from those of EasyAdmin, in its two schemes. */
+@theme inline {
+    --color-foreground: var(--text-color);
+    --color-muted-foreground: var(--text-muted);
+}
+
+/* The colors of the calendar of the readings of a feed (feeds/_readings.html.twig). In the dark scheme, those of the
+   reading site. In the light one, a day read without a failure is a light gray square, and the failures a pink from
+   light to dark: an ordinal ramp, checked with the validator of the dataviz skill on white (one hue, monotone
+   lightness, its light end at 2.1:1). */
+.activity-days {
+    --border: var(--border-color);
+    --activity-0: var(--gray-200);
+    --failures-1: #f19aac;
+    --failures-2: #e0647f;
+    --failures-3: #c63a59;
+    --failures-4: #97203b;
+}
+.ea-dark-scheme .activity-days {
+    --activity-0: var(--gray-800);
+    --failures-1: #80343f;
+    --failures-2: #ad4555;
+    --failures-3: #d65a6d;
+    --failures-4: #f7768e;
+}
+
+/* The charts of the home (templates/admin/stats.html.twig). The four categorical colors of the dataviz skill, in their
+   fixed order, checked with its validator against the surfaces of EasyAdmin (white, and oklch(20.5% 0 0) in the dark
+   scheme); in the light scheme three of them sit under 3:1, so every chart prints its figures in a legend or a table.
+   The failed readings take the pink of the failures of the calendar, the others a gray that stays behind. */
+.rb-charts {
+    --rb-series-1: #257de0;
+    --rb-series-2: #f47230;
+    --rb-series-3: #00b894;
+    --rb-series-4: #f2a600;
+    --rb-failed: #c63a59;
+    --rb-rest: var(--gray-300);
+    --rb-grid: var(--gray-200);
+}
+.ea-dark-scheme .rb-charts {
+    --rb-series-1: #338ced;
+    --rb-series-2: #e76624;
+    --rb-series-3: #00a888;
+    --rb-series-4: #d28e05;
+    --rb-failed: #d65a6d;
+    --rb-rest: var(--gray-700);
+    --rb-grid: var(--gray-800);
+}
+
+@layer components {
+    /* A tool with pages of its own in a frame (templates/admin/messenger.html.twig): the frame takes the whole place of
+       the content of EasyAdmin, without its margin, its border and its corners, the height of the window, and scrolls
+       on its own. Under 992px, where EasyAdmin stacks its bar of the phone above the content rather than in a grid,
+       the wrapper becomes a column whose rest the frame fills. */
+    .rb-frame {
+        display: flex;
+        flex-direction: column;
+        block-size: 100dvh;
+        min-block-size: 0;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        overflow: hidden;
+    }
+    /* The page itself does not scroll, only the frame: no gutter for a scroll bar, which EasyAdmin keeps on html. */
+    html:has(.rb-frame) {
+        overflow: hidden;
+        scrollbar-gutter: auto;
+    }
+    @media (max-width: 991.98px) {
+        .wrapper:has(> .rb-frame) {
+            display: flex;
+            flex-direction: column;
+            block-size: 100dvh;
+        }
+        .wrapper > .rb-frame {
+            flex: 1;
+            block-size: auto;
+        }
+    }
+    .rb-frame > iframe {
+        flex: 1;
+        inline-size: 100%;
+        min-block-size: 0;
+        border: 0;
+    }
+
+    /* A card of the home: an icon, a title, then its figures and its chart. */
+    .rb-card {
+        height: 100%;
+        padding: 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 0.5rem;
+        background: var(--content-bg);
+    }
+    .rb-card-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 0.75rem;
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-semibold);
+    }
+    /* The icon in a disc of its own color, behind the title: decoration, which a screen reader skips. */
+    .rb-card-icon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--rb-series-1) 14%, transparent);
+        color: var(--rb-series-1);
+    }
+    .rb-card-text {
+        margin: 0 0 0.75rem;
+        font-size: var(--font-size-sm);
+        color: var(--text-muted);
+    }
+
+    /* The figures of a card: the first one large, the others on a line each under it. */
+    .rb-figures {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.25rem 1.25rem;
+        margin: 0 0 0.75rem;
+    }
+    .rb-figures > div {
+        display: flex;
+        flex-direction: column-reverse;
+    }
+    .rb-figures dt {
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-normal);
+        color: var(--text-muted);
+    }
+    .rb-figures dd {
+        margin: 0;
+        font-size: var(--font-size-lg);
+        font-weight: var(--font-weight-semibold);
+    }
+    .rb-figures > div:first-child {
+        flex-basis: 100%;
+    }
+    .rb-figures > div:first-child dd {
+        font-size: 2rem;
+        line-height: 1.15;
+    }
+
+    /* One whole split into its parts, a block each, wide as its share, the share printed in it when it fits (the tall
+       segmented bar of the dataviz skill). A part at zero draws nothing. */
+    .rb-segments {
+        display: flex;
+        gap: 2px;
+        height: 28px;
+        margin-bottom: 0.75rem;
+    }
+    .rb-segment {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        padding-inline: 0.5rem;
+        border-radius: 4px;
+        background: var(--rb-fill);
+        color: #fff;
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-semibold);
+        white-space: nowrap;
+    }
+    .rb-segment[data-on-light] {
+        color: #0b0b0b;
+    }
+    .ea-dark-scheme .rb-segment[data-on-light] {
+        color: #fff;
+    }
+    .rb-segments-empty {
+        flex: 1;
+        border-radius: 4px;
+        background: var(--rb-grid);
+    }
+
+    /* The legend of a chart, which gives the name, the figure and the share of each part. */
+    .rb-legend {
+        display: grid;
+        gap: 0.25rem;
+        margin: 0;
+        font-size: var(--font-size-sm);
+    }
+    .rb-legend > div {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .rb-legend dt {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: var(--font-weight-normal);
+    }
+    .rb-legend dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+    }
+    .rb-legend .rb-share {
+        min-width: 3.5em;
+        text-align: end;
+        color: var(--text-muted);
+    }
+    .rb-swatch {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        background: var(--rb-fill);
+    }
+
+    /* A column for each day, from a baseline, its top rounded: the slot of a day takes the pointer over its whole
+       height, and its column lifts under it. Stacked parts sit 2px apart. */
+    .rb-columns {
+        display: flex;
+        align-items: stretch;
+        gap: 2px;
+        height: 8rem;
+        border-bottom: 1px solid var(--rb-grid);
+    }
+    .rb-column {
+        display: flex;
+        flex: 1;
+        flex-direction: column-reverse;
+        justify-content: flex-start;
+        gap: 2px;
+        max-width: 24px;
+        margin-inline: auto;
+    }
+    .rb-column > span {
+        flex: none;
+        background: var(--rb-fill);
+    }
+    .rb-column > span:last-child {
+        border-radius: 4px 4px 0 0;
+    }
+    .rb-column[data-active] > span {
+        filter: brightness(1.15);
+    }
+    .rb-axis {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.25rem;
+        font-size: var(--font-size-xs);
+        color: var(--text-muted);
+    }
+    .rb-readout {
+        min-height: 1.25rem;
+        margin: 0.5rem 0 0;
+        font-size: var(--font-size-sm);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Horizontal bars from one baseline, the longest first, the figure at their end. */
+    .rb-bars {
+        display: grid;
+        grid-template-columns: minmax(0, 14rem) 1fr;
+        gap: 0.5rem 1rem;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--font-size-sm);
+    }
+    .rb-bars > li {
+        display: contents;
+    }
+    .rb-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .rb-bar > span:first-child {
+        height: 12px;
+        min-width: 2px;
+        border-radius: 0 4px 4px 0;
+        background: var(--rb-series-1);
+    }
+    .rb-bar > span:last-child {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+    }
+
+    /* The table of a chart, under a disclosure. */
+    .rb-table summary {
+        margin-top: 0.5rem;
+        font-size: var(--font-size-sm);
+        color: var(--text-muted);
+        cursor: pointer;
+    }
+}

@@ -1,0 +1,55 @@
+/* The days of the activity calendar and of the history of the readings of a feed (feeds/_activity_calendar.html.twig,
+   feeds/_readings.html.twig), shared by the stylesheet of the reading site (app.css) and the one of the administration
+   (admin.css). Their colors are variables that each stylesheet sets for its background. */
+@layer components {
+    /* The days of the activity calendar of a feed, and the squares of its legend: a year holds 365 of them, styled
+       by their level rather than each with its own classes. */
+    .activity-days :is(td, i) {
+        width: 11px;
+        height: 11px;
+        padding: 0;
+        border-radius: 2px;
+    }
+    .activity-days i {
+        display: inline-block;
+    }
+    .activity-days [data-level='0'] {
+        background-color: var(--activity-0);
+    }
+    .activity-days [data-level='1'] {
+        background-color: var(--activity-1);
+    }
+    .activity-days [data-level='2'] {
+        background-color: var(--activity-2);
+    }
+    .activity-days [data-level='3'] {
+        background-color: var(--activity-3);
+    }
+    .activity-days [data-level='4'] {
+        background-color: var(--activity-4);
+    }
+    /* A shadow rather than an outline: a day that has the focus keeps the ring of :focus-visible. */
+    .activity-days [data-level='before'],
+    .activity-days [data-reading='before'] {
+        box-shadow: inset 0 0 0 1px var(--border);
+    }
+    /* A day read without a failure is empty, as a day without articles. A day not read has no square, only a dot. */
+    .activity-days [data-reading='read'] {
+        background-color: var(--activity-0);
+    }
+    .activity-days [data-reading='unread'] {
+        background: radial-gradient(circle, var(--border) 0 2px, transparent 2.5px);
+    }
+    .activity-days [data-failures='1'] {
+        background-color: var(--failures-1);
+    }
+    .activity-days [data-failures='2'] {
+        background-color: var(--failures-2);
+    }
+    .activity-days [data-failures='3'] {
+        background-color: var(--failures-3);
+    }
+    .activity-days [data-failures='4'] {
+        background-color: var(--failures-4);
+    }
+}

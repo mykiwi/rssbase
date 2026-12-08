@@ -8,10 +8,6 @@ twig:
         app_languages:
             en: { name: English, english: English, flag: '🌐' }
             fr: { name: Français, english: French, flag: '🇫🇷' }
-        # The tools of production out of RssBase, in the menu of /admin (app/.env).
-        admin_links:
-            deployments: '%env(ADMIN_DEPLOYMENTS_URL)%'
-            sentry: '%env(ADMIN_SENTRY_URL)%'
 
 when@test:
     twig:

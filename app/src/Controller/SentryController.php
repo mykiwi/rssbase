@@ -8,6 +8,7 @@ use App\Admin\FailForSentry;
 use App\Admin\SentryTest;
 use App\Admin\SentryTestException;
 use App\Security\AdminVoter;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use Psr\Log\LoggerInterface;
 use Sentry\State\HubInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,7 +21,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Triggers failures on demand, to check that they arrive in Sentry with the version of the application. Each failure
- * is a form, so that opening or reloading the page triggers nothing.
+ * is a form, so that opening or reloading the page triggers nothing. The page is a page of EasyAdmin (#[AdminRoute]);
+ * the forms post to plain routes, which come back to it.
  */
 #[Route('/admin/sentry')]
 #[IsGranted(AdminVoter::ADMIN)]
@@ -28,7 +30,7 @@ final class SentryController extends AbstractController
 {
     private const string FLASH = 'admin_sentry';
 
-    #[Route('', name: 'admin_sentry', methods: ['GET'])]
+    #[AdminRoute('/sentry', name: 'sentry', options: ['methods' => 'GET'])]
     public function show(HubInterface $hub): Response
     {
         $options = $hub->getClient()?->getOptions();

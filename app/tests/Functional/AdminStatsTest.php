@@ -78,17 +78,18 @@ final class AdminStatsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $stats = $this->stats();
+        // The main figure of each card first.
         static::assertSame(
             [
-                'accounts-signed-in' => '4',
-                'accounts-seen-last-hour' => '1',
                 'accounts-readers' => '2',
+                'accounts-seen-last-hour' => '1',
+                'accounts-signed-in' => '4',
                 'subscriptions-all' => '4',
                 'subscriptions-repository' => '2',
                 'subscriptions-space' => '1',
                 'subscriptions-local' => '1',
-                'feeds-known' => '2',
                 'feeds-read' => '2',
+                'feeds-known' => '2',
                 'feeds-ok' => '1',
                 'feeds-unreachable' => '1',
                 'feeds-unreadable' => '0',
@@ -130,29 +131,37 @@ final class AdminStatsTest extends WebTestCase
 
         self::assertRouteSame('admin');
         self::assertSelectorExists('[data-test="admin-stats"][aria-current="page"]');
-        $tools = $this->client->getCrawler()->filter('[data-test="admin-nav"] a');
-        // The tools of production after them, in a tab of their own (ADMIN_DEPLOYMENTS_URL and ADMIN_SENTRY_URL).
+        $tools = $this->client->getCrawler()->filter('.ea-sidebar a.ea-sidebar-item-link');
+        // The tools of production in a tab of their own (ADMIN_DEPLOYMENTS_URL and ADMIN_SENTRY_URL), then the way back.
         static::assertSame(
             [
                 '/admin',
                 '/admin/accounts',
                 '/admin/feeds',
+                '/admin/language-model-call',
+                '/admin/article-analysis',
                 '/admin/messenger',
-                '/admin/ai',
                 '/admin/sentry',
                 '/admin/spaces',
                 'https://deploy.fake.test/application',
                 'https://errors.fake.test/issues',
+                '/feeds',
             ],
-            $tools->each(static fn($link): string => (string) $link->attr('href')),
+            $tools->each(static fn($link): string => str_replace(
+                'http://localhost',
+                replace: '',
+                subject: (string) $link->attr('href'),
+            )),
         );
         static::assertSame(
-            ['_blank', '_blank'],
-            $tools->slice(7)->each(static fn($link): string => (string) $link->attr('target')),
+            [
+                ['Deployments', '_blank'],
+                ['Sentry',      '_blank'],
+            ],
+            $tools->slice(8, 2)->each(static fn($link): array => [trim($link->text()), (string) $link->attr('target')]),
         );
-        self::assertSelectorTextSame('[data-test="admin-deployments"]', text: 'Deployments (opens in a new tab)');
 
-        $this->client->click($tools->eq(5)->link());
+        $this->client->click($tools->eq(6)->link());
 
         self::assertRouteSame('admin_sentry');
         self::assertSelectorExists('[data-test="admin-sentry"][aria-current="page"]');

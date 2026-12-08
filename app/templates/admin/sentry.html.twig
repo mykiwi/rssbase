@@ -1,46 +1,57 @@
-{% extends 'admin/layout.html.twig' %}
+{% extends '@EasyAdmin/page/content.html.twig' %}
 
-{% block title %}{{ 'admin.sentry.page_title'|trans }}{% endblock %}
+{% block page_title %}{{ 'admin.sentry.page_title'|trans }}{% endblock %}
+{% block content_title %}{{ 'admin.sentry.title'|trans }}{% endblock %}
 
-{% block admin %}
-    <h1 class="border-b border-dotted pb-1 text-2xl font-medium tracking-tight">{{ 'admin.sentry.title'|trans }}</h1>
+{# Before the layout shows the other messages, which would take this one away with them: it says what was sent, in
+   its own words. #}
+{% block flash_messages %}
+    {% for sent in app.flashes(flash) %}
+        <div class="alert alert-info" role="status" data-test="sentry-sent">
+            {%- if sent == 'worker' %}{{ 'admin.sentry.sent.worker'|trans }}{% else %}{{ 'admin.sentry.sent.log'|trans }}{% endif -%}
+        </div>
+    {% endfor %}
+    {{ parent() }}
+{% endblock %}
 
-    <dl class="mt-6 grid text-sm grid-cols-[auto_1fr] gap-x-6 gap-y-2" data-test="sentry-state">
-        <dt class="text-muted-foreground">{{ 'admin.sentry.state'|trans }}</dt>
+{% block main %}
+    <dl data-test="sentry-state">
+        <dt>{{ 'admin.sentry.state'|trans }}</dt>
         <dd data-test="sentry-active">{{ active ? 'admin.sentry.active'|trans : 'admin.sentry.inactive'|trans }}</dd>
-        <dt class="text-muted-foreground">{{ 'admin.sentry.release'|trans }}</dt>
+        <dt>{{ 'admin.sentry.release'|trans }}</dt>
         <dd data-test="sentry-release">{% if release %}<code>{{ release }}</code>{% else %}{{ 'admin.sentry.unversioned'|trans }}{% endif %}</dd>
     </dl>
 
-    {% for sent in app.flashes(flash) %}
-        <twig:ui:Alert role="status" class="mt-6" data-test="sentry-sent">
-            <twig:ui:Alert:Description class="text-card-foreground">
-                {%- if sent == 'worker' %}{{ 'admin.sentry.sent.worker'|trans }}{% else %}{{ 'admin.sentry.sent.log'|trans }}{% endif -%}
-            </twig:ui:Alert:Description>
-        </twig:ui:Alert>
-    {% endfor %}
-
-    <ul class="mt-6 flex flex-col gap-2">
-        <li>
-            <form method="post" action="{{ path('admin_sentry_exception') }}" class="flex flex-col gap-2 rounded-lg border border-dotted p-3 text-sm" data-test="sentry-exception">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
-                <p>{{ 'admin.sentry.exception.text'|trans }}</p>
-                <twig:ui:Button type="submit" variant="outline" class="self-start">{{ 'admin.sentry.exception.button'|trans }}</twig:ui:Button>
+    {# Each failure is a form, so that opening or reloading the page triggers nothing. The field of the token takes its
+       value from the controller csrf-protection (assets/admin.js). #}
+    <div class="d-flex flex-column gap-2 ea-not-prose">
+        {% for test in [
+            {
+                route: 'admin_sentry_exception',
+                test: 'sentry-exception',
+                text: 'admin.sentry.exception.text'|trans,
+                button: 'admin.sentry.exception.button'|trans
+            },
+            {
+                route: 'admin_sentry_worker',
+                test: 'sentry-worker',
+                text: 'admin.sentry.worker.text'|trans,
+                button: 'admin.sentry.worker.button'|trans
+            },
+            {
+                route: 'admin_sentry_log',
+                test: 'sentry-log',
+                text: 'admin.sentry.log.text'|trans,
+                button: 'admin.sentry.log.button'|trans
+            },
+        ] %}
+            <form method="post" action="{{ path(test.route) }}" class="card" data-test="{{ test.test }}">
+                <div class="card-body d-flex flex-column align-items-start gap-2">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
+                    <p class="mb-0">{{ test.text }}</p>
+                    <button type="submit" class="btn btn-secondary">{{ test.button }}</button>
+                </div>
             </form>
-        </li>
-        <li>
-            <form method="post" action="{{ path('admin_sentry_worker') }}" class="flex flex-col gap-2 rounded-lg border border-dotted p-3 text-sm" data-test="sentry-worker">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
-                <p>{{ 'admin.sentry.worker.text'|trans }}</p>
-                <twig:ui:Button type="submit" variant="outline" class="self-start">{{ 'admin.sentry.worker.button'|trans }}</twig:ui:Button>
-            </form>
-        </li>
-        <li>
-            <form method="post" action="{{ path('admin_sentry_log') }}" class="flex flex-col gap-2 rounded-lg border border-dotted p-3 text-sm" data-test="sentry-log">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_sentry') }}" data-controller="csrf-protection">
-                <p>{{ 'admin.sentry.log.text'|trans }}</p>
-                <twig:ui:Button type="submit" variant="outline" class="self-start">{{ 'admin.sentry.log.button'|trans }}</twig:ui:Button>
-            </form>
-        </li>
-    </ul>
+        {% endfor %}
+    </div>
 {% endblock %}

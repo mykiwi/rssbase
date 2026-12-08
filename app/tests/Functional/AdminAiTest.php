@@ -23,8 +23,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * The page "AI data" of the administration frames the pages of EasyAdmin (App\Controller\Admin\): the calls to the
- * language model and the analyses of the articles, to browse and search, and to read only.
+ * The calls to the language model and the analyses of the articles, in the administration (EasyAdmin,
+ * App\Controller\Admin\): to browse and search, and to read only.
  */
 final class AdminAiTest extends WebTestCase
 {
@@ -56,21 +56,15 @@ final class AdminAiTest extends WebTestCase
             'RateLimitExceededException: Rate limit exceeded.',
         );
 
-        $this->client->request('GET', uri: '/admin/ai');
+        $list = $this->client->request('GET', uri: '/admin/language-model-call')->filter('table')->text();
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-test="admin-ai"][aria-current="page"]');
-        self::assertSelectorExists('iframe[data-test="ai-frame"][src="/admin/ai/data/language-model-call"]');
-
-        $this->client->request('GET', uri: '/admin/ai/data');
-
-        self::assertResponseRedirects('/admin/ai/data/language-model-call');
-        $list = $this->client->followRedirect()->filter('table')->text();
+        self::assertSelectorExists('[data-test="admin-calls"][aria-current="page"]');
         static::assertStringContainsString('Deal 0', $list);
         static::assertStringContainsString('Deal 1', $list);
 
         // The search reads the answer of the API, the refusal too.
-        $found = $this->client->request('GET', uri: '/admin/ai/data/language-model-call?query=RateLimitExceeded');
+        $found = $this->client->request('GET', uri: '/admin/language-model-call?query=RateLimitExceeded');
 
         self::assertResponseIsSuccessful();
         static::assertStringContainsString('Deal 1', $found->filter('table')->text());
@@ -79,7 +73,7 @@ final class AdminAiTest extends WebTestCase
         // The page of a call shows its request and its answer in full, indented.
         $call = self::connection()
             ->fetchOne('SELECT language_model_call_id FROM language_model_call WHERE status = 200');
-        $page = $this->client->request('GET', uri: "/admin/ai/data/language-model-call/{$call}");
+        $page = $this->client->request('GET', uri: "/admin/language-model-call/{$call}");
 
         self::assertResponseIsSuccessful();
         $code = $page->filter('textarea[data-ea-code-editor-field]')->each(static fn($field): string => $field->text());
@@ -88,7 +82,7 @@ final class AdminAiTest extends WebTestCase
         static::assertStringContainsString('"choices": [', $code[1]);
 
         // Nothing writes: EasyAdmin refuses the actions that the pages leave out.
-        $this->client->request('GET', uri: "/admin/ai/data/language-model-call/{$call}/edit");
+        $this->client->request('GET', uri: "/admin/language-model-call/{$call}/edit");
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -107,7 +101,7 @@ final class AdminAiTest extends WebTestCase
                 new \DateTimeImmutable('2026-12-01 10:05'),
             );
 
-        $list = $this->client->request('GET', uri: '/admin/ai/data/article-analysis');
+        $list = $this->client->request('GET', uri: '/admin/article-analysis');
 
         self::assertResponseIsSuccessful();
         static::assertStringContainsString('A robot vacuum at 199 euros', $list->filter('table')->text());
@@ -136,10 +130,8 @@ final class AdminAiTest extends WebTestCase
      */
     public static function pages(): iterable
     {
-        yield 'the frame' => ['/admin/ai'];
-        yield 'the dashboard' => ['/admin/ai/data'];
-        yield 'the calls' => ['/admin/ai/data/language-model-call'];
-        yield 'the analyses' => ['/admin/ai/data/article-analysis'];
+        yield 'the calls' => ['/admin/language-model-call'];
+        yield 'the analyses' => ['/admin/article-analysis'];
     }
 
     private function signIn(string $handle, string $did): void
