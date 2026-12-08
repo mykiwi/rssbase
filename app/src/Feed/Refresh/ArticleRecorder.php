@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Feed\Refresh;
 
+use App\Article\Analysis\ArticleAnalyses;
 use App\Article\ArticleBodies;
 use App\Article\LinkedSite;
 use App\Entity\Feed;
@@ -22,7 +23,7 @@ use Zenstruck\Messenger\Monitor\Stamp\DisableMonitoringStamp;
  * stopped in between leaves at worst a content without a row, which the next reading writes again. A content is
  * written again only when it changed. Once a week, the reading asks for the icon of the site, and for the icon of each
  * other site that its entries link to and that SiteIcons does not know. The new articles count in the metric
- * "article.arrival" of Sentry.
+ * "article.arrival" of Sentry, and go to a language model when the analysis of their feed is on.
  */
 final readonly class ArticleRecorder
 {
@@ -31,6 +32,7 @@ final readonly class ArticleRecorder
         private ArticleBodies $bodies,
         private MessageBusInterface $bus,
         private SiteIcons $siteIcons,
+        private ArticleAnalyses $analyses,
     ) {}
 
     /**
@@ -68,6 +70,8 @@ final readonly class ArticleRecorder
         if ([] !== $arrivals) {
             \Sentry\traceMetrics()->count('article.arrival', value: \count($arrivals));
         }
+
+        $this->analyses->queueArrivals($feed, $arrivals);
 
         if ($feed->needsIcon($now)) {
             $this->bus->dispatch(new FindFeedIcon($feed->getRecordKey()), [new DisableMonitoringStamp()]);

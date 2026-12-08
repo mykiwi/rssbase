@@ -50,15 +50,22 @@ final class ArticleText
      */
     public static function readingMinutes(?string $html): ?int
     {
-        $words = preg_match_all('/\S+/u', self::text($html));
+        $words = self::words(self::text($html));
 
-        return false === $words || 0 === $words ? null : max(1, (int) ceil($words / self::WORDS_PER_MINUTE));
+        return 0 === $words ? null : max(1, (int) ceil($words / self::WORDS_PER_MINUTE));
+    }
+
+    public static function words(string $text): int
+    {
+        $words = preg_match_all('/\S+/u', $text);
+
+        return false === $words ? 0 : $words;
     }
 
     /**
      * The text on one line. Scripts and styles hold no text that a reader sees.
      */
-    private static function text(?string $html): string
+    public static function text(?string $html): string
     {
         if (null === $html || '' === trim($html)) {
             return '';

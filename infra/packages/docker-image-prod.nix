@@ -67,6 +67,14 @@ let
       done
     ) &
 
+    # The worker of the analyses of the articles by a language model: a call takes seconds, and must not delay a
+    # reading. Without the key of a language model, nothing reaches its transport.
+    (
+      while :; do
+        php bin/console messenger:consume analyses --time-limit=3600 --no-interaction || sleep 5
+      done
+    ) &
+
     exec "$@"
   '';
 in

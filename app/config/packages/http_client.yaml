@@ -34,5 +34,5 @@ when@test:
                 mock_response_factory: App\Tests\Fake\FakeAtProtoNetwork
             language_model.http_client:
                 scope: '^https://'
-                # And for the APIs of the language models.
-                mock_response_factory: App\Tests\Fake\FakeAtProtoNetwork
+                # The APIs of the language models have their own fake.
+                mock_response_factory: App\Tests\Fake\FakeLanguageModels

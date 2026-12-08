@@ -38,3 +38,17 @@ rate_limiter:
             policy: sliding_window
             limit: 30
             interval: '1 minute'
+        # Per platform of App\Article\Analysis\LanguageModels: the free offers of the language models take about a
+        # request per second. The worker of the analyses waits for its turn.
+        language_models:
+            policy: token_bucket
+            limit: 1
+            rate:
+                interval: '1 second'
+
+when@test:
+    rate_limiter:
+        limiters:
+            # The fake language models answer at once: the tests do not wait.
+            language_models:
+                policy: no_limit

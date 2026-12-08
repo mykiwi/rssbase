@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Article\Analysis\Answered;
+use App\Article\Analysis\ArticleToAnalyze;
+use App\Article\Full\FullState;
 use App\Entity\ArticleAnalysis;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<ArticleAnalysis>
@@ -39,5 +44,93 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
             );
 
         return false !== $known;
+    }
+
+    public function findToAnalyze(Uuid $article): ?ArticleToAnalyze
+    {
+        $row = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchAssociative(<<<'SQL'
+                SELECT article.feed_id, feed.record_key, feed.analysis_enabled, article.title, article.url,
+                    article.full_state, article.first_seen_at, article_analysis.prompt_version
+                FROM article
+                JOIN feed ON feed.feed_id = article.feed_id
+                LEFT JOIN article_analysis ON article_analysis.article_id = article.article_id
+                WHERE article.article_id = :id
+                SQL, ['id' => $article->toBinary()], ['id' => ParameterType::BINARY]);
+        if (false === $row) {
+            return null;
+        }
+
+        /** @var array{feed_id: int, record_key: string, analysis_enabled: int, title: string, url: ?string, full_state: ?string, first_seen_at: string, prompt_version: ?int} $row */
+        return new ArticleToAnalyze(
+            (int) $row['feed_id'],
+            $row['record_key'],
+            1 === (int) $row['analysis_enabled'],
+            $row['title'],
+            $row['url'],
+            null === $row['full_state'] ? null : FullState::tryFrom($row['full_state']),
+            new \DateTimeImmutable($row['first_seen_at']),
+            null === $row['prompt_version'] ? null : (int) $row['prompt_version'],
+        );
+    }
+
+    public function exists(Uuid $article): bool
+    {
+        return false !== $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne(
+                'SELECT 1 FROM article WHERE article_id = :id',
+                ['id' => $article->toBinary()],
+                ['id' => ParameterType::BINARY],
+            );
+    }
+
+    /**
+     * Writes the analysis of an article, in the place of the one before.
+     */
+    public function save(
+        Uuid $article,
+        int $feedId,
+        Answered $answered,
+        int $promptVersion,
+        \DateTimeImmutable $now,
+    ): void {
+        $answer = $answered->answer;
+        $this
+            ->getEntityManager()
+            ->getConnection()
+            ->executeStatement(<<<'SQL'
+                INSERT INTO article_analysis (article_id, feed_id, kind, clickbait, suggested_title, question,
+                    short_answer, model, prompt_version, analyzed_at)
+                VALUES (:article, :feed, :kind, :clickbait, :title, :question, :answer, :model, :version, :now)
+                ON CONFLICT (article_id) DO UPDATE SET
+                    kind = excluded.kind,
+                    clickbait = excluded.clickbait,
+                    suggested_title = excluded.suggested_title,
+                    question = excluded.question,
+                    short_answer = excluded.short_answer,
+                    model = excluded.model,
+                    prompt_version = excluded.prompt_version,
+                    analyzed_at = excluded.analyzed_at
+                SQL, [
+                'article' => $article->toBinary(),
+                'feed' => $feedId,
+                'kind' => $answer->kind->value,
+                'clickbait' => $answer->clickbait,
+                'title' => $answer->suggestedTitle,
+                'question' => $answer->question,
+                'answer' => $answer->shortAnswer,
+                'model' => $answered->model,
+                'version' => $promptVersion,
+                'now' => $now,
+            ], [
+                'article' => ParameterType::BINARY,
+                'clickbait' => ParameterType::BOOLEAN,
+                'question' => ParameterType::BOOLEAN,
+                'now' => Types::DATETIME_IMMUTABLE,
+            ]);
     }
 }
