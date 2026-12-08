@@ -358,6 +358,7 @@ admin.nav.stats: Statistics
 admin.nav.accounts: Accounts
 admin.nav.feeds: Failing feeds
 admin.nav.messenger: Messenger
+admin.nav.ai: AI data
 admin.nav.sentry: Sentry tests
 admin.nav.spaces: Spaces
 admin.nav.deployments: Deployments
@@ -398,6 +399,32 @@ admin.stats.largest.unknown: No feed for this file
 
 admin.messenger.page_title: 'Messenger: {app_name}'
 admin.messenger.frame: Dashboard of the Messenger workers
+
+admin.ai.page_title: 'AI data: {app_name}'
+admin.ai.frame: Calls to the language model and analyses of the articles
+admin.ai.calls: Calls to the model
+admin.ai.call: Call
+admin.ai.analyses: Analyses
+admin.ai.analysis: Analysis
+admin.ai.called_at: Called at
+admin.ai.analyzed_at: Analyzed at
+admin.ai.article: Article
+admin.ai.address: Address
+admin.ai.feed: Feed
+admin.ai.origin: Origin
+admin.ai.attempt: Attempt
+admin.ai.model: Model
+admin.ai.prompt_version: Version of the prompt
+admin.ai.status: HTTP status
+admin.ai.duration: Duration (ms)
+admin.ai.error: Error
+admin.ai.request: Request
+admin.ai.response: Answer
+admin.ai.kind: Kind
+admin.ai.clickbait: Clickbait
+admin.ai.suggested_title: Suggested title
+admin.ai.question: Question in the title
+admin.ai.short_answer: Short answer
 
 admin.accounts.page_title: 'Accounts: {app_name}'
 admin.accounts.title: Accounts

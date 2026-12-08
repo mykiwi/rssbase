@@ -35,6 +35,18 @@
             "src/Migrations/.gitignore"
         ]
     },
+    "easycorp/easyadmin-bundle": {
+        "version": "5.10",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "4.14",
+            "ref": "13b3e524d1038a6861ad6c7fc64e31b644ba0c54"
+        },
+        "files": [
+            "config/routes/easyadmin.yaml"
+        ]
+    },
     "phpunit/phpunit": {
         "version": "13.4",
         "recipe": {
@@ -127,6 +139,18 @@
         "files": [
             ".env",
             ".env.dev"
+        ]
+    },
+    "symfony/form": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "3432a58fba173e2c80d9e86b50fdd9598fef1335"
+        },
+        "files": [
+            "config/packages/form.yaml"
         ]
     },
     "symfony/framework-bundle": {
@@ -323,6 +347,18 @@
             "config/packages/twig_component.yaml"
         ]
     },
+    "symfony/validator": {
+        "version": "8.2",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "8.2",
+            "ref": "06ad4500705d987fa871ffb4ad04cea68870371e"
+        },
+        "files": [
+            "config/packages/validator.yaml"
+        ]
+    },
     "symfony/web-profiler-bundle": {
         "version": "8.2",
         "recipe": {
@@ -347,6 +383,9 @@
     },
     "tales-from-a-dev/twig-tailwind-extra": {
         "version": "v1.5.0"
+    },
+    "twig/extra-bundle": {
+        "version": "v3.31.0"
     },
     "zenstruck/messenger-monitor-bundle": {
         "version": "v0.7.0"

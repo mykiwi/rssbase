@@ -138,6 +138,7 @@ final class AdminStatsTest extends WebTestCase
                 '/admin/accounts',
                 '/admin/feeds',
                 '/admin/messenger',
+                '/admin/ai',
                 '/admin/sentry',
                 '/admin/spaces',
                 'https://deploy.fake.test/application',
@@ -147,11 +148,11 @@ final class AdminStatsTest extends WebTestCase
         );
         static::assertSame(
             ['_blank', '_blank'],
-            $tools->slice(6)->each(static fn($link): string => (string) $link->attr('target')),
+            $tools->slice(7)->each(static fn($link): string => (string) $link->attr('target')),
         );
         self::assertSelectorTextSame('[data-test="admin-deployments"]', text: 'Deployments (opens in a new tab)');
 
-        $this->client->click($tools->eq(4)->link());
+        $this->client->click($tools->eq(5)->link());
 
         self::assertRouteSame('admin_sentry');
         self::assertSelectorExists('[data-test="admin-sentry"][aria-current="page"]');

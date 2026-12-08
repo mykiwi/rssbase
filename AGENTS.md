@@ -131,7 +131,11 @@ Run them from the repository root, through the dev shell:
   first, then the oldest outage, 50 a page, with the number of their readers, never who they are, and the cause of the
   last failure (`App\Admin\FailingFeedList`). Each opens the history of the readings of the feed over 12 months, followed
   by the administrator or not. `/admin/messenger` frames the dashboard of the workers of Messenger
-  (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`. The menu ends with links, in a tab of their own, to
+  (zenstruck/messenger-monitor-bundle), served on `/admin/messenger/monitor`. `/admin/ai` frames the pages of EasyAdmin
+  (`App\Controller\Admin\`, served on `/admin/ai/data`): the calls to the language model and the analyses of the articles, to
+  browse, filter and search, read only. A rule of `access_control` reserves all of `/admin` to `ADMIN_DIDS`, the routes that
+  EasyAdmin generates too; EasyAdmin serves its CSS and its JavaScript from `public/bundles/`, which `assets:install` fills
+  (`make bundles`, and the build of `infra/packages/app.nix`). The menu ends with links, in a tab of their own, to
   the tools of production: the application in Dokploy (`ADMIN_DEPLOYMENTS_URL`) and the issues of the error tracker
   (`ADMIN_SENTRY_URL`). Their addresses name hosts of production, so they are secrets of the vault of `app/config/secrets/prod/`
   (`bin/console secrets:set ADMIN_SENTRY_URL --env=prod`); empty, as in `app/.env`, the menu leaves the link out.

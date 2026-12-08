@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+use function Symfony\Component\Translation\t;
+
 /**
  * The home of the tools of the operator: the state of RssBase in numbers, those of the gauges of Sentry
  * (App\Metrics\RecordGaugesHandler) and a few more, with the size of its SQLite files, then the accounts, the failing
@@ -130,6 +132,27 @@ final class AdminController extends AbstractController
     #[Route('/messenger', name: 'admin_messenger', methods: ['GET'])]
     public function messenger(): Response
     {
-        return $this->render('admin/messenger.html.twig');
+        return $this->render('admin/frame.html.twig', [
+            'page_title' => t('admin.messenger.page_title'),
+            'frame_src' => $this->generateUrl('zenstruck_messenger_monitor_dashboard'),
+            'frame_title' => t('admin.messenger.frame'),
+            'frame_test' => 'messenger-frame',
+        ]);
+    }
+
+    /**
+     * The calls to the language model and the analyses of the articles in a frame: EasyAdmin gives their pages
+     * (Admin\AiDashboardController).
+     */
+    #[Route('/ai', name: 'admin_ai', methods: ['GET'])]
+    public function ai(): Response
+    {
+        return $this->render('admin/frame.html.twig', [
+            'page_title' => t('admin.ai.page_title'),
+            // The list of the calls itself, rather than the dashboard that redirects to it.
+            'frame_src' => $this->generateUrl('admin_ai_data_language_model_call_index'),
+            'frame_title' => t('admin.ai.frame'),
+            'frame_test' => 'ai-frame',
+        ]);
     }
 }

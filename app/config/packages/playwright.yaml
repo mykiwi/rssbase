@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../schema.json
+when@test:
+    playwright:
+        assets:
+            # The default prefixes of the bundle, and /bundles/: EasyAdmin serves its CSS and its JavaScript from
+            # public/bundles/ (assets:install), which the browser of the tests would not get otherwise.
+            prefixes: ['/assets', '/build', '/_framework/ux', '/bundles']

@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'admin.messenger.page_title'|trans }}{% endblock %}
+{% block title %}{{ page_title|trans }}{% endblock %}
 
-{# The dashboard of the workers takes the whole window, under one line: the logo, back to the articles, and the menu
-   of the tools. #}
+{# A tool with pages of its own (the dashboard of the workers, the data of the analyses) takes the whole window, under
+   one line: the logo, back to the articles, and the menu of the tools. #}
 {% block body %}
     <div class="flex h-svh flex-col">
         <header class="flex h-12 shrink-0 items-center gap-3 border-b border-dotted px-4 sm:px-6">
@@ -13,10 +13,10 @@
             </nav>
         </header>
         <iframe
-            src="{{ path('zenstruck_messenger_monitor_dashboard') }}"
-            title="{{ 'admin.messenger.frame'|trans }}"
+            src="{{ frame_src }}"
+            title="{{ frame_title|trans }}"
             class="min-h-0 w-full flex-1 border-0"
-            data-test="messenger-frame"
+            data-test="{{ frame_test }}"
         ></iframe>
     </div>
 {% endblock %}

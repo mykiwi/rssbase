@@ -59,7 +59,7 @@ let
       "/composer.json"
       "/composer.lock"
     ];
-    vendorHash = "sha256-hHfz3AZFkqiRz1C0xSeSd9MyqWfkbKqRBuO9IgMvNPk=";
+    vendorHash = "sha256-wtU4E3pcNo/VMUTAPLobmLtCJtfJQzgMaB/ygYP62Kk=";
   };
 
   # With the plugins of Composer: the one of symfony/runtime writes vendor/autoload_runtime.php,
@@ -127,6 +127,9 @@ stdenvNoCC.mkDerivation {
     php bin/console tailwind:build --minify
 
     php bin/console asset-map:compile
+
+    # The CSS and the JavaScript of EasyAdmin, which it serves from public/bundles/ rather than through AssetMapper.
+    php bin/console assets:install public
 
     runHook postBuild
   '';

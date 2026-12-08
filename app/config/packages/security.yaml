@@ -29,4 +29,7 @@ security:
         - { path: ^/_components/LoginForm(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/oauth/callback$, roles: PUBLIC_ACCESS }
         - { path: ^/oauth-client-metadata\.json$, roles: PUBLIC_ACCESS }
+        # The accounts of ADMIN_DIDS (App\Security\AdminVoter votes on ADMIN): the pages of AdminController check it too,
+        # and this rule covers the routes that EasyAdmin generates under /admin/ai/data.
+        - { path: ^/admin(/|$), roles: ADMIN }
         - { path: ^/, roles: ROLE_USER }

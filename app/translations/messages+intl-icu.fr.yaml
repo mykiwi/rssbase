@@ -358,6 +358,7 @@ admin.nav.stats: Statistiques
 admin.nav.accounts: Comptes
 admin.nav.feeds: Flux en échec
 admin.nav.messenger: Messenger
+admin.nav.ai: Données IA
 admin.nav.sentry: Tests Sentry
 admin.nav.spaces: Espaces
 admin.nav.deployments: Déploiements
@@ -398,6 +399,32 @@ admin.stats.largest.unknown: Aucun flux pour ce fichier
 
 admin.messenger.page_title: "Messenger : {app_name}"
 admin.messenger.frame: Tableau de bord des workers de Messenger
+
+admin.ai.page_title: "Données IA\u00A0: {app_name}"
+admin.ai.frame: Appels au modèle de langue et analyses des articles
+admin.ai.calls: Appels au modèle
+admin.ai.call: Appel
+admin.ai.analyses: Analyses
+admin.ai.analysis: Analyse
+admin.ai.called_at: Appelé le
+admin.ai.analyzed_at: Analysé le
+admin.ai.article: Article
+admin.ai.address: Adresse
+admin.ai.feed: Flux
+admin.ai.origin: Origine
+admin.ai.attempt: Tentative
+admin.ai.model: Modèle
+admin.ai.prompt_version: Version du prompt
+admin.ai.status: Statut HTTP
+admin.ai.duration: Durée (ms)
+admin.ai.error: Erreur
+admin.ai.request: Requête
+admin.ai.response: Réponse
+admin.ai.kind: Type
+admin.ai.clickbait: Piège à clics
+admin.ai.suggested_title: Titre proposé
+admin.ai.question: Question dans le titre
+admin.ai.short_answer: Réponse courte
 
 admin.accounts.page_title: "Comptes : {app_name}"
 admin.accounts.title: Comptes
