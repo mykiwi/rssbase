@@ -5,7 +5,9 @@
         {%
             set pill = 'group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm whitespace-nowrap underline-offset-4 hover:bg-muted pointer-coarse:h-11 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground'
         %}
-        <nav aria-label="{{ 'categories.bar.label'|trans }}" class="-mx-1 mb-4 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
+        {# Relative, so that the bar holds the hidden text of the unread articles, which is absolute: the pills that the
+           bar scrolls out of view would widen the page. #}
+        <nav aria-label="{{ 'categories.bar.label'|trans }}" class="relative -mx-1 mb-4 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
             <ul class="flex gap-1.5">
                 <li>
                     <a href="{{ path('feeds') }}" class="{{ pill }}" {% if current is null %}aria-current="page"{% endif %} data-test="category-all">{{ 'categories.bar.all'|trans }}</a>

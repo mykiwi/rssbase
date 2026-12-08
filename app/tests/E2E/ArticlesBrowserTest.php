@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\E2E;
 
+use App\Feed\FeedAddress;
+use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeWeb;
 use Playwright\Page\PageInterface;
 use Playwright\Symfony\Test\PlaywrightTestCase;
@@ -163,6 +166,29 @@ final class ArticlesBrowserTest extends PlaywrightTestCase
         expect($page->locator('[data-test="article-content"]'))->toBeVisible();
         self::assertNoHorizontalScroll($page);
         self::assertNoBrowserError($page);
+    }
+
+    public function testTheCategoriesThatTheBarScrollsOutOfViewDoNotWidenThePage(): void
+    {
+        foreach (['Technology', 'Politics', 'Cooking', 'Music', 'Travel', 'Cinema'] as $category) {
+            $feed = 'https://' . strtolower($category) . '.fake.test/feed.xml';
+            FakeWeb::feed($feed, title: $category, items: [
+                ['guid' => '1', 'title' => "A post about {$category}", 'link' => "{$feed}/1"],
+            ]);
+            $key = (FeedAddress::tryFrom($feed) ?? throw new \LogicException())->recordKey();
+            FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, $key, [
+                'feedUrl' => $feed,
+                'tags' => [$category],
+                'createdAt' => '2026-11-20T10:00:00.000Z',
+            ]);
+        }
+        $page = $this->signIn();
+        $page->setViewportSize(width: 390, height: 844);
+
+        $page->goto(self::SITE . '/feeds');
+
+        expect($page->locator('[data-test="category-unread"]'))->toHaveCount(6);
+        self::assertNoHorizontalScroll($page);
     }
 
     /**
