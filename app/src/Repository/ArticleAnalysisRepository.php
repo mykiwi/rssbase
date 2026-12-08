@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
-use App\Article\Analysis\Answered;
+use App\Article\Analysis\AnalysisAnswer;
 use App\Article\Analysis\ArticleToAnalyze;
 use App\Article\Full\FullState;
 use App\Entity\ArticleAnalysis;
@@ -139,14 +139,16 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
      * Writes the analysis of an article, in the place of the one before. An article erased meanwhile gets none: SQLite
      * does not enforce the foreign keys here, and nothing would erase the row.
      */
+    // The article, the answer and the model that gave it, the version of the prompt, and when.
+    // @mago-expect lint:excessive-parameter-list
     public function save(
         Uuid $article,
         int $feedId,
-        Answered $answered,
+        AnalysisAnswer $answer,
+        string $model,
         int $promptVersion,
         \DateTimeImmutable $now,
     ): void {
-        $answer = $answered->answer;
         $this
             ->getEntityManager()
             ->getConnection()
@@ -172,7 +174,7 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
                 'title' => $answer->suggestedTitle,
                 'question' => $answer->question,
                 'answer' => $answer->shortAnswer,
-                'model' => $answered->model,
+                'model' => $model,
                 'version' => $promptVersion,
                 'now' => $now,
             ], [

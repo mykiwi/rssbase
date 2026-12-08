@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Feed;
 
+use App\Article\Analysis\LanguageModels;
 use App\Article\ArticleBodies;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
@@ -87,7 +88,7 @@ final class ForgottenFeedsTest extends KernelTestCase
         static::assertSame([self::BLOG], self::feeds());
     }
 
-    public function testTheReadStateAndTheAnalysesOfAnErasedFeedLeaveWithItAndTheOthersStay(): void
+    public function testTheReadStateTheAnalysesAndTheCallsOfAnErasedFeedLeaveWithItAndTheOthersStay(): void
     {
         $letters = self::addArticles(self::LETTERS, count: 2, from: '2026-11-20 10:00');
         $blog = self::addArticles(self::BLOG, count: 2, from: '2026-11-20 10:00');
@@ -98,9 +99,17 @@ final class ForgottenFeedsTest extends KernelTestCase
             $connection->executeStatement(
                 "INSERT INTO article_analysis (article_id, feed_id, kind, clickbait, question, model, prompt_version,
                     analyzed_at)
-                SELECT article_id, feed_id, 'editorial', 0, 0, 'ministral-8b-2512', 1, CURRENT_TIMESTAMP
+                SELECT article_id, feed_id, 'editorial', 0, 0, :model, 1, CURRENT_TIMESTAMP
                 FROM article WHERE article_id = :article",
-                ['article' => $unread->toBinary()],
+                ['article' => $unread->toBinary(), 'model' => LanguageModels::OPENROUTER_MODEL],
+                ['article' => ParameterType::BINARY],
+            );
+            $connection->executeStatement(
+                "INSERT INTO language_model_call (article_id, feed_id, origin, attempt, model, prompt_version, request,
+                    duration_ms, called_at)
+                SELECT article_id, feed_id, 'arrival', 0, :model, 1, '{}', 0, CURRENT_TIMESTAMP
+                FROM article WHERE article_id = :article",
+                ['article' => $unread->toBinary(), 'model' => LanguageModels::OPENROUTER_MODEL],
                 ['article' => ParameterType::BINARY],
             );
         }
@@ -114,6 +123,7 @@ final class ForgottenFeedsTest extends KernelTestCase
             'unread_article' => $blog[0],
             'read_article' => $blog[1],
             'article_analysis' => $blog[0],
+            'language_model_call' => $blog[0],
         ] as $table => $kept) {
             static::assertSame([$kept->toBinary()], $connection->fetchFirstColumn("SELECT article_id FROM {$table}"));
         }

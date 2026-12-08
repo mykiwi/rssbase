@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Article;
 
+use App\Article\Analysis\AnalyzeArticleHandler;
 use App\Article\Analysis\LanguageModels;
 use App\Repository\ArticleAnalysisRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
@@ -56,7 +57,7 @@ final class LanguageModelsTest extends KernelTestCase
     }
 
     #[DataProvider('answersOutOfTheForm')]
-    public function testAnAnswerOutOfTheFormAskedForIsNoAnalysis(string $answer): void
+    public function testAnAnswerOutOfTheFormAskedForIsNoAnalysisAndStaysInItsCall(string $answer): void
     {
         FakeLanguageModels::answer(LanguageModels::OPENROUTER_MODEL, $answer);
 
@@ -64,25 +65,36 @@ final class LanguageModelsTest extends KernelTestCase
 
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM article_analysis'));
         self::assertTheHandlerDidNotFail();
+        $calls = $this->connection->fetchAllAssociative('SELECT status, response, error FROM language_model_call');
+        static::assertCount(AnalyzeArticleHandler::ATTEMPTS, $calls);
+        foreach ($calls as $call) {
+            static::assertSame(200, $call['status']);
+            static::assertStringContainsString((string) json_encode($answer), (string) $call['response']);
+            static::assertNotNull($call['error']);
+        }
     }
 
     /**
-     * @return iterable<string, array{\Closure(): void}>
+     * @return iterable<string, array{\Closure(): void, ?int}>
      */
     public static function outages(): iterable
     {
         yield 'a refusal' => [
             static fn() => FakeAtProtoNetwork::refuseRequestsTo('openrouter.ai', 429, 'RateLimitExceeded'),
+            429,
         ];
-        yield 'no answer' => [static fn() => FakeAtProtoNetwork::makeUnreachable('openrouter.ai')];
+        yield 'no answer' => [static fn() => FakeAtProtoNetwork::makeUnreachable('openrouter.ai'), null];
     }
 
     /**
      * @param \Closure(): void $outage
+     * @param ?int $status the HTTP status of the answer, null when the API does not answer
      */
     #[DataProvider('outages')]
-    public function testWhenTheModelDoesNotAnswerTheArticleIsQueuedAgainThenLeftToTheCatchUp(\Closure $outage): void
-    {
+    public function testWhenTheModelDoesNotAnswerTheArticleIsQueuedAgainThenLeftToTheCatchUp(
+        \Closure $outage,
+        ?int $status,
+    ): void {
         $outage();
 
         $this->refreshAFeedWhoseAnalysisIsOn();
@@ -90,6 +102,20 @@ final class LanguageModelsTest extends KernelTestCase
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT count(*) FROM article_analysis'));
         // The transports of the tests handle a message at once: the delays of the retries do not apply.
         static::assertCount(4, FakeLanguageModels::requests());
+        // Each attempt keeps its call, with the answer of the API when there is one, and the error.
+        static::assertSame(
+            array_map(
+                static fn(int $attempt): array => [
+                    'attempt' => $attempt,
+                    'status' => $status,
+                    'answered' => null === $status ? 0 : 1,
+                    'failed' => 1,
+                ],
+                range(0, AnalyzeArticleHandler::ATTEMPTS - 1),
+            ),
+            $this->connection->fetchAllAssociative('SELECT attempt, status, response IS NOT NULL AS answered, error IS NOT NULL AS failed
+                FROM language_model_call ORDER BY attempt'),
+        );
         \Sentry\traceMetrics()->flush();
         static::assertSame(3, FakeSentryTransport::counter('article.analysis', ['result' => 'retried']));
         static::assertSame(1, FakeSentryTransport::counter('article.analysis', ['result' => 'failed']));

@@ -222,12 +222,14 @@ final class FeedRepository extends ServiceEntityRepository
             LIMIT :limit
             SQL;
 
-        // SQLite does not enforce the foreign keys here: the read state and the analyses of the articles, and the counters
-        // of the statistics and the history of the readings of the feed go first, explicitly.
+        // SQLite does not enforce the foreign keys here: the read state, the analyses of the articles and the calls to the
+        // language model, and the counters of the statistics and the history of the readings of the feed go first,
+        // explicitly.
         foreach ([
             'unread_article',
             'read_article',
             'article_analysis',
+            'language_model_call',
             'feed_day',
             'feed_section',
             'feed_reading_day',

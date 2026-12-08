@@ -9,6 +9,7 @@ use App\Article\Analysis\AnalyzeArticle;
 use App\Article\Analysis\AnalyzeArticleHandler;
 use App\Article\Analysis\LanguageModels;
 use App\Article\ArticleBodies;
+use App\AtProto\JsonObject;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeLanguageModels;
 use App\Tests\Fake\FakeSentryTransport;
@@ -66,6 +67,58 @@ final class AnalyzeArticleTest extends KernelTestCase
         // The same version of the prompt has nothing more to say.
         self::service(AnalyzeArticleHandler::class)(new AnalyzeArticle(self::articleId()->toRfc4122()));
         static::assertCount(1, FakeLanguageModels::requests());
+    }
+
+    public function testTheCallKeepsWhatRssBaseSentWhatTheModelAnsweredAndHowLongItTook(): void
+    {
+        self::publishOneArticle('Is this the deal of the year?', self::words(200));
+        FakeLanguageModels::answer(LanguageModels::OPENROUTER_MODEL, [
+            ...FakeLanguageModels::EDITORIAL,
+            'kind' => 'promotion',
+        ]);
+        self::turnAnalysis(true);
+
+        $this->refresh();
+
+        $call = $this->connection->fetchAssociative(
+            'SELECT language_model_call.*, feed.record_key FROM language_model_call JOIN feed USING (feed_id)',
+        );
+        static::assertIsArray($call);
+        static::assertSame(self::articleId()->toBinary(), $call['article_id']);
+        static::assertSame(self::address()->recordKey(), $call['record_key']);
+        static::assertSame(['arrival', 0], [$call['origin'], $call['attempt']]);
+        static::assertSame(LanguageModels::OPENROUTER_MODEL, $call['model']);
+        static::assertSame(AnalysisPrompt::VERSION, $call['prompt_version']);
+        static::assertSame('2026-11-25 12:00:00', $call['called_at']);
+
+        // The messages kept are the ones the API received: the instructions, then the article.
+        [$sent] = FakeLanguageModels::requests();
+        $request = JsonObject::fromJson((string) $call['request']);
+        $messages = $request->objects('messages');
+        static::assertSame(
+            array_map(static fn(JsonObject $message): array => $message->all(), $sent->objects('messages')),
+            array_map(static fn(JsonObject $message): array => $message->all(), $messages),
+        );
+        static::assertSame(
+            ['system', 'user'],
+            array_map(static fn(JsonObject $message): ?string => $message->string('role'), $messages),
+        );
+        static::assertStringContainsString(
+            'Title: Is this the deal of the year?',
+            (string) $messages[1]->string('content'),
+        );
+        static::assertSame(LanguageModels::OPENROUTER_MODEL, $request->string('model'));
+        static::assertSame(AnalysisPrompt::responseFormat(), $request->object('response_format')?->all());
+        static::assertSame(0.2, $request->all()['temperature']);
+
+        static::assertSame(200, $call['status']);
+        $content = JsonObject::fromJson((string) $call['response'])->objects('choices')[0]
+            ->object('message')
+            ?->string('content');
+        static::assertSame('promotion', JsonObject::fromJson((string) $content)->string('kind'));
+        static::assertNull($call['error']);
+        static::assertIsInt($call['duration_ms']);
+        static::assertGreaterThanOrEqual(0, $call['duration_ms']);
     }
 
     public function testAnExcerptBringsTheFullArticleWhichStaysForItsReaders(): void

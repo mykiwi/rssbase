@@ -7,9 +7,13 @@ namespace App\Article\Analysis;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformException;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\MessageInterface;
+use Symfony\AI\Platform\Message\SystemMessage;
+use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\DeferredResult;
+use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -55,18 +59,26 @@ final readonly class LanguageModels
     }
 
     /**
-     * @return ?Answered null when the model gave no answer in the form asked for
+     * Asks the model, and gives the call whether it answered or not: its answer is null when the model gave none in the
+     * form asked for.
      */
-    public function analyze(MessageBag $messages): ?Answered
+    public function analyze(MessageBag $messages): ModelCall
     {
+        $options = [
+            'response_format' => AnalysisPrompt::responseFormat(),
+            PlatformOptions::MAX_OUTPUT_TOKENS => self::MAX_OUTPUT_TOKENS,
+            'temperature' => 0.2,
+        ];
+        $request = ['model' => self::OPENROUTER_MODEL, 'messages' => self::plain($messages), ...$options];
+
         $this->limiter->create(self::PLATFORM)->reserve()->wait();
 
+        $start = hrtime(true);
+        $result = null;
+        $answer = null;
+        $error = null;
         try {
-            $result = $this->openRouter->invoke(self::OPENROUTER_MODEL, $messages, [
-                'response_format' => AnalysisPrompt::responseFormat(),
-                PlatformOptions::MAX_OUTPUT_TOKENS => self::MAX_OUTPUT_TOKENS,
-                'temperature' => 0.2,
-            ]);
+            $result = $this->openRouter->invoke(self::OPENROUTER_MODEL, $messages, $options);
             $answer = AnalysisAnswer::fromArray(self::decoded($result));
         } catch (PlatformException|HttpClientException|InvalidAnswer $exception) {
             // The class of the error only: the message of an API may repeat the article.
@@ -75,16 +87,61 @@ final readonly class LanguageModels
                 'model' => self::OPENROUTER_MODEL,
                 'error' => $exception::class,
             ]);
-
-            return null;
+            $error = $exception::class . ': ' . $exception->getMessage();
         }
 
-        return new Answered(
-            $answer,
+        $durationMs = (int) ((hrtime(true) - $start) / 1_000_000);
+        [$status, $response] = self::received($result);
+
+        return new ModelCall(
             self::PLATFORM,
             self::OPENROUTER_MODEL,
-            self::tokens($result->getMetadata()->get('token_usage')),
+            $request,
+            $status,
+            $response,
+            $answer,
+            $error,
+            null === $answer || null === $result ? null : self::tokens($result->getMetadata()->get('token_usage')),
+            $durationMs,
         );
+    }
+
+    /**
+     * The messages as the chat completions take them: a role and a text each.
+     *
+     * @return list<array{role: string, content: ?string}>
+     */
+    private static function plain(MessageBag $messages): array
+    {
+        return array_map(static fn(MessageInterface $message): array => [
+            'role' => $message->getRole()->value,
+            'content' => match (true) {
+                $message instanceof SystemMessage => (string) $message->getContent(),
+                $message instanceof UserMessage => $message->asText(),
+                default => null,
+            },
+        ], array_values($messages->getMessages()));
+    }
+
+    /**
+     * The HTTP status and the body of the answer of the API, the answer of an error too.
+     *
+     * @return array{?int, ?string} nulls when the API did not answer
+     */
+    private static function received(?DeferredResult $result): array
+    {
+        $raw = $result?->getRawResult();
+        if (!$raw instanceof RawHttpResult) {
+            return [null, null];
+        }
+
+        try {
+            $response = $raw->getObject();
+
+            return [$response->getStatusCode(), $response->getContent(throw: false)];
+        } catch (HttpClientException) {
+            return [null, null];
+        }
     }
 
     /**

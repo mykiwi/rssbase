@@ -27,6 +27,7 @@ trait ResetsTheReading
             'unread_article',
             'read_article',
             'article_analysis',
+            'language_model_call',
             'feed_day',
             'feed_section',
             'feed_reading_day',

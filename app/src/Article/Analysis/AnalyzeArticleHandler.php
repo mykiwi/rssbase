@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Article\Analysis;
 
 use App\Repository\ArticleAnalysisRepository;
+use App\Repository\LanguageModelCallRepository;
 use Psr\Clock\ClockInterface;
 use Sentry\Unit;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -14,7 +15,7 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * Asks a language model what an article is (its text: TextToAnalyze), and keeps its answer for every reader of the
- * feed.
+ * feed. Every call, answered or not, keeps its request, its answer and its duration (language_model_call).
  *
  * When no model answers, the handler queues the article again, later, rather than failing the message: a refusal of a
  * free offer is expected, and would otherwise send an event to Sentry. After the last attempt, the hourly catch-up
@@ -32,8 +33,11 @@ final readonly class AnalyzeArticleHandler
 
     private const int FIRST_RETRY_DELAY = 60_000;
 
+    // The two tables it writes, the text and the model it reads, then the queue and the time.
+    // @mago-expect lint:excessive-parameter-list
     public function __construct(
         private ArticleAnalysisRepository $analyses,
+        private LanguageModelCallRepository $calls,
         private TextToAnalyze $texts,
         private LanguageModels $models,
         private MessageBusInterface $bus,
@@ -53,20 +57,23 @@ final readonly class AnalyzeArticleHandler
             return;
         }
 
-        $answered = $this->models->analyze(AnalysisPrompt::messages($article->title, $article->url, $text));
-        if (null === $answered) {
+        $calledAt = $this->clock->now();
+        $call = $this->models->analyze(AnalysisPrompt::messages($article->title, $article->url, $text));
+        $this->calls->record($id, $article->feedId, $message, $call, AnalysisPrompt::VERSION, $calledAt);
+        $answer = $call->answer;
+        if (null === $answer) {
             $this->retry($message);
 
             return;
         }
 
         $now = $this->clock->now();
-        $this->analyses->save($id, $article->feedId, $answered, AnalysisPrompt::VERSION, $now);
+        $this->analyses->save($id, $article->feedId, $answer, $call->model, AnalysisPrompt::VERSION, $now);
 
         $metrics = \Sentry\traceMetrics();
         $metrics->count('article.analysis', value: 1, attributes: [
             'result' => 'analyzed',
-            'platform' => $answered->platform,
+            'platform' => $call->platform,
             'origin' => $message->origin->value,
         ]);
         $metrics->distribution(
@@ -75,9 +82,9 @@ final readonly class AnalyzeArticleHandler
             attributes: ['origin' => $message->origin->value],
             unit: Unit::second(),
         );
-        if (null !== $answered->tokens) {
-            $metrics->count('article.analysis.tokens', value: $answered->tokens, attributes: [
-                'platform' => $answered->platform,
+        if (null !== $call->tokens) {
+            $metrics->count('article.analysis.tokens', value: $call->tokens, attributes: [
+                'platform' => $call->platform,
             ]);
         }
     }

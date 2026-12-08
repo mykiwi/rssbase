@@ -226,7 +226,11 @@ Run them from the repository root, through the dev shell:
   first and kept as its full text. When the model does not answer, the handler queues the article again 1, 4 and 16 minutes later, without an event
   in Sentry, and each hour on the half hour the catch-up queues again the articles of the last 48 hours that have no analysis of the current
   `AnalysisPrompt::VERSION`. The content of the articles of an analyzed feed leaves RssBase for OpenRouter, even when the feed is
-  followed in private.
+  followed in private. Every call to the model, answered or not, keeps a row of `language_model_call`
+  (`App\Repository\LanguageModelCallRepository`): the request as RssBase asked it (the model, the instructions, the title, the
+  address and the text of the article, the options), the HTTP status and the body of the answer (the text of the model, its
+  token usage, or the error of the API), the error, the duration in milliseconds, the origin and the attempt. About 10 KB a call,
+  kept as long as the article: the erasure of a forgotten feed erases its calls.
 
 ## Pitfalls
 
