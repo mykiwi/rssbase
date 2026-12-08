@@ -76,6 +76,38 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
         );
     }
 
+    /**
+     * The articles of the analyzed feeds first seen in this window, without an analysis of this version of the prompt,
+     * the oldest first.
+     *
+     * @return list<Uuid>
+     */
+    public function findMissing(\DateTimeImmutable $from, \DateTimeImmutable $to, int $promptVersion, int $limit): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchFirstColumn(<<<'SQL'
+                SELECT article.article_id
+                FROM feed
+                JOIN article ON article.feed_id = feed.feed_id
+                LEFT JOIN article_analysis ON article_analysis.article_id = article.article_id
+                WHERE feed.analysis_enabled = 1
+                    AND article.first_seen_at >= :from AND article.first_seen_at < :to
+                    AND (article_analysis.article_id IS NULL OR article_analysis.prompt_version < :version)
+                ORDER BY article.first_seen_at
+                LIMIT :limit
+                SQL, [
+                'from' => $from,
+                'to' => $to,
+                'version' => $promptVersion,
+                'limit' => $limit,
+            ], ['from' => Types::DATETIME_IMMUTABLE, 'to' => Types::DATETIME_IMMUTABLE, 'limit' => Types::INTEGER]);
+
+        return array_map(Uuid::fromBinary(...), $ids);
+    }
+
     public function exists(Uuid $article): bool
     {
         return false !== $this
