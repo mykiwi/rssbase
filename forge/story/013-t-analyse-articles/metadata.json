@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "title": "Analyser le contenu des articles des flux activés avec un modèle de langue",
+  "created": "2026-12-08",
+  "updated": "2026-12-08",
+  "tags": [
+    "ia",
+    "symfony-ai",
+    "messenger",
+    "articles",
+    "mistral"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-08",
+      "type": "Création",
+      "description": "Plan technique validé : pipeline Symfony AI (Mistral puis OpenRouter gratuits), flux activés par commande, consumer dédié, rattrapage horaire, cibles de couverture et de non-régression."
+    }
+  ]
+}
