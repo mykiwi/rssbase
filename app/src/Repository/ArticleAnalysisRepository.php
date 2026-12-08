@@ -108,7 +108,7 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
         return array_map(Uuid::fromBinary(...), $ids);
     }
 
-    public function exists(Uuid $article): bool
+    public function articleExists(Uuid $article): bool
     {
         return false !== $this
             ->getEntityManager()
@@ -121,7 +121,8 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
     }
 
     /**
-     * Writes the analysis of an article, in the place of the one before.
+     * Writes the analysis of an article, in the place of the one before. An article erased meanwhile gets none: SQLite
+     * does not enforce the foreign keys here, and nothing would erase the row.
      */
     public function save(
         Uuid $article,
@@ -137,7 +138,8 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
             ->executeStatement(<<<'SQL'
                 INSERT INTO article_analysis (article_id, feed_id, kind, clickbait, suggested_title, question,
                     short_answer, model, prompt_version, analyzed_at)
-                VALUES (:article, :feed, :kind, :clickbait, :title, :question, :answer, :model, :version, :now)
+                SELECT article_id, :feed, :kind, :clickbait, :title, :question, :answer, :model, :version, :now
+                FROM article WHERE article_id = :article
                 ON CONFLICT (article_id) DO UPDATE SET
                     kind = excluded.kind,
                     clickbait = excluded.clickbait,

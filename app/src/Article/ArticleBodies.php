@@ -9,7 +9,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * The contents of the articles, out of the database of the application: one SQLite file per feed, named by the key
- * of the feed. The worker writes them, the pages read them. A file holds the version of its schema
+ * of the feed. Two workers write them: the worker of the feeds, and the worker of the analyses the full text of an
+ * article (App\Article\Analysis\AnalyzeArticleHandler). The pages read them. A file holds the version of its schema
  * (PRAGMA user_version) and is created or upgraded when it is opened for writing.
  */
 final readonly class ArticleBodies
@@ -63,8 +64,9 @@ final readonly class ArticleBodies
     }
 
     /**
-     * Deletes the file of a feed, with the files that SQLite keeps beside it in WAL mode. The worker, which alone writes
-     * them, calls it: no write can recreate the file meanwhile.
+     * Deletes the file of a feed, with the files that SQLite keeps beside it in WAL mode, once the feed is erased. The
+     * worker of the analyses may write the full text of an article of the feed meanwhile, and so create the file again:
+     * it then deletes the file itself, unless a feed of the same key came back.
      */
     public function forget(string $feedKey): void
     {
