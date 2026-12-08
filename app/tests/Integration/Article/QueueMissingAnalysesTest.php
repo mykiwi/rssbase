@@ -68,6 +68,10 @@ final class QueueMissingAnalysesTest extends KernelTestCase
         static::assertCount(2, FakeLanguageModels::requests());
         \Sentry\traceMetrics()->flush();
         static::assertSame(2, FakeSentryTransport::counter('article.analysis.queued', ['origin' => 'catch_up']));
+        static::assertSame(2, FakeSentryTransport::counter('article.analysis', [
+            'result' => 'analyzed',
+            'origin' => 'catch_up',
+        ]));
     }
 
     public function testTheCatchUpWaitsWhileTheQueueOfTheAnalysesHoldsMessages(): void

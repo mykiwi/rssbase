@@ -57,7 +57,10 @@ final class AnalyzeArticleTest extends KernelTestCase
 
         \Sentry\traceMetrics()->flush();
         static::assertSame(1, FakeSentryTransport::counter('article.analysis.queued', ['origin' => 'arrival']));
-        static::assertSame(1, FakeSentryTransport::counter('article.analysis', ['result' => 'analyzed']));
+        static::assertSame(1, FakeSentryTransport::counter('article.analysis', [
+            'result' => 'analyzed',
+            'origin' => 'arrival',
+        ]));
         static::assertSame(960, FakeSentryTransport::counter('article.analysis.tokens', ['platform' => 'mistral']));
 
         // The same version of the prompt has nothing more to say.

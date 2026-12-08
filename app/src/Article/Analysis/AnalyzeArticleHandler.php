@@ -19,7 +19,8 @@ use Symfony\Component\Uid\Uuid;
  * When no model answers, the handler queues the article again, later, rather than failing the message: a refusal of a
  * free offer is expected, and would otherwise send an event to Sentry. After the last attempt, the hourly catch-up
  * (QueueMissingAnalysesHandler) tries again for 48 hours. The metric "article.analysis" of Sentry counts each
- * result: "analyzed", "retried" or "failed".
+ * result: "analyzed", "retried" or "failed", by origin, and "article.analysis.delay" measures the delay from the arrival
+ * of an article to its analysis, by origin too.
  */
 #[AsMessageHandler]
 final readonly class AnalyzeArticleHandler
@@ -66,10 +67,12 @@ final readonly class AnalyzeArticleHandler
         $metrics->count('article.analysis', value: 1, attributes: [
             'result' => 'analyzed',
             'platform' => $answered->platform,
+            'origin' => $message->origin->value,
         ]);
         $metrics->distribution(
             'article.analysis.delay',
             value: $now->getTimestamp() - $article->firstSeenAt->getTimestamp(),
+            attributes: ['origin' => $message->origin->value],
             unit: Unit::second(),
         );
         if (null !== $answered->tokens) {
@@ -82,14 +85,21 @@ final readonly class AnalyzeArticleHandler
     private function retry(AnalyzeArticle $message): void
     {
         $attempt = $message->attempt + 1;
+        $origin = $message->origin->value;
         if ($attempt >= self::ATTEMPTS) {
-            \Sentry\traceMetrics()->count('article.analysis', value: 1, attributes: ['result' => 'failed']);
+            \Sentry\traceMetrics()->count('article.analysis', value: 1, attributes: [
+                'result' => 'failed',
+                'origin' => $origin,
+            ]);
 
             return;
         }
 
-        \Sentry\traceMetrics()->count('article.analysis', value: 1, attributes: ['result' => 'retried']);
-        $this->bus->dispatch(new AnalyzeArticle($message->article, $attempt), [
+        \Sentry\traceMetrics()->count('article.analysis', value: 1, attributes: [
+            'result' => 'retried',
+            'origin' => $origin,
+        ]);
+        $this->bus->dispatch(new AnalyzeArticle($message->article, $message->origin, $attempt), [
             new DelayStamp(self::FIRST_RETRY_DELAY * (int) 4 ** $message->attempt),
         ]);
     }

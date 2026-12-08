@@ -16,6 +16,7 @@ final readonly class AnalyzeArticle
      */
     public function __construct(
         public string $article,
+        public AnalysisOrigin $origin = AnalysisOrigin::Arrival,
         public int $attempt = 0,
     ) {}
 }

@@ -142,7 +142,7 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
 
 | Métrique | Baseline | Cible | Méthode de mesure |
 |---|---|---|---|
-| Part des articles des flux activés analysés dans l'heure qui suit leur arrivée | n/a (aucune analyse) | **≥ 95 %** sur 7 jours | Compteurs Sentry `article.analysis.queued` et `article.analysis` (`result: analyzed`), distribution `article.analysis.delay` (de l'arrivée à l'analyse), lus dans Rustrak |
+| Part des articles des flux activés analysés dans l'heure qui suit leur arrivée | n/a (aucune analyse) | **≥ 95 %** sur 7 jours | Compteurs Sentry `article.analysis.queued` et `article.analysis` (`result: analyzed`), distribution `article.analysis.delay` (de l'arrivée à l'analyse), tous avec `origin: arrival` pour laisser de côté le rattrapage, lus dans Rustrak |
 | Attente moyenne des lectures `feeds_now` (`RefreshFeed`) | **71,876 s** sur la semaine au 2026-12-08 (33 268 messages, traitement moyen 264 ms), commit `1ea0437` | **≤ 79,1 s** (+10 %) | `/admin/messenger/monitor/statistics?period=in-last-week`, valeur exacte dans l'infobulle de « Average Wait Time » |
 | Part des articles des flux activés sans analyse après 48 h | n/a | **< 2 %** | Requête sur `article` et `article_analysis`, limitée aux flux activés |
 | Coût des fournisseurs | n/a | **0 €** | Aucune offre payante souscrite ; tokens par jour (compteur `article.analysis.tokens`, par fournisseur) sous les quotas gratuits |

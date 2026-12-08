@@ -35,7 +35,7 @@ final readonly class ArticleAnalyses
     public function queueArrivals(Feed $feed, array $arrivals): void
     {
         if ($feed->isAnalysisEnabled()) {
-            $this->queue($arrivals, 'arrival');
+            $this->queue($arrivals, AnalysisOrigin::Arrival);
         }
     }
 
@@ -45,17 +45,17 @@ final readonly class ArticleAnalyses
      *
      * @param list<Uuid> $articles
      */
-    public function queue(array $articles, string $origin): void
+    public function queue(array $articles, AnalysisOrigin $origin): void
     {
         if ([] === $articles || !$this->models->isConfigured()) {
             return;
         }
 
         $queued = 0;
-        $this->queues->transactional(function () use ($articles, &$queued): void {
+        $this->queues->transactional(function () use ($articles, $origin, &$queued): void {
             foreach ($articles as $article) {
                 try {
-                    $this->bus->dispatch(new AnalyzeArticle($article->toRfc4122()));
+                    $this->bus->dispatch(new AnalyzeArticle($article->toRfc4122(), $origin));
                     ++$queued;
                 } catch (MessengerException $exception) {
                     $this->logger->warning('The analysis of an article did not start.', ['exception' => $exception]);
@@ -64,7 +64,9 @@ final readonly class ArticleAnalyses
         });
 
         if (0 !== $queued) {
-            \Sentry\traceMetrics()->count('article.analysis.queued', value: $queued, attributes: ['origin' => $origin]);
+            \Sentry\traceMetrics()->count('article.analysis.queued', value: $queued, attributes: [
+                'origin' => $origin->value,
+            ]);
         }
     }
 }

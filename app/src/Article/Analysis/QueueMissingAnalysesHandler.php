@@ -53,7 +53,7 @@ final readonly class QueueMissingAnalysesHandler
                 AnalysisPrompt::VERSION,
                 self::LIMIT,
             ),
-            'catch_up',
+            AnalysisOrigin::CatchUp,
         );
     }
 }

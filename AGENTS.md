@@ -76,9 +76,9 @@ Run them from the repository root, through the dev shell:
   request of RssBase carries the headers `sentry-trace` and `baggage`. The counters `feed.reading`, by `result` (`changed`,
   `unchanged`, `unreachable`, `unreadable`, `not_found`), `article.arrival` and `http.client.request`, by `client` (`atproto`, `feed`,
   `image`: every request of `App\AtProto\BoundedHttpClient`), count the readings of the feeds, their new articles and the HTTP calls.
-  The analyses of the articles count in `article.analysis.queued`, by `origin` (`arrival`, `catch_up`), `article.analysis`, by
-  `result` (`analyzed`, by `platform`, `retried`, `failed`), the distribution `article.analysis.delay` (from the arrival of the article
-  to its analysis, in seconds) and `article.analysis.tokens`, by `platform`.
+  The analyses of the articles count in `article.analysis.queued`, `article.analysis`, by `result` (`analyzed`, by `platform`,
+  `retried`, `failed`), the distribution `article.analysis.delay` (from the arrival of the article to its analysis, in seconds), all
+  three by `origin` (`arrival`, or `catch_up` for the hourly catch-up), and `article.analysis.tokens`, by `platform`.
   Each minute, `App\Metrics\RecordGauges` gives the gauges `account.count` (the accounts that signed in once), `account.connected`
   (the accounts seen in the last hour, as the date of a visit is written once an hour at most) and `feed.count`, by `state` (`ok` or
   the failure), of the feeds read for an account seen in 30 days. Sentry checks the home page every minute (an uptime monitor of the
