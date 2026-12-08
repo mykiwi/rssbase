@@ -15,6 +15,11 @@
       "date": "2026-12-08",
       "type": "Création",
       "description": "Plan technique validé : pipeline Symfony AI (Mistral puis OpenRouter gratuits), flux activés par commande, consumer dédié, rattrapage horaire, cibles de couverture et de non-régression."
+    },
+    {
+      "date": "2026-12-08",
+      "type": "Implémentation",
+      "description": "Étapes 1 à 5 et 7 livrées, castor qa vert ; étapes 6 (comptes et prod) et 8 (llama-server) restent. Écarts : baseline en moyenne du tableau de bord, pas en p95 SQL (sans SSH) ; pas de symfony/ai-failover-platform, qui envoie le même modèle partout et ne voit pas les erreurs HTTP, lues à la conversion : boucle dans LanguageModels ; réessais relancés par le handler (DelayStamp) et non par Messenger, dont chaque échec ferait un événement Sentry ; turnAnalysis dans ArticleAnalysisRepository (Mago, trop de méthodes dans FeedRepository) ; rattrapage calé sur la demi-heure, sinon parti du démarrage du worker qui redémarre chaque heure ; FakeLanguageModels en faux client HTTP dédié (complexité de FakeAtProtoNetwork) ; AnalysisAnswer valide le tableau que Symfony AI décode ; bridge de symfony-lsp à 512 Mo dans castor qa, le conteneur ne tenant plus dans 128 Mo avec symfony/ai-bundle."
     }
   ]
 }

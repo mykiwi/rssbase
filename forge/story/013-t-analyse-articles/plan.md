@@ -172,25 +172,25 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
    - Vérification : la valeur et son commit figurent en §Métriques.
    - Commitable seule : oui.
 
-2. [ ] **Ajouter Symfony AI, en sommeil**
+2. [x] **Ajouter Symfony AI, en sommeil**
    - Objectif : `fileinfo` dans PHP, les quatre paquets, `ai.yaml` avec des clés vides par défaut ; rien n'appelle encore de modèle.
    - Fichiers : `infra/packages/php.nix`, `app/composer.json`, `app/composer.lock`, `app/config/bundles.php`, `app/config/packages/ai.yaml`, `app/.env`, `infra/packages/app.nix`.
    - Vérification : `castor qa` vert, audit Igor sans nouveau signalement ; `castor nix:cache` lancé avant le push.
    - Commitable seule : oui.
 
-3. [ ] **Stocker les analyses et activer un flux**
+3. [x] **Stocker les analyses et activer un flux**
    - Objectif : table `article_analysis`, colonne `feed.analysis_enabled`, effacement avec les flux oubliés, commande `app:feed:analysis`.
    - Fichiers : `ArticleAnalysis.php`, `ArticleAnalysisRepository.php`, migration, `Feed.php`, `FeedRepository.php`, `FeedAnalysisCommand.php`, tests.
    - Vérification : tests de la commande et de l'effacement verts ; `EXPLAIN` de l'effacement par `feed_id` sur une base représentative.
    - Commitable seule : oui.
 
-4. [ ] **Analyser les nouveaux articles**
+4. [x] **Analyser les nouveaux articles**
    - Objectif : message, transport `analyses` et ses réessais, rate limiter, handler, téléchargement partagé de l'article complet, mise en file par `ArticleRecorder`, consumer dédié dans `castor start` et dans l'image, métriques.
    - Fichiers : `app/src/Article/Analysis/` (sauf le rattrapage), `FullTextFetcher.php`, `FetchFullArticleHandler.php`, `ArticleText.php`, `ArticleRecorder.php`, `messenger.yaml`, `rate_limiter.yaml`, `castor.php`, `docker-image-prod.nix`, `FakeLanguageModels.php`, tests.
    - Vérification : `castor qa` vert ; en local, avec une clé Mistral et `castor start`, un flux activé reçoit ses analyses pendant qu'une lecture `feeds_now` passe sans attendre.
    - Commitable seule : oui (sans clé en production, rien n'est mis en file).
 
-5. [ ] **Rattraper les analyses manquantes**
+5. [x] **Rattraper les analyses manquantes**
    - Objectif : message horaire dans `FeedSchedule` et son handler.
    - Fichiers : `QueueMissingAnalyses.php`, `QueueMissingAnalysesHandler.php`, `ArticleAnalysisRepository.php`, `FeedSchedule.php`, tests.
    - Vérification : tests du rattrapage verts ; `EXPLAIN` de la requête de rattrapage sur une base représentative, avec l'index utilisé.
@@ -202,7 +202,7 @@ Le modèle passe par Symfony AI. Une plateforme `failover` essaie Mistral (`mini
    - Vérification : cibles de §Métriques relevées ; kill switch testé (un flux coupé ne reçoit plus d'analyse ; clés vidées dans Dokploy et conteneur redémarré, plus rien n'est mis en file).
    - Commitable seule : non (dépend des comptes externes).
 
-7. [ ] **Documenter**
+7. [x] **Documenter**
    - Objectif : `AGENTS.md` décrit le consumer, la commande, les secrets et les métriques ; `forge/stack.md` suit par `/forge:sync`.
    - Fichiers : `AGENTS.md`.
    - Vérification : relecture.

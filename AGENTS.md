@@ -24,7 +24,8 @@ Run them from the repository root, through the dev shell:
 
 - `nix develop -c castor install`: installs the application.
 - `nix develop -c castor start`: serves it in the foreground on `http://localhost:8000`, or the next free port, with the worker of Messenger
-  (`messenger:consume async feeds_now scheduler_default feeds imports`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
+  (`messenger:consume async feeds_now scheduler_default feeds imports`), the worker of the analyses of the articles
+  (`messenger:consume analyses`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
   rebuilds the stylesheet and reloads the browser. The worker of Messenger stops after its message when a file of `src/` or `config/` changes, and starts again with the new code, as after a crash. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, audits with
@@ -56,7 +57,8 @@ Run them from the repository root, through the dev shell:
   Docker as `rssbase:<commit>` and `rssbase:latest`. The tag is the short hash of the commit it is built from, followed by `-dirty` when the tree has
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
   `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the contents of the articles (`articles/`), the sessions and the shared cache in `/data`.
-  Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs `messenger:consume` in a loop next to FrankenPHP.
+  Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs the two workers of `messenger:consume`, of
+  the feeds and of the analyses, each in a loop next to FrankenPHP.
   `castor prod:ember` shows its traffic and the threads and workers of FrankenPHP with Ember, from the admin endpoint and the
   `metrics` option of Caddy that the image turns on. The image serves the same metrics on port 9180, which the reverse proxy does not route,
   for the Prometheus of `infra/observability/`.
@@ -74,6 +76,9 @@ Run them from the repository root, through the dev shell:
   request of RssBase carries the headers `sentry-trace` and `baggage`. The counters `feed.reading`, by `result` (`changed`,
   `unchanged`, `unreachable`, `unreadable`, `not_found`), `article.arrival` and `http.client.request`, by `client` (`atproto`, `feed`,
   `image`: every request of `App\AtProto\BoundedHttpClient`), count the readings of the feeds, their new articles and the HTTP calls.
+  The analyses of the articles count in `article.analysis.queued`, by `origin` (`arrival`, `catch_up`), `article.analysis`, by
+  `result` (`analyzed`, by `platform`, `retried`, `failed`), the distribution `article.analysis.delay` (from the arrival of the article
+  to its analysis, in seconds) and `article.analysis.tokens`, by `platform`.
   Each minute, `App\Metrics\RecordGauges` gives the gauges `account.count` (the accounts that signed in once), `account.connected`
   (the accounts seen in the last hour, as the date of a visit is written once an hour at most) and `feed.count`, by `state` (`ok` or
   the failure), of the feeds read for an account seen in 30 days. Sentry checks the home page every minute (an uptime monitor of the
@@ -139,8 +144,8 @@ Run them from the repository root, through the dev shell:
   session keeps apart from the one of the authorization server (`App\Security\PdsNonce`). `/admin/spaces`, for the accounts of `ADMIN_DIDS`, shows
   whether the session holds the access and whether the PDS serves spaces, and runs a round trip in the library of the account.
 - The tests never reach the network: `app/tests/Fake/FakeAtProtoNetwork.php` answers for DNS, DID documents, the PDS (its repositories and its spaces too)
-  and the authorization server, and publishes the fake sites and feeds of `FakeWeb`. The tests run Messenger with `sync://` and keep the updates of
-  Mercure in `FakeHub`; the browser tests subscribe to `FakeMercureStream`.
+  and the authorization server, and publishes the fake sites and feeds of `FakeWeb`. `FakeLanguageModels` answers for the APIs of the language
+  models. The tests run Messenger with `sync://` and keep the updates of Mercure in `FakeHub`; the browser tests subscribe to `FakeMercureStream`.
 
 ## Domain rules
 
@@ -208,6 +213,19 @@ Run them from the repository root, through the dev shell:
   and the clock of a line put an article on a shelf or take it out. "Read later" keeps an article until the reader checks it
   as read (`ReadState::check`): opening it, or "Mark this page as read", leaves it there.
 - Feeds display chronologically. No ranking algorithm.
+- A language model may analyze the new articles of a feed (`App\Article\Analysis\`): its kind (`editorial`, `promotion`, `affiliate`,
+  `sponsored`), whether its title is clickbait, with a factual title, and whether its title asks a question, with the short answer of the
+  text. The analysis of a feed is off by default; `bin/console app:feed:analysis on|off <address>` turns it on or off, the feature of the
+  readers to come. The analyses are public content of the sites, shared by the readers of the feed, in the table `article_analysis`, and
+  nothing shows them yet. A reading queues each new article of an analyzed feed on the transport `analyses`, which a worker of its own
+  consumes: Mistral (`ministral-8b-2512`) answers first, OpenRouter (`google/gemma-4-26b-a4b-it:free`) when Mistral refuses or does not
+  answer, both free offers, a request per second at most (the limiter `language_models`), with a JSON schema whose answer
+  `App\Article\Analysis\AnalysisAnswer` checks. Without `MISTRAL_API_KEY` and `OPENROUTER_API_KEY`, secrets of the vault of
+  `app/config/secrets/prod/`, nothing is queued. When the feed gives an excerpt of less than 150 words, the page of the article is fetched
+  first and kept as its full text. When no model answers, the handler queues the article again 1, 4 and 16 minutes later, without an event
+  in Sentry, and each hour on the half hour the catch-up queues again the articles of the last 48 hours that have no analysis of the current
+  `AnalysisPrompt::VERSION`. The content of the articles of an analyzed feed leaves RssBase for these two services, even when the feed is
+  followed in private.
 
 ## Pitfalls
 
