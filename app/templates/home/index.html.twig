@@ -2,6 +2,25 @@
 
 {% block title %}{{ 'home.page_title'|trans }}{% endblock %}
 
+{% block head %}
+    <meta name="description" content="{{ 'home.description'|trans }}">
+    {# Each language has its own site: a search engine shows the one of the language of the visitor, and the English
+       one to the others. #}
+    <link rel="canonical" href="{{ url('home') }}">
+    {% for locale in app_languages|keys %}
+        <link rel="alternate" hreflang="{{ locale }}" href="{{ url('home', {_locale: locale}) }}">
+    {% endfor %}
+    <link rel="alternate" hreflang="x-default" href="{{ url('home', {_locale: 'en'}) }}">
+    {# The name that Google shows above the address in its results, instead of the domain. #}
+    <script type="application/ld+json">
+        {{
+            {'@context': 'https://schema.org', '@type': 'WebSite', name: app_name, url: url('home')}|json_encode(
+                constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG')
+            )|raw
+        }}
+    </script>
+{% endblock %}
+
 {% block page %}
     {% set focus = 'outline-offset-2 outline-(--px-brand) focus-visible:outline-2' %}
 

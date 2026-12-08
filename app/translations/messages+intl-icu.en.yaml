@@ -1,4 +1,5 @@
 home.page_title: '{app_name}: open source RSS reader on AT Protocol'
+home.description: '{app_name} is an open source RSS reader on AT Protocol. With your Bluesky account, your subscriptions stay yours and follow you from one reader to the next.'
 home.title.reader: Open Source RSS Reader
 home.title.internet: for an open internet
 home.title.atmosphere: 'using {atmosphere}'

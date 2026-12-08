@@ -59,6 +59,35 @@ final class HomePageTest extends WebTestCase
         static::assertSame('https://rssbase.example/', $client->getRequest()->getUri());
     }
 
+    public function testSearchEnginesGetTheDescriptionAndTheSiteOfEachLanguage(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', uri: 'https://fr.rssbase.example/');
+
+        static::assertStringStartsWith(
+            'RssBase est un lecteur RSS open source sur AT Protocol.',
+            $crawler->filter('meta[name="description"]')->attr('content') ?? '',
+        );
+        static::assertSame('https://fr.rssbase.example/', $crawler->filter('link[rel="canonical"]')->attr('href'));
+        static::assertSame(
+            [
+                ['en',        'https://rssbase.example/'],
+                ['fr',        'https://fr.rssbase.example/'],
+                ['x-default', 'https://rssbase.example/'],
+            ],
+            $crawler->filter('link[rel="alternate"][hreflang]')->extract(['hreflang', 'href']),
+        );
+        static::assertSame(
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebSite',
+                'name' => 'RssBase',
+                'url' => 'https://fr.rssbase.example/',
+            ],
+            json_decode($crawler->filter('script[type="application/ld+json"]')->text(), associative: true),
+        );
+    }
+
     public function testUnknownUrlIsNotFound(): void
     {
         $client = static::createClient();
