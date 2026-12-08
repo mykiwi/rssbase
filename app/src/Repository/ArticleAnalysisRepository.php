@@ -78,7 +78,9 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
 
     /**
      * The articles of the analyzed feeds first seen in this window, without an analysis of this version of the prompt,
-     * the oldest first.
+     * the oldest first. CROSS JOIN keeps SQLite on the few analyzed feeds, then on the index of the articles of each:
+     * with bound parameters and without statistics, it would read the whole table of the articles instead (74 ms for
+     * 400,000 articles, against 1 ms).
      *
      * @return list<Uuid>
      */
@@ -91,7 +93,7 @@ final class ArticleAnalysisRepository extends ServiceEntityRepository
             ->fetchFirstColumn(<<<'SQL'
                 SELECT article.article_id
                 FROM feed
-                JOIN article ON article.feed_id = feed.feed_id
+                CROSS JOIN article ON article.feed_id = feed.feed_id
                 LEFT JOIN article_analysis ON article_analysis.article_id = article.article_id
                 WHERE feed.analysis_enabled = 1
                     AND article.first_seen_at >= :from AND article.first_seen_at < :to
