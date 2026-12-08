@@ -37,7 +37,7 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
     /** @var array<string, list<string>> */
     private static array $dns = [];
 
-    /** @var array<string, array{status: int, body: string, headers: array<string, string>}> */
+    /** @var array<string, array{status: int, body: string|\Generator<string>, headers: array<string, string>}> */
     private static array $documents = [];
 
     /** @var list<string> */
@@ -148,12 +148,13 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
     }
 
     /**
-     * @param string|array<array-key, mixed> $body an array is sent as JSON
-     * @param array<string, string>          $headers
+     * @param string|array<array-key, mixed>|\Generator<string> $body an array is sent as JSON, a generator runs while the
+     *                                                                 client reads the answer, once
+     * @param array<string, string>                            $headers
      */
     public static function publish(
         string $url,
-        string|array $body,
+        string|array|\Generator $body,
         int $status = 200,
         string $contentType = 'application/json',
         array $headers = [],

@@ -77,6 +77,8 @@ final class ImageController extends AbstractController
             throw $this->createNotFoundException('The address of the image is not signed.');
         }
 
+        self::releaseSession($request);
+
         $icon = $request->query->has('icon');
         if (!$this->limiter->create($user->did->value)->consume()->isAccepted()) {
             return $icon ? $this->neutralIcon() : self::noImage(Response::HTTP_TOO_MANY_REQUESTS);
@@ -104,6 +106,27 @@ final class ImageController extends AbstractController
             'Cache-Control' => self::IMAGE_CACHE,
             ...self::IMAGE_HEADERS,
         ]);
+    }
+
+    /**
+     * PHP locks the session file of a reader until the response, and the site may take seconds: the other images of
+     * the page and the next page of the reader would wait for it. The relay writes nothing in the session, so it saves
+     * the session before the site answers.
+     *
+     * The firewall would store the token again at the response, which opens the session again: the reader may have
+     * signed out meanwhile, and the token would sign them in again. Symfony skips that step the same way in
+     * Security::persistTokenInTargetFirewall(). A session that changed its id in this request, as a refresh of the
+     * tokens does, stays open: only an open session sends its new id to the browser.
+     */
+    private static function releaseSession(Request $request): void
+    {
+        $session = $request->getSession();
+        if ($session->getId() !== $request->cookies->get($session->getName())) {
+            return;
+        }
+
+        $session->save();
+        $request->attributes->remove('_security_firewall_run');
     }
 
     /**

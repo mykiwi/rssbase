@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use App\Article\ImageAddress;
 use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeAuthorizationServer;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
@@ -99,6 +100,54 @@ final class ImageRelayTest extends WebTestCase
 
         self::assertResponseRedirects();
         static::assertSame([], FakeAtProtoNetwork::requests());
+    }
+
+    public function testAReaderWhoSignsOutWhileAnImageLoadsStaysSignedOut(): void
+    {
+        $this->signInAndFollow();
+        $session = $this->sessionFile();
+        FakeAtProtoNetwork::publish(
+            self::IMAGE,
+            body: (static function () use ($session): \Generator {
+                // Another tab of the reader signs out while the relay waits for the site.
+                unlink($session);
+                yield 'png';
+            })(),
+            contentType: 'image/png',
+        );
+
+        $this->client->request('GET', uri: self::address()->image(self::IMAGE));
+        self::assertResponseIsSuccessful();
+
+        $this->client->followRedirects(false);
+        $this->client->request('GET', uri: '/feeds');
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testTheTokensThatRefreshWhenAnImageLoadsReachTheBrowser(): void
+    {
+        FakeAtProtoNetwork::publish(self::IMAGE, body: 'png', contentType: 'image/png');
+        FakeAuthorizationServer::issueAccessTokensFor(0);
+        $this->signInAndFollow();
+        $session = $this->sessionFile();
+
+        $this->client->request('GET', uri: self::address()->image(self::IMAGE));
+
+        self::assertResponseIsSuccessful();
+        static::assertNotSame($session, $this->sessionFile());
+    }
+
+    /**
+     * Where the test session of the reader lives, under the id that the browser holds.
+     */
+    private function sessionFile(): string
+    {
+        $cookie = $this->client->getCookieJar()->get('MOCKSESSID');
+        static::assertNotNull($cookie);
+        $cacheDir = self::getContainer()->getParameter('kernel.cache_dir');
+        static::assertIsString($cacheDir);
+
+        return "{$cacheDir}/sessions/{$cookie->getValue()}.mocksess";
     }
 
     private static function address(): ImageAddress
