@@ -132,7 +132,9 @@ function symfony_lsp(): int
 
     \make('vendor');
 
-    return exit_code(['symfony-lsp', 'check']);
+    // Its bridge compiles the container of the application, beside its own code: 128 MB, the default of PHP, no longer
+    // hold the configuration of symfony/ai-bundle. The tests have the same limit (phpunit.dist.xml).
+    return exit_code(['symfony-lsp', 'check', '--php-command=["php","-d","memory_limit=512M"]']);
 }
 
 #[AsTask(description: 'Audits with Igor the state that the services keep from one request of a worker to the next')]
