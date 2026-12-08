@@ -22,9 +22,14 @@
       turbocov = pkgs.callPackage ./infra/packages/turbocov.nix { inherit php; };
       # The PHP of the dev shell. turbocov stays off, so that no process of the shell differs from production, but
       # loaded: Composer refuses to install shipmonk/turbocov-phpunit without it. castor qa:coverage turns it on.
+      # cache:clear rewrites the metadata of the container of the previous cache in memory, which passes 128M since
+      # EasyAdmin; production only warms an empty cache up.
       php-dev = php.buildEnv {
         extensions = { enabled, ... }: enabled ++ [ turbocov ];
-        extraConfig = "turbocov.enabled = 0";
+        extraConfig = ''
+          turbocov.enabled = 0
+          memory_limit = 256M
+        '';
       };
       frankenphp = pkgs.callPackage ./infra/packages/frankenphp.nix { inherit php; };
       mago = pkgs.callPackage ./infra/packages/mago.nix { };
