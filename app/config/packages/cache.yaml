@@ -1,10 +1,10 @@
 # yaml-language-server: $schema=../schema.json
 cache:
     pools:
-        # App\Subscription\AccountPds: a PDS rarely moves, and a move shows within the hour.
+        # App\Subscription\AccountPds: a PDS rarely moves. A kept PDS that fails is read again in the DID document.
         cache.account_pds:
             adapter: cache.app
-            default_lifetime: 3600
+            default_lifetime: 86400
         # App\AtProto\Space\SpaceProbe: whether the PDS of an account serves spaces, which changes with its software.
         cache.space_support:
             adapter: cache.app

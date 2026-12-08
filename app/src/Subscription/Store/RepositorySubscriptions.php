@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Subscription\Store;
 
 use App\AtProto\Identity\Did;
+use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\RepoClient;
 use App\AtProto\Repo\Write;
 use App\Subscription\AccountPds;
@@ -27,10 +28,20 @@ final readonly class RepositorySubscriptions implements SubscriptionStore
 
     public function of(Did $did): array
     {
-        return SubscriptionList::of(
-            $this->repo->listRecords($this->accountPds->of($did), $did, Subscription::COLLECTION),
-            Place::Repository,
-        );
+        $pds = $this->accountPds->of($did);
+
+        try {
+            $records = $this->repo->listRecords($pds, $did, Subscription::COLLECTION);
+        } catch (ProviderUnreachable $exception) {
+            $current = $this->accountPds->refresh($did);
+            if ($current->value === $pds->value) {
+                throw $exception;
+            }
+
+            $records = $this->repo->listRecords($current, $did, Subscription::COLLECTION);
+        }
+
+        return SubscriptionList::of($records, Place::Repository);
     }
 
     public function add(array $subscriptions): void
