@@ -243,6 +243,9 @@ Run them from the repository root, through the dev shell:
   compiles PHP and FrankenPHP again.
 - Symfony AI Mate is in beta (`symfony/ai-mate` 1.0.0-BETA1): `app/composer.json` keeps `minimum-stability: beta` until its stable
   release.
+- The Doctrine type `uuid` is `App\Doctrine\BinaryUuidType`: the one of Symfony binds the 16 bytes of a UUID as text, which SQLite
+  never finds equal to its BLOB, so the ORM found no article by its id. The SQL of the repositories binds them as
+  `ParameterType::BINARY` itself.
 - Tailwind generates only the classes it finds in `app/assets`, `app/templates` and `app/src` (the `@source` lines of `app/assets/styles/app.css`).
 - `infra/packages/app.nix` pins by hash what Composer and the importmap download. After a change of `app/composer.lock` or `app/importmap.php`, `nix build
   .#docker-image-prod` stops on a hash mismatch. `castor prod:build` writes the new hash to `vendorHash` or `outputHash` before it builds.

@@ -5,6 +5,7 @@ doctrine:
         types:
             did: App\Doctrine\DidType
             handle: App\Doctrine\HandleType
+            uuid: App\Doctrine\BinaryUuidType
         connections:
             default:
                 url: '%env(resolve:DATABASE_URL)%'
