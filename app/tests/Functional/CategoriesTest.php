@@ -25,25 +25,32 @@ final class CategoriesTest extends WebTestCase
 
     private const string OTHER = 'https://other.fake.test/feed.xml';
 
-    public function testTheBarListsTheCategoriesWithTheirUnreadArticles(): void
+    public function testTheBarListsTheCategoriesByTheirUnreadArticlesThenByName(): void
     {
-        $this->followAndRead();
+        [$blog] = $this->followAndRead();
 
         $page = $this->client->request('GET', '/feeds');
 
         static::assertSame(
-            ['/categories/News', '/categories/Sport'],
-            $page->filter('[data-test="category-pill"]')->each(static fn(Crawler $pill): string => (string) $pill->attr(
-                'href',
-            )),
-        );
-        static::assertSame(
-            ['2', '5'],
-            $page->filter('[data-test="category-unread"] [aria-hidden]')->each(
-                static fn(Crawler $count): string => $count->text(),
-            ),
+            [
+                ['/categories/Sport', '5'],
+                ['/categories/News',  '2'],
+            ],
+            self::categories($page),
         );
         static::assertSame('page', $page->filter('[data-test="category-all"]')->attr('aria-current'));
+
+        foreach ($blog as $article) {
+            $this->client->request('GET', "/articles/{$article->toRfc4122()}");
+        }
+
+        static::assertSame(
+            [
+                ['/categories/News',  '2'],
+                ['/categories/Sport', '2'],
+            ],
+            self::categories($this->client->request('GET', '/feeds')),
+        );
     }
 
     public function testTheListOfACategoryShowsTheUnreadArticlesOfItsFeedsOnly(): void
@@ -54,7 +61,7 @@ final class CategoriesTest extends WebTestCase
 
         static::assertSame('Sport', $sport->filter('h1')->text());
         static::assertSame(['News 1', 'News 0', 'Blog 2', 'Blog 1', 'Blog 0'], self::titles($sport));
-        static::assertSame('page', $sport->filter('[data-test="category-pill"]')->last()->attr('aria-current'));
+        static::assertSame('page', $sport->filter('[data-test="category-pill"]')->first()->attr('aria-current'));
         static::assertSame(['News 1', 'News 0'], self::titles($this->client->request('GET', '/categories/NEWS')));
         $this->client->request('GET', '/categories/unknown');
         static::assertResponseStatusCodeSame(404);
@@ -147,6 +154,17 @@ final class CategoriesTest extends WebTestCase
     private static function titles(Crawler $page): array
     {
         return $page->filter('[data-test="article-title"]')->each(static fn(Crawler $title): string => $title->text());
+    }
+
+    /**
+     * @return list<array{string, string}> the address of each category of the bar and its unread articles
+     */
+    private static function categories(Crawler $page): array
+    {
+        return $page->filter('[data-test="category-pill"]')->each(static fn(Crawler $pill): array => [
+            (string) $pill->attr('href'),
+            $pill->filter('[data-test="category-unread"] [aria-hidden]')->text(),
+        ]);
     }
 
     /**

@@ -14,7 +14,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * The categories of the account under the title of "Articles" and of the list of a category, each with its unread
- * articles. It counts again when a component marks articles (UnreadCount::CHANGED).
+ * articles. It counts again when a component marks articles (UnreadCount::CHANGED), which may change their order.
  */
 #[AsLiveComponent]
 final class CategoryBar
@@ -31,7 +31,8 @@ final class CategoryBar
     ) {}
 
     /**
-     * @return list<array{name: string, folded: string, unread: int}> in alphabetical order
+     * @return list<array{name: string, folded: string, unread: int}> the most unread articles first, then in
+     *                                                                alphabetical order
      */
     public function getCategories(): array
     {
@@ -43,6 +44,8 @@ final class CategoryBar
         $categories = $this->categories->countUnread($user->did);
         $collator = new \Collator('root');
         usort($categories, static fn(array $a, array $b): int => (int) $collator->compare($a['name'], $b['name']));
+        // Stable: the categories of as many unread articles stay in alphabetical order.
+        usort($categories, static fn(array $a, array $b): int => $b['unread'] <=> $a['unread']);
 
         return $categories;
     }
