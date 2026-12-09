@@ -135,7 +135,10 @@ function dokploy(): \Closure
  */
 function image(): array
 {
-    hashes();
+    // The downloads of the image only: it holds no browser, and the Playwright that pins the browser of the e2e suite
+    // is not installed when the CI skips the QA of a tree already tested.
+    io()->section('Checking the download hashes of the image');
+    download_hashes(['app.composerVendor', 'app.importmapVendor'], check: false !== getenv('CI'));
 
     io()->section('Building the production image');
 
@@ -162,18 +165,28 @@ function hashes(
 
     io()->section('Checking the download hashes of infra/packages/');
 
+    playwright_browsers(context()['root_dir'] . '/infra/packages/playwright-browsers.json', $check);
+    download_hashes(['app.composerVendor', 'app.importmapVendor', 'playwright-browsers'], $check);
+}
+
+/**
+ * Builds each fixed-output derivation, and writes the hash that a failed build gives, or fails on it with $check.
+ *
+ * @param list<string> $derivations in the order of their builds: the importmap download installs the Composer vendors
+ *                                  first
+ */
+function download_hashes(array $derivations, bool $check): void
+{
     $c = context()->withWorkingDirectory(context()['root_dir'])->withPty(false)->withAllowFailure()->withQuiet();
     $packages = context()['root_dir'] . '/infra/packages';
-
-    playwright_browsers("{$packages}/playwright-browsers.json", $check);
-
-    // In this order: the importmap download installs the Composer vendors first.
-    $derivations = [
+    $files = [
         'app.composerVendor' => "{$packages}/app.nix",
         'app.importmapVendor' => "{$packages}/app.nix",
         'playwright-browsers' => "{$packages}/playwright-browsers.json",
     ];
-    foreach ($derivations as $derivation => $file) {
+
+    foreach ($derivations as $derivation) {
+        $file = $files[$derivation];
         $process = run(['nix', 'build', ".#{$derivation}", '--no-link'], context: $c);
         if ($process->isSuccessful()) {
             continue;
