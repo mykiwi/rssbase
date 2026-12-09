@@ -97,8 +97,9 @@ Run them from the repository root, through the dev shell:
   no host name of the production belongs in this public repository.
   Both answer only on the tailnet. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
-  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy. Its Nix downloads
-  what nixpkgs marks for a local build (`always-allow-substitutes`). For a pull request,
+  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy, in the shell
+  `devShells.deploy` of the flake (castor and skopeo only). Its Nix downloads what nixpkgs marks for a local build
+  (`always-allow-substitutes`). For a pull request,
   it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of
   `src/` that no test runs. On a push to `main`, it reads `refs/notes/qa` with git alone first, and enters neither the dev shell nor `castor qa` for a tree whose QA passed locally;
   a run started by hand or a pull request never reads the notes. Each step ends its log with its duration, and the QA with the time it took

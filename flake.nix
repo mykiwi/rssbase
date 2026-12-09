@@ -80,32 +80,46 @@
           ;
       };
 
-      devShells.${system}.default = pkgs.mkShellNoCC {
-        packages = [
-          php-dev
-          php-dev.packages.composer
-          php-dev.packages.castor
-          frankenphp
-          mago
-          igor
-          symfony-lsp
-          flarectl
-          pins.nodejs_26
-          pkgs.jq
-          pkgs.gnumake
-          pkgs.skopeo
-          pkgs.cachix
-          pkgs.tailwindcss_4
-          shortcuts
-        ];
+      devShells.${system} = {
+        default = pkgs.mkShellNoCC {
+          packages = [
+            php-dev
+            php-dev.packages.composer
+            php-dev.packages.castor
+            frankenphp
+            mago
+            igor
+            symfony-lsp
+            flarectl
+            pins.nodejs_26
+            pkgs.jq
+            pkgs.gnumake
+            pkgs.skopeo
+            pkgs.cachix
+            pkgs.tailwindcss_4
+            shortcuts
+          ];
 
-        # castor comes from this flake (ADR-0002): its own check for a newer release could only suggest a self-update.
-        env.CASTOR_DISABLE_VERSION_CHECK = "1";
-        # The binary the Tailwind bundle downloads cannot start on NixOS, the image of the CI.
-        env.TAILWIND_BINARY = pkgs.lib.getExe pkgs.tailwindcss_4;
-        # Playwright checks the libraries of its browser with ldconfig, which NixOS lacks: the Nix build of
-        # infra/packages/playwright-browsers.nix links them.
-        env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
+          # castor comes from this flake (ADR-0002): its own check for a newer release could only suggest a self-update.
+          env.CASTOR_DISABLE_VERSION_CHECK = "1";
+          # The binary the Tailwind bundle downloads cannot start on NixOS, the image of the CI.
+          env.TAILWIND_BINARY = pkgs.lib.getExe pkgs.tailwindcss_4;
+          # Playwright checks the libraries of its browser with ldconfig, which NixOS lacks: the Nix build of
+          # infra/packages/playwright-browsers.nix links them.
+          env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
+        };
+
+        # What castor prod:deploy needs besides the Nix and the Git of the machine, for the CI that skips the QA
+        # of a tree already tested: the default shell would download 290 MB more (Node.js, Mago, Cachix...) that
+        # the deploy never runs. The build of the image brings its own tools.
+        deploy = pkgs.mkShellNoCC {
+          packages = [
+            php-dev.packages.castor
+            pkgs.skopeo
+          ];
+
+          env.CASTOR_DISABLE_VERSION_CHECK = "1";
+        };
       };
 
       checks.${system} = {

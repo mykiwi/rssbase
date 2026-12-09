@@ -132,8 +132,10 @@ steps:
           --auth-key="${TS_OAUTH_SECRET}?ephemeral=true&preauthorized=true" \
           --advertise-tags=tag:ci --hostname=rssbase-ci
 
+        # The shell of the deploy, without the tools of the QA: a tree whose QA passed on a workstation enters no
+        # other shell.
         http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 \
-          nix develop -c castor prod:deploy
+          nix develop .#deploy -c castor prod:deploy
       }
 
       # Each commit of main goes to production, and so does the commit of a run started by hand. Never the builtin
