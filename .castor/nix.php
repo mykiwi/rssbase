@@ -6,6 +6,7 @@ use Castor\Attribute\AsTask;
 
 use function Castor\capture;
 use function Castor\context;
+use function Castor\exit_code;
 use function Castor\fs;
 use function Castor\io;
 use function Castor\run;
@@ -19,12 +20,66 @@ function cache(): void
 
     io()->section("Pushing the dev shell and the downloads to {$cache}.cachix.org");
 
+    with_cached_paths(static fn(string $shell, array $downloads) => run(['cachix', 'push', $cache, $shell, ...$downloads], context: context()->withEnvironment([
+        'CACHIX_AUTH_TOKEN' => $token,
+    ])));
+}
+
+/**
+ * Whether the binary caches hold what the CI would build otherwise: the packages of the dev shell and the downloads.
+ * Not the environment of the dev shell itself, which no cache holds and which the CI writes in an instant.
+ */
+function in_cache(): bool
+{
+    ['CACHIX_CACHE' => $cache] = \settings('CACHIX_CACHE');
+
+    return with_cached_paths(static function (string $shell, array $downloads) use ($cache): bool {
+        $packages = array_diff(explode("\n", trim(capture(['nix-store', '--query', '--references', $shell]))), [$shell]);
+        $absent = absent_from("https://{$cache}.cachix.org", [...$packages, ...$downloads]);
+
+        return [] === absent_from('https://cache.nixos.org', $absent);
+    });
+}
+
+/**
+ * @param list<string> $paths
+ *
+ * @return list<string> those that the binary cache does not hold
+ */
+function absent_from(string $cache, array $paths): array
+{
+    if ([] === $paths) {
+        return [];
+    }
+
+    // An absent path is null, without an error.
+    $info = json_decode(
+        capture(['nix', 'path-info', '--json', '--json-format', '1', '--store', $cache, ...$paths], context: context()->withQuiet()),
+        associative: true,
+        flags: \JSON_THROW_ON_ERROR,
+    );
+
+    return array_keys(array_filter($info, static fn(?array $path): bool => null === $path));
+}
+
+/**
+ * Builds the dev shell and the downloads of the lock files, and gives their store paths to $use.
+ *
+ * @template T
+ *
+ * @param callable(string, list<string>): T $use
+ *
+ * @return T
+ */
+function with_cached_paths(callable $use): mixed
+{
     $c = context()->withWorkingDirectory(context()['root_dir']);
     $directory = sys_get_temp_dir() . '/rssbase-dev-shell-' . bin2hex(random_bytes(4));
     fs()->mkdir($directory);
     try {
-        // The profile is a link to the dev shell in the store. cachix pushes what it leads to, except
-        // what cache.nixos.org already holds.
+        // nix develop gives no path of the dev shell but a profile, a link to it in the store, which also keeps it
+        // from the garbage collector while $use runs. cachix pushes what it leads to, except what
+        // cache.nixos.org already holds.
         run(['nix', 'develop', '--profile', "{$directory}/profile", '--command', 'true'], context: $c);
         // The fixed-output derivations of app.nix, which castor prod:hashes builds in each QA.
         $downloads = explode(
@@ -39,9 +94,8 @@ function cache(): void
                 '--print-out-paths',
             ], context: $c)),
         );
-        run(['cachix', 'push', $cache, "{$directory}/profile", ...$downloads], context: $c->withEnvironment([
-            'CACHIX_AUTH_TOKEN' => $token,
-        ]));
+
+        return $use(realpath("{$directory}/profile") ?: throw new \RuntimeException('nix develop wrote no profile.'), $downloads);
     } finally {
         fs()->remove($directory);
     }
