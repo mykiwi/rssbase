@@ -36,11 +36,15 @@ clone:
 # for 8 minutes. Not through the substituters key: the read proxy of the spindle refuses the nar names of
 # Cachix, which are UUIDs and not Nix hashes, so Nix would find the paths there and then compile them
 # anyway. The step user is trusted by the Nix daemon and adds it directly.
+# always-allow-substitutes: the wrappers that nixpkgs marks for a local build (allowSubstitutes = false), as
+# the nodejs of the dev shell, are downloaded like the rest. Building that one fetched gcc and binutils first,
+# 370 MB, to compile a wrapper that cache.nixos.org holds.
 environment:
   NIX_CONFIG: |
     experimental-features = nix-command flakes
     extra-substituters = https://rssbase.cachix.org
     extra-trusted-public-keys = rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc=
+    always-allow-substitutes = true
   COMPOSER_CACHE_DIR: /tmp/composer-cache
 
 # The archives composer install downloads. A changed lock restores those of the previous one, so only the
