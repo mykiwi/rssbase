@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "title": "Sauter la QA de la CI pour un arbre déjà validé en local",
+  "created": "2026-12-08",
+  "updated": "2026-12-08",
+  "tags": [
+    "ci",
+    "spindle",
+    "git-notes",
+    "castor",
+    "cachix"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-08",
+      "type": "Création",
+      "description": "Plan technique validé : note git sur l'arbre posée par castor qa, castor push qui la produit et remplit Cachix, saut de la QA en CI sur main ; cible QA < 20 s, pipeline médian ≤ 3 min."
+    }
+  ]
+}
