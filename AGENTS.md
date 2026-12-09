@@ -30,10 +30,10 @@ Run them from the repository root, through the dev shell:
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, audits with
   Igor the state that the services keep from one request of a worker to the next, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
-  it checks the formatting instead of fixing it and runs `composer audit`. On a clean checkout (no change, no untracked file, no
-  `app/.env.test.local`), it does the same, and once the QA passes, notes the tree of `HEAD` in `refs/notes/qa`, unless the checkout changed
-  meanwhile: the note of a tree survives a reworded or redated commit, and a change of any file drops it. A tree already noted runs
-  nothing, unless `--force`; in CI, it runs `composer audit --locked` only. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
+  it checks the formatting instead of fixing it. On a clean checkout (no change, no untracked file, no `app/.env.test.local`), it does the
+  same, runs `composer audit`, and once the QA passes, notes the tree of `HEAD` in `refs/notes/qa`, unless the checkout changed meanwhile:
+  the note of a tree survives a reworded or redated commit, and a change of any file drops it. A tree already noted runs nothing, unless
+  `--force`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
   The tasks that run tests take `app/var/qa.lock`: a second run waits for the first, as two runs at once share the test databases and
   fail each other's tests.
 - `nix develop -c castor qa:igor`: the audit of Igor alone. The binary `igor` of the dev shell (`infra/packages/igor.nix`) reads the map of the
@@ -108,6 +108,13 @@ Run them from the repository root, through the dev shell:
   `CACHIX_AUTH_TOKEN`), then pushes the branch with `refs/notes/qa` to tangled in one push. With changes in the checkout, it pushes without a
   QA, which the CI runs then. A `git push` stays possible: without a note, the CI runs the whole QA. `git push tangled :refs/notes/qa` turns the
   skip off until the next `castor push`.
+- `nix develop -c castor deps:fix`: audits `composer.lock` and, for the packages with an advisory, commits the smallest update that
+  `composer.json` allows (`--minimal-changes`, and `bump-after-update` raises their constraints), with the download hashes of
+  `infra/packages/`. Composer leaves out by itself the versions that have an advisory: without another allowed version, the task fails and
+  commits nothing. The QA of the CI does not audit, as the advisories depend on the day, not on the commit: `.tangled/workflows/audit.yml`
+  runs the task each day at 4:00 in Paris, and by hand, then pushes its commit to the branch of the run with the SSH key of the account of
+  RssBase, a collaborator of the repository (`RSSBASE_PUSH_SSH_KEY`, a secret of the repository). On `main`, that push runs the whole QA of
+  `ci.yml` before the deploy. Deleting the secret turns the push off. A failure shows only on the page of the pipelines.
 - `nix develop -c castor prod:ember`: opens Ember in the running production container, through SSH as `debian`, and sudo for Docker, on the host of `DOKPLOY_URL`. Dokploy
   gives the container, through the `DOKPLOY_*` settings of `prod:deploy`, so that no name of the production is written in the repository. The arguments go to
   Ember (`castor prod:ember status`).
