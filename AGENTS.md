@@ -30,7 +30,10 @@ Run them from the repository root, through the dev shell:
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, audits with
   Igor the state that the services keep from one request of a worker to the next, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
-  it checks the formatting instead of fixing it and runs `composer audit`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
+  it checks the formatting instead of fixing it and runs `composer audit`. On a clean checkout (no change, no untracked file, no
+  `app/.env.test.local`), it does the same, and once the QA passes, notes the tree of `HEAD` in `refs/notes/qa`, unless the checkout changed
+  meanwhile: the note of a tree survives a reworded or redated commit, and a change of any file drops it. A tree already noted runs
+  nothing, unless `--force`; in CI, it runs `composer audit --locked` only. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
   The tasks that run tests take `app/var/qa.lock`: a second run waits for the first, as two runs at once share the test databases and
   fail each other's tests.
 - `nix develop -c castor qa:igor`: the audit of Igor alone. The binary `igor` of the dev shell (`infra/packages/igor.nix`) reads the map of the
@@ -95,7 +98,16 @@ Run them from the repository root, through the dev shell:
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
   pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy. For a pull request,
   it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of
-  `src/` that no test runs.
+  `src/` that no test runs. On a push to `main`, it fetches `refs/notes/qa` first, so that `castor qa` skips a tree whose QA passed locally;
+  a run started by hand or a pull request never reads the notes. Each step ends its log with its duration, and the QA with the time it took
+  to get the dev shell. On each push, the knot prints the command that shows the log of the pipeline in a terminal
+  (`ssh -t -p 3333 tangled.org <DID> <commit>`).
+- `nix develop -c castor push`: pushes the current branch to tangled, whose CI deploys `main`, then to GitHub, the remotes found by their
+  address. It refuses a branch that one of them moved, runs `castor qa` on a clean tree without a note and pushes nothing when it fails, makes
+  sure that Cachix or cache.nixos.org hold the packages of the dev shell and the downloads (`castor nix:cache` otherwise, which needs
+  `CACHIX_AUTH_TOKEN`), then pushes the branch with `refs/notes/qa` to tangled in one push. With changes in the checkout, it pushes without a
+  QA, which the CI runs then. A `git push` stays possible: without a note, the CI runs the whole QA. `git push tangled :refs/notes/qa` turns the
+  skip off until the next `castor push`.
 - `nix develop -c castor prod:ember`: opens Ember in the running production container, through SSH as `debian`, and sudo for Docker, on the host of `DOKPLOY_URL`. Dokploy
   gives the container, through the `DOKPLOY_*` settings of `prod:deploy`, so that no name of the production is written in the repository. The arguments go to
   Ember (`castor prod:ember status`).
@@ -103,8 +115,9 @@ Run them from the repository root, through the dev shell:
   by `CACHIX_CACHE`, with the write token `CACHIX_AUTH_TOKEN`, both read like the settings of `prod:deploy`. CI takes from it (`NIX_CONFIG` in
   the workflow, not its `substituters` key, whose proxy refuses the nar names of Cachix) the project's builds of PHP and FrankenPHP,
   instead of compiling them for 8 minutes, and the downloads that the hash check of `castor qa` builds, instead of a minute of downloading.
-  After a change of `flake.nix`, `flake.lock`, `infra/packages/` or the lock files of `app/`, the CI of `main` fills the cache too, pushing each path
-  as soon as the QA has built it, but that run compiles first: running the task before pushing spares it. Spindle stops a workflow after
+  After a change of `flake.nix`, `flake.lock`, `infra/packages/` or the lock files of `app/`, a CI of `main` that runs the QA fills the cache
+  too, pushing each path as soon as it is built, but that run compiles first. `castor push` runs the task when a path is missing, as a CI
+  that skips the QA fills nothing and its deploy would compile. Spindle stops a workflow after
   15 minutes, a limit of its operator that no workflow file can change.
 - `nix develop -c castor lexicon:publish`: publishes the schemas of `lexicons/` as `com.atproto.lexicon.schema` records in the AT Protocol account of
   RssBase, read like the settings of `prod:deploy` (`RSSBASE_LEXICON_HANDLE`, `RSSBASE_LEXICON_APP_PASSWORD`), and prints the DNS record
