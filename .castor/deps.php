@@ -19,7 +19,7 @@ function fix(): int
     }
 
     $lock = context()['app_dir'] . '/composer.lock';
-    $before = locked_versions($lock);
+    $before = locked_packages($lock);
     io()->section('Updating ' . implode(', ', array_keys($advisories)));
     // Within the constraints of composer.json, and nothing more than the fix needs: a version that nobody reviewed
     // goes to production after the QA. Composer leaves out the versions that have advisories, and fails when none
@@ -28,7 +28,7 @@ function fix(): int
     if (0 !== exit_code($update)) {
         throw new \RuntimeException('No version allowed by composer.json fixes ' . implode(', ', array_keys($advisories)) . ': change the constraint by hand.');
     }
-    $after = locked_versions($lock);
+    $after = locked_packages($lock);
 
     // composer.lock changes what the fixed-output derivations of infra/packages/ download. Without CI, castor
     // prod:hashes writes their new hashes instead of failing on them.
@@ -49,7 +49,7 @@ function fix(): int
 }
 
 /**
- * @return array<string, list<array{title: string, cve?: string|null, advisoryId: string}>> the advisories of
+ * @return array<string, list<array{advisoryId: string, title: string, cve?: string|null, severity?: string|null, link?: string|null}>> the advisories of
  *                                                                                         composer.lock, by package
  */
 function advisories(): array
@@ -61,29 +61,117 @@ function advisories(): array
 }
 
 /**
- * @return array<string, string> the version of each package of composer.lock
+ * @return array<string, array{version: string, repository: string|null}> each package of composer.lock, with the address
+ *                                                                       of its repository when its source is Git
  */
-function locked_versions(string $lock): array
+function locked_packages(string $lock): array
 {
-    $packages = json_decode(file_get_contents($lock) ?: '', associative: true, flags: \JSON_THROW_ON_ERROR);
+    $content = json_decode(file_get_contents($lock) ?: '', associative: true, flags: \JSON_THROW_ON_ERROR);
 
-    return array_column([...$packages['packages'], ...$packages['packages-dev']], 'version', 'name');
+    $packages = [];
+    foreach ([...$content['packages'], ...$content['packages-dev']] as $package) {
+        $url = $package['source']['url'] ?? null;
+        $packages[$package['name']] = [
+            'version' => $package['version'],
+            'repository' => null === $url ? null : preg_replace('/\.git$/', '', $url),
+        ];
+    }
+
+    return $packages;
 }
 
 /**
- * @param array<string, list<array{title: string, cve?: string|null, advisoryId: string}>> $advisories
- * @param array<string, string> $before
- * @param array<string, string> $after
+ * The subject names the versions and the number of advisories, the body each advisory with its severity and its link,
+ * then the changelogs summary of every package that changed, as the plugin pyrech/composer-changelogs prints it:
+ * --with-dependencies may change more packages than the vulnerable ones, and they all go to production.
+ *
+ * @param array<string, list<array{advisoryId: string, title: string, cve?: string|null, severity?: string|null, link?: string|null}>> $advisories
+ * @param array<string, array{version: string, repository: string|null}> $before
+ * @param array<string, array{version: string, repository: string|null}> $after
  */
 function message(array $advisories, array $before, array $after): string
 {
-    $lines = [];
+    $count = array_sum(array_map(\count(...), $advisories));
+    $packages = array_keys($advisories);
+    $updated = 1 === \count($packages)
+        ? "{$packages[0]} from {$before[$packages[0]]['version']} to " . ($after[$packages[0]]['version'] ?? 'nothing')
+        : \count($packages) . ' packages';
+    $subject = "🔒️ fix(deps): update {$updated}, fixing {$count} security " . (1 === $count ? 'advisory' : 'advisories');
+
+    $body = ['castor deps:fix found these advisories in composer.lock, and took the smallest update that composer.json allows.'];
     foreach ($advisories as $package => $packageAdvisories) {
-        $lines[] = "{$package} {$before[$package]} → " . ($after[$package] ?? 'removed') . ':';
+        $body[] = '';
+        $body[] = "{$package} {$before[$package]['version']}:";
         foreach ($packageAdvisories as $advisory) {
-            $lines[] = '- ' . ($advisory['cve'] ?? $advisory['advisoryId']) . ' ' . $advisory['title'];
+            $severity = null === ($advisory['severity'] ?? null) ? '' : " ({$advisory['severity']})";
+            $body[] = '- ' . ($advisory['cve'] ?? $advisory['advisoryId']) . "{$severity}: {$advisory['title']}";
+            if (null !== ($advisory['link'] ?? null)) {
+                $body[] = "  {$advisory['link']}";
+            }
         }
     }
 
-    return '🔒️ fix(deps): update ' . implode(', ', array_keys($advisories)) . ", which had security advisories\n\n" . implode("\n", $lines) . "\n";
+    array_push($body, '', 'Changelogs summary:', ...changelogs($before, $after));
+
+    return "{$subject}\n\n" . implode("\n", $body) . "\n";
+}
+
+/**
+ * @param array<string, array{version: string, repository: string|null}> $before
+ * @param array<string, array{version: string, repository: string|null}> $after
+ *
+ * @return list<string>
+ */
+function changelogs(array $before, array $after): array
+{
+    $lines = [];
+    foreach ($before + $after as $name => $package) {
+        $old = $before[$name]['version'] ?? null;
+        $new = $after[$name]['version'] ?? null;
+        if ($old === $new) {
+            continue;
+        }
+
+        $lines[] = '';
+        if (null === $new) {
+            $lines[] = " - {$name} removed (installed version was {$old})";
+
+            continue;
+        }
+
+        $repository = $after[$name]['repository'];
+        $host = null === $repository ? null : parse_url($repository, \PHP_URL_HOST);
+        if (null === $old) {
+            $lines[] = " - {$name} installed in version {$new}";
+        } else {
+            $lines[] = rtrim(" - {$name} updated from {$old} to {$new} " . semver_change($old, $new));
+            if (\in_array($host, ['github.com', 'gitlab.com'], true)) {
+                $lines[] = "   See changes: {$repository}/compare/{$old}...{$new}";
+            }
+        }
+        if ('github.com' === $host) {
+            $lines[] = "   Release notes: {$repository}/releases/tag/{$new}";
+        } elseif ('gitlab.com' === $host) {
+            $lines[] = "   Release notes: {$repository}/-/tags/{$new}";
+        }
+    }
+
+    return $lines;
+}
+
+/**
+ * major, minor or patch, or nothing for a version that is not semantic, such as a branch.
+ */
+function semver_change(string $old, string $new): string
+{
+    $pattern = '/^v?(\d+)\.(\d+)\.(\d+)/';
+    if (1 !== preg_match($pattern, $old, $from) || 1 !== preg_match($pattern, $new, $to)) {
+        return '';
+    }
+
+    return match (true) {
+        $from[1] !== $to[1] => 'major',
+        $from[2] !== $to[2] => 'minor',
+        default => 'patch',
+    };
 }
