@@ -13,21 +13,43 @@ use function Castor\fs;
 use function Castor\io;
 use function Castor\parallel;
 
+/**
+ * The notes of the trees whose QA passed. A note is attached to the tree of a commit, not to the commit: a reworded or
+ * redated commit keeps its tree, and so its note, while any change of a file gives another tree.
+ */
+const NOTES_REF = 'refs/notes/qa';
+
 #[AsTask(
-    description: 'Runs all QA tasks. In CI, checks the formatting instead of fixing it and audits the dependencies',
+    description: 'Runs all QA tasks. In CI, and on a clean checkout, checks the formatting instead of fixing it and audits the dependencies. On a clean checkout, notes the tree of HEAD once the QA passes, and skips a tree already noted',
     aliases: ['qa', 'ci'],
 )]
 function all(
     #[AsOption(description: 'Also list the lines of src/ changed since the merge base of HEAD and this revision that no test runs, as qa:coverage --since does')]
     ?string $coverageSince = null,
+    #[AsOption(description: 'Run the QA even when the tree of HEAD already has its note')]
+    bool $force = false,
 ): int {
     one_run_at_a_time();
 
+    $started = time();
     $inCi = false !== getenv('CI');
+    $tree = $inCi ? null : clean_tree();
+
+    if (null !== $tree && null === $coverageSince && !$force && passed($tree)) {
+        io()->success("The QA already passed on the tree of HEAD, {$tree}. --force runs it again.");
+
+        return 0;
+    }
+    if (!$inCi && null === $tree) {
+        io()->note('Changes, untracked files or app/.env.test.local in the checkout: this run of the QA leaves no note.');
+    }
+
+    // A clean checkout runs as the CI does, so that its tree stays the one tested.
+    $asInCi = $inCi || null !== $tree;
 
     // The formatter writes the files that the other jobs read, the stylesheet included, so it runs
     // first, alone.
-    $format = format(check: $inCi);
+    $format = format(check: $asInCi);
 
     // Everything the jobs below need, built once: their own make calls then find nothing to do, and
     // parallel jobs cannot race on the same recipe.
@@ -46,13 +68,58 @@ function all(
         'e2e' => fail_on_exit_code(static fn(): int => e2e_suite([], $coverage)),
     ];
 
-    if ($inCi) {
+    if ($asInCi) {
         $jobs['security_audit'] = fail_on_exit_code(security_audit(...));
     }
 
     parallel(...$jobs);
 
-    return max($format, null === $coverage ? 0 : patch_coverage($coverageSince));
+    $exitCode = max($format, null === $coverage ? 0 : patch_coverage($coverageSince));
+    if (0 === $exitCode && null !== $tree) {
+        note_passed($tree, time() - $started);
+    }
+
+    return $exitCode;
+}
+
+/**
+ * The tree of HEAD when the checkout holds nothing else, the only state whose QA a note can stand for: no change, no
+ * untracked file, and no app/.env.test.local, which Git ignores and which changes the environment of the tests.
+ */
+function clean_tree(): ?string
+{
+    if ('' !== git('status', '--porcelain') || is_file(context()['app_dir'] . '/.env.test.local')) {
+        return null;
+    }
+
+    return git('rev-parse', 'HEAD^{tree}');
+}
+
+function passed(string $tree): bool
+{
+    return 0 === exit_code(['git', 'notes', '--ref', NOTES_REF, 'show', $tree], context: context()->withQuiet());
+}
+
+/**
+ * Notes the tree, unless the checkout changed during the QA: another session may edit or commit in it meanwhile, and
+ * the files tested were then not all those of the tree.
+ */
+function note_passed(string $tree, int $duration): void
+{
+    if (clean_tree() !== $tree) {
+        io()->warning('The checkout changed during the QA: no note for this run.');
+
+        return;
+    }
+
+    $commit = git('rev-parse', 'HEAD');
+    git('notes', '--ref', NOTES_REF, 'add', '--force', '--message', "castor qa passed on {$commit} in {$duration} s", $tree);
+    io()->success("QA passed: the tree of HEAD, {$tree}, is noted in " . NOTES_REF . '.');
+}
+
+function git(string ...$arguments): string
+{
+    return capture(['git', ...$arguments], context: context()->withWorkingDirectory(context()['root_dir']));
 }
 
 /**
