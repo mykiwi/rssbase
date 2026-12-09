@@ -33,12 +33,14 @@ function all(
 
     $started = time();
     $inCi = false !== getenv('CI');
-    $tree = $inCi ? null : clean_tree();
+    // The clone of the CI is fresh: only the note counts there.
+    $tree = $inCi ? git('rev-parse', 'HEAD^{tree}') : clean_tree();
 
     if (null !== $tree && null === $coverageSince && !$force && passed($tree)) {
         io()->success("The QA already passed on the tree of HEAD, {$tree}. --force runs it again.");
 
-        return 0;
+        // A vulnerability published since the QA of the tree must still stop the deploy.
+        return $inCi ? security_audit(locked: true) : 0;
     }
     if (!$inCi && null === $tree) {
         io()->note('Changes, untracked files or app/.env.test.local in the checkout: this run of the QA leaves no note.');
@@ -75,7 +77,7 @@ function all(
     parallel(...$jobs);
 
     $exitCode = max($format, null === $coverage ? 0 : patch_coverage($coverageSince));
-    if (0 === $exitCode && null !== $tree) {
+    if (0 === $exitCode && !$inCi && null !== $tree) {
         note_passed($tree, time() - $started);
     }
 
@@ -561,9 +563,11 @@ function patch_coverage(string $since): int
 }
 
 #[AsTask(description: 'Audits the Composer dependencies for security advisories')]
-function security_audit(): int
-{
+function security_audit(
+    #[AsOption(description: 'Audit the packages of composer.lock, without installing them')]
+    bool $locked = false,
+): int {
     io()->section('Running Composer audit...');
 
-    return exit_code(['composer', 'audit']);
+    return exit_code(['composer', 'audit', ...$locked ? ['--locked'] : []]);
 }

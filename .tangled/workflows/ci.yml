@@ -85,6 +85,13 @@ steps:
           ;;
       esac
 
+      # castor push pushes refs/notes/qa with main: the trees whose QA passed on a clean checkout, for which
+      # castor qa only audits the dependencies. A run started by hand or a pull request never reads them and
+      # runs the whole QA. Deleting the ref on tangled turns the skip off.
+      if [ "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" = push:refs/heads/main ]; then
+        git fetch --quiet origin '+refs/notes/qa:refs/notes/qa' || echo "No note of a local QA to fetch."
+      fi
+
       $watch nix develop -c true
       echo "Dev shell ready after $(( $(date +%s) - started )) s"
 
