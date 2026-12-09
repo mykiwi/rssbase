@@ -12,6 +12,11 @@ use function Castor\run;
 #[AsTask(description: 'Audits composer.lock and commits the smallest update of its vulnerable packages that fixes them, with the download hashes of infra/packages/')]
 function fix(): int
 {
+    // The commit takes whole files: a change already in one of them would go with the security update.
+    if ('' !== \qa\git('status', '--porcelain')) {
+        throw new \RuntimeException('The checkout has changes: commit or stash them before castor deps:fix.');
+    }
+
     $advisories = advisories();
     if ([] === $advisories) {
         // An abandoned package fails the audit too: no update fixes it.
@@ -43,6 +48,11 @@ function fix(): int
     $files = ['app/composer.json', 'app/composer.lock', 'app/symfony.lock', 'infra/packages'];
     run(['git', 'add', ...$files], context: $c);
     run(['git', 'commit', '--quiet', '--message', message($advisories, $before, $after), '--', ...$files], context: $c);
+    // A new dependency with a Flex recipe writes files that the commit above leaves out.
+    $left = \qa\git('status', '--porcelain');
+    if ('' !== $left) {
+        throw new \RuntimeException("The update changed files that the commit leaves out:\n{$left}");
+    }
     io()->success('Committed the update: once pushed to main, it goes through the whole QA of the CI before the deploy.');
 
     return 0;
