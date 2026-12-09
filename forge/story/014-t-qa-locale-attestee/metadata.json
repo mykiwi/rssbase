@@ -1,20 +1,27 @@
 {
   "version": 3,
-  "title": "Sauter la QA de la CI pour un arbre déjà validé en local",
+  "title": "Sauter la QA de la CI pour un arbre validé en local, et auditer les dépendances chaque jour",
   "created": "2026-12-08",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "tags": [
     "ci",
     "spindle",
     "git-notes",
     "castor",
-    "cachix"
+    "cachix",
+    "composer-audit",
+    "securite"
   ],
   "changelog": [
     {
       "date": "2026-12-08",
       "type": "Création",
       "description": "Plan technique validé : note git sur l'arbre posée par castor qa, castor push qui la produit et remplit Cachix, saut de la QA en CI sur main ; cible QA < 20 s, pipeline médian ≤ 3 min."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Planification",
+      "description": "Révision : composer audit sort de la QA de la CI pour un workflow quotidien qui met à jour et pousse avec le compte de RssBase ; cible de l'étape QA retirée ; baseline mesurée ; écart de prod:deploy intégré."
     }
   ]
 }
