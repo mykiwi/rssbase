@@ -46,5 +46,5 @@ _(aucun)_
 
 ## Hors review (à vérifier en environnement réel)
 
-- Les exécutions planifiées d'`audit.yml` : la première, le 2026-12-09 à 20 h, a fini verte ; une exécution sans rien à pousser ne lit pas la clé, c'est la ligne « Push key: » de son log qui dit si le secret lui parvient.
+- Les exécutions planifiées d'`audit.yml` : vérifié le 2026-12-09, celle de 22 h a fini verte et affiche l'empreinte de la clé reçue.
 - Un lancement manuel de `ci.yml` depuis l'interface de tangled : il doit faire toute la QA.

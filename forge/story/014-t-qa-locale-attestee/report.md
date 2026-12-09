@@ -48,7 +48,7 @@
 
 1. Relever la médiane du pipeline sur 10 pushes de `main` avec note, et la part des pushes partis avec une note (étape 6 du plan).
 2. Lancer `ci.yml` à la main depuis l'interface de tangled : il doit faire toute la QA (point « Hors review » de `review.md`).
-3. Lire la ligne « Push key: » d'une exécution planifiée d'`audit.yml` : la première (20 h le 2026-12-09) a fini verte, mais un run sans rien à pousser ne lit pas la clé (point « Hors review » de `review.md`).
+3. ~~Lire la ligne « Push key: » d'une exécution planifiée d'`audit.yml`~~ : levée le 2026-12-09, l'exécution planifiée de 22 h affiche l'empreinte de la clé reçue.
 
 ## Leçons apprises
 

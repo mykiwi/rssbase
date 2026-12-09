@@ -223,7 +223,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 11. [x] **Compte de RssBase et bascule de l'audit**
     - Objectif : le compte de RssBase devient collaborateur du dépôt et publie une clé SSH ; sa clé privée devient un secret de Spindle.
     - Fichiers : aucun.
-    - Vérification : sur une branche jetable dont `composer.lock` avait `easycorp/easyadmin-bundle` v5.10.3 et un `audit.yml` déclenché par ses pushes, le compte de RssBase a poussé la mise à jour en v5.10.4, avec `vendorHash` ; le run suivant a fini vert sur « Nothing to push » ; une clé illisible ou non publiée fait échouer le push de façon visible. La première exécution planifiée, le 2026-12-09 à 20 h, a fini verte ; reste à lire la ligne « Push key: » d'une exécution planifiée, seule preuve que le secret lui parvient.
+    - Vérification : sur une branche jetable dont `composer.lock` avait `easycorp/easyadmin-bundle` v5.10.3 et un `audit.yml` déclenché par ses pushes, le compte de RssBase a poussé la mise à jour en v5.10.4, avec `vendorHash` ; le run suivant a fini vert sur « Nothing to push » ; une clé illisible ou non publiée fait échouer le push de façon visible. Les exécutions planifiées de 20 h et 22 h le 2026-12-09 ont fini vertes, et celle de 22 h affiche « Push key: … SHA256:uoBRInME… (ED25519) » : le secret leur parvient.
     - Commitable seule : non, dépend de tangled.
 
 12. [x] **Documentation de l'audit**
@@ -241,7 +241,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 - [ ] Un `git push` à la main et un lancement manuel font toute la QA.
 - [x] Kill switch du saut **testé** : après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA.
 - [x] La QA de la CI ne lance plus `composer audit`.
-- [ ] L'audit planifié tourne toutes les deux heures et finit vert quand `composer.lock` n'a pas de faille.
+- [x] L'audit planifié tourne toutes les deux heures et finit vert quand `composer.lock` n'a pas de faille.
 - [x] Une faille connue sur une branche jetable donne un commit de mise à jour poussé par le compte de RssBase, `vendorHash` compris.
 - [x] Kill switch du push automatique **testé** : sans le secret, le push échoue de façon visible.
 - [x] Documentation projet alignée (`AGENTS.md`, commentaires des workflows).
@@ -265,4 +265,4 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 ## Questions ouvertes
 
 - **Checkout modifié au moment de `castor push`** : options (a) pousser sans note, avec un avertissement ; (b) refuser ; (c) QA dans un worktree de `HEAD`. Recommandé : (a). → tranché : (a), dans `.castor/push.php`.
-- **Secrets d'une exécution planifiée** : la documentation de Spindle donne les secrets à tout workflow du dépôt sauf aux forks et aux PR approuvées, sans citer les exécutions planifiées. À vérifier à la première exécution planifiée, le 2026-12-09 à 20 h ; les runs d'un push les ont reçus. Recommandé : si elles ne les reçoivent pas, garder l'audit planifié et pousser la mise à jour par un lancement manuel, qui les reçoit.
+- **Secrets d'une exécution planifiée** : la documentation de Spindle donne les secrets à tout workflow du dépôt sauf aux forks et aux PR approuvées, sans citer les exécutions planifiées. → tranché : l'exécution planifiée de 22 h le 2026-12-09 affiche l'empreinte de la clé reçue. Recommandé : si elles ne les reçoivent pas, garder l'audit planifié et pousser la mise à jour par un lancement manuel, qui les reçoit.
