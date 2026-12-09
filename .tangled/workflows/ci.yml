@@ -113,26 +113,27 @@ steps:
       set -euo pipefail
       started=$(date +%s)
 
-      # Each commit of main goes to production, and so does the commit of a run started by hand.
-      case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
-        push:refs/heads/main | manual:*) ;;
-        *)
-          echo "Not main: nothing to deploy."
-          exit 0
-          ;;
-      esac
-
       # The registry and Dokploy answer only on the tailnet. The VM joins it as an ephemeral node tagged
       # tag:ci, which the ACL of the tailnet limits to those two ports. Steps run unprivileged, without a
       # TUN device: Tailscale runs in userspace and reaches the tailnet through its local HTTP proxy, which
       # skopeo and the HTTP client of castor take from the environment.
-      tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/tailscaled.sock \
-        --outbound-http-proxy-listen=localhost:1055 > /tmp/tailscaled.log 2>&1 &
-      trap 'tailscale --socket=/tmp/tailscaled.sock logout || true; echo "Duration of the step: $(( $(date +%s) - started )) s"' EXIT
+      deploy() {
+        tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/tailscaled.sock \
+          --outbound-http-proxy-listen=localhost:1055 > /tmp/tailscaled.log 2>&1 &
+        trap 'tailscale --socket=/tmp/tailscaled.sock logout || true; echo "Duration of the step: $(( $(date +%s) - started )) s"' EXIT
 
-      tailscale --socket=/tmp/tailscaled.sock up \
-        --auth-key="${TS_OAUTH_SECRET}?ephemeral=true&preauthorized=true" \
-        --advertise-tags=tag:ci --hostname=rssbase-ci
+        tailscale --socket=/tmp/tailscaled.sock up \
+          --auth-key="${TS_OAUTH_SECRET}?ephemeral=true&preauthorized=true" \
+          --advertise-tags=tag:ci --hostname=rssbase-ci
 
-      http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 \
-        nix develop -c castor prod:deploy
+        http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 \
+          nix develop -c castor prod:deploy
+      }
+
+      # Each commit of main goes to production, and so does the commit of a run started by hand. Never the builtin
+      # exit: on it, a login shell runs the /etc/bash_logout of the image, which reads a variable that set -u finds
+      # unset, and the step would fail.
+      case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
+        push:refs/heads/main | manual:*) deploy ;;
+        *) echo "Not main: nothing to deploy." ;;
+      esac

@@ -40,25 +40,30 @@ steps:
 
       nix develop -c castor deps:fix
 
+      # Never the builtin exit: on it, a login shell runs the /etc/bash_logout of the image, which reads a variable that
+      # set -u finds unset, and the step fails even after "Nothing to push".
+      push() {
+        : "${TANGLED_REF:?start the run on a branch}"
+        : "${RSSBASE_PUSH_SSH_KEY:?add the private SSH key of the account of RssBase to the secrets of the repository}"
+
+        ssh_dir=$(mktemp -d)
+        trap 'rm -rf "$ssh_dir"' EXIT
+        # In base64 on one line: a key pasted as is reached ssh unreadable. The log shows the type and the fingerprint
+        # of its public key, to compare with the key that the PDS of the account publishes.
+        if ! printf '%s' "${RSSBASE_PUSH_SSH_KEY}" | base64 -d > "$ssh_dir/key" 2> /dev/null || ! { chmod 600 "$ssh_dir/key" && ssh-keygen -l -f "$ssh_dir/key"; }; then
+          echo "RSSBASE_PUSH_SSH_KEY holds no private SSH key in base64: set it to the output of base64 -w0 < key." >&2
+          return 1
+        fi
+        # The key of tangled.org, the one its SSH server gives (ED25519, SHA256:fLyp6ivr5HqmGI8yJiPYstTiJa2AXF/RAa9kF/ur1xo):
+        # a server that gives another is refused.
+        echo "tangled.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII2UShEm/FFPmYZUizaPnIqOJuynoCQpcLhl5PPHd02n" > "$ssh_dir/known_hosts"
+
+        GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" \
+          git push git@tangled.org:mykiwi.dev/rssbase.io "HEAD:${TANGLED_REF}"
+      }
+
       if [ "$(git rev-parse HEAD)" = "${TANGLED_SHA}" ]; then
         echo "Nothing to push."
-        exit 0
+      else
+        push
       fi
-
-      : "${TANGLED_REF:?start the run on a branch}"
-      : "${RSSBASE_PUSH_SSH_KEY:?add the private SSH key of the account of RssBase to the secrets of the repository}"
-
-      # The key of tangled.org, the one its SSH server gives (ED25519, SHA256:fLyp6ivr5HqmGI8yJiPYstTiJa2AXF/RAa9kF/ur1xo):
-      # a server that gives another is refused.
-      ssh_dir=$(mktemp -d)
-      trap 'rm -rf "$ssh_dir"' EXIT
-      # In base64 on one line: a key pasted as is reached ssh unreadable. The log shows the type and the fingerprint of
-      # its public key, to compare with the key that the PDS of the account publishes.
-      if ! printf '%s' "${RSSBASE_PUSH_SSH_KEY}" | base64 -d > "$ssh_dir/key" 2> /dev/null || ! { chmod 600 "$ssh_dir/key" && ssh-keygen -l -f "$ssh_dir/key"; }; then
-        echo "RSSBASE_PUSH_SSH_KEY holds no private SSH key in base64: set it to the output of base64 -w0 < key." >&2
-        exit 1
-      fi
-      echo "tangled.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII2UShEm/FFPmYZUizaPnIqOJuynoCQpcLhl5PPHd02n" > "$ssh_dir/known_hosts"
-
-      GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" \
-        git push git@tangled.org:mykiwi.dev/rssbase.io "HEAD:${TANGLED_REF}"
