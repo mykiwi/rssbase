@@ -21,28 +21,28 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
 
 /**
- * The language model that analyzes the articles: a free model of OpenRouter (config/packages/ai.yaml). The free offer
- * limits the requests per second: the limiter "language_models" spaces them.
+ * The language model that analyzes the articles: Gemma 4 on the Gemini API of Google (config/packages/ai.yaml), free
+ * of charge. Its quota limits the input tokens per minute: the limiter "language_models" spaces the requests.
  */
 final readonly class LanguageModels
 {
-    public const string OPENROUTER_MODEL = 'google/gemma-4-26b-a4b-it:free';
+    public const string MODEL = 'gemma-4-26b-a4b-it';
 
     /**
      * The JSON of an answer holds two short texts at most.
      */
     private const int MAX_OUTPUT_TOKENS = 400;
 
-    private const string PLATFORM = 'openrouter';
+    private const string PLATFORM = 'gemini';
 
     public function __construct(
         #[Autowire(env: 'bool:ARTICLE_ANALYSIS')]
         private bool $enabled,
-        #[Autowire(service: 'ai.platform.openrouter')]
-        private PlatformInterface $openRouter,
-        #[Autowire(env: 'OPENROUTER_API_KEY')]
+        #[Autowire(service: 'ai.platform.gemini')]
+        private PlatformInterface $gemini,
+        #[Autowire(env: 'GEMINI_API_KEY')]
         #[\SensitiveParameter]
-        private string $openRouterKey,
+        private string $geminiKey,
         #[Target('language_models')]
         private RateLimiterFactoryInterface $limiter,
         private LoggerInterface $logger,
@@ -55,7 +55,7 @@ final readonly class LanguageModels
      */
     public function isConfigured(): bool
     {
-        return $this->enabled && '' !== $this->openRouterKey;
+        return $this->enabled && '' !== $this->geminiKey;
     }
 
     /**
@@ -68,8 +68,11 @@ final readonly class LanguageModels
             'response_format' => AnalysisPrompt::responseFormat(),
             PlatformOptions::MAX_OUTPUT_TOKENS => self::MAX_OUTPUT_TOKENS,
             'temperature' => 0.2,
+            // The answer needs no reasoning: "minimal" turns the thinking of Gemma 4 off.
+            // @see https://gemma.ai/deployment/gemini-api/
+            'thinkingConfig' => ['thinkingLevel' => 'minimal'],
         ];
-        $request = ['model' => self::OPENROUTER_MODEL, 'messages' => self::plain($messages), ...$options];
+        $request = ['model' => self::MODEL, 'messages' => self::plain($messages), ...$options];
 
         $this->limiter->create(self::PLATFORM)->reserve()->wait();
 
@@ -78,13 +81,13 @@ final readonly class LanguageModels
         $answer = null;
         $error = null;
         try {
-            $result = $this->openRouter->invoke(self::OPENROUTER_MODEL, $messages, $options);
+            $result = $this->gemini->invoke(self::MODEL, $messages, $options);
             $answer = AnalysisAnswer::fromArray(self::decoded($result));
         } catch (PlatformException|HttpClientException|InvalidAnswer $exception) {
             // The class of the error only: the message of an API may repeat the article.
             $this->logger->warning('A language model did not analyze an article.', [
                 'platform' => self::PLATFORM,
-                'model' => self::OPENROUTER_MODEL,
+                'model' => self::MODEL,
                 'error' => $exception::class,
             ]);
             $error = $exception::class . ': ' . $exception->getMessage();
@@ -95,7 +98,7 @@ final readonly class LanguageModels
 
         return new ModelCall(
             self::PLATFORM,
-            self::OPENROUTER_MODEL,
+            self::MODEL,
             $request,
             $status,
             $response,
@@ -107,7 +110,7 @@ final readonly class LanguageModels
     }
 
     /**
-     * The messages as the chat completions take them: a role and a text each.
+     * The messages as RssBase asks them: a role and a text each.
      *
      * @return list<array{role: string, content: ?string}>
      */

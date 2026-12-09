@@ -96,7 +96,7 @@ final class AdminAiTest extends WebTestCase
                 $article,
                 self::feedId(),
                 new AnalysisAnswer(ArticleKind::Promotion, true, 'A robot vacuum at 199 euros', false, null),
-                LanguageModels::OPENROUTER_MODEL,
+                LanguageModels::MODEL,
                 AnalysisPrompt::VERSION,
                 new \DateTimeImmutable('2026-12-01 10:05'),
             );
@@ -142,7 +142,7 @@ final class AdminAiTest extends WebTestCase
     private static function record(Uuid $article, int $status, string $response, ?string $error): void
     {
         $request = [
-            'model' => LanguageModels::OPENROUTER_MODEL,
+            'model' => LanguageModels::MODEL,
             'messages' => [['role' => 'user', 'content' => "Title: Deal 0\n"]],
         ];
         self::service(LanguageModelCallRepository::class)
@@ -150,17 +150,7 @@ final class AdminAiTest extends WebTestCase
                 $article,
                 self::feedId(),
                 new AnalyzeArticle($article->toRfc4122()),
-                new ModelCall(
-                    'openrouter',
-                    LanguageModels::OPENROUTER_MODEL,
-                    $request,
-                    $status,
-                    $response,
-                    null,
-                    $error,
-                    null,
-                    1200,
-                ),
+                new ModelCall('gemini', LanguageModels::MODEL, $request, $status, $response, null, $error, null, 1200),
                 AnalysisPrompt::VERSION,
                 new \DateTimeImmutable('2026-12-01 10:05'),
             );

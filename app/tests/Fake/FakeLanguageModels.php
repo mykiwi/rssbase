@@ -8,7 +8,7 @@ use App\AtProto\JsonObject;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * The chat completions of OpenRouter, as the analyses of the articles call them (App\Article\Analysis\):
+ * The generateContent method of the Gemini API, as the analyses of the articles call it (App\Article\Analysis\):
  * the client of the language models answers through it in the tests. A test gives the answer of a model; a model
  * without one answers that the article is editorial, with nothing to add. FakeOutages makes an API refuse or not
  * answer, as for any host.
@@ -33,10 +33,16 @@ final class FakeLanguageModels
      */
     private static array $requests = [];
 
+    /**
+     * @var list<string> the model of each request, which the address names
+     */
+    private static array $models = [];
+
     public static function reset(): void
     {
         self::$answers = [];
         self::$requests = [];
+        self::$models = [];
     }
 
     /**
@@ -56,35 +62,50 @@ final class FakeLanguageModels
     }
 
     /**
+     * @return list<string>
+     */
+    public static function models(): array
+    {
+        return self::$models;
+    }
+
+    /**
      * @param array<string, mixed> $options
      */
     public function __invoke(string $method, string $url, array $options): MockResponse
     {
         $body = JsonObject::fromJson(\is_string($options['body'] ?? null) ? $options['body'] : '');
         self::$requests[] = $body;
+        $match = [];
+        $model = preg_match('{/models/([^/:]+):generateContent$}', (string) parse_url($url, \PHP_URL_PATH), $match)
+            ? $match[1]
+            : '';
+        self::$models[] = $model;
 
         $outage = FakeOutages::answer($url);
         if (null !== $outage) {
             return $outage;
         }
 
-        $model = $body->string('model') ?? '';
-
         return new MockResponse(
             json_encode(
                 [
-                    'id' => 'chatcmpl-fake',
-                    'object' => 'chat.completion',
-                    'model' => $model,
-                    'choices' => [[
-                        'index' => 0,
-                        'message' => [
-                            'role' => 'assistant',
-                            'content' => self::$answers[$model] ?? json_encode(self::EDITORIAL, \JSON_THROW_ON_ERROR),
+                    'candidates' => [[
+                        'content' => [
+                            'role' => 'model',
+                            'parts' => [[
+                                'text' => self::$answers[$model] ?? json_encode(self::EDITORIAL, \JSON_THROW_ON_ERROR),
+                            ]],
                         ],
-                        'finish_reason' => 'stop',
+                        'finishReason' => 'STOP',
+                        'index' => 0,
                     ]],
-                    'usage' => ['prompt_tokens' => 900, 'completion_tokens' => 60, 'total_tokens' => 960],
+                    'usageMetadata' => [
+                        'promptTokenCount' => 900,
+                        'candidatesTokenCount' => 60,
+                        'totalTokenCount' => 960,
+                    ],
+                    'modelVersion' => $model,
                 ],
                 \JSON_THROW_ON_ERROR,
             ),

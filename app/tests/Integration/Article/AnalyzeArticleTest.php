@@ -26,7 +26,7 @@ final class AnalyzeArticleTest extends KernelTestCase
     public function testANewArticleOfAFeedWhoseAnalysisIsOnIsAnalyzedOnceForAllItsReaders(): void
     {
         self::publishOneArticle('Is this the deal of the year?', self::words(200));
-        FakeLanguageModels::answer(LanguageModels::OPENROUTER_MODEL, [
+        FakeLanguageModels::answer(LanguageModels::MODEL, [
             'kind' => 'promotion',
             'clickbait' => true,
             'suggested_title' => 'A robot vacuum at 199 euros',
@@ -44,13 +44,21 @@ final class AnalyzeArticleTest extends KernelTestCase
         static::assertSame('A robot vacuum at 199 euros', $analysis['suggested_title']);
         static::assertSame(1, $analysis['question']);
         static::assertSame('Yes, for a week.', $analysis['short_answer']);
-        static::assertSame(LanguageModels::OPENROUTER_MODEL, $analysis['model']);
+        static::assertSame(LanguageModels::MODEL, $analysis['model']);
         static::assertSame(AnalysisPrompt::VERSION, $analysis['prompt_version']);
         static::assertSame('2026-11-25 12:00:00', $analysis['analyzed_at']);
 
+        static::assertSame([LanguageModels::MODEL], FakeLanguageModels::models());
         [$request] = FakeLanguageModels::requests();
-        static::assertSame(LanguageModels::OPENROUTER_MODEL, $request->string('model'));
-        static::assertSame(AnalysisPrompt::responseFormat(), $request->object('response_format')?->all());
+        $config = $request->object('generationConfig');
+        static::assertNotNull($config);
+        static::assertSame('application/json', $config->string('responseMimeType'));
+        static::assertSame(
+            ['kind', 'clickbait', 'suggested_title', 'question', 'short_answer'],
+            $config->object('responseJsonSchema')?->strings('required'),
+        );
+        static::assertSame(400, $config->int('maxOutputTokens'));
+        static::assertSame('minimal', $config->object('thinkingConfig')?->string('thinkingLevel'));
         $prompt = (string) json_encode($request->all(), \JSON_UNESCAPED_SLASHES);
         static::assertStringContainsString('Title: Is this the deal of the year?', $prompt);
         static::assertStringContainsString('Address: https://blog.fake.test/deal\\n', $prompt);
@@ -62,7 +70,7 @@ final class AnalyzeArticleTest extends KernelTestCase
             'result' => 'analyzed',
             'origin' => 'arrival',
         ]));
-        static::assertSame(960, FakeSentryTransport::counter('article.analysis.tokens', ['platform' => 'openrouter']));
+        static::assertSame(960, FakeSentryTransport::counter('article.analysis.tokens', ['platform' => 'gemini']));
 
         // The same version of the prompt has nothing more to say.
         self::service(AnalyzeArticleHandler::class)(new AnalyzeArticle(self::articleId()->toRfc4122()));
@@ -72,7 +80,7 @@ final class AnalyzeArticleTest extends KernelTestCase
     public function testTheCallKeepsWhatRssBaseSentWhatTheModelAnsweredAndHowLongItTook(): void
     {
         self::publishOneArticle('Is this the deal of the year?', self::words(200));
-        FakeLanguageModels::answer(LanguageModels::OPENROUTER_MODEL, [
+        FakeLanguageModels::answer(LanguageModels::MODEL, [
             ...FakeLanguageModels::EDITORIAL,
             'kind' => 'promotion',
         ]);
@@ -87,7 +95,7 @@ final class AnalyzeArticleTest extends KernelTestCase
         static::assertSame(self::articleId()->toBinary(), $call['article_id']);
         static::assertSame(self::address()->recordKey(), $call['record_key']);
         static::assertSame(['arrival', 0], [$call['origin'], $call['attempt']]);
-        static::assertSame(LanguageModels::OPENROUTER_MODEL, $call['model']);
+        static::assertSame(LanguageModels::MODEL, $call['model']);
         static::assertSame(AnalysisPrompt::VERSION, $call['prompt_version']);
         static::assertSame('2026-11-25 12:00:00', $call['called_at']);
 
@@ -96,25 +104,24 @@ final class AnalyzeArticleTest extends KernelTestCase
         $request = JsonObject::fromJson((string) $call['request']);
         $messages = $request->objects('messages');
         static::assertSame(
-            array_map(static fn(JsonObject $message): array => $message->all(), $sent->objects('messages')),
-            array_map(static fn(JsonObject $message): array => $message->all(), $messages),
-        );
-        static::assertSame(
             ['system', 'user'],
             array_map(static fn(JsonObject $message): ?string => $message->string('role'), $messages),
+        );
+        static::assertSame(
+            [self::text($sent->object('system_instruction')), self::text($sent->objects('contents')[0] ?? null)],
+            array_map(static fn(JsonObject $message): ?string => $message->string('content'), $messages),
         );
         static::assertStringContainsString(
             'Title: Is this the deal of the year?',
             (string) $messages[1]->string('content'),
         );
-        static::assertSame(LanguageModels::OPENROUTER_MODEL, $request->string('model'));
+        static::assertSame(LanguageModels::MODEL, $request->string('model'));
         static::assertSame(AnalysisPrompt::responseFormat(), $request->object('response_format')?->all());
         static::assertSame(0.2, $request->all()['temperature']);
 
         static::assertSame(200, $call['status']);
-        $content = JsonObject::fromJson((string) $call['response'])->objects('choices')[0]
-            ->object('message')
-            ?->string('content');
+        $candidate = JsonObject::fromJson((string) $call['response'])->objects('candidates')[0] ?? null;
+        $content = self::text($candidate?->object('content'));
         static::assertSame('promotion', JsonObject::fromJson((string) $content)->string('kind'));
         static::assertNull($call['error']);
         static::assertIsInt($call['duration_ms']);
@@ -156,5 +163,13 @@ final class AnalyzeArticleTest extends KernelTestCase
             (string) json_encode(FakeLanguageModels::requests()[0]->all()),
         );
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT count(*) FROM article_analysis'));
+    }
+
+    /**
+     * The text of the first part of a content of the Gemini API.
+     */
+    private static function text(?JsonObject $content): ?string
+    {
+        return ($content?->objects('parts')[0] ?? null)?->string('text');
     }
 }

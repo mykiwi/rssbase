@@ -39,7 +39,8 @@ final class AnalysisPrompt
         TEXT;
 
     /**
-     * The JSON schema of the answer, as the chat completions of OpenRouter take it.
+     * The JSON schema of the answer, in the option response_format of Symfony AI: the bridge of Gemini sends the schema
+     * as responseJsonSchema.
      *
      * @return array<string, mixed>
      */

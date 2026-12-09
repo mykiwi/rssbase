@@ -26,7 +26,7 @@ final class LanguageModelsTest extends KernelTestCase
     public function testAnAnswerInABlockOfMarkdownIsRead(): void
     {
         FakeLanguageModels::answer(
-            LanguageModels::OPENROUTER_MODEL,
+            LanguageModels::MODEL,
             "```json\n"
             . json_encode([...FakeLanguageModels::EDITORIAL, 'kind' => 'affiliate'], \JSON_THROW_ON_ERROR)
             . "\n```",
@@ -35,13 +35,13 @@ final class LanguageModelsTest extends KernelTestCase
         $this->refreshAFeedWhoseAnalysisIsOn();
 
         static::assertSame(
-            [['kind' => 'affiliate', 'model' => LanguageModels::OPENROUTER_MODEL]],
+            [['kind' => 'affiliate', 'model' => LanguageModels::MODEL]],
             $this->connection->fetchAllAssociative('SELECT kind, model FROM article_analysis'),
         );
         \Sentry\traceMetrics()->flush();
         static::assertSame(1, FakeSentryTransport::counter('article.analysis', [
             'result' => 'analyzed',
-            'platform' => 'openrouter',
+            'platform' => 'gemini',
         ]));
     }
 
@@ -59,7 +59,7 @@ final class LanguageModelsTest extends KernelTestCase
     #[DataProvider('answersOutOfTheForm')]
     public function testAnAnswerOutOfTheFormAskedForIsNoAnalysisAndStaysInItsCall(string $answer): void
     {
-        FakeLanguageModels::answer(LanguageModels::OPENROUTER_MODEL, $answer);
+        FakeLanguageModels::answer(LanguageModels::MODEL, $answer);
 
         $this->refreshAFeedWhoseAnalysisIsOn();
 
@@ -80,10 +80,17 @@ final class LanguageModelsTest extends KernelTestCase
     public static function outages(): iterable
     {
         yield 'a refusal' => [
-            static fn() => FakeAtProtoNetwork::refuseRequestsTo('openrouter.ai', 429, 'RateLimitExceeded'),
+            static fn() => FakeAtProtoNetwork::refuseRequestsTo(
+                'generativelanguage.googleapis.com',
+                429,
+                'RateLimitExceeded',
+            ),
             429,
         ];
-        yield 'no answer' => [static fn() => FakeAtProtoNetwork::makeUnreachable('openrouter.ai'), null];
+        yield 'no answer' => [
+            static fn() => FakeAtProtoNetwork::makeUnreachable('generativelanguage.googleapis.com'),
+            null,
+        ];
     }
 
     /**

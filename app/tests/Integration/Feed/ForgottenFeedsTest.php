@@ -101,7 +101,7 @@ final class ForgottenFeedsTest extends KernelTestCase
                     analyzed_at)
                 SELECT article_id, feed_id, 'editorial', 0, 0, :model, 1, CURRENT_TIMESTAMP
                 FROM article WHERE article_id = :article",
-                ['article' => $unread->toBinary(), 'model' => LanguageModels::OPENROUTER_MODEL],
+                ['article' => $unread->toBinary(), 'model' => LanguageModels::MODEL],
                 ['article' => ParameterType::BINARY],
             );
             $connection->executeStatement(
@@ -109,7 +109,7 @@ final class ForgottenFeedsTest extends KernelTestCase
                     duration_ms, called_at)
                 SELECT article_id, feed_id, 'arrival', 0, :model, 1, '{}', 0, CURRENT_TIMESTAMP
                 FROM article WHERE article_id = :article",
-                ['article' => $unread->toBinary(), 'model' => LanguageModels::OPENROUTER_MODEL],
+                ['article' => $unread->toBinary(), 'model' => LanguageModels::MODEL],
                 ['article' => ParameterType::BINARY],
             );
         }

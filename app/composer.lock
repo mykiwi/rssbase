@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "eaf81d5d02b04d78a87c7de0bf75d2b6",
+    "content-hash": "aa5e2c25e35086ae1d6cffea38d525f0",
     "packages": [
         {
             "name": "brick/math",
@@ -3417,117 +3417,31 @@
             "published-time": "2026-10-26T14:11:27+00:00"
         },
         {
-            "name": "symfony/ai-generic-platform",
+            "name": "symfony/ai-gemini-platform",
             "version": "v1.0.0-BETA1",
             "source": {
                 "type": "git",
-                "url": "https://github.com/symfony/ai-generic-platform.git",
-                "reference": "28f4bcdafe815e5bb108c1d62d345dbc7b6780c4"
+                "url": "https://github.com/symfony/ai-gemini-platform.git",
+                "reference": "1682fd3307c7f611a0cf7e86925bf42a578fa287"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/ai-generic-platform/zipball/28f4bcdafe815e5bb108c1d62d345dbc7b6780c4",
-                "reference": "28f4bcdafe815e5bb108c1d62d345dbc7b6780c4",
+                "url": "https://api.github.com/repos/symfony/ai-gemini-platform/zipball/1682fd3307c7f611a0cf7e86925bf42a578fa287",
+                "reference": "1682fd3307c7f611a0cf7e86925bf42a578fa287",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.2",
                 "symfony/ai-platform": "^1.0",
-                "symfony/http-client": "^7.3|^8.0"
-            },
-            "require-dev": {
-                "phpstan/phpstan": "^2.1",
-                "phpstan/phpstan-phpunit": "^2.0",
-                "phpstan/phpstan-strict-rules": "^2.0",
-                "phpunit/phpunit": "^11.5.53"
-            },
-            "type": "symfony-ai-platform",
-            "extra": {
-                "thanks": {
-                    "url": "https://github.com/symfony/ai",
-                    "name": "symfony/ai"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Symfony\\AI\\Platform\\Bridge\\Generic\\": ""
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Christopher Hertel",
-                    "email": "mail@christopher-hertel.de"
-                },
-                {
-                    "name": "Oskar Stark",
-                    "email": "oskarstark@googlemail.com"
-                },
-                {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
-                }
-            ],
-            "description": "Generic platform bridge for Symfony AI",
-            "keywords": [
-                "Bridge",
-                "ai",
-                "generic",
-                "platform"
-            ],
-            "support": {
-                "source": "https://github.com/symfony/ai-generic-platform/tree/v1.0.0-BETA1"
-            },
-            "funding": [
-                {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
-                },
-                {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
-                }
-            ],
-            "time": "2026-10-26T14:03:07+00:00",
-            "published-time": "2026-10-26T14:08:52+00:00"
-        },
-        {
-            "name": "symfony/ai-open-router-platform",
-            "version": "v1.0.0-BETA1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/symfony/ai-open-router-platform.git",
-                "reference": "f8f7f75325d5c445b15025d4bd33945c885f3c12"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/symfony/ai-open-router-platform/zipball/f8f7f75325d5c445b15025d4bd33945c885f3c12",
-                "reference": "f8f7f75325d5c445b15025d4bd33945c885f3c12",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=8.2",
-                "symfony/ai-generic-platform": "^1.0",
-                "symfony/ai-platform": "^1.0",
-                "symfony/http-client": "^7.3|^8.0"
+                "symfony/http-client": "^7.3|^8.0",
+                "symfony/polyfill-php83": "^1.32"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.1",
                 "phpstan/phpstan-phpunit": "^2.0",
                 "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^11.5.53",
-                "symfony/console": "^7.4|^8.0"
+                "symfony/ai-agent": "^1.0"
             },
             "type": "symfony-ai-platform",
             "extra": {
@@ -3538,7 +3452,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "Symfony\\AI\\Platform\\Bridge\\OpenRouter\\": ""
+                    "Symfony\\AI\\Platform\\Bridge\\Gemini\\": ""
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
@@ -3559,15 +3473,16 @@
                     "homepage": "https://symfony.com/contributors"
                 }
             ],
-            "description": "OpenRouter platform bridge for Symfony AI",
+            "description": "Google Gemini platform bridge for Symfony AI",
             "keywords": [
                 "Bridge",
-                "OpenRouter",
+                "Gemini",
                 "ai",
+                "google",
                 "platform"
             ],
             "support": {
-                "source": "https://github.com/symfony/ai-open-router-platform/tree/v1.0.0-BETA1"
+                "source": "https://github.com/symfony/ai-gemini-platform/tree/v1.0.0-BETA1"
             },
             "funding": [
                 {
@@ -3588,7 +3503,7 @@
                 }
             ],
             "time": "2026-10-26T14:03:07+00:00",
-            "published-time": "2026-10-26T14:11:16+00:00"
+            "published-time": "2026-10-26T14:10:00+00:00"
         },
         {
             "name": "symfony/ai-platform",

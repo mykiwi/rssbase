@@ -244,13 +244,13 @@ Run them from the repository root, through the dev shell:
   button "Analyze this feed" of the screen "Edit", for the accounts of `ADMIN_DIDS` only (`App\Twig\Components\FeedAnalysisSwitch`,
   `App\Controller\FeedAnalysisController`), until the feature of the readers. The analyses are public content of the sites, shared by the readers of the feed, in the table `article_analysis`, and
   nothing shows them yet. A reading queues each new article of an analyzed feed on the transport `analyses`, which a worker of its own
-  consumes: a free model of OpenRouter (`google/gemma-4-26b-a4b-it:free`) answers, a request per second at most (the limiter
-  `language_models`), with a JSON schema whose answer `App\Article\Analysis\AnalysisAnswer` checks. Without `OPENROUTER_API_KEY`, a secret
-  of the vault of `app/config/secrets/prod/`, nothing is queued. `ARTICLE_ANALYSIS=0` turns the analyses off: an empty key does not once
+  consumes: Gemma 4 (`gemma-4-26b-a4b-it`) answers on the Gemini API of Google, free of charge, a request every 8 seconds at most
+  (the limiter `language_models`, under its quota of 16,000 input tokens a minute), without its thinking, with a JSON schema whose answer `App\Article\Analysis\AnalysisAnswer`
+  checks. Without `GEMINI_API_KEY`, a secret of the vault of `app/config/secrets/prod/`, nothing is queued. `ARTICLE_ANALYSIS=0` turns the analyses off: an empty key does not once
   the key is in the vault, as Symfony reads the vault for an empty variable. When the feed gives an excerpt of less than 150 words, the page of the article is fetched
   first and kept as its full text. When the model does not answer, the handler queues the article again 1, 4 and 16 minutes later, without an event
   in Sentry, and each hour on the half hour the catch-up queues again the articles of the last 48 hours that have no analysis of the current
-  `AnalysisPrompt::VERSION`. The content of the articles of an analyzed feed leaves RssBase for OpenRouter, even when the feed is
+  `AnalysisPrompt::VERSION`. The content of the articles of an analyzed feed leaves RssBase for Google, even when the feed is
   followed in private. Every call to the model, answered or not, keeps a row of `language_model_call`
   (`App\Repository\LanguageModelCallRepository`): the request as RssBase asked it (the model, the instructions, the title, the
   address and the text of the article, the options), the HTTP status and the body of the answer (the text of the model, its
