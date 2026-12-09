@@ -31,7 +31,6 @@ function deploy(): void
     // DOKPLOY_APPLICATION_ID is in the URL of the application in the dashboard, DOKPLOY_API_KEY in
     // Settings > Profile > API/CLI Keys.
     $env = \settings('RSSBASE_REGISTRY', 'DOKPLOY_URL', 'DOKPLOY_APPLICATION_ID', 'DOKPLOY_API_KEY');
-    $dokploy = rtrim($env['DOKPLOY_URL'], '/');
 
     // Production runs a commit: an image of uncommitted changes could not be traced or rebuilt.
     $changes = capture(['git', 'status', '--porcelain', '--untracked-files=no'], context: context()->withWorkingDirectory(context()['root_dir']));
@@ -44,16 +43,24 @@ function deploy(): void
 
     // skopeo rather than docker push: CI has no Docker daemon. It needs a seekable archive, not the stream.
     // --insecure-policy: the policy checks the signatures of pulled images, and this one is built here.
-    io()->section("Pushing {$remote}");
     $archive = tempnam(sys_get_temp_dir(), 'rssbase-image-');
     try {
-        run("{$stream} 2>/dev/null > {$archive}", context: context()->withQuiet());
-        run(['skopeo', '--insecure-policy', 'copy', '--quiet', "docker-archive:{$archive}", "docker://{$remote}"]);
+        timed('Writing the image archive', static fn() => run("{$stream} 2>/dev/null > {$archive}", context: context()->withQuiet()));
+        timed("Pushing {$remote}", static fn() => run(['skopeo', '--insecure-policy', 'copy', '--quiet', "docker-archive:{$archive}", "docker://{$remote}"]));
     } finally {
         unlink($archive);
     }
 
-    io()->section('Deploying with Dokploy');
+    timed('Deploying with Dokploy', static fn() => dokploy_deploy($remote, $image));
+}
+
+/**
+ * Points the application of Dokploy to the image, deploys it and waits for the result.
+ */
+function dokploy_deploy(string $remote, string $image): void
+{
+    $env = \settings('DOKPLOY_URL', 'DOKPLOY_APPLICATION_ID');
+    $dokploy = rtrim($env['DOKPLOY_URL'], '/');
     $api = dokploy();
     $applicationId = $env['DOKPLOY_APPLICATION_ID'];
 
@@ -137,17 +144,33 @@ function image(): array
 {
     // The downloads of the image only: it holds no browser, and the Playwright that pins the browser of the e2e suite
     // is not installed when the CI skips the QA of a tree already tested.
-    io()->section('Checking the download hashes of the image');
-    download_hashes(['app.composerVendor', 'app.importmapVendor'], check: false !== getenv('CI'));
-
-    io()->section('Building the production image');
+    timed('Checking the download hashes of the image', static fn() => download_hashes(['app.composerVendor', 'app.importmapVendor'], check: false !== getenv('CI')));
 
     $c = context()->withWorkingDirectory(context()['root_dir'])->withPty(false);
-    $stream = trim(run(['nix', 'build', '.#docker-image-prod', '--no-link', '--print-out-paths'], context: $c)->getOutput());
+    $stream = timed('Building the production image', static fn(): string => trim(run(['nix', 'build', '.#docker-image-prod', '--no-link', '--print-out-paths'], context: $c)->getOutput()));
     $name = capture(['nix', 'eval', '--raw', '.#docker-image-prod.imageName'], context: $c);
     $tag = capture(['nix', 'eval', '--raw', '.#docker-image-prod.imageTag'], context: $c);
 
     return [$stream, "{$name}:{$tag}"];
+}
+
+/**
+ * Runs a part of a task under its title, then gives its duration: the log of the CI gives only that of the whole step.
+ *
+ * @template T
+ *
+ * @param \Closure(): T $work
+ *
+ * @return T
+ */
+function timed(string $title, \Closure $work): mixed
+{
+    io()->section($title);
+    $started = hrtime(true);
+    $result = $work();
+    io()->writeln(\sprintf('Duration: %.1f s', (hrtime(true) - $started) / 1e9));
+
+    return $result;
 }
 
 /**
