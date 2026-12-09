@@ -32,6 +32,16 @@
       "date": "2026-12-09",
       "type": "Implémentation",
       "description": "Étape 11 livrée : le compte de RssBase a poussé un correctif réel sur une branche jetable. Écarts : déclencheur push sur la branche jetable au lieu d'un lancement manuel (interface de tangled) ; clé en base64 (2309426 → 4b7df37) ; clé Ed25519, OpenSSH de Spindle sans ML-DSA ; aucune étape ne finit sur exit, que /etc/bash_logout fait échouer sous set -u (4f235da), Deploy des PR compris ; message de commit explicite avec résumé des changelogs (6a4c28c) ; commits du jour redatés de 7 h 00 à 7 h 17."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Review",
+      "description": "Corrections requises : 0 bloquant, 3 importants, 8 mineurs, avec une relecture indépendante."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Review",
+      "description": "Prêt à commiter ; 3 importants et 8 mineurs corrigés : [BUG] bases de test migrées en avant sous la note ; [ROBUSTESSE] audit local qui bloquait castor push ; [BUG] push du nom de branche ; [ROBUSTESSE] TANGLED_SHA ; [ROBUSTESSE] app/phpunit.xml ; [ROBUSTESSE] deps:fix sur un checkout modifié ; [SECU] clé dans l'environnement de deps:fix ; [DOC] commentaires de ci.yml ; [STYLE] --locked ; [ROBUSTESSE] remotes ; [ROBUSTESSE] flake du checkout."
     }
   ]
 }
