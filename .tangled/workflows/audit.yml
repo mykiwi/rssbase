@@ -1,5 +1,5 @@
-# Each day, audits composer.lock: the advisories depend on the day, not on a commit, so the QA of ci.yml does not
-# look for them. castor deps:fix commits the smallest update that fixes them, and the account of RssBase, a
+# Every two hours, audits composer.lock: the advisories depend on the time, not on a commit, so the QA of ci.yml
+# does not look for them. A run that finds nothing takes about a minute of the spindle. castor deps:fix commits the smallest update that fixes them, and the account of RssBase, a
 # collaborator of the repository, pushes it to the branch the run started from: main for the schedule, whose push
 # runs the whole QA of ci.yml, the commit having no note, then the deploy. A run by hand on another branch pushes
 # there, without a pipeline: the test of the push. A failure shows only on the page of the pipelines.
@@ -10,7 +10,7 @@
 when:
   - event: ["schedule"]
     schedule:
-      - cron: "0 4 * * *"
+      - cron: "0 */2 * * *"
         timezone: Europe/Paris
   - event: ["manual"]
 
