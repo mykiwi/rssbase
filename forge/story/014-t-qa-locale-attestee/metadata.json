@@ -27,6 +27,11 @@
       "date": "2026-12-09",
       "type": "Implémentation",
       "description": "Étapes 1 à 4, 7 à 10 et 12 livrées, 5 en partie, 6 et 11 restent ; QA verte. Écarts : shell de dev mesuré à part dans l'étape QA (un temps dû même sans QA) ; 3 pipelines de baseline au lieu de 5, la bascule ayant eu lieu par le castor push d'une autre session ; prod:deploy dépendait du Playwright installé par la QA (4ec7776) ; notes récupérées depuis origin, TANGLED_REPO_URL n'étant pas documenté pour un push ; vérification des caches sur les paquets du shell, son environnement n'étant dans aucun cache, et sans le cache narinfo de Nix (ab31229) ; deps:fix commite aussi composer.json (bump-after-update) et laisse Composer refuser les versions vulnérables (policy.advisories.block) ; commits de l'audit signés RssBase <noreply@rssbase.io> ; documentation de l'audit avant l'étape 11, qui attend le compte de RssBase."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Implémentation",
+      "description": "Étape 11 livrée : le compte de RssBase a poussé un correctif réel sur une branche jetable. Écarts : déclencheur push sur la branche jetable au lieu d'un lancement manuel (interface de tangled) ; clé en base64 (2309426 → 4b7df37) ; clé Ed25519, OpenSSH de Spindle sans ML-DSA ; aucune étape ne finit sur exit, que /etc/bash_logout fait échouer sous set -u (4f235da), Deploy des PR compris ; message de commit explicite avec résumé des changelogs (6a4c28c) ; commits du jour redatés de 7 h 00 à 7 h 17."
     }
   ]
 }

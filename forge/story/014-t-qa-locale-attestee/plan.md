@@ -142,7 +142,7 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 
 À titre indicatif, sans cible : l'étape QA d'un push avec note a pris 33 s sur `4ec7776`, dont 25 s pour obtenir le shell de dev, dont l'étape Deploy a besoin de toute façon.
 
-Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé). La médiane se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
+Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé), 2 min 47 s (`71ba167`), 1 min 49 s (`4b7df37`), 2 min 2 s (`4f235da`) : médiane de 2 min 2 s sur 5 ; la cible se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
 
 ## Stratégie de test
 
@@ -220,10 +220,10 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
     - Vérification : passage à sec des commandes avec de faux outils.
     - Commitable seule : oui ; sans le secret, une exécution qui a un commit à pousser échoue de façon visible.
 
-11. [ ] **Compte de RssBase et bascule de l'audit**
+11. [x] **Compte de RssBase et bascule de l'audit**
     - Objectif : le compte de RssBase devient collaborateur du dépôt et publie une clé SSH ; sa clé privée devient un secret de Spindle.
     - Fichiers : aucun.
-    - Vérification : un lancement manuel sur `main` finit vert sans rien pousser ; un lancement manuel sur une branche jetable dont `composer.lock` a une faille connue y pousse un commit, sans pipeline ; la première exécution planifiée finit verte, ce qui prouve qu'elle reçoit les secrets ; le secret supprimé, le lancement sur la branche jetable échoue au push.
+    - Vérification : sur une branche jetable dont `composer.lock` avait `easycorp/easyadmin-bundle` v5.10.3 et un `audit.yml` déclenché par ses pushes, le compte de RssBase a poussé la mise à jour en v5.10.4, avec `vendorHash` ; le run suivant a fini vert sur « Nothing to push » ; une clé illisible ou non publiée fait échouer le push de façon visible. Reste : la première exécution planifiée, qui prouvera qu'elle reçoit les secrets.
     - Commitable seule : non, dépend de tangled.
 
 12. [x] **Documentation de l'audit**
@@ -265,4 +265,4 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 ## Questions ouvertes
 
 - **Checkout modifié au moment de `castor push`** : options (a) pousser sans note, avec un avertissement ; (b) refuser ; (c) QA dans un worktree de `HEAD`. Recommandé : (a). → tranché : (a), dans `.castor/push.php`.
-- **Secrets d'une exécution planifiée** : la documentation de Spindle donne les secrets à tout workflow du dépôt sauf aux forks et aux PR approuvées, sans citer les exécutions planifiées. À vérifier à l'étape 11. Recommandé : si elles ne les reçoivent pas, garder l'audit planifié et pousser la mise à jour par un lancement manuel, qui les reçoit.
+- **Secrets d'une exécution planifiée** : la documentation de Spindle donne les secrets à tout workflow du dépôt sauf aux forks et aux PR approuvées, sans citer les exécutions planifiées. À vérifier à la première exécution planifiée, le 2026-12-10 à 4 h ; les runs d'un push les ont reçus. Recommandé : si elles ne les reçoivent pas, garder l'audit planifié et pousser la mise à jour par un lancement manuel, qui les reçoit.
