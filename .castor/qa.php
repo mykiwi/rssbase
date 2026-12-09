@@ -33,8 +33,8 @@ function all(
 
     $started = time();
     $inCi = false !== getenv('CI');
-    // The clone of the CI is fresh: only the note counts there.
-    $tree = $inCi ? git('rev-parse', 'HEAD^{tree}') : clean_tree();
+    // The CI reads the notes itself, with git alone, before it enters the dev shell: it never notes nor skips here.
+    $tree = $inCi ? null : clean_tree();
 
     if (null !== $tree && null === $coverageSince && !$force && passed($tree)) {
         io()->success("The QA already passed on the tree of HEAD, {$tree}. --force runs it again.");
@@ -55,7 +55,7 @@ function all(
     // app/Makefile only migrates the test databases forward: a migration edited after it ran, or removed, leaves a
     // schema that the tree no longer builds. A run that may note the tree migrates them from scratch, as the fresh
     // clone of the CI does.
-    if (!$inCi && null !== $tree) {
+    if (null !== $tree) {
         foreach (['data_test.db', 'data_workers_test.db', 'data_e2e.db'] as $database) {
             fs()->remove(glob(context()['app_dir'] . "/var/{$database}*") ?: []);
         }
@@ -82,12 +82,12 @@ function all(
 
     // Not in CI, and never a failure: the advisories depend on the day, not on the commit. They neither decide the note
     // nor stop castor push, and the daily workflow audit.yml updates the packages they name.
-    if (!$inCi && null !== $tree && 0 !== security_audit()) {
+    if (null !== $tree && 0 !== security_audit()) {
         io()->warning('composer audit failed: castor deps:fix commits the update of the packages that have advisories.');
     }
 
     $exitCode = max($format, null === $coverage ? 0 : patch_coverage($coverageSince));
-    if (0 === $exitCode && !$inCi && null !== $tree) {
+    if (0 === $exitCode && null !== $tree) {
         note_passed($tree, time() - $started);
     }
 

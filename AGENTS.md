@@ -99,7 +99,7 @@ Run them from the repository root, through the dev shell:
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
   pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy. For a pull request,
   it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of
-  `src/` that no test runs. On a push to `main`, it fetches `refs/notes/qa` first, so that `castor qa` skips a tree whose QA passed locally;
+  `src/` that no test runs. On a push to `main`, it reads `refs/notes/qa` with git alone first, and enters neither the dev shell nor `castor qa` for a tree whose QA passed locally;
   a run started by hand or a pull request never reads the notes. Each step ends its log with its duration, and the QA with the time it took
   to get the dev shell. On each push, the knot prints the command that shows the log of the pipeline in a terminal
   (`ssh -t -p 3333 tangled.org <DID> <commit>`).

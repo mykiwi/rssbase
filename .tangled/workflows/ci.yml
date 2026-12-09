@@ -69,7 +69,7 @@ steps:
       set -euo pipefail
 
       # Spindle shows only the duration of the whole pipeline: each step ends its log with its own, and this
-      # one with the part spent getting the dev shell, which the deploy needs as well.
+      # one, when it runs the QA, with the part spent getting the dev shell, which the deploy needs as well.
       started=$(date +%s)
       trap 'echo "Duration of the step: $(( $(date +%s) - started )) s"' EXIT
 
@@ -85,27 +85,29 @@ steps:
           ;;
       esac
 
-      # castor push pushes refs/notes/qa with main: the trees whose QA passed on a clean checkout, for which
-      # castor qa runs nothing. A run started by hand or a pull request never reads them and runs the whole QA.
-      # Deleting the ref on tangled turns the skip off.
-      if [ "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" = push:refs/heads/main ]; then
-        git fetch --quiet origin '+refs/notes/qa:refs/notes/qa' || echo "No note of a local QA to fetch."
+      # castor push pushes refs/notes/qa with main: the trees whose QA passed on a clean checkout. Git alone reads
+      # them, before any dev shell: a noted tree runs nothing. A run started by hand or a pull request never reads
+      # them and runs the whole QA. Deleting the ref on tangled turns the skip off.
+      if [ "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" = push:refs/heads/main ] \
+        && git fetch --quiet origin '+refs/notes/qa:refs/notes/qa' 2> /dev/null \
+        && git notes --ref=refs/notes/qa show "$(git rev-parse 'HEAD^{tree}')" 2> /dev/null; then
+        echo "The QA already passed on the tree of HEAD: nothing to run."
+      else
+        $watch nix develop -c true
+        echo "Dev shell ready after $(( $(date +%s) - started )) s"
+
+        case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
+          # The log ends with the lines of src/ that the pull request changes and that no test runs. The checkout
+          # is its source commit: its target branch comes from the repository.
+          pull_request:*)
+            git fetch --quiet "${TANGLED_REPO_URL}" "${TANGLED_PR_TARGET_BRANCH}"
+            nix develop -c castor qa --coverage-since="$(git rev-parse FETCH_HEAD)"
+            ;;
+          *)
+            $watch nix develop -c castor qa
+            ;;
+        esac
       fi
-
-      $watch nix develop -c true
-      echo "Dev shell ready after $(( $(date +%s) - started )) s"
-
-      case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
-        # The log ends with the lines of src/ that the pull request changes and that no test runs. The checkout
-        # is its source commit: its target branch comes from the repository.
-        pull_request:*)
-          git fetch --quiet "${TANGLED_REPO_URL}" "${TANGLED_PR_TARGET_BRANCH}"
-          nix develop -c castor qa --coverage-since="$(git rev-parse FETCH_HEAD)"
-          ;;
-        *)
-          $watch nix develop -c castor qa
-          ;;
-      esac
 
   # One step: whether a background process outlives its step is not documented.
   - name: Deploy
