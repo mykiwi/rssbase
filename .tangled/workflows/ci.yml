@@ -62,8 +62,8 @@ cache:
       - /workspace/.cache/nix
 
 steps:
-  # castor qa, in its CI mode: it checks the formatting instead of fixing it, audits the dependencies and
-  # checks the download hashes of infra/packages/.
+  # castor qa, in its CI mode: it checks the formatting instead of fixing it and checks the download hashes of
+  # infra/packages/. It audits no dependency: audit.yml does, each day.
   - name: QA
     command: |
       set -euo pipefail
@@ -86,8 +86,8 @@ steps:
       esac
 
       # castor push pushes refs/notes/qa with main: the trees whose QA passed on a clean checkout, for which
-      # castor qa only audits the dependencies. A run started by hand or a pull request never reads them and
-      # runs the whole QA. Deleting the ref on tangled turns the skip off.
+      # castor qa runs nothing. A run started by hand or a pull request never reads them and runs the whole QA.
+      # Deleting the ref on tangled turns the skip off.
       if [ "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" = push:refs/heads/main ]; then
         git fetch --quiet origin '+refs/notes/qa:refs/notes/qa' || echo "No note of a local QA to fetch."
       fi
