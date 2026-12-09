@@ -142,9 +142,12 @@ function dokploy(): \Closure
  */
 function image(): array
 {
-    // The downloads of the image only: it holds no browser, and the Playwright that pins the browser of the e2e suite
-    // is not installed when the CI skips the QA of a tree already tested.
-    timed('Checking the download hashes of the image', static fn() => download_hashes(['app.composerVendor', 'app.importmapVendor'], check: false !== getenv('CI')));
+    // The downloads of the image only: it holds no browser. Not in the CI, which deploys a tree whose QA passed, there
+    // or on a workstation, and checked them already: each check evaluates the flake again, 5 s, and a stale hash
+    // stops the build of the image anyway.
+    if (false === getenv('CI')) {
+        timed('Checking the download hashes of the image', static fn() => download_hashes(['app.composerVendor', 'app.importmapVendor'], check: false));
+    }
 
     $c = context()->withWorkingDirectory(context()['root_dir'])->withPty(false);
     $stream = timed('Building the production image', static fn(): string => trim(run(['nix', 'build', '.#docker-image-prod', '--no-link', '--print-out-paths'], context: $c)->getOutput()));

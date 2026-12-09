@@ -95,7 +95,8 @@ Run them from the repository root, through the dev shell:
   of the VPS and deploys it with Dokploy, then waits for the result. It reads `RSSBASE_REGISTRY` (the registry host), `DOKPLOY_URL`,
   `DOKPLOY_APPLICATION_ID` and `DOKPLOY_API_KEY` from the environment, or else from `.env`, which Git ignores and `.env.dist` gives the shape of:
   no host name of the production belongs in this public repository.
-  Both answer only on the tailnet. Each part of the task ends with its duration. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
+  Both answer only on the tailnet. Each part of the task ends with its duration. In CI, it checks no download hash, which the QA of
+  the tree checked. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
   pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy, in the shell
   `devShells.deploy` of the flake (castor and skopeo only), with the blob cache of skopeo kept from one run to the next, so that it
