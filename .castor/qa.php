@@ -78,12 +78,13 @@ function all(
         'e2e' => fail_on_exit_code(static fn(): int => e2e_suite([], $coverage)),
     ];
 
-    // Not in CI: the advisories depend on the day, not on the commit, and the daily workflow audit.yml looks for them.
-    if (!$inCi && null !== $tree) {
-        $jobs['security_audit'] = fail_on_exit_code(security_audit(...));
-    }
-
     parallel(...$jobs);
+
+    // Not in CI, and never a failure: the advisories depend on the day, not on the commit. They neither decide the note
+    // nor stop castor push, and the daily workflow audit.yml updates the packages they name.
+    if (!$inCi && null !== $tree && 0 !== security_audit()) {
+        io()->warning('composer audit failed: castor deps:fix commits the update of the packages that have advisories.');
+    }
 
     $exitCode = max($format, null === $coverage ? 0 : patch_coverage($coverageSince));
     if (0 === $exitCode && !$inCi && null !== $tree) {
@@ -572,11 +573,9 @@ function patch_coverage(string $since): int
 }
 
 #[AsTask(description: 'Audits the Composer dependencies for security advisories')]
-function security_audit(
-    #[AsOption(description: 'Audit the packages of composer.lock, without installing them')]
-    bool $locked = false,
-): int {
+function security_audit(): int
+{
     io()->section('Running Composer audit...');
 
-    return exit_code(['composer', 'audit', ...$locked ? ['--locked'] : []]);
+    return exit_code(['composer', 'audit']);
 }
