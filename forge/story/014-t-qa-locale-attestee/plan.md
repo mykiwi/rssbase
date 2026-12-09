@@ -55,7 +55,7 @@ Le workflow pousse ensuite ce commit sur la branche où il a tourné, `main` pou
 - `castor qa` sur un checkout modifié ne change pas. Sur un checkout propre, il vérifie le format sans le corriger et lance `composer audit`, qui demande le réseau.
 - La QA de la CI ne lance plus `composer audit`, ni quand elle est sautée, ni quand elle tourne en entier.
 - Un `git push` à la main reste possible : sans note poussée, la CI fait toute la QA.
-- L'étape Deploy dépendait d'un effet de bord de la QA : `prod:deploy` vérifiait tous les hashes de téléchargement, dont celui du navigateur des tests, qui lit le serveur Playwright que seul le `make` de la QA installait. Le premier pipeline avec note (`91627e5`) a échoué là ; `7184a8b` limite la vérification de `prod:deploy` aux téléchargements de l'image, et `castor prod:hashes`, que la QA lance, garde la vérification complète.
+- L'étape Deploy dépendait d'un effet de bord de la QA : `prod:deploy` vérifiait tous les hashes de téléchargement, dont celui du navigateur des tests, qui lit le serveur Playwright que seul le `make` de la QA installait. Le premier pipeline avec note (`4b109f6`) a échoué là ; `4ec7776` limite la vérification de `prod:deploy` aux téléchargements de l'image, et `castor prod:hashes`, que la QA lance, garde la vérification complète.
 - Le compte de RssBase peut pousser sur ce dépôt, donc déclencher un déploiement après une QA complète.
 
 ### Mécanismes mobilisés
@@ -101,7 +101,7 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 |---|---|
 | `.castor/qa.php` | `qa:all` : les trois comportements selon le checkout, la pose et la lecture de la note, `--force`, le refus avec `app/.env.test.local` ; `composer audit` en local seulement. `qa:security-audit` : `--locked`. |
 | `.castor/nix.php` | Une fonction qui dit si les caches binaires ont les paquets du shell de dev et les téléchargements, que `castor push` appelle avant `nix:cache`. |
-| `.castor/prod.php` | `prod:deploy` ne vérifie que les téléchargements de l'image (`7184a8b`). |
+| `.castor/prod.php` | `prod:deploy` ne vérifie que les téléchargements de l'image (`4ec7776`). |
 | `.tangled/workflows/ci.yml` | La durée de chaque étape à la fin de son log, et le temps d'obtenir le shell de dev ; la récupération de `refs/notes/qa` pour un push sur `main`. |
 | `AGENTS.md` | `castor push`, la note de `castor qa` et son saut en CI, le kill switch ; l'audit quotidien, `castor deps:fix`, le compte qui pousse et son kill switch. |
 
@@ -117,7 +117,7 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 
 ## Impacts transverses
 
-- **Modules clients impactés** : l'étape QA du workflow, l'étape Deploy (`prod:deploy`, corrigé par `7184a8b`), le remplissage de Cachix après un changement du flake (déplacé de la CI de `main` vers `castor push`).
+- **Modules clients impactés** : l'étape QA du workflow, l'étape Deploy (`prod:deploy`, corrigé par `4ec7776`), le remplissage de Cachix après un changement du flake (déplacé de la CI de `main` vers `castor push`).
 - **Migration de données** : aucune.
 - **Impacts prod / infra** : une ref publique, `refs/notes/qa`, sur le dépôt de tangled. Le compte de RssBase devient collaborateur du dépôt et publie une clé SSH dans son PDS ; sa clé privée devient un secret du dépôt dans Spindle, et l'empreinte de la clé d'hôte de tangled s'écrit dans `audit.yml`. Rien côté Dokploy ni tailnet.
 - **Droits d'accès** : le compte de RssBase peut pousser sur ce dépôt, donc déployer après une QA complète. La CI ne lit les notes que pour un push sur `main`, jamais pour la PR d'un fork, et les secrets ne vont pas aux PR des forks.
@@ -135,14 +135,14 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 
 | Métrique | Baseline | Cible | Méthode de mesure |
 |---|---|---|---|
-| Durée médiane d'un pipeline de `main` | 4 min 24 s (18 runs, de `d0570964` à `48e4b327`) ; instrumentés avec QA complète : 3 min 49 s (`8de7f19`), 3 min 36 s (`988bc8f`), 2 min 38 s (`ea19f96`) | **≤ 3 min** sur 10 pushes avec note ; premier mesuré : 1 min 51 s (`7184a8b`) | page des pipelines de tangled.org, ou `ssh -t -p 3333 tangled.org <DID> <commit>` |
+| Durée médiane d'un pipeline de `main` | 4 min 24 s (18 runs, de `d0570964` à `48e4b327`) ; instrumentés avec QA complète : 3 min 49 s (`796a458`), 3 min 36 s (`87470e1`), 2 min 38 s (`8338cef`) | **≤ 3 min** sur 10 pushes avec note ; premier mesuré : 1 min 51 s (`4ec7776`) | page des pipelines de tangled.org, ou `ssh -t -p 3333 tangled.org <DID> <commit>` |
 | Commits déployés sans QA passée | 0 | **0** | pour chaque déploiement `rssbase:<commit>` de Dokploy : une note sur son arbre, ou une étape QA complète et verte dans son pipeline |
 | Délai entre la publication d'une faille et sa détection | jusqu'au push suivant, sans borne | **≤ 24 h** | une exécution planifiée par jour, visible sur la page des pipelines |
 | Délai jusqu'au correctif déployé, quand une version corrigée existe dans les contraintes | une intervention humaine | **≤ 24 h plus un pipeline**, sans intervention | heure du commit du compte de RssBase et de son déploiement |
 
-À titre indicatif, sans cible : l'étape QA d'un push avec note a pris 33 s sur `7184a8b`, dont 25 s pour obtenir le shell de dev, dont l'étape Deploy a besoin de toute façon.
+À titre indicatif, sans cible : l'étape QA d'un push avec note a pris 33 s sur `4ec7776`, dont 25 s pour obtenir le shell de dev, dont l'étape Deploy a besoin de toute façon.
 
-Mesures après, pushes de `main` avec note : 1 min 51 s (`7184a8b`), 3 min 39 s (`fddf2c8`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé). La médiane se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`349a7bf`, test du kill switch).
+Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé). La médiane se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
 
 ## Stratégie de test
 
@@ -163,7 +163,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 1. [x] **Mesurer la part de l'étape QA**
    - Objectif : chaque étape du workflow affiche sa durée à la fin de son log, et l'étape QA le temps d'obtenir le shell de dev.
    - Fichiers : `.tangled/workflows/ci.yml`.
-   - Vérification : durées relevées sur les pipelines de `8de7f19`, `988bc8f` et `ea19f96`, reportées en baseline dans §Métriques.
+   - Vérification : durées relevées sur les pipelines de `796a458`, `87470e1` et `8338cef`, reportées en baseline dans §Métriques.
    - Commitable seule : oui.
 
 2. [x] **`castor qa` pose et lit la note**
@@ -185,9 +185,9 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
    - Commitable seule : oui.
 
 5. [ ] **Bascule sur tangled**
-   - Objectif : premier `castor push` réel ; pré-requis : le knot accepte `refs/notes/qa` (vérifié par `91627e5`) et `prod:deploy` ne dépend plus de la QA (`7184a8b`).
+   - Objectif : premier `castor push` réel ; pré-requis : le knot accepte `refs/notes/qa` (vérifié par `4b109f6`) et `prod:deploy` ne dépend plus de la QA (`4ec7776`).
    - Fichiers : aucun.
-   - Vérification : le pipeline de `main` saute la QA et déploie (`7184a8b`, `fddf2c8`) ; le push de la seule note ne lance pas de pipeline (« pipeline not found » pour `dc7041e`) ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA (`349a7bf`). Reste : un lancement manuel fait toute la QA, depuis l'interface de tangled.
+   - Vérification : le pipeline de `main` saute la QA et déploie (`4ec7776`, `2bd1440`) ; le push de la seule note ne lance pas de pipeline (« pipeline not found » pour `dc7041e`) ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA (`1512c38`). Reste : un lancement manuel fait toute la QA, depuis l'interface de tangled.
    - Commitable seule : non, dépend de tangled.
 
 6. [ ] **Mesure après**
@@ -253,7 +253,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 | Un fichier ignoré par git change le résultat des tests en local | faible | Refus de la note avec `app/.env.test.local` ; les autres fichiers ignorés présents (`.env` de la racine, `compose.override.yaml`…) ne sont pas lus par les tests. |
 | Une modification faite puis annulée pendant la QA échappe aux vérifications | très faible | Acceptée : seule une modification qui reste à la fin de la QA est visible. |
 | Le checkout est rarement propre, à cause des sessions parallèles, et peu de pushes partent avec une note | moyenne | Part des pushes avec note relevée à l'étape 6 ; sous la moitié, rouvrir la QA dans un worktree. |
-| Une étape après la QA dépend encore d'un effet de bord de la QA | faible depuis `7184a8b` | Le premier pipeline avec note a révélé celui de `prod:deploy` ; un pipeline avec note qui échoue après la QA se corrige comme lui, et le kill switch du saut couvre l'attente. |
+| Une étape après la QA dépend encore d'un effet de bord de la QA | faible depuis `4ec7776` | Le premier pipeline avec note a révélé celui de `prod:deploy` ; un pipeline avec note qui échoue après la QA se corrige comme lui, et le kill switch du saut couvre l'attente. |
 | Après un changement du flake, l'étape Deploy compile PHP et FrankenPHP faute de QA en CI, et dépasse 15 min | moyenne | `castor push` vérifie les caches et remplit Cachix avant de pousser. |
 | Le push du compte de RssBase et un `castor push` se croisent | faible | `castor push` refuse une branche que tangled a avancée ; l'audit qui trouve `main` avancé échoue et repasse le lendemain. |
 | Une mise à jour automatique casse l'application | faible | Toute la QA tourne avant le déploiement ; un échec laisse la production sur la version d'avant et `main` en rouge. |
