@@ -142,6 +142,8 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 
 À titre indicatif, sans cible : l'étape QA d'un push avec note a pris 33 s sur `7184a8b`, dont 25 s pour obtenir le shell de dev, dont l'étape Deploy a besoin de toute façon.
 
+Mesures après, pushes de `main` avec note : 1 min 51 s (`7184a8b`), 3 min 39 s (`fddf2c8`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé). La médiane se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`349a7bf`, test du kill switch).
+
 ## Stratégie de test
 
 Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comportement à prouver est celui de git, de castor, de Composer et de Spindle réunis : les vérifications passent par de vrais lancements.
@@ -185,7 +187,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 5. [ ] **Bascule sur tangled**
    - Objectif : premier `castor push` réel ; pré-requis : le knot accepte `refs/notes/qa` (vérifié par `91627e5`) et `prod:deploy` ne dépend plus de la QA (`7184a8b`).
    - Fichiers : aucun.
-   - Vérification : le pipeline de `main` saute la QA et déploie (`7184a8b`, fait) ; restent : le push de la seule note ne lance pas de pipeline ; un lancement manuel fait toute la QA ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA.
+   - Vérification : le pipeline de `main` saute la QA et déploie (`7184a8b`, `fddf2c8`) ; le push de la seule note ne lance pas de pipeline (« pipeline not found » pour `dc7041e`) ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA (`349a7bf`). Reste : un lancement manuel fait toute la QA, depuis l'interface de tangled.
    - Commitable seule : non, dépend de tangled.
 
 6. [ ] **Mesure après**
@@ -200,19 +202,19 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
    - Vérification : relecture.
    - Commitable seule : oui.
 
-8. [ ] **Sortir `composer audit` de la QA de la CI**
+8. [x] **Sortir `composer audit` de la QA de la CI**
    - Objectif : en CI, une QA sautée ne lance plus rien et une QA complète n'audite plus ; en local, un checkout propre audite toujours.
    - Fichiers : `.castor/qa.php`.
    - Vérification : `CI=1 castor qa` avec et sans note, sans audit ; `castor qa` sur un checkout propre, avec audit.
    - Commitable seule : oui. Les failles ne sont plus vues en CI jusqu'à l'étape 11 : à pousser avec les étapes 9 à 11, ou juste avant.
 
-9. [ ] **`castor deps:fix`**
+9. [x] **`castor deps:fix`**
    - Objectif : la tâche, utilisable en local et en CI.
    - Fichiers : `.castor/deps.php`.
    - Vérification : les cas de `.castor/deps.php` dans §Stratégie de test.
    - Commitable seule : oui.
 
-10. [ ] **Workflow `audit.yml`**
+10. [x] **Workflow `audit.yml`**
     - Objectif : chaque jour à 4 h, heure de Paris, et à la demande : `castor deps:fix`, puis le push du commit sur sa branche avec la clé du compte de RssBase, contre l'empreinte écrite de la clé d'hôte de tangled ; aucun push quand il n'y a rien à corriger.
     - Fichiers : `.tangled/workflows/audit.yml`.
     - Vérification : passage à sec des commandes avec de faux outils.
@@ -224,7 +226,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
     - Vérification : un lancement manuel sur `main` finit vert sans rien pousser ; un lancement manuel sur une branche jetable dont `composer.lock` a une faille connue y pousse un commit, sans pipeline ; la première exécution planifiée finit verte, ce qui prouve qu'elle reçoit les secrets ; le secret supprimé, le lancement sur la branche jetable échoue au push.
     - Commitable seule : non, dépend de tangled.
 
-12. [ ] **Documentation de l'audit**
+12. [x] **Documentation de l'audit**
     - Objectif : l'audit quotidien, `castor deps:fix`, le compte qui pousse, son secret et son kill switch dans `AGENTS.md`.
     - Fichiers : `AGENTS.md`.
     - Vérification : relecture.

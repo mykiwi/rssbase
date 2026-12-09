@@ -22,6 +22,11 @@
       "date": "2026-12-09",
       "type": "Planification",
       "description": "Révision : composer audit sort de la QA de la CI pour un workflow quotidien qui met à jour et pousse avec le compte de RssBase ; cible de l'étape QA retirée ; baseline mesurée ; écart de prod:deploy intégré."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Implémentation",
+      "description": "Étapes 1 à 4, 7 à 10 et 12 livrées, 5 en partie, 6 et 11 restent ; QA verte. Écarts : shell de dev mesuré à part dans l'étape QA (un temps dû même sans QA) ; 3 pipelines de baseline au lieu de 5, la bascule ayant eu lieu par le castor push d'une autre session ; prod:deploy dépendait du Playwright installé par la QA (7184a8b) ; notes récupérées depuis origin, TANGLED_REPO_URL n'étant pas documenté pour un push ; vérification des caches sur les paquets du shell, son environnement n'étant dans aucun cache, et sans le cache narinfo de Nix (6181c00) ; deps:fix commite aussi composer.json (bump-after-update) et laisse Composer refuser les versions vulnérables (policy.advisories.block) ; commits de l'audit signés RssBase <noreply@rssbase.io> ; documentation de l'audit avant l'étape 11, qui attend le compte de RssBase."
     }
   ]
 }
