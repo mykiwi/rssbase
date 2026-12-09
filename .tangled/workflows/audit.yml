@@ -5,7 +5,8 @@
 # there, without a pipeline: the test of the push. A failure shows only on the page of the pipelines.
 #
 # Secret of the repository: RSSBASE_PUSH_SSH_KEY, the private SSH key of the account of RssBase, whose public key
-# its PDS publishes. Deleting it turns the push off: a run with an update to push then fails.
+# its PDS publishes, in base64 (base64 -w0 < key). Deleting it turns the push off: a run with an update to push then
+# fails.
 when:
   - event: ["schedule"]
     schedule:
@@ -51,8 +52,12 @@ steps:
       # a server that gives another is refused.
       ssh_dir=$(mktemp -d)
       trap 'rm -rf "$ssh_dir"' EXIT
-      printf '%s\n' "${RSSBASE_PUSH_SSH_KEY}" > "$ssh_dir/key"
-      chmod 600 "$ssh_dir/key"
+      # In base64 on one line: a key pasted as is reached ssh unreadable. The log shows the type and the fingerprint of
+      # its public key, to compare with the key that the PDS of the account publishes.
+      if ! printf '%s' "${RSSBASE_PUSH_SSH_KEY}" | base64 -d > "$ssh_dir/key" 2> /dev/null || ! { chmod 600 "$ssh_dir/key" && ssh-keygen -l -f "$ssh_dir/key"; }; then
+        echo "RSSBASE_PUSH_SSH_KEY holds no private SSH key in base64: set it to the output of base64 -w0 < key." >&2
+        exit 1
+      fi
       echo "tangled.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII2UShEm/FFPmYZUizaPnIqOJuynoCQpcLhl5PPHd02n" > "$ssh_dir/known_hosts"
 
       GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" \

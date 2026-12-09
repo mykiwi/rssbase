@@ -113,7 +113,8 @@ Run them from the repository root, through the dev shell:
   `infra/packages/`. Composer leaves out by itself the versions that have an advisory: without another allowed version, the task fails and
   commits nothing. The QA of the CI does not audit, as the advisories depend on the day, not on the commit: `.tangled/workflows/audit.yml`
   runs the task each day at 4:00 in Paris, and by hand, then pushes its commit to the branch of the run with the SSH key of the account of
-  RssBase, a collaborator of the repository (`RSSBASE_PUSH_SSH_KEY`, a secret of the repository). On `main`, that push runs the whole QA of
+  RssBase, a collaborator of the repository (`RSSBASE_PUSH_SSH_KEY`, a secret of the repository: the private key in base64,
+  `base64 -w0 < key`, whose type and fingerprint the log shows). On `main`, that push runs the whole QA of
   `ci.yml` before the deploy. Deleting the secret turns the push off. A failure shows only on the page of the pipelines.
 - `nix develop -c castor prod:ember`: opens Ember in the running production container, through SSH as `debian`, and sudo for Docker, on the host of `DOKPLOY_URL`. Dokploy
   gives the container, through the `DOKPLOY_*` settings of `prod:deploy`, so that no name of the production is written in the repository. The arguments go to
