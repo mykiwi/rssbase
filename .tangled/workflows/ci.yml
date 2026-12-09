@@ -68,29 +68,43 @@ steps:
     command: |
       set -euo pipefail
 
+      # Spindle shows only the duration of the whole pipeline: each step ends its log with its own, and this
+      # one with the part spent getting the dev shell, which the deploy needs as well.
+      started=$(date +%s)
+      trap 'echo "Duration of the step: $(( $(date +%s) - started )) s"' EXIT
+
       # For main, or a run started by hand, cachix pushes to the cache each store path the QA builds, as soon
       # as it is built. After a change of the flake, PHP and FrankenPHP compile for about 9 minutes, and the
       # spindle stops a workflow at 15: a stopped run still leaves its finished builds to the next one.
       # The other runs only read the cache.
+      watch=""
       case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
         push:refs/heads/main | manual:*)
           : "${CACHIX_AUTH_TOKEN:?add it to the secrets of the repository}"
-          exec cachix watch-exec rssbase -- nix develop -c castor qa
+          watch="cachix watch-exec rssbase --"
           ;;
+      esac
+
+      $watch nix develop -c true
+      echo "Dev shell ready after $(( $(date +%s) - started )) s"
+
+      case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
         # The log ends with the lines of src/ that the pull request changes and that no test runs. The checkout
         # is its source commit: its target branch comes from the repository.
         pull_request:*)
           git fetch --quiet "${TANGLED_REPO_URL}" "${TANGLED_PR_TARGET_BRANCH}"
-          exec nix develop -c castor qa --coverage-since="$(git rev-parse FETCH_HEAD)"
+          nix develop -c castor qa --coverage-since="$(git rev-parse FETCH_HEAD)"
+          ;;
+        *)
+          $watch nix develop -c castor qa
           ;;
       esac
-
-      nix develop -c castor qa
 
   # One step: whether a background process outlives its step is not documented.
   - name: Deploy
     command: |
       set -euo pipefail
+      started=$(date +%s)
 
       # Each commit of main goes to production, and so does the commit of a run started by hand.
       case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
@@ -107,7 +121,7 @@ steps:
       # skopeo and the HTTP client of castor take from the environment.
       tailscaled --tun=userspace-networking --state=mem: --socket=/tmp/tailscaled.sock \
         --outbound-http-proxy-listen=localhost:1055 > /tmp/tailscaled.log 2>&1 &
-      trap 'tailscale --socket=/tmp/tailscaled.sock logout || true' EXIT
+      trap 'tailscale --socket=/tmp/tailscaled.sock logout || true; echo "Duration of the step: $(( $(date +%s) - started )) s"' EXIT
 
       tailscale --socket=/tmp/tailscaled.sock up \
         --auth-key="${TS_OAUTH_SECRET}?ephemeral=true&preauthorized=true" \
