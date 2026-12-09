@@ -52,9 +52,25 @@ function absent_from(string $cache, array $paths): array
         return [];
     }
 
-    // An absent path is null, without an error.
+    // An absent path is null, without an error. Nix keeps the answers of a binary cache for an hour when a path is
+    // absent and a month when it is there: the question is asked again, as the CI will.
     $info = json_decode(
-        capture(['nix', 'path-info', '--json', '--json-format', '1', '--store', $cache, ...$paths], context: context()->withQuiet()),
+        capture([
+            'nix',
+            'path-info',
+            '--option',
+            'narinfo-cache-negative-ttl',
+            '0',
+            '--option',
+            'narinfo-cache-positive-ttl',
+            '0',
+            '--json',
+            '--json-format',
+            '1',
+            '--store',
+            $cache,
+            ...$paths,
+        ], context: context()->withQuiet()),
         associative: true,
         flags: \JSON_THROW_ON_ERROR,
     );
