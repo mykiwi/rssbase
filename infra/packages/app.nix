@@ -105,7 +105,7 @@ stdenvNoCC.mkDerivation {
     php
     php.packages.composer
   ];
-  # For the shebang of bin/console.
+  # For the shebang of bin/console, the only script of the release that runs.
   buildInputs = [ php ];
 
   env.APP_ENV = "prod";
@@ -149,8 +149,14 @@ stdenvNoCC.mkDerivation {
       ln -s ${dataDir}/$dir $out/var/$dir
     done
 
+    patchShebangs --host $out/bin/console
+
     runHook postInstall
   '';
+
+  # The fixup of stdenv reads each of the 8,000 files of vendor/ in shell loops, a third of the build, to patch
+  # the shebangs of a few development scripts of the packages and to find ELF files that a PHP release has none of.
+  dontFixup = true;
 
   passthru = {
     inherit
