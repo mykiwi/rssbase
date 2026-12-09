@@ -64,6 +64,15 @@ cache:
     fallback: true
     paths:
       - /workspace/.cache/nix
+  # What skopeo knows of the registry, in the XDG_DATA_HOME that the Deploy step gives it: the compressed
+  # digest of each layer it pushed. Without it, each deploy compresses and uploads again the 66 layers of the
+  # image, 110 MB, where only the application changed.
+  - key: skopeo
+    hash:
+      - flake.lock
+    fallback: true
+    paths:
+      - /workspace/.local/share/containers/cache
 
 steps:
   # castor qa, in its CI mode: it checks the formatting instead of fixing it and checks the download hashes of
@@ -119,6 +128,9 @@ steps:
       set -euo pipefail
       started=$(date +%s)
 
+      # The spindle saves the cache of skopeo after each run, a pull request too, which deploys nothing.
+      mkdir -p /workspace/.local/share/containers/cache
+
       # The registry and Dokploy answer only on the tailnet. The VM joins it as an ephemeral node tagged
       # tag:ci, which the ACL of the tailnet limits to those two ports. Steps run unprivileged, without a
       # TUN device: Tailscale runs in userspace and reaches the tailnet through its local HTTP proxy, which
@@ -134,7 +146,7 @@ steps:
 
         # The shell of the deploy, without the tools of the QA: a tree whose QA passed on a workstation enters no
         # other shell.
-        http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 \
+        http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 XDG_DATA_HOME=/workspace/.local/share \
           nix develop .#deploy -c castor prod:deploy
       }
 
