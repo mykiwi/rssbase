@@ -46,5 +46,5 @@ _(aucun)_
 
 ## Hors review (à vérifier en environnement réel)
 
-- La première exécution planifiée d'`audit.yml`, le 2026-12-10 à 4 h : elle doit finir verte, ce qui prouvera qu'elle reçoit les secrets et `TANGLED_SHA`.
+- Les exécutions planifiées d'`audit.yml` : la première, le 2026-12-09 à 20 h, a fini verte ; une exécution sans rien à pousser ne lit pas la clé, c'est la ligne « Push key: » de son log qui dit si le secret lui parvient.
 - Un lancement manuel de `ci.yml` depuis l'interface de tangled : il doit faire toute la QA.

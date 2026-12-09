@@ -223,7 +223,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 11. [x] **Compte de RssBase et bascule de l'audit**
     - Objectif : le compte de RssBase devient collaborateur du dépôt et publie une clé SSH ; sa clé privée devient un secret de Spindle.
     - Fichiers : aucun.
-    - Vérification : sur une branche jetable dont `composer.lock` avait `easycorp/easyadmin-bundle` v5.10.3 et un `audit.yml` déclenché par ses pushes, le compte de RssBase a poussé la mise à jour en v5.10.4, avec `vendorHash` ; le run suivant a fini vert sur « Nothing to push » ; une clé illisible ou non publiée fait échouer le push de façon visible. Reste : la première exécution planifiée, qui prouvera qu'elle reçoit les secrets.
+    - Vérification : sur une branche jetable dont `composer.lock` avait `easycorp/easyadmin-bundle` v5.10.3 et un `audit.yml` déclenché par ses pushes, le compte de RssBase a poussé la mise à jour en v5.10.4, avec `vendorHash` ; le run suivant a fini vert sur « Nothing to push » ; une clé illisible ou non publiée fait échouer le push de façon visible. La première exécution planifiée, le 2026-12-09 à 20 h, a fini verte ; reste à lire la ligne « Push key: » d'une exécution planifiée, seule preuve que le secret lui parvient.
     - Commitable seule : non, dépend de tangled.
 
 12. [x] **Documentation de l'audit**
