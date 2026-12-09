@@ -38,19 +38,28 @@ steps:
     command: |
       set -euo pipefail
 
+      # Out of the environment while the updated packages run (plugins of Composer, the install of the server of
+      # Playwright): a compromised version would find the key there.
+      key=${RSSBASE_PUSH_SSH_KEY:-}
+      unset RSSBASE_PUSH_SSH_KEY
+
+      checked_out=$(git rev-parse HEAD)
       nix develop -c castor deps:fix
 
       # Never the builtin exit: on it, a login shell runs the /etc/bash_logout of the image, which reads a variable that
       # set -u finds unset, and the step fails even after "Nothing to push".
       push() {
         : "${TANGLED_REF:?start the run on a branch}"
-        : "${RSSBASE_PUSH_SSH_KEY:?add the private SSH key of the account of RssBase to the secrets of the repository}"
+        if [ -z "$key" ]; then
+          echo "Add RSSBASE_PUSH_SSH_KEY, the private SSH key of the account of RssBase, to the secrets of the repository." >&2
+          return 1
+        fi
 
         ssh_dir=$(mktemp -d)
         trap 'rm -rf "$ssh_dir"' EXIT
         # In base64 on one line: a key pasted as is reached ssh unreadable. The log shows the type and the fingerprint
         # of its public key, to compare with the key that the PDS of the account publishes.
-        if ! printf '%s' "${RSSBASE_PUSH_SSH_KEY}" | base64 -d > "$ssh_dir/key" 2> /dev/null || ! { chmod 600 "$ssh_dir/key" && ssh-keygen -l -f "$ssh_dir/key"; }; then
+        if ! printf '%s' "$key" | base64 -d > "$ssh_dir/key" 2> /dev/null || ! { chmod 600 "$ssh_dir/key" && ssh-keygen -l -f "$ssh_dir/key"; }; then
           echo "RSSBASE_PUSH_SSH_KEY holds no private SSH key in base64: set it to the output of base64 -w0 < key." >&2
           return 1
         fi
@@ -62,7 +71,7 @@ steps:
           git push git@tangled.org:mykiwi.dev/rssbase.io "HEAD:${TANGLED_REF}"
       }
 
-      if [ "$(git rev-parse HEAD)" = "${TANGLED_SHA}" ]; then
+      if [ "$(git rev-parse HEAD)" = "$checked_out" ]; then
         echo "Nothing to push."
       else
         push
