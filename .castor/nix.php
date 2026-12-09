@@ -16,11 +16,19 @@ use function Castor\run;
 )]
 function cache(): void
 {
+    push_to_cache('.');
+}
+
+/**
+ * @param string $flake the flake whose dev shell and downloads go to the cache: the checkout, or a commit
+ */
+function push_to_cache(string $flake): void
+{
     ['CACHIX_CACHE' => $cache, 'CACHIX_AUTH_TOKEN' => $token] = \settings('CACHIX_CACHE', 'CACHIX_AUTH_TOKEN');
 
     io()->section("Pushing the dev shell and the downloads to {$cache}.cachix.org");
 
-    with_cached_paths(static fn(string $shell, array $downloads) => run(['cachix', 'push', $cache, $shell, ...$downloads], context: context()->withEnvironment([
+    with_cached_paths($flake, static fn(string $shell, array $downloads) => run(['cachix', 'push', $cache, $shell, ...$downloads], context: context()->withEnvironment([
         'CACHIX_AUTH_TOKEN' => $token,
     ])));
 }
@@ -29,11 +37,11 @@ function cache(): void
  * Whether the binary caches hold what the CI would build otherwise: the packages of the dev shell and the downloads.
  * Not the environment of the dev shell itself, which no cache holds and which the CI writes in an instant.
  */
-function in_cache(): bool
+function in_cache(string $flake): bool
 {
     ['CACHIX_CACHE' => $cache] = \settings('CACHIX_CACHE');
 
-    return with_cached_paths(static function (string $shell, array $downloads) use ($cache): bool {
+    return with_cached_paths($flake, static function (string $shell, array $downloads) use ($cache): bool {
         $packages = array_diff(explode("\n", trim(capture(['nix-store', '--query', '--references', $shell]))), [$shell]);
         $absent = absent_from("https://{$cache}.cachix.org", [...$packages, ...$downloads]);
 
@@ -83,11 +91,12 @@ function absent_from(string $cache, array $paths): array
  *
  * @template T
  *
+ * @param string $flake as nix develop takes it
  * @param callable(string, list<string>): T $use
  *
  * @return T
  */
-function with_cached_paths(callable $use): mixed
+function with_cached_paths(string $flake, callable $use): mixed
 {
     $c = context()->withWorkingDirectory(context()['root_dir']);
     $directory = sys_get_temp_dir() . '/rssbase-dev-shell-' . bin2hex(random_bytes(4));
@@ -96,16 +105,16 @@ function with_cached_paths(callable $use): mixed
         // nix develop gives no path of the dev shell but a profile, a link to it in the store, which also keeps it
         // from the garbage collector while $use runs. cachix pushes what it leads to, except what
         // cache.nixos.org already holds.
-        run(['nix', 'develop', '--profile', "{$directory}/profile", '--command', 'true'], context: $c);
+        run(['nix', 'develop', $flake, '--profile', "{$directory}/profile", '--command', 'true'], context: $c);
         // The fixed-output derivations of app.nix, which castor prod:hashes builds in each QA.
         $downloads = explode(
             "\n",
             trim(capture([
                 'nix',
                 'build',
-                '.#app.composerVendor',
-                '.#app.importmapVendor',
-                '.#playwright-browsers',
+                "{$flake}#app.composerVendor",
+                "{$flake}#app.importmapVendor",
+                "{$flake}#playwright-browsers",
                 '--no-link',
                 '--print-out-paths',
             ], context: $c)),

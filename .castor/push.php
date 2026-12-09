@@ -49,38 +49,55 @@ function push(): void
 
     // Without the QA of the CI, which fills the cache after a change of the flake, its deploy would build PHP and
     // FrankenPHP itself for about 9 minutes, close to the 15 minutes that the spindle gives a workflow.
-    if (\qa\passed($tree) && !\nix\in_cache()) {
+    // The flake of the commit, which the CI builds, not the one of the checkout, which may hold changes.
+    $flake = 'git+file://' . context()['root_dir'] . "?rev={$head}";
+    if (\qa\passed($tree) && !\nix\in_cache($flake)) {
         io()->note('The dev shell or the downloads are missing from Cachix: pushing them first.');
-        \nix\cache();
+        \nix\push_to_cache($flake);
     }
 
     // The note goes with the branch, so that the CI finds it. Forced: the notes only spare a QA, and one lost to
     // another machine costs the CI a QA, not a refused push.
     $notes = 0 === exit_code(['git', 'rev-parse', '--verify', '--quiet', \qa\NOTES_REF], context: git_context()->withQuiet());
+    // The commit checked above, not the branch: another session may commit on it during the QA.
+    $commit = "{$head}:refs/heads/{$branch}";
     run(
-        ['git', 'push', '--atomic', $remotes['tangled'], $branch, ...$notes ? ['+' . \qa\NOTES_REF . ':' . \qa\NOTES_REF] : []],
+        ['git', 'push', '--atomic', $remotes['tangled'], $commit, ...$notes ? ['+' . \qa\NOTES_REF . ':' . \qa\NOTES_REF] : []],
         context: git_context(),
     );
-    run(['git', 'push', $remotes['github'], $branch], context: git_context());
+    run(['git', 'push', $remotes['github'], $commit], context: git_context());
+    if (\qa\git('rev-parse', 'HEAD') !== $head) {
+        io()->warning("{$branch} moved during castor push: the commits after {$head} stay local.");
+    }
 }
 
 /**
- * The local names of the remotes of tangled and GitHub, found by their address: a clone names them as it likes.
+ * The local names of the remotes of this repository on tangled and on GitHub, found by their address: a clone names
+ * them as it likes, and may have others, such as a fork.
  *
  * @return array{tangled: string, github: string}
  */
 function remotes(): array
 {
+    $repositories = [
+        'tangled' => '#tangled\.(?:org|sh)[:/]mykiwi\.dev/rssbase\.io/?$#',
+        'github' => '#github\.com[:/]mykiwi/rssbase(?:\.git)?/?$#',
+    ];
     $remotes = [];
     foreach (explode("\n", \qa\git('remote', '-v')) as $line) {
-        if (preg_match('/^(\S+)\s+\S*(tangled|github)\S*\s+\(push\)$/', $line, $match)) {
-            $remotes[$match[2]] ??= $match[1];
+        if (1 !== preg_match('/^(\S+)\s+(\S+)\s+\(push\)$/', $line, $remote)) {
+            continue;
+        }
+        foreach ($repositories as $host => $repository) {
+            if (1 === preg_match($repository, $remote[2])) {
+                $remotes[$host] ??= $remote[1];
+            }
         }
     }
 
     return [
-        'tangled' => $remotes['tangled'] ?? throw new \RuntimeException('No remote leads to tangled.org.'),
-        'github' => $remotes['github'] ?? throw new \RuntimeException('No remote leads to github.com.'),
+        'tangled' => $remotes['tangled'] ?? throw new \RuntimeException('No remote leads to tangled.org:mykiwi.dev/rssbase.io.'),
+        'github' => $remotes['github'] ?? throw new \RuntimeException('No remote leads to github.com/mykiwi/rssbase.'),
     ];
 }
 
