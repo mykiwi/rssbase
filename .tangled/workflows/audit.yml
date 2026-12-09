@@ -1,0 +1,59 @@
+# Each day, audits composer.lock: the advisories depend on the day, not on a commit, so the QA of ci.yml does not
+# look for them. castor deps:fix commits the smallest update that fixes them, and the account of RssBase, a
+# collaborator of the repository, pushes it to the branch the run started from: main for the schedule, whose push
+# runs the whole QA of ci.yml, the commit having no note, then the deploy. A run by hand on another branch pushes
+# there, without a pipeline: the test of the push. A failure shows only on the page of the pipelines.
+#
+# Secret of the repository: RSSBASE_PUSH_SSH_KEY, the private SSH key of the account of RssBase, whose public key
+# its PDS publishes. Deleting it turns the push off: a run with an update to push then fails.
+when:
+  - event: ["schedule"]
+    schedule:
+      - cron: "0 4 * * *"
+        timezone: Europe/Paris
+  - event: ["manual"]
+
+engine: microvm
+image: nixos
+
+dependencies:
+  - git
+  - openssh
+
+# The project's builds of PHP and FrankenPHP, from Cachix, as in ci.yml.
+environment:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+    extra-substituters = https://rssbase.cachix.org
+    extra-trusted-public-keys = rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc=
+  COMPOSER_CACHE_DIR: /tmp/composer-cache
+  GIT_AUTHOR_NAME: RssBase
+  GIT_AUTHOR_EMAIL: noreply@rssbase.io
+  GIT_COMMITTER_NAME: RssBase
+  GIT_COMMITTER_EMAIL: noreply@rssbase.io
+
+steps:
+  - name: Audit
+    command: |
+      set -euo pipefail
+
+      nix develop -c castor deps:fix
+
+      if [ "$(git rev-parse HEAD)" = "${TANGLED_SHA}" ]; then
+        echo "Nothing to push."
+        exit 0
+      fi
+
+      : "${TANGLED_REF:?start the run on a branch}"
+      : "${RSSBASE_PUSH_SSH_KEY:?add the private SSH key of the account of RssBase to the secrets of the repository}"
+
+      # The key of tangled.org, the one its SSH server gives (ED25519, SHA256:fLyp6ivr5HqmGI8yJiPYstTiJa2AXF/RAa9kF/ur1xo):
+      # a server that gives another is refused.
+      ssh_dir=$(mktemp -d)
+      trap 'rm -rf "$ssh_dir"' EXIT
+      printf '%s\n' "${RSSBASE_PUSH_SSH_KEY}" > "$ssh_dir/key"
+      chmod 600 "$ssh_dir/key"
+      echo "tangled.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII2UShEm/FFPmYZUizaPnIqOJuynoCQpcLhl5PPHd02n" > "$ssh_dir/known_hosts"
+
+      GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" \
+        git push git@tangled.org:mykiwi.dev/rssbase.io "HEAD:${TANGLED_REF}"
