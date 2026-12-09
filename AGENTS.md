@@ -31,8 +31,9 @@ Run them from the repository root, through the dev shell:
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, audits with
   Igor the state that the services keep from one request of a worker to the next, checks the translations, runs the PHPUnit `default` and `e2e` suites. With `CI=1`,
   it checks the formatting instead of fixing it. On a clean checkout (no change, no untracked file, no `app/.env.test.local` nor
-  `app/phpunit.xml`), it does the same, runs `composer audit`, which warns without failing, and once the QA passes, notes the tree of `HEAD` in `refs/notes/qa`, unless the checkout changed meanwhile:
-  the note of a tree survives a reworded or redated commit, and a change of any file drops it. A tree already noted runs nothing, unless
+  `app/phpunit.xml`), it does the same, migrates the test databases from scratch, runs `composer audit`, which warns without failing,
+  and once the QA passes, notes the tree of `HEAD` in `refs/notes/qa`, unless the checkout changed meanwhile: the note of a tree
+  survives a reworded or redated commit, and a change of any file drops it. A tree already noted runs nothing, unless
   `--force`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
   The tasks that run tests take `app/var/qa.lock`: a second run waits for the first, as two runs at once share the test databases and
   fail each other's tests.
