@@ -31,7 +31,7 @@
     {
       "date": "2026-12-09",
       "type": "Implémentation",
-      "description": "Étape 11 livrée : le compte de RssBase a poussé un correctif réel sur une branche jetable. Écarts : déclencheur push sur la branche jetable au lieu d'un lancement manuel (interface de tangled) ; clé en base64 (2309426 → 4b7df37) ; clé Ed25519, OpenSSH de Spindle sans ML-DSA ; aucune étape ne finit sur exit, que /etc/bash_logout fait échouer sous set -u (4f235da), Deploy des PR compris ; message de commit explicite avec résumé des changelogs (6a4c28c) ; commits du jour redatés de 7 h 00 à 7 h 17."
+      "description": "Étape 11 livrée : le compte de RssBase a poussé un correctif réel sur une branche jetable. Écarts : déclencheur push sur la branche jetable au lieu d'un lancement manuel (interface de tangled) ; clé en base64 (2309426 → 4b7df37) ; clé Ed25519, OpenSSH de Spindle sans ML-DSA ; aucune étape ne finit sur exit, que /etc/bash_logout fait échouer sous set -u (5af3985), Deploy des PR compris ; message de commit explicite avec résumé des changelogs (6a4c28c) ; commits du jour redatés de 7 h 00 à 7 h 17."
     },
     {
       "date": "2026-12-09",

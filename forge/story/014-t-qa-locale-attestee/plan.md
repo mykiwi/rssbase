@@ -142,7 +142,7 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 
 À titre indicatif, sans cible : l'étape QA d'un push avec note a pris 33 s sur `4ec7776`, dont 25 s pour obtenir le shell de dev, dont l'étape Deploy a besoin de toute façon.
 
-Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé), 2 min 47 s (`71ba167`), 1 min 49 s (`4b7df37`), 2 min 2 s (`4f235da`) : médiane de 2 min 2 s sur 5 ; la cible se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
+Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé), 2 min 47 s (`71ba167`), 1 min 49 s (`4b7df37`), 2 min 2 s (`5af3985`) : médiane de 2 min 2 s sur 5 ; la cible se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
 
 ## Stratégie de test
 
