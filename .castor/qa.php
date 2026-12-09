@@ -42,7 +42,7 @@ function all(
         return 0;
     }
     if (!$inCi && null === $tree) {
-        io()->note('Changes, untracked files or app/.env.test.local in the checkout: this run of the QA leaves no note.');
+        io()->note('Changes, untracked files, app/.env.test.local or app/phpunit.xml in the checkout: this run of the QA leaves no note.');
     }
 
     // A clean checkout runs as the CI does, so that its tree stays the one tested.
@@ -96,11 +96,12 @@ function all(
 
 /**
  * The tree of HEAD when the checkout holds nothing else, the only state whose QA a note can stand for: no change, no
- * untracked file, and no app/.env.test.local, which Git ignores and which changes the environment of the tests.
+ * untracked file, and none of the files that Git ignores and that change the tests: app/.env.test.local, and
+ * app/phpunit.xml, which PHPUnit and paratest read instead of app/phpunit.dist.xml.
  */
 function clean_tree(): ?string
 {
-    if ('' !== git('status', '--porcelain') || is_file(context()['app_dir'] . '/.env.test.local')) {
+    if ('' !== git('status', '--porcelain') || is_file(context()['app_dir'] . '/.env.test.local') || is_file(context()['app_dir'] . '/phpunit.xml')) {
         return null;
     }
 
