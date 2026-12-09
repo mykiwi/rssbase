@@ -156,10 +156,12 @@ Run them from the repository root, through the dev shell:
   and `infra/packages/app.nix` run after the one of `app.css`), with the utilities of the calendar of the readings only, its
   colors for the light and the dark scheme of EasyAdmin, and the styles of the charts. EasyAdmin serves its own CSS and
   JavaScript from `public/bundles/`, which `assets:install` fills (`make bundles`, and the build of `infra/packages/app.nix`).
-  The menu ends with links, in a tab of their own, to the tools of production: the application in Dokploy
-  (`ADMIN_DEPLOYMENTS_URL`) and the issues of the error tracker (`ADMIN_SENTRY_URL`). Their addresses name hosts of production,
-  so they are secrets of the vault of `app/config/secrets/prod/` (`bin/console secrets:set ADMIN_SENTRY_URL --env=prod`);
-  empty, as in `app/.env`, the menu leaves the link out.
+  The menu links to the tools of production, each in a tab of its own, as all of them refuse to be framed
+  (`X-Frame-Options: DENY`): the quota of the Gemini API in Google AI Studio, in the section of the AI (`ADMIN_AI_QUOTA_URL`),
+  then at its end the application in Dokploy (`ADMIN_DEPLOYMENTS_URL`) and the issues of the error tracker (`ADMIN_SENTRY_URL`).
+  Their addresses name the hosts and the Google project of production, so they are secrets of the vault of
+  `app/config/secrets/prod/` (`bin/console secrets:set ADMIN_SENTRY_URL --env=prod`); empty, as in `app/.env`, the menu leaves
+  the link out.
 - The OAuth tokens and the DPoP key live in the PHP session, in `app/var/sessions/<environment>`. The `account` table is only a trace of the logins:
   `bin/console dbal:run-sql 'SELECT did, handle, last_login_at FROM account'`.
 - RssBase asks to write `io.rssbase.feed.subscription` only (`app.atproto.scope` in `app/config/services.yaml`), and for the library of the account:

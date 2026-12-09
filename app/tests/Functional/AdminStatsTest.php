@@ -132,7 +132,8 @@ final class AdminStatsTest extends WebTestCase
         self::assertRouteSame('admin');
         self::assertSelectorExists('[data-test="admin-stats"][aria-current="page"]');
         $tools = $this->client->getCrawler()->filter('.ea-sidebar a.ea-sidebar-item-link');
-        // The tools of production in a tab of their own (ADMIN_DEPLOYMENTS_URL and ADMIN_SENTRY_URL), then the way back.
+        // The tools of production in a tab of their own (ADMIN_AI_QUOTA_URL, ADMIN_DEPLOYMENTS_URL and ADMIN_SENTRY_URL),
+        // then the way back.
         static::assertSame(
             [
                 '/admin',
@@ -140,6 +141,7 @@ final class AdminStatsTest extends WebTestCase
                 '/admin/feeds',
                 '/admin/language-model-call',
                 '/admin/article-analysis',
+                'https://ai.fake.test/rate-limit',
                 '/admin/messenger',
                 '/admin/sentry',
                 '/admin/spaces',
@@ -154,14 +156,11 @@ final class AdminStatsTest extends WebTestCase
             )),
         );
         static::assertSame(
-            [
-                ['Deployments', '_blank'],
-                ['Sentry',      '_blank'],
-            ],
-            $tools->slice(8, 2)->each(static fn($link): array => [trim($link->text()), (string) $link->attr('target')]),
+            ['Quota of the Gemini API', 'Deployments', 'Sentry'],
+            $tools->filter('[target="_blank"]')->each(static fn($link): string => trim($link->text())),
         );
 
-        $this->client->click($tools->eq(6)->link());
+        $this->client->click($tools->eq(7)->link());
 
         self::assertRouteSame('admin_sentry');
         self::assertSelectorExists('[data-test="admin-sentry"][aria-current="page"]');

@@ -19,12 +19,14 @@ use App\Security\AdminVoter;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Menu\UrlMenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 use function Symfony\Component\Translation\t;
 
@@ -32,7 +34,7 @@ use function Symfony\Component\Translation\t;
  * The tools of the operator, in EasyAdmin: its home shows the state of RssBase in numbers, those of the gauges of Sentry
  * (App\Metrics\RecordGaugesHandler) and a few more, with the size of its SQLite files. Its menu leads to every tool: the
  * pages of AdminController, SentryController and SpacesController (#[AdminRoute]), the calls to the language model and
- * the analyses (read only), then the tools of production out of RssBase.
+ * the analyses (read only), and the tools of production out of RssBase.
  */
 #[AdminDashboard(
     routePath: '/admin',
@@ -65,7 +67,10 @@ final class AdminDashboardController extends AbstractDashboardController
         private readonly ClockInterface $clock,
         #[Autowire(param: 'app.name')]
         private readonly string $appName,
-        // Hosts of production, secrets of the vault (app/.env leaves them empty, and the menu leaves their link out).
+        // Hosts and accounts of production, secrets of the vault (app/.env leaves them empty, and the menu leaves their
+        // link out).
+        #[Autowire(env: 'ADMIN_AI_QUOTA_URL')]
+        private readonly string $aiQuotaUrl,
         #[Autowire(env: 'ADMIN_DEPLOYMENTS_URL')]
         private readonly string $deploymentsUrl,
         #[Autowire(env: 'ADMIN_SENTRY_URL')]
@@ -160,6 +165,7 @@ final class AdminDashboardController extends AbstractDashboardController
             t('admin.ai.analyses'),
             'fa-solid fa-tags',
         )->setHtmlAttribute('data-test', 'admin-analyses');
+        yield from $this->externalTool(t('admin.ai.quota'), 'fa-solid fa-gauge-high', $this->aiQuotaUrl);
 
         yield MenuItem::section(t('admin.nav.operations'));
         yield MenuItem::linkTo(AdminController::class, t('admin.nav.messenger'), 'fa-solid fa-gears')
@@ -171,21 +177,28 @@ final class AdminDashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(SpacesController::class, t('admin.nav.spaces'), 'fa-solid fa-book')
             ->setAction('show')
             ->setHtmlAttribute('data-test', 'admin-spaces');
-        // In a tab of their own: they answer on the tailnet over plain HTTP, which a page served over HTTPS cannot frame.
-        $production = [
-            [t('admin.nav.deployments'), 'fa-solid fa-rocket', $this->deploymentsUrl],
-            [t('admin.nav.sentry_issues'), 'fa-solid fa-circle-exclamation', $this->sentryUrl],
-        ];
-        foreach ($production as [$label, $icon, $url]) {
-            if ('' === $url) {
-                continue;
-            }
-
-            yield MenuItem::linkToUrl($label, $icon, $url)->setLinkTarget('_blank')->setLinkRel('noopener noreferrer');
-        }
+        yield from $this->externalTool(t('admin.nav.deployments'), 'fa-solid fa-rocket', $this->deploymentsUrl);
+        yield from $this->externalTool(
+            t('admin.nav.sentry_issues'),
+            'fa-solid fa-circle-exclamation',
+            $this->sentryUrl,
+        );
 
         yield MenuItem::section();
         // An address rather than linkToRoute(), which would open the page of the reading site in the layout of EasyAdmin.
         yield MenuItem::linkToUrl(t('admin.nav.back'), 'fa-solid fa-arrow-left', $this->generateUrl('feeds'));
+    }
+
+    /**
+     * A tool out of RssBase opens in a tab of its own, as each one refuses to be framed by another site
+     * (X-Frame-Options: DENY). No link when its address is empty.
+     *
+     * @return iterable<UrlMenuItem>
+     */
+    private function externalTool(TranslatableInterface $label, string $icon, string $url): iterable
+    {
+        if ('' !== $url) {
+            yield MenuItem::linkToUrl($label, $icon, $url)->setLinkTarget('_blank')->setLinkRel('noopener noreferrer');
+        }
     }
 }

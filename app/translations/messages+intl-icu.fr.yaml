@@ -418,6 +418,7 @@ admin.messenger.frame: Tableau de bord des workers de Messenger
 admin.ai.calls: Appels au modèle
 admin.ai.call: Appel
 admin.ai.analyses: Analyses
+admin.ai.quota: Quota de l’API Gemini
 admin.ai.analysis: Analyse
 admin.ai.called_at: Appelé le
 admin.ai.analyzed_at: Analysé le

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'ADMIN_AI_QUOTA_URL' => null,
     'ADMIN_DEPLOYMENTS_URL' => null,
     'ADMIN_SENTRY_URL' => null,
     'APP_SECRET' => null,
