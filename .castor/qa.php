@@ -52,6 +52,15 @@ function all(
     // first, alone.
     $format = format(check: $asInCi);
 
+    // app/Makefile only migrates the test databases forward: a migration edited after it ran, or removed, leaves a
+    // schema that the tree no longer builds. A run that may note the tree migrates them from scratch, as the fresh
+    // clone of the CI does.
+    if (!$inCi && null !== $tree) {
+        foreach (['data_test.db', 'data_workers_test.db', 'data_e2e.db'] as $database) {
+            fs()->remove(glob(context()['app_dir'] . "/var/{$database}*") ?: []);
+        }
+    }
+
     // Everything the jobs below need, built once: their own make calls then find nothing to do, and
     // parallel jobs cannot race on the same recipe.
     \make('stylesheet', 'chromium', 'test-database', 'e2e-database', 'nix-hashes');
