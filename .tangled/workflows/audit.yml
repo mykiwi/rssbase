@@ -42,6 +42,15 @@ steps:
       # Playwright): a compromised version would find the key there.
       key=${RSSBASE_PUSH_SSH_KEY:-}
       unset RSSBASE_PUSH_SSH_KEY
+      # Every run names the key it received, so that a run with nothing to push shows too that the secret reaches it.
+      if [ -n "$key" ]; then
+        key_file=$(mktemp)
+        printf '%s' "$key" | base64 -d > "$key_file" 2> /dev/null && chmod 600 "$key_file"
+        echo "Push key: $(ssh-keygen -l -f "$key_file" 2> /dev/null || echo unreadable)"
+        rm -f "$key_file"
+      else
+        echo "Push key: none."
+      fi
 
       checked_out=$(git rev-parse HEAD)
       nix develop -c castor deps:fix
