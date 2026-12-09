@@ -20,7 +20,7 @@ use function Castor\parallel;
 const NOTES_REF = 'refs/notes/qa';
 
 #[AsTask(
-    description: 'Runs all QA tasks. In CI, and on a clean checkout, checks the formatting instead of fixing it and audits the dependencies. On a clean checkout, notes the tree of HEAD once the QA passes, and skips a tree already noted',
+    description: 'Runs all QA tasks. In CI, and on a clean checkout, checks the formatting instead of fixing it. On a clean checkout, also audits the dependencies and notes the tree of HEAD once the QA passes. Skips a tree already noted',
     aliases: ['qa', 'ci'],
 )]
 function all(
@@ -39,8 +39,7 @@ function all(
     if (null !== $tree && null === $coverageSince && !$force && passed($tree)) {
         io()->success("The QA already passed on the tree of HEAD, {$tree}. --force runs it again.");
 
-        // A vulnerability published since the QA of the tree must still stop the deploy.
-        return $inCi ? security_audit(locked: true) : 0;
+        return 0;
     }
     if (!$inCi && null === $tree) {
         io()->note('Changes, untracked files or app/.env.test.local in the checkout: this run of the QA leaves no note.');
@@ -70,7 +69,8 @@ function all(
         'e2e' => fail_on_exit_code(static fn(): int => e2e_suite([], $coverage)),
     ];
 
-    if ($asInCi) {
+    // Not in CI: the advisories depend on the day, not on the commit, and the daily workflow audit.yml looks for them.
+    if (!$inCi && null !== $tree) {
         $jobs['security_audit'] = fail_on_exit_code(security_audit(...));
     }
 
