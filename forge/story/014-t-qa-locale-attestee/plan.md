@@ -25,7 +25,7 @@ Le push lui-même est fragile : il se fait à la main vers deux remotes, `origin
 
 | État au lancement | Comportement |
 |---|---|
-| Propre (`git status --porcelain` vide, fichiers non suivis compris, pas de `app/.env.test.local`), sans note pour `HEAD^{tree}` | La QA tourne comme en CI : le format vérifie sans réécrire ; `composer audit` tourne aussi, en local seulement. Si tout passe, que le checkout est toujours propre et que `HEAD^{tree}` n'a pas changé, la note est posée. Sinon, pas de note, avec la raison affichée. |
+| Propre (`git status --porcelain` vide, fichiers non suivis compris, ni `app/.env.test.local` ni `app/phpunit.xml`), sans note pour `HEAD^{tree}` | La QA tourne comme en CI : le format vérifie sans réécrire, et les bases de test sont migrées de zéro, `app/Makefile` ne les migrant qu'en avant ; `composer audit` tourne après les suites, en local seulement, et n'affiche qu'un avertissement. Si tout passe, que le checkout est toujours propre et que `HEAD^{tree}` n'a pas changé, la note est posée. Sinon, pas de note, avec la raison affichée. |
 | Propre, note présente | Rien ne tourne, sauf avec `--force`. `--coverage-since` désactive le saut, son rapport ayant besoin des suites. |
 | Modifié | Comme avant : le format corrige, la QA tourne, aucune note. |
 
@@ -36,11 +36,11 @@ En CI, le clone est neuf : seule la note compte. `app/.env.test.local` empêche 
 1. Il récupère la branche sur tangled et sur GitHub, et refuse si l'un d'eux a des commits que `HEAD` n'a pas, avant de lancer une QA qui finirait sur un push refusé.
 2. Sans note pour `HEAD^{tree}`, il lance `castor qa` sur un checkout propre, et ne pousse rien si elle échoue. Sur un checkout modifié, il pousse sans QA, avec un avertissement : la CI la fait alors.
 3. Quand l'arbre a sa note, il vérifie que Cachix ou cache.nixos.org ont les paquets du shell de dev et les téléchargements de `infra/packages/app.nix` (`nix path-info --store`). S'il en manque, il lance `castor nix:cache`, qui demande `CACHIX_AUTH_TOKEN`. L'environnement du shell lui-même n'est dans aucun cache, et la CI l'écrit en un instant.
-4. Il pousse la branche et `refs/notes/qa` vers tangled en un seul push (`git push --atomic`, la note en force), puis la branche vers GitHub. Les remotes sont repérés par leur adresse, pas par leur nom local.
+4. Il pousse le commit vérifié (`<commit>:refs/heads/<branche>`) et `refs/notes/qa` vers tangled en un seul push (`git push --atomic`, la note en force), puis le même commit vers GitHub ; un commit fait entre-temps par une autre session reste en local. Les remotes sont repérés par le chemin du dépôt sur chaque hôte, pas par leur nom local. Les caches se vérifient sur le flake du commit (`git+file://…?rev=`).
 
 Côté CI, l'étape QA d'un push sur `main` récupère `refs/notes/qa` depuis `origin`, le remote du clone de Spindle. `castor qa` trouve la note et ne lance rien. Une PR ou un lancement manuel ne récupère pas les notes et garde la QA complète, sans `composer audit`.
 
-**Audit quotidien des dépendances.** Un second workflow, `.tangled/workflows/audit.yml`, tourne chaque jour à 4 h, heure de Paris (`event: schedule`, qui part de la révision de la branche par défaut), et à la demande. Il lance `castor deps:fix`, une tâche utilisable aussi en local :
+**Audit quotidien des dépendances.** Un second workflow, `.tangled/workflows/audit.yml`, tourne toutes les deux heures, heure de Paris (`event: schedule`, qui part de la révision de la branche par défaut), et à la demande. Il lance `castor deps:fix`, une tâche utilisable aussi en local :
 
 1. `composer audit --locked` ; sans faille, la tâche s'arrête là ;
 2. `composer update <paquets touchés> --with-dependencies --minimal-changes` ;
@@ -75,7 +75,7 @@ Le workflow pousse ensuite ce commit sur la branche où il a tourné, `main` pou
 | Refspec de la note dans la config git du remote, posé par une cible Make | `git push tangled main`, avec un argument, ignore le refspec configuré : la note ne partirait pas sans changer l'habitude de push. |
 | Signature de la note | La note ne donne pas plus de pouvoir qu'un accès en push à `main`, qui permet déjà de changer `ci.yml`. |
 | `composer audit` dans chaque QA de la CI | Bloque un déploiement pour une faille sans rapport avec le commit, et ne voit rien les jours sans push. |
-| Audit planifié qui échoue seulement, et `castor deps:fix` lancé en local | Aucune clé d'écriture en CI et une mise à jour relue, mais le correctif attend qu'un humain passe : la cible de 24 h dépendrait de lui. |
+| Audit planifié qui échoue seulement, et `castor deps:fix` lancé en local | Aucune clé d'écriture en CI et une mise à jour relue, mais le correctif attend qu'un humain passe : la cible de détection dépendrait de lui. |
 | Clé SSH du compte du mainteneur en secret | En cas de fuite, tous ses dépôts sur tangled seraient à portée de push, au lieu de ce seul dépôt. |
 | Push HTTPS par un jeton de service obtenu avec un mot de passe d'application | Un mot de passe d'application écrit aussi dans le PDS du compte : plus large qu'une clé SSH qui ne sert qu'à git. |
 | Dependabot sur le miroir GitHub | Ses PR arrivent sur GitHub, hors du chemin qui déploie, celui de tangled. |
@@ -93,7 +93,7 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 |---|---|
 | `.castor/push.php` | La tâche `castor push` : vérification de l'historique, QA si l'arbre n'a pas de note, remplissage de Cachix si besoin, push de la note et de la branche vers tangled puis de la branche vers GitHub. |
 | `.castor/deps.php` | La tâche `castor deps:fix` : audit, mise à jour minimale des paquets touchés, `vendorHash`, nouvel audit, commit. |
-| `.tangled/workflows/audit.yml` | Le workflow planifié chaque jour à 4 h, heure de Paris, et à la demande : `castor deps:fix`, puis le push du commit sur sa branche avec la clé du compte de RssBase. |
+| `.tangled/workflows/audit.yml` | Le workflow planifié toutes les deux heures, heure de Paris, et à la demande : `castor deps:fix`, puis le push du commit sur sa branche avec la clé du compte de RssBase. |
 
 ### Fichiers à modifier
 
@@ -137,12 +137,12 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 |---|---|---|---|
 | Durée médiane d'un pipeline de `main` | 4 min 24 s (18 runs, de `d0570964` à `48e4b327`) ; instrumentés avec QA complète : 3 min 49 s (`796a458`), 3 min 36 s (`87470e1`), 2 min 38 s (`8338cef`) | **≤ 3 min** sur 10 pushes avec note ; premier mesuré : 1 min 51 s (`4ec7776`) | page des pipelines de tangled.org, ou `ssh -t -p 3333 tangled.org <DID> <commit>` |
 | Commits déployés sans QA passée | 0 | **0** | pour chaque déploiement `rssbase:<commit>` de Dokploy : une note sur son arbre, ou une étape QA complète et verte dans son pipeline |
-| Délai entre la publication d'une faille et sa détection | jusqu'au push suivant, sans borne | **≤ 24 h** | une exécution planifiée par jour, visible sur la page des pipelines |
-| Délai jusqu'au correctif déployé, quand une version corrigée existe dans les contraintes | une intervention humaine | **≤ 24 h plus un pipeline**, sans intervention | heure du commit du compte de RssBase et de son déploiement |
+| Délai entre la publication d'une faille et sa détection | jusqu'au push suivant, sans borne | **≤ 2 h** | une exécution planifiée toutes les deux heures, visible sur la page des pipelines |
+| Délai jusqu'au correctif déployé, quand une version corrigée existe dans les contraintes | une intervention humaine | **≤ 2 h plus un pipeline**, sans intervention | heure du commit du compte de RssBase et de son déploiement |
 
 À titre indicatif, sans cible : l'étape QA d'un push avec note a pris 33 s sur `4ec7776`, dont 25 s pour obtenir le shell de dev, dont l'étape Deploy a besoin de toute façon.
 
-Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé), 2 min 47 s (`71ba167`), 1 min 49 s (`4b7df37`), 2 min 2 s (`5af3985`) : médiane de 2 min 2 s sur 5 ; la cible se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
+Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé), 2 min 47 s (`71ba167`), 1 min 49 s (`4b7df37`), 2 min 2 s (`5af3985`), 1 min 54 s (`93187d2`) : médiane de 1 min 58 s sur 6 ; la cible se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
 
 ## Stratégie de test
 
@@ -215,7 +215,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
    - Commitable seule : oui.
 
 10. [x] **Workflow `audit.yml`**
-    - Objectif : chaque jour à 4 h, heure de Paris, et à la demande : `castor deps:fix`, puis le push du commit sur sa branche avec la clé du compte de RssBase, contre l'empreinte écrite de la clé d'hôte de tangled ; aucun push quand il n'y a rien à corriger.
+    - Objectif : toutes les deux heures, heure de Paris, et à la demande : `castor deps:fix`, puis le push du commit sur sa branche avec la clé du compte de RssBase, contre l'empreinte écrite de la clé d'hôte de tangled ; aucun push quand il n'y a rien à corriger.
     - Fichiers : `.tangled/workflows/audit.yml`.
     - Vérification : passage à sec des commandes avec de faux outils.
     - Commitable seule : oui ; sans le secret, une exécution qui a un commit à pousser échoue de façon visible.
@@ -234,28 +234,28 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 
 ## Critères de sortie
 
-- [ ] `castor qa` vert.
+- [x] `castor qa` vert.
 - [ ] Durée médiane du pipeline de `main` à 3 min au plus sur 10 pushes avec note.
 - [ ] Aucun commit déployé sans note sur son arbre ni QA complète et verte en CI, sur les 10 pushes.
-- [ ] Le push de la seule note ne lance aucun pipeline.
+- [x] Le push de la seule note ne lance aucun pipeline.
 - [ ] Un `git push` à la main et un lancement manuel font toute la QA.
-- [ ] Kill switch du saut **testé** : après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA.
-- [ ] La QA de la CI ne lance plus `composer audit`.
-- [ ] L'audit planifié tourne chaque jour et finit vert quand `composer.lock` n'a pas de faille.
-- [ ] Une faille connue sur une branche jetable donne un commit de mise à jour poussé par le compte de RssBase, `vendorHash` compris.
-- [ ] Kill switch du push automatique **testé** : sans le secret, le push échoue de façon visible.
-- [ ] Documentation projet alignée (`AGENTS.md`, commentaires des workflows).
+- [x] Kill switch du saut **testé** : après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA.
+- [x] La QA de la CI ne lance plus `composer audit`.
+- [ ] L'audit planifié tourne toutes les deux heures et finit vert quand `composer.lock` n'a pas de faille.
+- [x] Une faille connue sur une branche jetable donne un commit de mise à jour poussé par le compte de RssBase, `vendorHash` compris.
+- [x] Kill switch du push automatique **testé** : sans le secret, le push échoue de façon visible.
+- [x] Documentation projet alignée (`AGENTS.md`, commentaires des workflows).
 
 ## Risques et mitigations
 
 | Risque | Probabilité | Mitigation |
 |---|---|---|
-| Un fichier ignoré par git change le résultat des tests en local | faible | Refus de la note avec `app/.env.test.local` ; les autres fichiers ignorés présents (`.env` de la racine, `compose.override.yaml`…) ne sont pas lus par les tests. |
+| Un fichier ignoré par git change le résultat des tests en local | faible | Refus de la note avec `app/.env.test.local` ou `app/phpunit.xml`, que PHPUnit lit à la place de `phpunit.dist.xml` ; `app/.env.local`, lu par les contrôles en environnement dev (lint:container, Igor, symfony-lsp), reste un risque accepté ; les bases de test sont migrées de zéro. |
 | Une modification faite puis annulée pendant la QA échappe aux vérifications | très faible | Acceptée : seule une modification qui reste à la fin de la QA est visible. |
 | Le checkout est rarement propre, à cause des sessions parallèles, et peu de pushes partent avec une note | moyenne | Part des pushes avec note relevée à l'étape 6 ; sous la moitié, rouvrir la QA dans un worktree. |
 | Une étape après la QA dépend encore d'un effet de bord de la QA | faible depuis `4ec7776` | Le premier pipeline avec note a révélé celui de `prod:deploy` ; un pipeline avec note qui échoue après la QA se corrige comme lui, et le kill switch du saut couvre l'attente. |
 | Après un changement du flake, l'étape Deploy compile PHP et FrankenPHP faute de QA en CI, et dépasse 15 min | moyenne | `castor push` vérifie les caches et remplit Cachix avant de pousser. |
-| Le push du compte de RssBase et un `castor push` se croisent | faible | `castor push` refuse une branche que tangled a avancée ; l'audit qui trouve `main` avancé échoue et repasse le lendemain. |
+| Le push du compte de RssBase et un `castor push` se croisent | faible | `castor push` refuse une branche que tangled a avancée ; l'audit qui trouve `main` avancé échoue et repasse deux heures plus tard. |
 | Une mise à jour automatique casse l'application | faible | Toute la QA tourne avant le déploiement ; un échec laisse la production sur la version d'avant et `main` en rouge. |
 | Une version compromise arrive par la mise à jour automatique | faible | Seulement les paquets touchés par une faille, avec le minimum de changements ; le kill switch coupe le push. |
 | Le secret de la clé fuit | faible | Il ne permet de pousser que sur ce dépôt ; retirer le collaborateur ou sa clé le révoque. |
@@ -265,4 +265,4 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 ## Questions ouvertes
 
 - **Checkout modifié au moment de `castor push`** : options (a) pousser sans note, avec un avertissement ; (b) refuser ; (c) QA dans un worktree de `HEAD`. Recommandé : (a). → tranché : (a), dans `.castor/push.php`.
-- **Secrets d'une exécution planifiée** : la documentation de Spindle donne les secrets à tout workflow du dépôt sauf aux forks et aux PR approuvées, sans citer les exécutions planifiées. À vérifier à la première exécution planifiée, le 2026-12-10 à 4 h ; les runs d'un push les ont reçus. Recommandé : si elles ne les reçoivent pas, garder l'audit planifié et pousser la mise à jour par un lancement manuel, qui les reçoit.
+- **Secrets d'une exécution planifiée** : la documentation de Spindle donne les secrets à tout workflow du dépôt sauf aux forks et aux PR approuvées, sans citer les exécutions planifiées. À vérifier à la première exécution planifiée, le 2026-12-09 à 20 h ; les runs d'un push les ont reçus. Recommandé : si elles ne les reçoivent pas, garder l'audit planifié et pousser la mise à jour par un lancement manuel, qui les reçoit.

@@ -42,6 +42,20 @@
       "date": "2026-12-09",
       "type": "Review",
       "description": "Prêt à commiter ; 3 importants et 8 mineurs corrigés : [BUG] bases de test migrées en avant sous la note ; [ROBUSTESSE] audit local qui bloquait castor push ; [BUG] push du nom de branche ; [ROBUSTESSE] TANGLED_SHA ; [ROBUSTESSE] app/phpunit.xml ; [ROBUSTESSE] deps:fix sur un checkout modifié ; [SECU] clé dans l'environnement de deps:fix ; [DOC] commentaires de ci.yml ; [STYLE] --locked ; [ROBUSTESSE] remotes ; [ROBUSTESSE] flake du checkout."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Sync",
+      "description": "12 écarts réalignés dans le plan, 8/11 critères cochés, stack mise à jour, 3 dettes ouvertes, aucune critique."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Livraison",
+      "description": "La QA locale attestée par une note git saute la QA de la CI pour un arbre déjà validé, et l'audit des dépendances passe dans un workflow planifié."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-09",
+    "release": null
+  }
 }
