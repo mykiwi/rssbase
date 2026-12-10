@@ -120,6 +120,11 @@ Run them from the repository root, through the dev shell:
   RssBase, a collaborator of the repository (`RSSBASE_PUSH_SSH_KEY`, a secret of the repository: the private key in base64,
   `base64 -w0 < key`, whose type and fingerprint the log shows). On `main`, that push runs the whole QA of
   `ci.yml` before the deploy. Deleting the secret turns the push off. A failure shows only on the page of the pipelines.
+- `nix develop -c castor ci:timings`: shows how long each step of the last runs of a workflow on `main` took (`--last=20`,
+  `--workflow=ci.yml` or `audit.yml`): median, p90 and slowest, by kind of run (push with the QA skipped or run, schedule, by hand,
+  failed), with the parts that `castor prod:deploy` times. It reads the public API of the spindle of tangled
+  (`org.tangled.ci.queryPipelines`, and the log of each run over the WebSocket of `org.tangled.ci.subscribePipelineLogs`), no secret
+  needed.
 - `nix develop -c castor prod:ember`: opens Ember in the running production container, through SSH as `debian`, and sudo for Docker, on the host of `DOKPLOY_URL`. Dokploy
   gives the container, through the `DOKPLOY_*` settings of `prod:deploy`, so that no name of the production is written in the repository. The arguments go to
   Ember (`castor prod:ember status`).
