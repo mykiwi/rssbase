@@ -2,7 +2,7 @@
   "version": 3,
   "title": "Sauter la QA de la CI pour un arbre validé en local, et auditer les dépendances chaque jour",
   "created": "2026-12-08",
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "tags": [
     "ci",
     "spindle",
@@ -52,6 +52,11 @@
       "date": "2026-12-09",
       "type": "Livraison",
       "description": "La QA locale attestée par une note git saute la QA de la CI pour un arbre déjà validé, et l'audit des dépendances passe dans un workflow planifié."
+    },
+    {
+      "date": "2026-12-10",
+      "type": "ADR",
+      "description": "ADR-0003 (la CI saute la QA d'un arbre noté) et ADR-0004 (le compte de RssBase pousse les correctifs de sécurité), acceptés."
     }
   ],
   "delivery": {

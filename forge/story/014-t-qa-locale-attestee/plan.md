@@ -4,6 +4,8 @@
 > **Registre** : technique
 > **Story** : `forge/story/014-t-qa-locale-attestee/`
 > **Amont** : aucun
+> **ADR** : `forge/adr/0003-qa-ci-sautee-arbre-note.md`
+> **ADR** : `forge/adr/0004-correctifs-securite-pousses-compte-rssbase.md`
 
 ## Motivation
 

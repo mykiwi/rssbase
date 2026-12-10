@@ -50,6 +50,11 @@
 2. Lancer `ci.yml` à la main depuis l'interface de tangled : il doit faire toute la QA (point « Hors review » de `review.md`).
 3. ~~Lire la ligne « Push key: » d'une exécution planifiée d'`audit.yml`~~ : levée le 2026-12-09, l'exécution planifiée de 22 h affiche l'empreinte de la clé reçue.
 
+## Décisions architecturales
+
+- ADR-0003 — La CI saute la QA d'un arbre noté par une QA locale (accepted) — `forge/adr/0003-qa-ci-sautee-arbre-note.md`
+- ADR-0004 — Le compte de RssBase pousse les correctifs de sécurité de l'audit planifié (accepted) — `forge/adr/0004-correctifs-securite-pousses-compte-rssbase.md`
+
 ## Leçons apprises
 
 - Une étape qui suit la QA en CI peut dépendre de ses effets de bord : sauter la QA demande de vérifier ce que les étapes suivantes lisent (`prod:deploy` lisait le serveur Playwright installé par le `make` de la QA).
