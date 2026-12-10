@@ -189,7 +189,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 5. [x] **Bascule sur tangled**
    - Objectif : premier `castor push` réel ; pré-requis : le knot accepte `refs/notes/qa` (vérifié par `4b109f6`) et `prod:deploy` ne dépend plus de la QA (`4ec7776`).
    - Fichiers : aucun.
-   - Vérification : le pipeline de `main` saute la QA et déploie (`4ec7776`, `2bd1440`) ; le push de la seule note ne lance pas de pipeline (« pipeline not found » pour `dc7041e`) ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA (`1512c38`). Un lancement manuel de `ci.yml` sur `2e10a30` a fait toute la QA (1 min 29 s, après 16 s de shell de dev), relevé par `castor ci:timings`.
+   - Vérification : le pipeline de `main` saute la QA et déploie (`4ec7776`, `2bd1440`) ; le push de la seule note ne lance pas de pipeline (« pipeline not found » pour `dc7041e`) ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA (`1512c38`). Un lancement manuel de `ci.yml` sur `592e53d` a fait toute la QA (1 min 29 s, après 16 s de shell de dev), relevé par `castor ci:timings`.
    - Commitable seule : non, dépend de tangled.
 
 6. [x] **Mesure après**

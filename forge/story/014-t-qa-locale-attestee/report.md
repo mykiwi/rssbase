@@ -47,7 +47,7 @@
 ## Dette technique identifiée
 
 1. ~~Relever la médiane du pipeline sur 10 pushes de `main` avec note~~ : levée le 2026-12-10, médiane de 1 min 56 s sur les 10 derniers pushes réussis, et les 13 pointes poussées depuis la mise en service avaient toutes leur note.
-2. ~~Lancer `ci.yml` à la main depuis l'interface de tangled~~ : levée le 2026-12-10, le lancement manuel sur `2e10a30` a fait toute la QA.
+2. ~~Lancer `ci.yml` à la main depuis l'interface de tangled~~ : levée le 2026-12-10, le lancement manuel sur `592e53d` a fait toute la QA.
 3. ~~Lire la ligne « Push key: » d'une exécution planifiée d'`audit.yml`~~ : levée le 2026-12-09, l'exécution planifiée de 22 h affiche l'empreinte de la clé reçue.
 
 ## Décisions architecturales
