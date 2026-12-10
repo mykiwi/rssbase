@@ -9,7 +9,7 @@
 
 - **Métriques** : pipeline de `main` 3 min 36 s à 4 min 22 s avec QA complète (médiane historique 4 min 24 s) → médiane 1 min 58 s sur 6 pushes avec note (cible ≤ 3 min sur 10, en cours) ; commits déployés sans QA passée : 0 ; délai de détection d'une faille : non mesuré, l'audit planifié n'a pas encore tourné.
 - **Écarts** : 10 volontaires, 2 ajouts, tous réalignés dans le plan au fil de l'implémentation et de cette passe.
-- **Critères de sortie** : 8 / 11 cochés ; restent la médiane sur 10 pushes, le lancement manuel de `ci.yml` et la première exécution planifiée de l'audit.
+- **Critères de sortie** : 11 / 11 cochés, le dernier le 2026-12-10 ; à la clôture du 2026-12-09, restaient la médiane sur 10 pushes, le lancement manuel de `ci.yml` et la première exécution planifiée de l'audit.
 - **Dette** : 3 points, aucun critique.
 
 ## Écarts avec le plan
@@ -47,7 +47,7 @@
 ## Dette technique identifiée
 
 1. ~~Relever la médiane du pipeline sur 10 pushes de `main` avec note~~ : levée le 2026-12-10, médiane de 1 min 56 s sur les 10 derniers pushes réussis, et les 13 pointes poussées depuis la mise en service avaient toutes leur note.
-2. Lancer `ci.yml` à la main depuis l'interface de tangled : il doit faire toute la QA (point « Hors review » de `review.md`).
+2. ~~Lancer `ci.yml` à la main depuis l'interface de tangled~~ : levée le 2026-12-10, le lancement manuel sur `2e10a30` a fait toute la QA.
 3. ~~Lire la ligne « Push key: » d'une exécution planifiée d'`audit.yml`~~ : levée le 2026-12-09, l'exécution planifiée de 22 h affiche l'empreinte de la clé reçue.
 
 ## Décisions architecturales

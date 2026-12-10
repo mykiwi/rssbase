@@ -47,4 +47,4 @@ _(aucun)_
 ## Hors review (à vérifier en environnement réel)
 
 - Les exécutions planifiées d'`audit.yml` : vérifié le 2026-12-09, celle de 22 h a fini verte et affiche l'empreinte de la clé reçue.
-- Un lancement manuel de `ci.yml` depuis l'interface de tangled : il doit faire toute la QA.
+- Un lancement manuel de `ci.yml` depuis l'interface de tangled : vérifié le 2026-12-10 sur `2e10a30`, toute la QA a tourné.

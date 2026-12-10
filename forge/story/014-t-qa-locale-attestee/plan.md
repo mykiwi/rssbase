@@ -186,10 +186,10 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
    - Vérification : les cas de `.castor/push.php` dans §Stratégie de test.
    - Commitable seule : oui.
 
-5. [ ] **Bascule sur tangled**
+5. [x] **Bascule sur tangled**
    - Objectif : premier `castor push` réel ; pré-requis : le knot accepte `refs/notes/qa` (vérifié par `4b109f6`) et `prod:deploy` ne dépend plus de la QA (`4ec7776`).
    - Fichiers : aucun.
-   - Vérification : le pipeline de `main` saute la QA et déploie (`4ec7776`, `2bd1440`) ; le push de la seule note ne lance pas de pipeline (« pipeline not found » pour `dc7041e`) ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA (`1512c38`). Reste : un lancement manuel fait toute la QA, depuis l'interface de tangled.
+   - Vérification : le pipeline de `main` saute la QA et déploie (`4ec7776`, `2bd1440`) ; le push de la seule note ne lance pas de pipeline (« pipeline not found » pour `dc7041e`) ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA (`1512c38`). Un lancement manuel de `ci.yml` sur `2e10a30` a fait toute la QA (1 min 29 s, après 16 s de shell de dev), relevé par `castor ci:timings`.
    - Commitable seule : non, dépend de tangled.
 
 6. [x] **Mesure après**
@@ -240,7 +240,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 - [x] Durée médiane du pipeline de `main` à 3 min au plus sur 10 pushes avec note.
 - [x] Aucun commit déployé sans note sur son arbre ni QA complète et verte en CI, sur les 10 pushes.
 - [x] Le push de la seule note ne lance aucun pipeline.
-- [ ] Un `git push` à la main et un lancement manuel font toute la QA.
+- [x] Un `git push` à la main et un lancement manuel font toute la QA.
 - [x] Kill switch du saut **testé** : après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA.
 - [x] La QA de la CI ne lance plus `composer audit`.
 - [x] L'audit planifié tourne toutes les deux heures et finit vert quand `composer.lock` n'a pas de faille.
