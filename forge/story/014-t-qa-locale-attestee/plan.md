@@ -142,7 +142,7 @@ Aucun impact modèle. Les seules données nouvelles sont la ref git `refs/notes/
 
 À titre indicatif, sans cible : l'étape QA d'un push avec note a pris 33 s sur `4ec7776`, dont 25 s pour obtenir le shell de dev, dont l'étape Deploy a besoin de toute façon.
 
-Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé), 2 min 47 s (`71ba167`), 1 min 49 s (`4b7df37`), 2 min 2 s (`5af3985`), 1 min 54 s (`93187d2`) : médiane de 1 min 58 s sur 6 ; la cible se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
+Mesures après, pushes de `main` avec note : 1 min 51 s (`4ec7776`), 3 min 39 s (`2bd1440`, shell de dev en 76 s et Deploy en 93 s sur un exécuteur chargé), 2 min 47 s (`71ba167`), 1 min 49 s (`4b7df37`), 2 min 2 s (`5af3985`), 1 min 54 s (`93187d2`), puis, page des pipelines du 2026-12-10, les 10 derniers pushes réussis de `93187d2` à `703440a`, tous notés : de 1 min 28 s à 3 min 18 s, médiane de 1 min 56 s ; un pipeline (`04b1b4c`) a échoué au clonage, une coupure du knot de tangled (`RPC failed; curl 92`), sans lien avec le saut ; la cible se lit sur 10 pushes (étape 6). Sans note, la QA complète sans audit : 4 min 22 s (`1512c38`, test du kill switch).
 
 ## Stratégie de test
 
@@ -190,7 +190,7 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
    - Vérification : le pipeline de `main` saute la QA et déploie (`4ec7776`, `2bd1440`) ; le push de la seule note ne lance pas de pipeline (« pipeline not found » pour `dc7041e`) ; après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA (`1512c38`). Reste : un lancement manuel fait toute la QA, depuis l'interface de tangled.
    - Commitable seule : non, dépend de tangled.
 
-6. [ ] **Mesure après**
+6. [x] **Mesure après**
    - Objectif : relever les métriques sur 10 pushes de `main` faits par `castor push`, et la part des pushes partis avec une note.
    - Fichiers : `forge/story/014-t-qa-locale-attestee/plan.md` (§Métriques).
    - Vérification : cibles de §Métriques atteintes, ou écart expliqué.
@@ -235,8 +235,8 @@ Le dépôt n'a pas de tests automatisés pour les tâches castor, et le comporte
 ## Critères de sortie
 
 - [x] `castor qa` vert.
-- [ ] Durée médiane du pipeline de `main` à 3 min au plus sur 10 pushes avec note.
-- [ ] Aucun commit déployé sans note sur son arbre ni QA complète et verte en CI, sur les 10 pushes.
+- [x] Durée médiane du pipeline de `main` à 3 min au plus sur 10 pushes avec note.
+- [x] Aucun commit déployé sans note sur son arbre ni QA complète et verte en CI, sur les 10 pushes.
 - [x] Le push de la seule note ne lance aucun pipeline.
 - [ ] Un `git push` à la main et un lancement manuel font toute la QA.
 - [x] Kill switch du saut **testé** : après `git push tangled :refs/notes/qa`, le pipeline suivant fait toute la QA.
