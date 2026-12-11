@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "title": "Les flux de la catégorie « aggregator » mènent aux articles qu'ils relaient",
+  "created": "2026-12-11",
+  "updated": "2026-12-11",
+  "tags": [
+    "lecture",
+    "categories",
+    "agregateur"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-11",
+      "type": "Création",
+      "description": "Pitch rédigé : pour le lecteur qui range un flux dans « aggregator », la ligne et « Original » mènent au premier lien du contenu vers un autre site, avec « Voir sur … » vers l'entrée."
+    },
+    {
+      "date": "2026-12-11",
+      "type": "Planification",
+      "description": "Plan validé : cible calculée à la lecture dans article.target_url, rattrapée à la lecture suivante par version, montrée par un EXISTS sur la catégorie."
+    }
+  ]
+}
