@@ -1,8 +1,23 @@
 # yaml-language-server: $schema=../schema.json
+parameters:
+    # Outside a release of Nix, the packages are in vendor/.
+    sentry.vendor_download_dir: '%kernel.project_dir%/vendor'
+
 sentry:
     # The DSN of production is in the vault of config/secrets/prod. Without a DSN (dev, CI), the SDK sends nothing.
     dsn: '%env(SENTRY_DSN)%'
     options:
+        # A release of Nix links the packages of vendor/ to the download of Composer (infra/packages/app.nix), whose
+        # path PHP gives as the file of their frames: without it, Sentry would count them as the code of the application,
+        # and show a path whose hash changes with composer.lock.
+        prefixes:
+            - '%kernel.project_dir%'
+            - '%env(default:sentry.vendor_download_dir:VENDOR_DOWNLOAD_DIR)%'
+        in_app_exclude:
+            - '%kernel.cache_dir%'
+            - '%kernel.build_dir%'
+            - '%kernel.project_dir%/vendor'
+            - '%env(default:sentry.vendor_download_dir:VENDOR_DOWNLOAD_DIR)%'
         # The answers of the site to a visitor (unknown address, refused access, sign-in), not failures. The
         # listener of the bundle captures every exception of the kernel, and src/ throws only 4xx HTTP exceptions.
         ignore_exceptions:

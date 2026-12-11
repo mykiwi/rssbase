@@ -61,6 +61,8 @@ Run them from the repository root, through the dev shell:
   Docker as `rssbase:<commit>` and `rssbase:latest`. The tag is the short hash of the commit it is built from, followed by `-dirty` when the tree has
   uncommitted changes. The image serves HTTP on port 8080 behind a reverse proxy, refuses to start when
   `SYMFONY_DECRYPTION_SECRET` does not decrypt the vault of `app/config/secrets/prod/`, and keeps the databases (`data.db`, and `data_workers.db` for Messenger), the contents of the articles (`articles/`), the sessions and the shared cache in `/data`.
+  The packages of `vendor/` are links to the download of Composer, a layer of its own that changes only with `composer.lock`, and
+  `public/bundles/` a relative link into them: a deploy pushes and pulls the layer of the release alone, about 4 MB.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs the two workers of `messenger:consume`, of
   the feeds and of the analyses, each in a loop next to FrankenPHP.
   `castor prod:ember` shows its traffic and the threads and workers of FrankenPHP with Ember, from the admin endpoint and the

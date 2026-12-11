@@ -116,6 +116,8 @@ stdenvNoCC.mkDerivation {
     ${installVendor}
     # The version that Sentry receives with each event: the bundle reads SENTRY_RELEASE by default.
     echo 'SENTRY_RELEASE=${version}' > .env.prod.local
+    # The download of Composer that the packages of vendor/ link to: config/packages/sentry.yaml.
+    echo 'VENDOR_DOWNLOAD_DIR=${composerVendor}' >> .env.prod.local
     composer dump-env prod --no-interaction
 
     cp -r ${importmapVendor} assets/vendor
@@ -130,7 +132,8 @@ stdenvNoCC.mkDerivation {
     php bin/console asset-map:compile
 
     # The CSS and the JavaScript of EasyAdmin, which it serves from public/bundles/ rather than through AssetMapper.
-    php bin/console assets:install public
+    # A relative link into vendor/: they stay in the layer of the packages.
+    php bin/console assets:install public --symlink --relative
 
     runHook postBuild
   '';
@@ -139,6 +142,18 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
 
     cp -r . $out
+
+    # The packages of vendor/ that Composer downloaded, linked to its download, a layer of the image of its own that
+    # changes only with composer.lock: a deploy pushes and pulls the layer of the release alone, 4 MB instead of 20.
+    # vendor/composer/ and the autoload files stay in the release, as the class map lists the classes of src/, and
+    # reach the packages through the links. PHP gives a package its real directory: none of them looks above its own
+    # for the project.
+    for dir in ${composerVendor}/vendor/*; do
+      if diff -rq "$dir" "$out/vendor/''${dir##*/}" > /dev/null; then
+        rm -rf "$out/vendor/''${dir##*/}"
+        ln -s "$dir" "$out/vendor/''${dir##*/}"
+      fi
+    done
 
     # The compiled container holds absolute paths: it is built where the application runs.
     APP_BUILD_DIR=$out/build APP_CACHE_DIR=${cacheDir} php $out/bin/console cache:warmup
