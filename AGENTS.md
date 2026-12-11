@@ -100,9 +100,10 @@ Run them from the repository root, through the dev shell:
   Both answer only on the tailnet. Each part of the task ends with its duration. In CI, it checks no download hash, which the QA of
   the tree checked. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
-  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy, in the shell
-  `devShells.deploy` of the flake (castor and skopeo only), with the blob cache of skopeo kept from one run to the next, so that it
-  uploads only the layers that changed. Its Nix downloads what nixpkgs marks for a local build (`always-allow-substitutes`). For a pull request,
+  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy, while the shell
+  `devShells.deploy` of the flake (castor and skopeo only) downloads, with the blob cache of skopeo kept from one run to the next, so that it
+  uploads only the layers that changed. The log of the deploy gives when the tailnet and the shell were ready, whether the path to the
+  registry was direct or relayed by Tailscale, and what `tailscale netcheck` finds of UDP in the VM. Its Nix downloads what nixpkgs marks for a local build (`always-allow-substitutes`). For a pull request,
   it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of
   `src/` that no test runs. On a push to `main`, it reads `refs/notes/qa` with git alone first, and enters neither the dev shell nor `castor qa` for a tree whose QA passed locally;
   a run started by hand or a pull request never reads the notes. Each step ends its log with its duration, and the QA with the time it took
@@ -124,7 +125,7 @@ Run them from the repository root, through the dev shell:
   `ci.yml` before the deploy. Deleting the secret turns the push off. A failure shows only on the page of the pipelines.
 - `nix develop -c castor ci:timings`: shows how long each step of the last runs of a workflow on `main` took (`--last=20`,
   `--workflow=ci.yml` or `audit.yml`): median, p90 and slowest, by kind of run (push with the QA skipped or run, schedule, by hand,
-  failed), with the parts that `castor prod:deploy` times. It reads the public API of the spindle of tangled
+  failed), with the parts that `castor prod:deploy` times and the paths to the registry. It reads the public API of the spindle of tangled
   (`org.tangled.ci.queryPipelines`, and the log of each run over the WebSocket of `org.tangled.ci.subscribePipelineLogs`), no secret
   needed.
 - `nix develop -c castor prod:ember`: opens Ember in the running production container, through SSH as `debian`, and sudo for Docker, on the host of `DOKPLOY_URL`. Dokploy

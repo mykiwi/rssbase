@@ -31,6 +31,7 @@ function timings(
 
     $logs = logs(array_keys($runs), $workflow);
     $durations = [];
+    $paths = [];
     foreach ($runs as $id => $run) {
         $events = $logs[$id] ?? null;
         if (null === $events) {
@@ -43,6 +44,11 @@ function timings(
         $durations[$kind]['Whole run'][] = $run['seconds'];
         foreach (steps($events) as $step => $seconds) {
             $durations[$kind][$step][] = $seconds;
+        }
+        foreach ($events as $event) {
+            if (1 === preg_match('/^Path to the registry: (.+)$/', rtrim((string) ($event['content'] ?? '')), $match)) {
+                $paths[$kind][$match[1]] = ($paths[$kind][$match[1]] ?? 0) + 1;
+            }
         }
     }
 
@@ -57,6 +63,15 @@ function timings(
             $rows[] = [$step, \count($seconds), seconds(percentile($seconds, 50)), seconds(percentile($seconds, 90)), seconds(max($seconds))];
         }
         io()->table(['Step', 'Runs', 'Median', 'p90', 'Slowest'], $rows);
+        // A relay of Tailscale between the VM and the registry slows the push down.
+        if (isset($paths[$kind])) {
+            arsort($paths[$kind]);
+            io()->writeln('Path to the registry: ' . implode(', ', array_map(
+                static fn(string $path, int $count): string => \sprintf('%s (%s)', $path, runCount($count)),
+                array_keys($paths[$kind]),
+                $paths[$kind],
+            )));
+        }
     }
 }
 
@@ -158,8 +173,8 @@ function steps(array $events): array
             $title[$step] = preg_replace('/\S*rssbase:\S+/', 'rssbase:<commit>', $previous[$step]);
         } elseif (1 === preg_match('/^Duration: ([0-9.]+) s$/', $content, $match) && isset($title[$step])) {
             $steps[($names[$step] ?? "step {$step}") . ' › ' . $title[$step]] = (float) $match[1];
-        } elseif (1 === preg_match('/^Dev shell ready after ([0-9]+) s$/', $content, $match)) {
-            $steps[($names[$step] ?? "step {$step}") . ' › dev shell'] = (float) $match[1];
+        } elseif (1 === preg_match('/^(Dev shell|Deploy shell|Tailnet) (?:ready|joined) after ([0-9]+) s$/', $content, $match)) {
+            $steps[($names[$step] ?? "step {$step}") . ' › ' . strtolower($match[1])] = (float) $match[2];
         }
         if ('' !== $content) {
             $previous[$step] = $content;
