@@ -21,7 +21,7 @@ dependencies:
   - git
   - openssh
 
-# The project's builds of PHP and FrankenPHP, from Cachix, as in ci.yml.
+# The project's build of PHP, from Cachix, as in ci.yml.
 environment:
   NIX_CONFIG: |
     experimental-features = nix-command flakes
@@ -53,7 +53,8 @@ steps:
       fi
 
       checked_out=$(git rev-parse HEAD)
-      nix develop -c castor deps:fix
+      # The shell of castor deps:fix alone, without the tools of the QA and of the workstation.
+      nix develop .#ci-audit -c castor deps:fix
 
       # Never the builtin exit: on it, a login shell runs the /etc/bash_logout of the image, which reads a variable that
       # set -u finds unset, and the step fails even after "Nothing to push".

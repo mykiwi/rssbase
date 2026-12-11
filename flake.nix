@@ -80,47 +80,67 @@
           ;
       };
 
-      devShells.${system} = {
-        default = pkgs.mkShellNoCC {
-          packages = [
+      devShells.${system} =
+        let
+          shell =
+            packages: env:
+            pkgs.mkShellNoCC {
+              inherit packages;
+              # castor comes from this flake (ADR-0002): its own check for a newer release could only suggest a self-update.
+              env = {
+                CASTOR_DISABLE_VERSION_CHECK = "1";
+              }
+              // env;
+            };
+
+          # castor deps:fix: composer audit, and for an update, composer update and make nix-hashes, whose
+          # server of Playwright npm installs.
+          audit = [
             php-dev
             php-dev.packages.composer
             php-dev.packages.castor
-            frankenphp
+            pkgs.gnumake
+            pins.nodejs_26
+          ];
+          # castor qa: the linters and the stylesheet besides. The e2e suite runs in the kernel of the tests,
+          # without FrankenPHP.
+          qa = audit ++ [
             mago
             igor
             symfony-lsp
-            flarectl
-            pins.nodejs_26
-            pkgs.jq
-            pkgs.gnumake
-            pkgs.skopeo
-            pkgs.cachix
             pkgs.tailwindcss_4
-            shortcuts
           ];
+          qaEnv = {
+            # The binary the Tailwind bundle downloads cannot start on NixOS, the image of the CI.
+            TAILWIND_BINARY = pkgs.lib.getExe pkgs.tailwindcss_4;
+            # Playwright checks the libraries of its browser with ldconfig, which NixOS lacks: the Nix build of
+            # infra/packages/playwright-browsers.nix links them.
+            PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
+          };
+        in
+        {
+          default = shell (
+            qa
+            ++ [
+              frankenphp
+              flarectl
+              pkgs.jq
+              pkgs.skopeo
+              pkgs.cachix
+              shortcuts
+            ]
+          ) qaEnv;
 
-          # castor comes from this flake (ADR-0002): its own check for a newer release could only suggest a self-update.
-          env.CASTOR_DISABLE_VERSION_CHECK = "1";
-          # The binary the Tailwind bundle downloads cannot start on NixOS, the image of the CI.
-          env.TAILWIND_BINARY = pkgs.lib.getExe pkgs.tailwindcss_4;
-          # Playwright checks the libraries of its browser with ldconfig, which NixOS lacks: the Nix build of
-          # infra/packages/playwright-browsers.nix links them.
-          env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
-        };
-
-        # What castor prod:deploy needs besides the Nix and the Git of the machine, for the CI that skips the QA
-        # of a tree already tested: the default shell would download 290 MB more (Node.js, Mago, Cachix...) that
-        # the deploy never runs. The build of the image brings its own tools.
-        deploy = pkgs.mkShellNoCC {
-          packages = [
+          # The shells of the CI hold only what their castor task runs, besides the Nix and the Git of the VM:
+          # each package of the dev shell that a step never runs is a download of each run.
+          ci-qa = shell qa qaEnv;
+          ci-audit = shell audit { };
+          # castor prod:deploy: the build of the image brings its own tools.
+          ci-deploy = shell [
             php-dev.packages.castor
             pkgs.skopeo
-          ];
-
-          env.CASTOR_DISABLE_VERSION_CHECK = "1";
+          ] { };
         };
-      };
 
       checks.${system} = {
         inherit

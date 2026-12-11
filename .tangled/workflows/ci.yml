@@ -16,12 +16,13 @@ when:
     branch: ["main"]
   - event: ["manual"]
 
-# A single VM for the workflow, with Nix: the dev shell of the flake gives PHP, castor and the other tools.
+# A single VM for the workflow, with Nix: the shells ci-qa and ci-deploy of the flake give PHP, castor and the
+# other tools that each step runs, and nothing of the workstation (FrankenPHP, flarectl, jq...).
 engine: microvm
 image: nixos
 
-# What the steps need outside the dev shell: cachix watches it being built, tailscale reaches the tailnet,
-# git finds the changes of a pull request.
+# What the steps need outside the shells of the flake: cachix watches the one of the QA being built,
+# tailscale reaches the tailnet, git finds the changes of a pull request.
 dependencies:
   - cachix
   - tailscale
@@ -37,7 +38,7 @@ clone:
 # Cachix, which are UUIDs and not Nix hashes, so Nix would find the paths there and then compile them
 # anyway. The step user is trusted by the Nix daemon and adds it directly.
 # always-allow-substitutes: the wrappers that nixpkgs marks for a local build (allowSubstitutes = false), as
-# the nodejs of the dev shell, are downloaded like the rest. Building that one fetched gcc and binutils first,
+# the nodejs of the shell of the QA, are downloaded like the rest. Building that one fetched gcc and binutils first,
 # 370 MB, to compile a wrapper that cache.nixos.org holds.
 environment:
   NIX_CONFIG: |
@@ -82,14 +83,15 @@ steps:
       set -euo pipefail
 
       # Spindle shows only the duration of the whole pipeline: each step ends its log with its own, and this
-      # one, when it runs the QA, with the part spent getting the dev shell, which the deploy needs as well.
+      # one, when it runs the QA, with the part spent getting its shell.
       started=$(date +%s)
       trap 'echo "Duration of the step: $(( $(date +%s) - started )) s"' EXIT
 
       # For main, or a run started by hand, cachix pushes to the cache each store path the QA builds, as soon
-      # as it is built. After a change of the flake, PHP and FrankenPHP compile for about 9 minutes, and the
-      # spindle stops a workflow at 15: a stopped run still leaves its finished builds to the next one.
-      # The other runs only read the cache.
+      # as it is built. After a change of the flake, PHP compiles for several minutes, and the spindle stops a
+      # workflow at 15: a stopped run still leaves its finished builds to the next one. The other runs only read
+      # the cache. FrankenPHP is not in the shell of the QA: castor push puts it in the cache (castor nix:cache),
+      # or else the deploy compiles it for the image.
       watch=""
       case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
         push:refs/heads/main | manual:*)
@@ -106,7 +108,7 @@ steps:
         && git notes --ref=refs/notes/qa show "$(git rev-parse 'HEAD^{tree}')" 2> /dev/null; then
         echo "The QA already passed on the tree of HEAD: nothing to run."
       else
-        $watch nix develop -c true
+        $watch nix develop .#ci-qa -c true
         echo "Dev shell ready after $(( $(date +%s) - started )) s"
 
         case "${TANGLED_PIPELINE_KIND}:${TANGLED_REF:-}" in
@@ -114,10 +116,10 @@ steps:
           # is its source commit: its target branch comes from the repository.
           pull_request:*)
             git fetch --quiet "${TANGLED_REPO_URL}" "${TANGLED_PR_TARGET_BRANCH}"
-            nix develop -c castor qa --coverage-since="$(git rev-parse FETCH_HEAD)"
+            nix develop .#ci-qa -c castor qa --coverage-since="$(git rev-parse FETCH_HEAD)"
             ;;
           *)
-            $watch nix develop -c castor qa
+            $watch nix develop .#ci-qa -c castor qa
             ;;
         esac
       fi
@@ -152,7 +154,7 @@ steps:
         # The shell of the deploy, without the tools of the QA: a tree whose QA passed on a workstation enters no
         # other shell. It says when it is ready, before castor starts.
         STARTED=$started http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 XDG_DATA_HOME=/workspace/.local/share \
-          nix develop .#deploy -c bash -c 'echo "Deploy shell ready after $(( $(date +%s) - STARTED )) s"; castor prod:deploy'
+          nix develop .#ci-deploy -c bash -c 'echo "Deploy shell ready after $(( $(date +%s) - STARTED )) s"; castor prod:deploy'
 
         # The path that the push and Dokploy took to the host of the registry: straight, or through a relay of Tailscale,
         # slower. From the line of the host in the status, whose name and addresses the log does not show.

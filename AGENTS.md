@@ -9,7 +9,8 @@ PHP 8.6, Symfony 8.2 on FrankenPHP in worker mode, SQLite through Doctrine, Twig
 Tailwind through AssetMapper. Details: [`forge/stack.md`](forge/stack.md).
 
 - `app/`: the Symfony application. [`app/AGENTS.md`](app/AGENTS.md) gives its Symfony conventions.
-- `flake.nix`: the dev shell. It pins tool versions through `nixpkgs-multiverse`, except for the packages of `infra/packages/`, which pin their own
+- `flake.nix`: the dev shell, and the shells of the CI, `ci-qa`, `ci-audit` and `ci-deploy`, which hold only the tools that their step runs,
+  each one a part of the dev shell. It pins tool versions through `nixpkgs-multiverse`, except for the packages of `infra/packages/`, which pin their own
   source or binary (PHP, turbocov, Igor, FrankenPHP, Mago, symfony-lsp, flarectl, Ember, the Chromium of the e2e suite, the development image).
   `infra/frankenphp/Caddyfile` is the server configuration.
 - `castor.php` and `.castor/`: the tasks. They ask `app/Makefile` for generated files (vendor, importmap, stylesheet, Chromium, database), which it
@@ -101,13 +102,13 @@ Run them from the repository root, through the dev shell:
   the tree checked. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
   pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy, in the shell
-  `devShells.deploy` of the flake (castor and skopeo only), with the blob cache of skopeo kept from one run to the next, so that it
+  `devShells.ci-deploy` of the flake (castor and skopeo only), with the blob cache of skopeo kept from one run to the next, so that it
   uploads only the layers that changed. The log of the deploy gives when the tailnet and the shell were ready, whether the path to the
   registry was direct or relayed by Tailscale, and what `tailscale netcheck` finds of UDP in the VM. Its Nix downloads what nixpkgs marks for a local build (`always-allow-substitutes`). For a pull request,
   it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of
-  `src/` that no test runs. On a push to `main`, it reads `refs/notes/qa` with git alone first, and enters neither the dev shell nor `castor qa` for a tree whose QA passed locally;
+  `src/` that no test runs. On a push to `main`, it reads `refs/notes/qa` with git alone first, and enters neither the shell `ci-qa` nor `castor qa` for a tree whose QA passed locally;
   a run started by hand or a pull request never reads the notes. Each step ends its log with its duration, and the QA with the time it took
-  to get the dev shell. On each push, the knot prints the command that shows the log of the pipeline in a terminal
+  to get the shell `ci-qa`, the dev shell without FrankenPHP, flarectl, jq, skopeo, cachix and the shortcuts. On each push, the knot prints the command that shows the log of the pipeline in a terminal
   (`ssh -t -p 3333 tangled.org <DID> <commit>`).
 - `nix develop -c castor push`: pushes the current branch to tangled, whose CI deploys `main`, then to GitHub, the remotes found by their
   address. It refuses a branch that one of them moved, runs `castor qa` on a clean tree without a note and pushes nothing when it fails, makes
@@ -120,7 +121,7 @@ Run them from the repository root, through the dev shell:
   `composer.json` allows (`--minimal-changes`, and `bump-after-update` raises their constraints), with the download hashes of
   `infra/packages/`. Composer leaves out by itself the versions that have an advisory: without another allowed version, the task fails and
   commits nothing. The QA of the CI does not audit, as the advisories depend on the day, not on the commit: `.tangled/workflows/audit.yml`
-  runs the task every two hours, and by hand, then pushes its commit to the branch of the run with the SSH key of the account of
+  runs the task every two hours, and by hand, in the shell `ci-audit` (PHP, Composer, castor, make and Node.js), then pushes its commit to the branch of the run with the SSH key of the account of
   RssBase, a collaborator of the repository (`RSSBASE_PUSH_SSH_KEY`, a secret of the repository: the private key in base64,
   `base64 -w0 < key`, whose type and fingerprint the log shows). On `main`, that push runs the whole QA of
   `ci.yml` before the deploy. Deleting the secret turns the push off. A failure shows only on the page of the pipelines.
@@ -137,7 +138,7 @@ Run them from the repository root, through the dev shell:
   the workflow, not its `substituters` key, whose proxy refuses the nar names of Cachix) the project's builds of PHP and FrankenPHP,
   instead of compiling them for 8 minutes, and the downloads that the hash check of `castor qa` builds, instead of a minute of downloading.
   After a change of `flake.nix`, `flake.lock`, `infra/packages/` or the lock files of `app/`, a CI of `main` that runs the QA fills the cache
-  too, pushing each path as soon as it is built, but that run compiles first. `castor push` runs the task when a path is missing, as a CI
+  too with the paths of `ci-qa`, pushing each one as soon as it is built, but that run compiles first. FrankenPHP is not one of them. `castor push` runs the task when a path is missing, as a CI
   that skips the QA fills nothing and its deploy would compile. Spindle stops a workflow after
   15 minutes, a limit of its operator that no workflow file can change.
 - `nix develop -c castor lexicon:publish`: publishes the schemas of `lexicons/` as `com.atproto.lexicon.schema` records in the AT Protocol account of
