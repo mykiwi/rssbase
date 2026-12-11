@@ -93,18 +93,17 @@
               // env;
             };
 
-          # castor deps:fix: composer audit, and for an update, composer update and make nix-hashes, whose
-          # server of Playwright npm installs.
+          # castor deps:fix: Composer, and for an update, the nix build of the downloads of app.nix.
           audit = [
             php-dev
             php-dev.packages.composer
             php-dev.packages.castor
+          ];
+          # castor qa: app/Makefile, the server of Playwright that npm installs, the linters and the stylesheet
+          # besides. The e2e suite runs in the kernel of the tests, without FrankenPHP.
+          qa = audit ++ [
             pkgs.gnumake
             pins.nodejs_26
-          ];
-          # castor qa: the linters and the stylesheet besides. The e2e suite runs in the kernel of the tests,
-          # without FrankenPHP.
-          qa = audit ++ [
             mago
             igor
             symfony-lsp

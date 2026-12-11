@@ -119,9 +119,9 @@ Run them from the repository root, through the dev shell:
   skip off until the next `castor push`.
 - `nix develop -c castor deps:fix`: audits `composer.lock` and, for the packages with an advisory, commits the smallest update that
   `composer.json` allows (`--minimal-changes`, and `bump-after-update` raises their constraints), with the download hashes of
-  `infra/packages/`. Composer leaves out by itself the versions that have an advisory: without another allowed version, the task fails and
+  `infra/packages/app.nix`, without the server of Playwright, whose browser no update of `composer.lock` changes. Composer leaves out by itself the versions that have an advisory: without another allowed version, the task fails and
   commits nothing. The QA of the CI does not audit, as the advisories depend on the day, not on the commit: `.tangled/workflows/audit.yml`
-  runs the task every two hours, and by hand, in the shell `ci-audit` (PHP, Composer, castor, make and Node.js), then pushes its commit to the branch of the run with the SSH key of the account of
+  runs the task every two hours, and by hand, in the shell `ci-audit` (PHP, Composer and castor), then pushes its commit to the branch of the run with the SSH key of the account of
   RssBase, a collaborator of the repository (`RSSBASE_PUSH_SSH_KEY`, a secret of the repository: the private key in base64,
   `base64 -w0 < key`, whose type and fingerprint the log shows). On `main`, that push runs the whole QA of
   `ci.yml` before the deploy. Deleting the secret turns the push off. A failure shows only on the page of the pipelines.

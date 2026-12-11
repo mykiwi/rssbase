@@ -50,8 +50,8 @@ steps:
     command: |
       set -euo pipefail
 
-      # Out of the environment while the updated packages run (plugins of Composer, the install of the server of
-      # Playwright): a compromised version would find the key there.
+      # Out of the environment while the updated packages run (plugins of Composer): a compromised version would find
+      # the key there.
       key=${RSSBASE_PUSH_SSH_KEY:-}
       unset RSSBASE_PUSH_SSH_KEY
       # Every run names the key it received, so that a run with nothing to push shows too that the secret reaches it.

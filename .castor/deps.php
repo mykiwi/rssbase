@@ -35,9 +35,11 @@ function fix(): int
     }
     $after = locked_packages($lock);
 
-    // composer.lock changes what the fixed-output derivations of infra/packages/ download. Without CI, castor
-    // prod:hashes writes their new hashes instead of failing on them.
-    run(['make', '--silent', '--no-print-directory', 'nix-hashes'], context: context()->withEnvironment(['CI' => false]));
+    // composer.lock changes what the fixed-output derivations of app.nix download: their new hashes, instead of a
+    // failure. Not the browser of playwright-browsers.json, which follows the Playwright of the lock of the server
+    // in infra/packages/, that no update of composer.lock changes: no make nor npm to install that server.
+    io()->section('Updating the download hashes of infra/packages/app.nix');
+    \prod\download_hashes(['app.composerVendor', 'app.importmapVendor'], check: false);
 
     if (0 !== exit_code(['composer', 'audit', '--locked'])) {
         throw new \RuntimeException('composer.lock still has advisories after the update.');
