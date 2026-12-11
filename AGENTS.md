@@ -100,8 +100,8 @@ Run them from the repository root, through the dev shell:
   Both answer only on the tailnet. Each part of the task ends with its duration. In CI, it checks no download hash, which the QA of
   the tree checked. CI (`.tangled/workflows/ci.yml`, Spindle) is one workflow, since the workflows of a pipeline run in parallel and
   only steps run in order: it runs `castor qa` on each push to `main` and each pull request to `main`, not on the push of another branch (two
-  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy, while the shell
-  `devShells.deploy` of the flake (castor and skopeo only) downloads, with the blob cache of skopeo kept from one run to the next, so that it
+  pipelines at once slow each other down), then on `main` joins the tailnet as an ephemeral `tag:ci` node to deploy, in the shell
+  `devShells.deploy` of the flake (castor and skopeo only), with the blob cache of skopeo kept from one run to the next, so that it
   uploads only the layers that changed. The log of the deploy gives when the tailnet and the shell were ready, whether the path to the
   registry was direct or relayed by Tailscale, and what `tailscale netcheck` finds of UDP in the VM. Its Nix downloads what nixpkgs marks for a local build (`always-allow-substitutes`). For a pull request,
   it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of

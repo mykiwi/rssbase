@@ -140,37 +140,29 @@ steps:
           --outbound-http-proxy-listen=localhost:1055 > /tmp/tailscaled.log 2>&1 &
         trap 'tailscale --socket=/tmp/tailscaled.sock logout || true; echo "Duration of the step: $(( $(date +%s) - started )) s"' EXIT
 
-        # The VM joins the tailnet while the shell of the deploy downloads, as nothing reaches the tailnet before the
-        # push of the image. The subshell does not inherit the trap, which would log out when it ends. netcheck, in
-        # the background of the background, tells whether UDP leaves the VM, without which its path to the registry
-        # goes through a relay of Tailscale.
-        (
-          tailscale --socket=/tmp/tailscaled.sock up \
-            --auth-key="${TS_OAUTH_SECRET}?ephemeral=true&preauthorized=true" \
-            --advertise-tags=tag:ci --hostname=rssbase-ci
-          echo "Tailnet joined after $(( $(date +%s) - started )) s"
-          tailscale --socket=/tmp/tailscaled.sock netcheck > /tmp/netcheck.log 2>&1 &
-        ) &
-        tailnet=$!
+        # About a second: joined in the background while the shell downloads, it saved that second, and timing the
+        # shell apart took a second nix develop, which cost 16 s in the CI.
+        tailscale --socket=/tmp/tailscaled.sock up \
+          --auth-key="${TS_OAUTH_SECRET}?ephemeral=true&preauthorized=true" \
+          --advertise-tags=tag:ci --hostname=rssbase-ci
+        echo "Tailnet joined after $(( $(date +%s) - started )) s"
+        # Whether UDP leaves the VM, without which its path to the registry goes through a relay of Tailscale.
+        tailscale --socket=/tmp/tailscaled.sock netcheck > /tmp/netcheck.log 2>&1 &
 
         # The shell of the deploy, without the tools of the QA: a tree whose QA passed on a workstation enters no
-        # other shell. Out of the proxy of the tailnet, which is not up yet.
-        nix develop .#deploy -c true
-        echo "Deploy shell ready after $(( $(date +%s) - started )) s"
-        wait "$tailnet"
+        # other shell. It says when it is ready, before castor starts.
+        STARTED=$started http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 XDG_DATA_HOME=/workspace/.local/share \
+          nix develop .#deploy -c bash -c 'echo "Deploy shell ready after $(( $(date +%s) - STARTED )) s"; castor prod:deploy'
 
-        http_proxy=http://localhost:1055 https_proxy=http://localhost:1055 XDG_DATA_HOME=/workspace/.local/share \
-          nix develop .#deploy -c castor prod:deploy
-
-        # Whether the push went straight to the registry or through a relay, slower: the last of a few pings, which
-        # stop once the path is direct. Without the name and the addresses of the host, which the log would show.
-        pong=$(tailscale --socket=/tmp/tailscaled.sock ping --c=3 --timeout=5s "${RSSBASE_REGISTRY%:*}" 2> /dev/null | grep pong | tail -n 1 || true)
-        case "$pong" in
-          *"via DERP("*) via=${pong#*via }; echo "Path to the registry: relayed by ${via%% *}" ;;
-          *"via peer-relay"*) echo "Path to the registry: relayed by a peer relay" ;;
-          *"via ["*) echo "Path to the registry: direct, over IPv6" ;;
-          *" via "*) echo "Path to the registry: direct, over IPv4" ;;
-          *) echo "Path to the registry: no answer to the ping" ;;
+        # The path that the push and Dokploy took to the host of the registry: straight, or through a relay of Tailscale,
+        # slower. From the line of the host in the status, whose name and addresses the log does not show.
+        line=$(tailscale --socket=/tmp/tailscaled.sock status 2> /dev/null | awk -v host="${RSSBASE_REGISTRY%%.*}" '$2 == host' || true)
+        case "$line" in
+          *"; direct ["*) echo "Path to the registry: direct, over IPv6" ;;
+          *"; direct "*) echo "Path to the registry: direct, over IPv4" ;;
+          *'; relay "'*) relay=${line#*; relay \"}; echo "Path to the registry: relayed by DERP(${relay%%\"*})" ;;
+          "") echo "Path to the registry: the host is not in the status" ;;
+          *) echo "Path to the registry: neither direct nor through DERP" ;;
         esac
         # A NAT whose mapping varies by destination needs the port of Tailscale open on the host to go direct.
         grep -E '^\s*\* (UDP|IPv4|IPv6|MappingVariesByDestIP):' /tmp/netcheck.log | sed -E 's/^\s*\* /netcheck: /; s/: (yes|no|true|false).*/: \1/' || echo "netcheck: no result"
