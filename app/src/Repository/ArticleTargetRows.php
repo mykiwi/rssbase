@@ -29,19 +29,31 @@ final readonly class ArticleTargetRows
     }
 
     /**
-     * Writes the targets in one transaction. An unchanged target is not written.
+     * Writes the targets in one transaction. An unchanged row is not written.
      *
-     * @param list<array{string, ?string}> $targets the id in 16 bytes of each article and its target
+     * @param list<array{string, ?string, ?string, bool}> $rows the id in 16 bytes of each article, its target, the key
+     *                                                          of the target (App\Article\ArticleAddress) and whether
+     *                                                          its address leaves the site of the feed
      */
-    public function write(array $targets): void
+    public function write(array $rows): void
     {
-        $this->connection->transactional(function () use ($targets): void {
-            foreach ($targets as [$id, $target]) {
-                $this->connection->executeStatement(
-                    'UPDATE article SET target_url = :target WHERE article_id = :id AND target_url IS NOT :target',
-                    ['target' => $target, 'id' => $id],
-                    ['id' => ParameterType::BINARY],
-                );
+        $this->connection->transactional(function () use ($rows): void {
+            foreach ($rows as [$id, $target, $targetKey, $leavesSite]) {
+                $this->connection->executeStatement(<<<'SQL'
+                    UPDATE article SET target_url = :target, target_key = :target_key, leaves_site = :leaves_site
+                    WHERE article_id = :id AND (
+                        target_url IS NOT :target OR target_key IS NOT :target_key OR leaves_site IS NOT :leaves_site
+                    )
+                    SQL, [
+                    'target' => $target,
+                    'target_key' => $targetKey,
+                    'leaves_site' => $leavesSite,
+                    'id' => $id,
+                ], [
+                    'target_key' => ParameterType::BINARY,
+                    'leaves_site' => ParameterType::BOOLEAN,
+                    'id' => ParameterType::BINARY,
+                ]);
             }
         });
     }

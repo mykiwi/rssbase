@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Feed\Refresh;
 
+use App\Article\ArticleAddress;
 use App\Article\ArticleTarget;
 use App\Article\ArticleText;
+use App\Article\LinkedSite;
 use App\Feed\FeedEntry;
 use Symfony\Component\Uid\Uuid;
 
@@ -35,6 +37,16 @@ final readonly class EntryRow
     public ?string $target;
 
     /**
+     * The keys of the address and of the target (ArticleAddress), and whether the address leads to another site than
+     * the one of the feed.
+     */
+    public string $addressKey;
+
+    public ?string $targetKey;
+
+    public bool $leavesSite;
+
+    /**
      * @param string                                                          $feedSite the site of the feed, else its
      *                                                                                  address
      * @param ?array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string} $known    the row as it was: an entry
@@ -56,5 +68,8 @@ final readonly class EntryRow
             null !== $known && $known['url'] === $entry->url && $known['bodyHash'] === $this->bodyHash
                 ? $known['target']
                 : ArticleTarget::of($entry->url, $entry->content, $feedSite);
+        $this->addressKey = ArticleAddress::ofEntry($entry->url, $id);
+        $this->targetKey = ArticleAddress::keyOf($this->target);
+        $this->leavesSite = null !== LinkedSite::of($entry->url, $feedSite);
     }
 }

@@ -49,7 +49,15 @@ final readonly class FeedAddress implements \Stringable
      */
     public function recordKey(): string
     {
-        return Base32::encode(hash('sha256', $this->normalized, binary: true));
+        return Base32::encode($this->digest());
+    }
+
+    /**
+     * The SHA-256 digest of the normalized address, 32 bytes.
+     */
+    public function digest(): string
+    {
+        return hash('sha256', $this->normalized, binary: true);
     }
 
     public function __toString(): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Feed;
 
+use App\Article\ArticleAddress;
 use App\Article\ArticleTarget;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
@@ -73,6 +74,38 @@ final class ArticleTargetsTest extends KernelTestCase
     }
 
     /**
+     * The keys that make copies of an article one line: of the address of the entry, or else of its article, of its
+     * target, and whether the entry leads to another site than the one of the feed.
+     */
+    public function testAReadingKeepsTheKeysOfTheAddressAndOfTheTargetOfEachArticle(): void
+    {
+        FakeWeb::feed(self::FEED, title: 'Links', items: [
+            [
+                'guid' => 'relay',
+                'title' => 'Relay',
+                'link' => 'http://blog.fake.test/relay?utm_source=rss',
+                'description' => '<a href="https://elsewhere.fake.test/story">story</a>',
+            ],
+            ['guid' => 'elsewhere', 'title' => 'Elsewhere', 'link' => 'https://news.fake.test/a'],
+            ['guid' => 'none', 'title' => 'Without address', 'description' => '<p>Text</p>'],
+        ]);
+        $this->refresh();
+
+        static::assertSame(
+            [
+                'Elsewhere' => [ArticleAddress::keyOf('https://news.fake.test/a'), null, 1],
+                'Relay' => [
+                    ArticleAddress::keyOf('https://blog.fake.test/relay'),
+                    ArticleAddress::keyOf('https://elsewhere.fake.test/story'),
+                    0,
+                ],
+                'Without address' => ['its id', null, 0],
+            ],
+            $this->keys(),
+        );
+    }
+
+    /**
      * The articles kept before the rule, as the migration that added it leaves them, find their targets at the next
      * reading of their feed, whatever its result.
      */
@@ -114,6 +147,10 @@ final class ArticleTargetsTest extends KernelTestCase
         $this->refresh();
 
         static::assertSame(['Relay' => null], $this->targets());
+        static::assertSame(
+            ['Relay' => [ArticleAddress::keyOf('https://blog.fake.test/relay'), null, 1]],
+            $this->keys(),
+        );
         static::assertSame(ArticleTarget::VERSION, $this->feed()['targets_version']);
     }
 
@@ -162,6 +199,29 @@ final class ArticleTargetsTest extends KernelTestCase
             'link' => 'https://blog.fake.test/relay',
             'description' => "<a href=\"/tags/web\">web</a> <a href=\"{$target}\">story</a>",
         ];
+    }
+
+    /**
+     * @return array<string, array{?string, ?string, int}> the key of the address of each article ("its id" when it is
+     *                                                     the id of the article), the key of its target and whether
+     *                                                     it leaves the site of the feed, by title
+     */
+    private function keys(): array
+    {
+        $keys = [];
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT title, article_id, address_key, target_key, leaves_site FROM article ORDER BY title',
+        );
+        foreach ($rows as $row) {
+            /** @var array{title: string, article_id: string, address_key: ?string, target_key: ?string, leaves_site: int} $row */
+            $keys[$row['title']] = [
+                $row['address_key'] === $row['article_id'] ? 'its id' : $row['address_key'],
+                $row['target_key'],
+                $row['leaves_site'],
+            ];
+        }
+
+        return $keys;
     }
 
     /**

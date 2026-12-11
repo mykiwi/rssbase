@@ -19,6 +19,10 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity(repositoryClass: ArticleRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_article_feed_identity', columns: ['feed_id', 'identity'])]
 #[ORM\Index(name: 'idx_article_feed_published', columns: ['feed_id', 'published_at', 'article_id'])]
+#[ORM\Index(name: 'idx_article_address_key', columns: ['address_key'])]
+// Partial in the database, WHERE target_key IS NOT NULL: DBAL writes no partial index for SQLite, so the migration
+// writes it, and a table rebuilt by a later migration must write it again.
+#[ORM\Index(name: 'idx_article_target_key', columns: ['target_key'])]
 class Article
 {
     /**
@@ -49,6 +53,28 @@ class Article
      */
     #[ORM\Column(length: 2048, nullable: true)]
     private ?string $targetUrl = null;
+
+    /**
+     * The key of the address of the entry (App\Article\ArticleAddress), or its id when the entry has no address that
+     * the key accepts. Two copies of an article whose keys are equal make one line for their reader. Null only in the
+     * schema, to add the column without copying the table: every row has one.
+     */
+    #[ORM\Column(type: Types::BINARY, length: 16, nullable: true)]
+    private ?string $addressKey = null;
+
+    /**
+     * The key of the target, null without a target: the key of the copy for a reader who puts the feed in the category
+     * "aggregator".
+     */
+    #[ORM\Column(type: Types::BINARY, length: 16, nullable: true)]
+    private ?string $targetKey = null;
+
+    /**
+     * Whether the address of the entry leads to another site than the one of its feed (App\Article\LinkedSite), as the
+     * entries of Hacker News do: the copy is then a relay, not the original.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $leavesSite = false;
 
     #[ORM\Column(length: 512)]
     private string $title;
@@ -120,6 +146,21 @@ class Article
     public function getTargetUrl(): ?string
     {
         return $this->targetUrl;
+    }
+
+    public function getAddressKey(): ?string
+    {
+        return $this->addressKey;
+    }
+
+    public function getTargetKey(): ?string
+    {
+        return $this->targetKey;
+    }
+
+    public function leavesSite(): bool
+    {
+        return $this->leavesSite;
     }
 
     public function getTitle(): string

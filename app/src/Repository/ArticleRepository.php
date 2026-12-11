@@ -91,16 +91,19 @@ final class ArticleRepository extends ServiceEntityRepository
             foreach ($rows as $row) {
                 $connection->executeStatement(<<<'SQL'
                     INSERT INTO article (
-                        article_id, feed_id, identity, url, target_url, title, author, published_at, first_seen_at,
-                        reading_minutes, body_hash
+                        article_id, feed_id, identity, url, target_url, address_key, target_key, leaves_site, title,
+                        author, published_at, first_seen_at, reading_minutes, body_hash
                     )
                     VALUES (
-                        :id, :feed, :identity, :url, :target, :title, :author, COALESCE(:published, CURRENT_TIMESTAMP),
-                        CURRENT_TIMESTAMP, :minutes, :hash
+                        :id, :feed, :identity, :url, :target, :address_key, :target_key, :leaves_site, :title, :author,
+                        COALESCE(:published, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP, :minutes, :hash
                     )
                     ON CONFLICT (feed_id, identity) DO UPDATE SET
                         url = excluded.url,
                         target_url = excluded.target_url,
+                        address_key = excluded.address_key,
+                        target_key = excluded.target_key,
+                        leaves_site = excluded.leaves_site,
                         title = excluded.title,
                         author = excluded.author,
                         reading_minutes = CASE
@@ -110,6 +113,9 @@ final class ArticleRepository extends ServiceEntityRepository
                         body_hash = excluded.body_hash
                     WHERE article.url IS NOT excluded.url
                         OR article.target_url IS NOT excluded.target_url
+                        OR article.address_key IS NOT excluded.address_key
+                        OR article.target_key IS NOT excluded.target_key
+                        OR article.leaves_site IS NOT excluded.leaves_site
                         OR article.title IS NOT excluded.title
                         OR article.author IS NOT excluded.author
                         OR article.body_hash IS NOT excluded.body_hash
@@ -119,6 +125,9 @@ final class ArticleRepository extends ServiceEntityRepository
                     'identity' => $row->entry->identity,
                     'url' => $row->entry->url,
                     'target' => $row->target,
+                    'address_key' => $row->addressKey,
+                    'target_key' => $row->targetKey,
+                    'leaves_site' => $row->leavesSite,
                     'title' => $row->title,
                     'author' => $row->entry->author,
                     'published' => $row->publishedAt,
@@ -127,6 +136,9 @@ final class ArticleRepository extends ServiceEntityRepository
                 ], [
                     'id' => ParameterType::BINARY,
                     'identity' => ParameterType::BINARY,
+                    'address_key' => ParameterType::BINARY,
+                    'target_key' => ParameterType::BINARY,
+                    'leaves_site' => ParameterType::BOOLEAN,
                     'published' => Types::DATETIME_IMMUTABLE,
                     'hash' => ParameterType::BINARY,
                 ]);
