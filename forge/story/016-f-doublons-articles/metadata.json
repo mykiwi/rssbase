@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "title": "Un article qui arrive par plusieurs flux ne s'affiche qu'une fois",
+  "created": "2026-12-11",
+  "updated": "2026-12-11",
+  "tags": [
+    "lecture",
+    "agregateur"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-11",
+      "type": "Création",
+      "description": "Pitch rédigé : les copies d'un article à la même adresse rangée font une ligne, l'original sinon le relais le plus récent, « +N sources », un état pour toutes."
+    },
+    {
+      "date": "2026-12-11",
+      "type": "Planification",
+      "description": "Plan validé : clés d'adresse sur l'article, état par adresse dans account_article à la place des trois tables, copie montrée tenue à jour ; pitch amendé (règles 10, 17, 18, 24)."
+    }
+  ]
+}
