@@ -112,8 +112,9 @@ Run them from the repository root, through the dev shell:
 - `nix develop -c castor push`: pushes the current branch to tangled, whose CI deploys `main`, then to GitHub, the remotes found by their
   address. It refuses a branch that one of them moved, runs `castor qa` on a clean tree without a note and pushes nothing when it fails, makes
   sure that Cachix or cache.nixos.org hold the packages of the dev shell and the downloads (`castor nix:cache` otherwise, which needs
-  `CACHIX_AUTH_TOKEN`), then pushes the branch with `refs/notes/qa` to tangled in one push. With changes in the checkout, it pushes without a
-  QA, which the CI runs then. A `git push` stays possible: without a note, the CI runs the whole QA. `git push tangled :refs/notes/qa` turns the
+  `CACHIX_AUTH_TOKEN`), then pushes the branch with `refs/notes/qa` to tangled in one push. For `main`, it then builds the production image of
+  the commit and pushes it to Cachix while the CI starts: its deploy downloads the image instead of building it, when the image is there
+  first. With changes in the checkout, it pushes without a QA, which the CI runs then. A `git push` stays possible: without a note, the CI runs the whole QA. `git push tangled :refs/notes/qa` turns the
   skip off until the next `castor push`.
 - `nix develop -c castor deps:fix`: audits `composer.lock` and, for the packages with an advisory, commits the smallest update that
   `composer.json` allows (`--minimal-changes`, and `bump-after-update` raises their constraints), with the download hashes of

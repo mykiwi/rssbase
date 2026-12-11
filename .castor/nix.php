@@ -34,6 +34,31 @@ function push_to_cache(string $flake): void
 }
 
 /**
+ * Builds the production image of a commit and pushes it to the cache, which the CI reads: its deploy downloads the
+ * image instead of building it, 15 s at the median, with the 120 MB of the tools of the build.
+ *
+ * @param string $flake the commit, which the CI builds, as git+file://<root>?rev=<commit>
+ */
+function push_image_to_cache(string $flake): void
+{
+    ['CACHIX_CACHE' => $cache, 'CACHIX_AUTH_TOKEN' => $token] = \settings('CACHIX_CACHE', 'CACHIX_AUTH_TOKEN');
+    $c = context()->withWorkingDirectory(context()['root_dir'])->withPty(false);
+
+    $stream = \prod\timed('Building the production image for the CI', static fn(): string => trim(run([
+        'nix',
+        'build',
+        "{$flake}#docker-image-prod",
+        '--no-link',
+        '--print-out-paths',
+    ], context: $c)->getOutput()));
+    // What the image leads to, except what a cache holds already: the release, and the layers and the script that
+    // stream the image.
+    \prod\timed("Pushing it to {$cache}.cachix.org", static fn() => run(['cachix', 'push', $cache, $stream], context: $c->withEnvironment([
+        'CACHIX_AUTH_TOKEN' => $token,
+    ])));
+}
+
+/**
  * Whether the binary caches hold what the CI would build otherwise: the packages of the dev shell and the downloads.
  * Not the environment of the dev shell itself, which no cache holds and which the CI writes in an instant.
  */

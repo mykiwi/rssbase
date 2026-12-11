@@ -66,6 +66,18 @@ function push(): void
         context: git_context(),
     );
     run(['git', 'push', $remotes['github'], $commit], context: git_context());
+
+    // The CI of main builds the image of the commit some 40 s after the push, once its VM and the shell of the deploy
+    // are ready: built here meanwhile, the image is in the cache first, most of the time. Otherwise the CI builds it,
+    // so a failure here only warns: the branch is pushed already.
+    if ('main' === $branch) {
+        try {
+            \nix\push_image_to_cache($flake);
+        } catch (\RuntimeException $e) {
+            io()->warning('The image is not in the cache, and the CI builds it: ' . strtok($e->getMessage(), "\n"));
+        }
+    }
+
     if (\qa\git('rev-parse', 'HEAD') !== $head) {
         io()->warning("{$branch} moved during castor push: the commits after {$head} stay local.");
     }
