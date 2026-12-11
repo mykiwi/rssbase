@@ -47,9 +47,9 @@ function timings(
     }
 
     $dates = array_column($runs, 'started');
-    io()->title(\sprintf('%s: %d runs on main, from %s to %s', $workflow, \count($runs), min($dates), max($dates)));
+    io()->title(\sprintf('%s: %s on main, from %s to %s', $workflow, runCount(\count($runs)), min($dates), max($dates)));
     foreach ($durations as $kind => $steps) {
-        io()->section(\sprintf('%s (%d runs)', $kind, \count($steps['Whole run'])));
+        io()->section(\sprintf('%s (%s)', $kind, runCount(\count($steps['Whole run']))));
         $rows = [];
         foreach (ordered(array_keys($steps)) as $step) {
             $seconds = $steps[$step];
@@ -110,10 +110,11 @@ function kind(array $run, array $events): string
 {
     $lines = implode("\n", array_map(static fn(array $event): string => (string) ($event['content'] ?? ''), $events));
     $kind = $run['trigger'];
-    // Before the note was read with git alone, a skipped QA got the dev shell first, then castor qa said so.
+    $devShell = str_contains($lines, 'Dev shell ready after');
     if (str_contains($lines, 'The QA already passed on the tree of HEAD')) {
-        $kind .= ', QA skipped';
-    } elseif (str_contains($lines, 'Dev shell ready after')) {
+        // Before the note was read with git alone, a skipped QA got the dev shell first, then castor qa said so.
+        $kind .= $devShell ? ', QA skipped in the dev shell' : ', QA skipped';
+    } elseif ($devShell) {
         $kind .= ', QA run';
     }
 
@@ -389,6 +390,11 @@ function ordered(array $names): array
 function percentile(array $sorted, int $percent): float
 {
     return $sorted[(int) max(0, ceil(\count($sorted) * $percent / 100) - 1)];
+}
+
+function runCount(int $count): string
+{
+    return 1 === $count ? '1 run' : "{$count} runs";
 }
 
 function seconds(float $seconds): string
