@@ -21,17 +21,29 @@ dependencies:
   - git
   - openssh
 
-# The project's build of PHP, from Cachix, as in ci.yml.
+# The project's build of PHP, from Cachix, and the wrappers that nixpkgs marks for a local build, downloaded, as in
+# ci.yml: building the one of Node.js fetched gcc and binutils first.
 environment:
   NIX_CONFIG: |
     experimental-features = nix-command flakes
     extra-substituters = https://rssbase.cachix.org
     extra-trusted-public-keys = rssbase.cachix.org-1:M6FSdZTOB35gaghrEhEML1s8n1jsH3hCKIXo/CcWEGc=
+    always-allow-substitutes = true
   COMPOSER_CACHE_DIR: /tmp/composer-cache
   GIT_AUTHOR_NAME: RssBase
   GIT_AUTHOR_EMAIL: noreply@rssbase.io
   GIT_COMMITTER_NAME: RssBase
   GIT_COMMITTER_EMAIL: noreply@rssbase.io
+
+# The inputs of flake.lock, unpacked in the cache of Nix, as in ci.yml: without it, nix develop spent 31 s before its
+# first download, getting nixpkgs. The spindle saves it after a successful run.
+cache:
+  - key: nix
+    hash:
+      - flake.lock
+    fallback: true
+    paths:
+      - /workspace/.cache/nix
 
 steps:
   - name: Audit
