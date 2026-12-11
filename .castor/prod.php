@@ -10,6 +10,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 use function Castor\capture;
 use function Castor\context;
 use function Castor\exit_code;
+use function Castor\fs;
 use function Castor\http_client;
 use function Castor\io;
 use function Castor\run;
@@ -176,6 +177,25 @@ function timed(string $title, \Closure $work): mixed
     return $result;
 }
 
+#[AsTask(description: 'Moves the e2e suite to the last Playwright that playwright-php accepts: the lock of its server, then the revision and the hash of its browser')]
+function playwright(): void
+{
+    $root = context()['root_dir'];
+    $directory = sys_get_temp_dir() . '/rssbase-playwright-' . bin2hex(random_bytes(4));
+    fs()->mkdir($directory);
+    try {
+        // The package.json of the installed playwright-php, in a directory of its own: npm resolves it again from scratch.
+        fs()->copy("{$root}/app/vendor/playwright-php/playwright/bin/package.json", "{$directory}/package.json");
+        run(['npm', 'install', '--package-lock-only', '--omit=dev', '--no-audit', '--no-fund', '--ignore-scripts'], context: context()->withWorkingDirectory($directory));
+        fs()->copy("{$directory}/package-lock.json", "{$root}/infra/packages/playwright-server-lock.json", overwriteNewerFiles: true);
+    } finally {
+        fs()->remove($directory);
+    }
+
+    // The server from the new lock, then the revision and the hash of the browser it launches.
+    \make('nix-hashes');
+}
+
 /**
  * A changed composer.lock or importmap.php changes what the fixed-output derivations of app.nix
  * download. Their name holds a hash of the lock, so Nix rebuilds them instead of reusing the old
@@ -245,8 +265,8 @@ function download_hashes(array $derivations, bool $check): void
  */
 function playwright_browsers(string $file, bool $check): void
 {
-    // playwright-install uses pnpm when it is on the PATH. pnpm does not hoist playwright-core next to playwright, it puts it
-    // next to the target of the playwright link. npm puts it next to playwright: both are found from the resolved link.
+    // npm puts playwright-core next to playwright; pnpm, which installed it before the lock of infra/packages/, next to the
+    // target of the playwright link: both are found from the resolved link.
     $playwright = realpath(context()['root_dir'] . '/app/vendor/playwright-php/playwright/bin/node_modules/playwright');
     if (false === $playwright) {
         throw new \RuntimeException('The Playwright server is not installed: run castor install.');

@@ -39,10 +39,17 @@ var/tailwind/app.built.css: config/packages/symfonycasts_tailwind.yaml assets/ve
 	bin/console tailwind:build assets/styles/admin.css
 	touch $@
 
-# The Node.js server of playwright-php, installed by npm ci from its own lock, which gives the Playwright whose
-# browser playwright-browsers.json pins. Without an argument, playwright-install downloads no browser. Composer
-# removes the server with the package, so any change of the vendors asks it again; it returns at once when up to date.
-var/make/playwright-server: vendor/composer/installed.json
+# The Node.js server of playwright-php. Its package asks for playwright ^1.62.0 without a lock, so each new install
+# took the last Playwright, whose browser playwright-browsers.json did not pin yet: Playwright 1.66.0 stopped the QA of
+# the CI, a fresh install, and not the one of a workstation. npm ci installs it from the lock of infra/packages/, and
+# playwright-install, which finds it up to date, checks the server; without an argument, it downloads no browser.
+# Composer removes the server with the package, so any change of the vendors asks it again. A lock that no longer
+# fits the package.json of playwright-php stops npm ci: castor prod:playwright writes it again.
+server := vendor/playwright-php/playwright/bin
+var/make/playwright-server: vendor/composer/installed.json ../infra/packages/playwright-server-lock.json
+	rm -f $(server)/pnpm-lock.yaml $(server)/yarn.lock
+	cp ../infra/packages/playwright-server-lock.json $(server)/package-lock.json
+	npm ci --prefix $(server) --omit=dev --no-audit --no-fund
 	vendor/bin/playwright-install
 	mkdir -p $(@D)
 	touch $@

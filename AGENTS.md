@@ -297,6 +297,10 @@ Run them from the repository root, through the dev shell:
 - Tailwind generates only the classes it finds in `app/assets`, `app/templates` and `app/src` (the `@source` lines of `app/assets/styles/app.css`).
 - `infra/packages/app.nix` pins by hash what Composer and the importmap download. After a change of `app/composer.lock` or `app/importmap.php`, `nix build
   .#docker-image-prod` stops on a hash mismatch. `castor prod:build` writes the new hash to `vendorHash` or `outputHash` before it builds.
+- The Playwright of the e2e suite is the one of `infra/packages/playwright-server-lock.json`, which `npm ci` installs for the server of
+  playwright-php, and its browser the one of `infra/packages/playwright-browsers.json`. playwright-php asks for any Playwright 1.x without a
+  lock: without this one, a fresh install, as in the CI, took a Playwright whose browser was not pinned. `castor prod:playwright` moves
+  both to the last Playwright that playwright-php accepts.
 
 # Working together
 
