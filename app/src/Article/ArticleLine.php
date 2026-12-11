@@ -11,6 +11,9 @@ final readonly class ArticleLine
 {
     /**
      * @param ListCursor $place    the date and the id of the article, which order the lists
+     * @param ?string    $url      the address of the entry, as its feed gives it
+     * @param ?string    $target   the article that the entry relays (ArticleTarget), only for an account that puts the
+     *                             feed in the category "aggregator"
      * @param bool       $favorite whether the account keeps the article in Shelf::Favorites
      * @param bool       $later    whether the account keeps the article in Shelf::Later
      */
@@ -20,6 +23,7 @@ final readonly class ArticleLine
         public ListCursor $place,
         public string $title,
         public ?string $url,
+        public ?string $target,
         public ?int $readingMinutes,
         public FeedOfLine $feed,
         public ReadingState $state,
@@ -28,11 +32,28 @@ final readonly class ArticleLine
     ) {}
 
     /**
-     * The address of the article after its host, which the icon of the site stands for: "/2026/12/a-post?p=3".
+     * The address that the line and "Original" lead to: the target, else the address of the entry.
+     */
+    public function address(): ?string
+    {
+        return $this->target ?? $this->url;
+    }
+
+    /**
+     * The site of the entry, without "www.", when a target replaces its address: "t.me".
+     */
+    public function entrySite(): ?string
+    {
+        return null === $this->target ? null : LinkedSite::nameOf($this->url);
+    }
+
+    /**
+     * The address after its host, which the icon of the site stands for: "/2026/12/a-post?p=3".
      */
     public function path(): ?string
     {
-        $parts = null === $this->url ? false : parse_url($this->url);
+        $address = $this->address();
+        $parts = null === $address ? false : parse_url($address);
         if (false === $parts) {
             return null;
         }
@@ -43,19 +64,20 @@ final readonly class ArticleLine
     }
 
     /**
-     * The site of the article when it is not the site of its feed, which the line names before the path.
+     * The site of the address when it is not the site of the feed, which the line names before the path.
      */
     public function linkedSite(): ?LinkedSite
     {
-        return LinkedSite::of($this->url, $this->feed->site);
+        return LinkedSite::of($this->address(), $this->feed->site);
     }
 
     /**
-     * The address of the article before its path, as the feed wrote it: "https://www.blog.test".
+     * The address before its path, as written: "https://www.blog.test".
      */
     public function origin(): ?string
     {
-        $parts = null === $this->url ? false : parse_url($this->url);
+        $address = $this->address();
+        $parts = null === $address ? false : parse_url($address);
         if (false === $parts) {
             return null;
         }

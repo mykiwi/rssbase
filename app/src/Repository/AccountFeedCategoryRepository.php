@@ -79,6 +79,23 @@ final class AccountFeedCategoryRepository extends ServiceEntityRepository
     }
 
     /**
+     * Whether an account puts the feed in this category. The index holds the accounts seen in the last 30 days
+     * (removeAbsentSince).
+     *
+     * @param string $folded the folded form of the name (App\Subscription\CategoryName::fold())
+     */
+    public function hasFeedIn(int $feedId, string $folded): bool
+    {
+        return false !== $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne('SELECT 1 FROM account_feed_category WHERE folded = :folded AND feed_id = :feed LIMIT 1', [
+                'folded' => $folded,
+                'feed' => $feedId,
+            ]);
+    }
+
+    /**
      * The feeds of the index of the account that have this category, in this place or in any.
      */
     public function countFeeds(Did $did, string $folded, ?Place $place = null): int

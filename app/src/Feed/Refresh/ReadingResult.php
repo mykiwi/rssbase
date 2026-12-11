@@ -9,8 +9,9 @@ use App\Feed\ReadingFailure;
 use App\Repository\FeedReadingRepository;
 
 /**
- * What a reading leaves on a feed: its state, then the articles it found. The hourly readings and the opening of an
- * imported feed apply it the same way. Each reading counts in the history of the readings of the feed, and in the
+ * What a reading leaves on a feed: its state, then the articles it found, then the targets of all its articles when
+ * the feed is behind the rule (ArticleTargets). The hourly readings and the opening of an imported feed apply it the
+ * same way. Each reading counts in the history of the readings of the feed, and in the
  * metric "feed.reading" of Sentry, by its result.
  */
 final readonly class ReadingResult
@@ -18,6 +19,7 @@ final readonly class ReadingResult
     public function __construct(
         private ArticleRecorder $recorder,
         private FeedReadingRepository $readings,
+        private ArticleTargets $targets,
     ) {}
 
     public function apply(Feed $feed, Reading|ReadingFailure $reading, \DateTimeImmutable $now): void
@@ -40,6 +42,15 @@ final readonly class ReadingResult
         if (null !== $reading->feed) {
             $this->recorder->record($feed, $reading->feed, $now);
         }
+    }
+
+    /**
+     * After the reading, failed or not, once all the transfers of its batch end: the time of a long catch-up between two
+     * readings would count in the duration of the transfers still running, which would time out.
+     */
+    public function catchUp(Feed $feed): void
+    {
+        $this->targets->catchUp($feed);
     }
 
     private static function result(Reading|ReadingFailure $reading): string

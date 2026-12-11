@@ -41,12 +41,19 @@ final readonly class RefreshFeedsHandler
         }
 
         $ended = [];
+        $read = [];
         try {
             foreach ($this->reader->readEach($due) as $feed => $reading) {
                 $this->result->apply($feed, $reading, $now);
                 $this->feeds->save($feed);
+                $read[] = $feed;
                 $ended[] = $feed->getRecordKey();
                 $this->ended($feed->getRecordKey(), $refresh->announceTo);
+            }
+
+            foreach ($read as $feed) {
+                $this->result->catchUp($feed);
+                $this->feeds->save($feed);
             }
         } finally {
             // A reading that is not written fails the message: its pages stop waiting for the others too, which the

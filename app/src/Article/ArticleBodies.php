@@ -71,14 +71,7 @@ final readonly class ArticleBodies
     public function forget(string $feedKey): void
     {
         $file = $this->file($feedKey);
-
-        foreach ([$file, "{$file}-wal", "{$file}-shm"] as $path) {
-            if (!is_file($path)) {
-                continue;
-            }
-
-            unlink($path);
-        }
+        array_map(unlink(...), array_filter([$file, "{$file}-wal", "{$file}-shm"], is_file(...)));
     }
 
     /**
@@ -112,6 +105,31 @@ final readonly class ArticleBodies
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
 
         return false === $row ? new ArticleBody() : new ArticleBody($row['content'], $row['full_content']);
+    }
+
+    /**
+     * The contents that the feed gave for its articles, read through one connection, one at a time: the catch-up of
+     * their targets (App\Feed\Refresh\ArticleTargets) reads them all.
+     *
+     * @return iterable<string, ?string> the content of each article, by its id in 16 bytes
+     */
+    public function contentsOf(string $feedKey): iterable
+    {
+        $file = $this->file($feedKey);
+        if (!is_file($file)) {
+            return;
+        }
+
+        $database = new \Pdo\Sqlite("sqlite:{$file}", options: [
+            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+            \Pdo\Sqlite::ATTR_OPEN_FLAGS => \Pdo\Sqlite::OPEN_READONLY,
+        ]);
+        $database->exec(\sprintf('PRAGMA busy_timeout = %d', self::BUSY_TIMEOUT));
+        /** @var iterable<array{string, ?string}> $rows ERRMODE_EXCEPTION throws instead of returning false */
+        $rows = $database->query('SELECT article_id, content FROM body', \PDO::FETCH_NUM);
+        foreach ($rows as [$id, $content]) {
+            yield $id => $content;
+        }
     }
 
     /**

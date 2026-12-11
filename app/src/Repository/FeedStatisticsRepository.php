@@ -66,7 +66,7 @@ final class FeedStatisticsRepository extends ServiceEntityRepository
      * one.
      *
      * @param list<EntryRow>                                                $rows  already written
-     * @param array<string, array{id: Uuid, url: ?string, bodyHash: ?string}> $known the rows as they were, by identity
+     * @param array<string, array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string}> $known the rows as they were, by identity
      */
     public function moveAddresses(int $feedId, array $rows, array $known): void
     {

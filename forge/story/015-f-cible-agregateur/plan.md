@@ -11,7 +11,7 @@ La cible est une donnée publique de l'article, la même pour tous ses lecteurs,
 
 Le choix du lecteur s'applique dans les requêtes des lignes. Un fragment commun de `ReadsArticleLines`, comme `STATE`, ne renvoie `target_url` que si le compte range le flux suivi (`account_feed.feed_id`) dans une catégorie dont la forme pliée est `aggregator`. C'est un `EXISTS` servi par l'index `(account_id, folded, feed_id)` de `account_feed_category`, qui indexe déjà les catégories des abonnements publics comme privés. La ligne porte alors deux adresses : celle de l'entrée et la cible. La ligne, « Original », `/articles/{id}/original` et « Lire l'original » prennent la cible quand elle est là. La page de l'article ajoute « Voir sur {site} », un lien direct vers l'entrée. Rien n'est écrit dans le compte, et un autre lecteur du flux n'en voit rien.
 
-Les articles déjà reçus gagnent leur cible à la prochaine lecture de leur flux. `feed.targets_version` garde la version de la règle avec laquelle les cibles du flux ont été calculées, comparée à une constante de version, comme `AnalysisPrompt::VERSION`. Après chaque lecture, réussie, inchangée ou en échec (`ReadingResult::apply`), un flux en retard relit ses articles et leurs contenus dans son fichier (`ArticleBodies`), recalcule les cibles et écrit la version. La colonne vaut 0 par défaut : chaque flux est rattrapé à sa première lecture après le déploiement, dans l'heure pour un flux qu'un compte actif suit. Un changement du site du flux, à la lecture, remet sa version à 0. À la lecture d'un document qui a changé, une entrée inchangée reprend la cible gardée (`findKnown`) : seules les entrées nouvelles ou modifiées parsent leur contenu. Les icônes des sites cibles ne sont demandées que pour un flux qu'au moins un compte range dans « aggregator », pour les cibles des entrées de la lecture, comme `findLinkedSiteIcons` le fait pour les adresses. Un article plus ancien montre `/favicon.ico` du site par le relais, comme tout site pas encore cherché.
+Les articles déjà reçus gagnent leur cible à la prochaine lecture de leur flux. `feed.targets_version` garde la version de la règle avec laquelle les cibles du flux ont été calculées, comparée à une constante de version, comme `AnalysisPrompt::VERSION`. Après chaque lecture, réussie, inchangée ou en échec, une fois finis tous les transferts de son lot (`ReadingResult::catchUp`, appelé après la boucle de `RefreshFeedsHandler` et par `FirstReading`), un flux en retard relit ses articles et leurs contenus dans son fichier (`ArticleBodies`), recalcule les cibles et écrit la version. Pendant la boucle, un long rattrapage compterait dans la durée des transferts encore en cours, qui expireraient. Un article sans contenu n'a pas de ligne dans le fichier ni de cible : le rattrapage le saute. La colonne vaut 0 par défaut : chaque flux est rattrapé à sa première lecture après le déploiement, dans l'heure pour un flux qu'un compte actif suit. Un changement du site du flux, à la lecture, remet sa version à 0. À la lecture d'un document qui a changé, une entrée inchangée reprend la cible gardée (`findKnown`) : seules les entrées nouvelles ou modifiées parsent leur contenu. Les icônes des sites cibles ne sont demandées que pour un flux qu'au moins un compte range dans « aggregator », pour les cibles des entrées de la lecture, comme `findLinkedSiteIcons` le fait pour les adresses. Un article plus ancien montre `/favicon.ico` du site par le relais, comme tout site pas encore cherché.
 
 La question ouverte du pitch se tranche par construction en (a) : la cible d'un article d'une ancienne adresse a été calculée par l'ancien flux, contre le site de l'ancien flux.
 
@@ -20,7 +20,7 @@ La question ouverte du pitch se tranche par construction en (a) : la cible d'un 
 - **`ContentDom::parse()` et `elements('a[href]')`, `WebAddress::resolve()`** : le parcours des liens dans l'ordre du texte et leur résolution, déjà utilisés pour l'affichage du contenu. Le résultat suit le contenu, sans nouveau parseur.
 - **`LinkedSite::of()` et `LinkedSite::web()`** : la même définition d'« autre site » que la ligne (`www.` ignoré, http et https seulement). Elle sert aux deux tests de la règle : l'adresse de l'entrée reste-t-elle sur le site du flux, et un lien en sort-il.
 - **`EntryRow` et l'upsert de `ArticleRepository::record`** : la ligne d'un article telle qu'une lecture la calcule. La cible y entre comme l'adresse, et sa modification compte dans la condition de mise à jour.
-- **`ReadingResult::apply`** : le seul endroit où passe chaque lecture, horaire, « Actualiser », nouvel abonnement ou ouverture d'un flux importé, qu'elle ait changé, rien changé ou échoué. Le rattrapage s'y place après la mise à jour de l'état du flux, avant l'écriture des articles.
+- **`ReadingResult::catchUp`** : à côté d'`apply`, que passe chaque lecture, horaire, « Actualiser », nouvel abonnement ou ouverture d'un flux importé. Ses deux appelants l'appellent après la lecture, qu'elle ait changé, rien changé ou échoué : `RefreshFeedsHandler` après la boucle de son lot, `FirstReading` après son unique lecture. Le rattrapage recalcule tous les articles, y compris ceux que la lecture vient d'écrire.
 - **Une constante de version de la règle**, sur le modèle de `AnalysisPrompt::VERSION` : un changement de la règle ne demande qu'un saut de version, et chaque flux se recalcule à sa lecture suivante.
 - **Un fragment SQL de `ReadsArticleLines`**, comme `STATE` et `SHELVES` : les cinq requêtes des lignes (articles, flux, catégorie, historique, étagères) et la page de l'article l'ajoutent de la même façon.
 - **`CategoryName::fold('aggregator')`** : la forme pliée qui fait de « Aggregator » la même catégorie, sans autre nom accepté.
@@ -67,6 +67,8 @@ Les deux colonnes portent du contenu public des sites, partagé par les lecteurs
 |---|---|
 | `app/src/Article/ArticleTarget.php` | La règle et sa version : à partir de l'adresse de l'entrée, de son contenu et du site du flux, le premier lien du contenu vers un autre site, ou null. |
 | `app/src/Feed/Refresh/ArticleTargets.php` | Le rattrapage d'un flux en retard : ses articles et leurs contenus relus, leurs cibles écrites par lots, puis la version du flux. |
+| `app/src/Repository/ArticleTargetRows.php` | Les adresses des articles d'un flux, lues en flux, et l'écriture des cibles par lots, pour le rattrapage. |
+| `app/src/Feed/Icon/LinkedSiteIcons.php` | La demande des icônes des sites liés, adresses et cibles, sortie d'`ArticleRecorder`. |
 | `app/src/Migrations/` (nouvelle version) | Ajout de `article.target_url` et de `feed.targets_version`, générés puis relus. |
 | `app/tests/Unit/Article/ArticleTargetTest.php` | Les cas de la règle, sur les entrées du canal de l'exemple et des cas limites. |
 | `app/tests/Integration/Feed/ArticleTargetsTest.php` | La cible gardée à la lecture, le rattrapage après une lecture changée, inchangée ou en échec, le changement de site, les icônes. |
@@ -80,14 +82,17 @@ Les deux colonnes portent du contenu public des sites, partagé par les lecteurs
 | `app/src/Entity/Feed.php` | Ajouter `targets_version`, sa lecture et son écriture ; `succeeded()` la remet à 0 quand le site du flux change. |
 | `app/src/Feed/Refresh/EntryRow.php` | Ajouter la cible de l'entrée : celle que `findKnown` a gardée quand l'adresse et le contenu n'ont pas changé, sinon calculée avec le site du flux. |
 | `app/src/Feed/Refresh/ArticleRecorder.php` | Passer le site du flux et les cibles connues à `EntryRow` ; demander les icônes des cibles quand le flux est rangé dans « aggregator » par au moins un compte. |
-| `app/src/Feed/Refresh/ReadingResult.php` | Lancer le rattrapage d'un flux en retard après chaque lecture, échec compris, après la mise à jour de l'état du flux et avant l'écriture des articles. |
-| `app/src/Repository/ArticleRepository.php` | `findKnown` renvoie aussi `target_url` ; `record` l'écrit et compte sa modification ; parcours des articles d'un flux (id, adresse) et écriture des cibles par lots pour le rattrapage ; `findLines` et `findReadable` sélectionnent la cible par le fragment commun. |
+| `app/src/Feed/Refresh/ReadingResult.php` | Ajouter `catchUp()`, le rattrapage d'un flux en retard, à appeler après la lecture, échec compris, une fois les transferts du lot finis. |
+| `app/src/Feed/Refresh/RefreshFeedsHandler.php` | Rattraper les flux lus après la boucle des lectures, puis les enregistrer. |
+| `app/src/Subscription/Import/FirstReading.php` | Rattraper le flux d'une ligne d'import après sa lecture. |
+| `app/src/Repository/ArticleRepository.php` | `findKnown` renvoie aussi `target_url` ; `record` l'écrit et compte sa modification  ; `findLines` et `findReadable` sélectionnent la cible par le fragment commun. |
 | `app/src/Repository/ReadsArticleLines.php` | Ajouter le fragment qui renvoie `target_url` seulement pour un flux suivi que le compte range dans « aggregator », et le passer à `ArticleLine` dans `line()`. |
 | `app/src/Repository/UnreadArticleRepository.php` | Sélectionner la cible par le fragment commun dans `findLines`. |
 | `app/src/Repository/ShelvedArticleRepository.php` | Sélectionner la cible par le fragment commun dans `findLines`. |
 | `app/src/Repository/ReadArticleRepository.php` | Sélectionner la cible par le fragment commun dans `findLines`. |
 | `app/src/Repository/AccountFeedCategoryRepository.php` | Ajouter : un flux est-il rangé dans « aggregator » par au moins un compte. |
-| `app/src/Article/ArticleBodies.php` | Ajouter la lecture des contenus d'un flux par une seule connexion au fichier, en flux, pour le rattrapage. |
+| `app/src/Article/ArticleBodies.php` | Ajouter la lecture des contenus d'un flux par une seule connexion au fichier, en flux, pour le rattrapage ; `forget()` filtre les fichiers existants au lieu de boucler, pour rester sous le seuil de complexité de Mago. |
+| `app/src/Article/LinkedSite.php` | Ajouter `nameOf()`, le nom du site d'une adresse, pour « Voir sur ». |
 | `app/src/Article/ArticleLine.php` | Ajouter la cible ; l'adresse montrée est la cible, sinon l'adresse de l'entrée ; `path()`, `origin()` et `linkedSite()` lisent l'adresse montrée ; le nom du site de l'entrée sert à « Voir sur ». `url` reste l'adresse de l'entrée. |
 | `app/src/Controller/ArticleController.php` | `/original` redirige vers l'adresse montrée. |
 | `app/templates/article/_line.html.twig` | Le lien de l'adresse et le site nommé suivent l'adresse montrée. |
@@ -136,37 +141,37 @@ Les deux colonnes portent du contenu public des sites, partagé par les lecteurs
 
 ## Ordre d'exécution
 
-1. [ ] **Règle de la cible**
+1. [x] **Règle de la cible**
    - Objectif : la cible d'un article à partir de son adresse, de son contenu et du site de son flux, avec sa version.
    - Fichiers : `ArticleTarget`, `ArticleTargetTest`.
    - Vérification : tests unitaires, Mago.
    - Commitable seule : oui.
 
-2. [ ] **Cible gardée à la lecture**
+2. [x] **Cible gardée à la lecture**
    - Objectif : chaque lecture écrit la cible des articles nouveaux et modifiés, et garde celle des entrées inchangées.
    - Fichiers : migration, `Article`, `Feed` (colonne seule), `EntryRow`, `ArticleRecorder`, `ArticleRepository::findKnown` et `::record`, `ArticleTargetsTest` (partie lecture).
    - Vérification : tests d'intégration ; migration en `up`, `down` et `--dry-run` ; SQL relu, deux `ADD COLUMN` sans copie de table ; durée de la migration sur la base représentative.
    - Commitable seule : oui.
 
-3. [ ] **Rattrapage à la lecture suivante**
+3. [x] **Rattrapage à la lecture suivante**
    - Objectif : un flux en retard gagne les cibles de tous ses articles après sa première lecture, réussie ou non, et un changement de site le remet en retard.
-   - Fichiers : `ArticleTargets`, `ArticleBodies`, `ArticleRepository` (parcours et écriture par lots), `Feed` (version et remise à 0), `ReadingResult`, `ArticleTargetsTest`.
+   - Fichiers : `ArticleTargets`, `ArticleTargetRows`, `ArticleBodies`, `Feed` (version et remise à 0), `ReadingResult`, `RefreshFeedsHandler`, `FirstReading`, `ArticleTargetsTest`.
    - Vérification : tests d'intégration ; durée du rattrapage du plus gros flux de la base représentative consignée ; EXPLAIN de ses requêtes.
    - Commitable seule : oui.
 
-4. [ ] **Icônes des cibles**
+4. [x] **Icônes des cibles**
    - Objectif : la lecture d'un flux rangé dans « aggregator » par au moins un compte demande l'icône de chaque site cible inconnu.
-   - Fichiers : `AccountFeedCategoryRepository`, `ArticleRecorder`, `ArticleTargetsTest`.
+   - Fichiers : `AccountFeedCategoryRepository`, `LinkedSiteIcons`, `ArticleRecorder`, `ArticleTargetsTest`.
    - Vérification : tests d'intégration ; EXPLAIN de la question sur la base représentative.
    - Commitable seule : oui.
 
-5. [ ] **Lignes et page de l'article**
+5. [x] **Lignes et page de l'article**
    - Objectif : le lecteur qui a la catégorie voit le site de l'article relayé, « Original » l'ouvre et le marque lu, et la page garde « Voir sur … ».
    - Fichiers : `ReadsArticleLines`, `ArticleRepository`, `UnreadArticleRepository`, `ShelvedArticleRepository`, `ReadArticleRepository`, `ArticleLine`, `ArticleController`, `_line.html.twig`, `show.html.twig`, traductions, `ArticleLineTest`, `AggregatorTest`.
    - Vérification : tests unitaires et fonctionnels ; EXPLAIN des cinq requêtes avant et après sur la base représentative ; captures des deux sites, en clair et en sombre, sur écran large et à 390 points.
    - Commitable seule : oui.
 
-6. [ ] **Documentation et QA finale**
+6. [x] **Documentation et QA finale**
    - Objectif : la règle du domaine et le glossaire à jour, la QA complète verte.
    - Fichiers : `AGENTS.md`, `forge/glossaire.md` par `/forge:glossary`, `app/igor-baseline.json` si Igor relève un état gardé justifié.
    - Vérification : `nix develop -c castor qa`, puis `castor qa --coverage-since=main`.
@@ -174,27 +179,27 @@ Les deux colonnes portent du contenu public des sites, partagé par les lecteurs
 
 ## Critères de sortie
 
-- [ ] Une lecture écrit `article.target_url` pour les articles nouveaux et modifiés dont l'adresse reste sur le site du flux ou manque, et null pour les autres.
-- [ ] Après la première lecture d'un flux qui suit le déploiement, réussie, inchangée ou en échec, chacun de ses articles a sa cible et `feed.targets_version` vaut la version de la règle.
-- [ ] Les cinq requêtes des lignes et la page de l'article ne renvoient la cible qu'à un compte qui range le flux suivi dans une catégorie de forme pliée `aggregator` (tests fonctionnels).
-- [ ] `article.url` n'est réécrite par aucun chemin de la cible, et les tests existants de l'article complet, de l'analyse et des statistiques restent verts.
-- [ ] EXPLAIN avant et après des cinq requêtes des lignes, du rattrapage et de la question des icônes consignés, sur la base représentative.
-- [ ] La migration passe en `up`, `down` et `--dry-run`, avec deux `ADD COLUMN` sans copie de table.
-- [ ] `nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, Igor, suites `default` et `e2e`.
-- [ ] Captures d'une ligne et de la page d'un article d'agrégateur, sur les deux sites, en clair et en sombre, sur écran large et sur téléphone.
+- [x] Une lecture écrit `article.target_url` pour les articles nouveaux et modifiés dont l'adresse reste sur le site du flux ou manque, et null pour les autres.
+- [x] Après la première lecture d'un flux qui suit le déploiement, réussie, inchangée ou en échec, chacun de ses articles a sa cible et `feed.targets_version` vaut la version de la règle.
+- [x] Les cinq requêtes des lignes et la page de l'article ne renvoient la cible qu'à un compte qui range le flux suivi dans une catégorie de forme pliée `aggregator` (tests fonctionnels).
+- [x] `article.url` n'est réécrite par aucun chemin de la cible, et les tests existants de l'article complet, de l'analyse et des statistiques restent verts.
+- [x] EXPLAIN avant et après des cinq requêtes des lignes, du rattrapage et de la question des icônes consignés, sur la base représentative.
+- [x] La migration passe en `up`, `down` et `--dry-run`, avec deux `ADD COLUMN` sans copie de table.
+- [x] `nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, Igor, suites `default` et `e2e`.
+- [x] Captures d'une ligne et de la page d'un article d'agrégateur, sur les deux sites, dans le thème sombre, le seul du site de lecture, sur écran large et sur téléphone.
 
 ## Risques et mitigations
 
 | Risque | Probabilité | Mitigation |
 |---|---|---|
-| Le rattrapage d'un gros flux allonge une fois une lecture qu'un lecteur attend (« Actualiser », nouvel abonnement) | moyenne | Une fois par flux, et la plupart des flux sont rattrapés par les lectures horaires. Lecture des contenus en flux, par une seule connexion, et écritures par lots. Durée mesurée sur le plus gros flux de la base ; au-delà de quelques secondes, réserver le rattrapage aux lectures horaires. |
+| Le rattrapage d'un gros flux allonge une fois une lecture qu'un lecteur attend (« Actualiser », nouvel abonnement) | moyenne | Une fois par flux, et la plupart des flux sont rattrapés par les lectures horaires. Lecture des contenus en flux, par une seule connexion, et écritures par lots. Mesuré : 0,5 à 0,9 s pour un flux de 8 000 articles. Le rattrapage tourne après les transferts du lot, pour ne pas les faire expirer. |
 | Le parse de la cible alourdit chaque lecture | faible | Seules les entrées nouvelles ou modifiées parsent leur contenu ; une entrée inchangée reprend la cible gardée. |
-| Doctrine recopie la table `article` pour ajouter la colonne, et le démarrage du conteneur s'allonge | faible | SQL de la migration relu, deux `ADD COLUMN` ; durée mesurée sur la base représentative. |
-| L'`EXISTS` de chaque ligne ralentit les listes | faible | L'index `(account_id, folded, feed_id)` couvre la sous-requête ; 50 lignes par page ; EXPLAIN et durée avant et après. |
-| La question « flux en aggregator pour au moins un compte » parcourt `account_feed_category` à chaque lecture | moyenne | Aucun index ne commence par `folded` ni par `feed_id` ; EXPLAIN sur la base représentative, et un index `(folded, feed_id)` seulement si le parcours coûte. |
+| Doctrine recopie la table `article` pour ajouter la colonne, et le démarrage du conteneur s'allonge | faible | SQL de la migration relu, deux `ADD COLUMN` ; mesuré : environ 0,2 s sur 247 600 articles. |
+| L'`EXISTS` de chaque ligne ralentit les listes | faible | L'index `(account_id, folded, feed_id)` couvre la sous-requête ; l'EXPLAIN montre une recherche par ligne dans cet index, sans autre changement de plan ; écart de durée dans le bruit, de −0,2 à +0,4 ms par page, sur 247 600 articles. |
+| La question « flux en aggregator pour au moins un compte » parcourt `account_feed_category` à chaque lecture | faible | L'index existant sur `feed_id` (`IDX_B9BFB2D551A5BC03`) sert, d'après l'EXPLAIN : aucun index ajouté. |
 | Une cible mène vers un site malveillant | faible | Même confiance que l'adresse de l'entrée, que le flux choisit déjà : http et https seulement, redirection depuis la base et jamais depuis la requête, lien en `rel="noopener noreferrer"`. |
 | Les articles d'une ancienne adresse que plus personne ne lit, reçus avant le déploiement, gardent l'adresse de l'entrée | certaine | Accepté avec le rattrapage à la lecture ; ne touche qu'un agrégateur dont l'adresse a changé avant le déploiement. |
-| Le pitch n'est plus exact sur deux points | certaine | Un article sans adresse cherche aussi sa cible (règle 4), sans « Voir sur » (règle 11), et la question de l'ancienne adresse est tranchée en (a). À réaligner par `/forge:sync`. |
+| Le pitch n'est plus exact sur deux points | certaine | Réaligné : un article sans adresse cherche aussi sa cible (règle 4), sans « Voir sur » (règle 11), et la question de l'ancienne adresse est tranchée en (a). |
 
 ## Questions ouvertes
 

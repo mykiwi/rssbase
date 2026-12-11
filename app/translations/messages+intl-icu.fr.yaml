@@ -130,6 +130,7 @@ shelves.later.empty.text: L’horloge d’un article le garde ici jusqu’à ce 
 article.page_title: "{title}\u00A0: {app_name}"
 article.author: 'Par {author}'
 article.original: Lire l’original
+article.view_on: Voir sur {site}
 article.no_content: Son flux ne publie aucun contenu pour cet article. Lisez-le sur son site.
 article.neighbors.label: Autres articles
 article.neighbors.previous: Précédent

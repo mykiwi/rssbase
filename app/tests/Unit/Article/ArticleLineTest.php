@@ -54,12 +54,38 @@ final class ArticleLineTest extends TestCase
         static::assertSame($name, $site?->name);
     }
 
-    private static function lineOf(?string $url): ArticleLine
+    public function testATargetReplacesTheAddressAndTheEntryKeepsItsSite(): void
+    {
+        $line = self::lineOf('https://www.blog.test/relay', 'https://elsewhere.test/story?p=1');
+
+        static::assertSame('https://elsewhere.test/story?p=1', $line->address());
+        static::assertSame('/story?p=1', $line->path());
+        static::assertSame('https://elsewhere.test', $line->origin());
+        static::assertSame('elsewhere.test', $line->linkedSite()?->name);
+        static::assertSame('blog.test', $line->entrySite());
+    }
+
+    #[TestWith(['https://blog.test/a', null, 'https://blog.test/a'])]
+    #[TestWith([null, 'https://elsewhere.test/story', 'https://elsewhere.test/story'])]
+    #[TestWith([null, null, null])]
+    public function testWithoutTargetOrWithoutEntryAddressNoEntryIsNamed(
+        ?string $url,
+        ?string $target,
+        ?string $address,
+    ): void {
+        $line = self::lineOf($url, $target);
+
+        static::assertSame($address, $line->address());
+        static::assertNull($line->entrySite());
+    }
+
+    private static function lineOf(?string $url, ?string $target = null): ArticleLine
     {
         return new ArticleLine(
             new ListCursor(new \DateTimeImmutable('2026-12-03 07:00:00'), Uuid::v7()),
             title: 'A post',
             url: $url,
+            target: $target,
             readingMinutes: null,
             feed: new FeedOfLine(key: 'blog', title: 'The Blog', iconUrl: null, site: 'https://blog.test/'),
             state: ReadingState::Unread,

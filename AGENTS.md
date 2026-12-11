@@ -228,6 +228,17 @@ Run them from the repository root, through the dev shell:
   the account: the lists show its articles under the new feed, and the page of the feed shows those seen before the move. A memo goes a day
   after the account leaves the new feed, or at once when the account follows the old feed again. The erasure of the forgotten private feeds
   spares the feeds that a memo names, so those of an account absent for 30 days stay until its next visit.
+- A reader who puts a feed in the category "aggregator", in any case and under no other name, reads the articles that its entries relay.
+  At each reading, for every feed, the worker keeps in `article.target_url` the first link of the content of an entry to another site
+  than the one of the feed, when the address of the entry stays on that site or is missing (`App\Article\ArticleTarget`): the same for
+  every reader of the feed. The lists and the page of an article return it only to an account that puts the feed it follows in the
+  category, through an `EXISTS` on `account_feed_category`: the line names its site, "Original" and `/articles/{id}/original` open it,
+  and the page adds "View on <site>" toward the entry. `article.url` stays the address of the entry, for the full article, the analyses,
+  the sections of the statistics and the relative links of the content. `feed.targets_version` keeps the version of the rule
+  (`ArticleTarget::VERSION`) that found the targets of the feed: the next reading of a feed behind it, failed or not, computes the
+  targets of all its articles again from its file (`App\Feed\Refresh\ArticleTargets`), and a new site of the feed puts it behind. The
+  reading asks for the icons of the sites of the targets only for a feed that an account puts in the category
+  (`App\Feed\Icon\LinkedSiteIcons`).
 - An OPML import (`App\Subscription\Import`) keeps the feeds of the file in temporary tables, `opml_import` and its
   lines, from the review to their writing in the account: the user chooses public, private or ignored for each feed
   before anything is written, and a review with a private feed asks for the library first. The worker opens and reads

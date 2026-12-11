@@ -40,8 +40,13 @@
                 {% endif %}
             </p>
             <div class="mt-1 flex flex-wrap items-center gap-x-6">
-                {% if line.url %}
+                {% if line.address %}
                     <twig:ui:Button as="a" variant="link" size="sm" href="{{ path('article_original', {id: line.place.id.toRfc4122}) }}" target="_blank" rel="noopener noreferrer" class="px-0" data-test="article-original">{{ 'article.original'|trans }} <span aria-hidden="true">↗</span></twig:ui:Button>
+                {% endif %}
+                {# The page of the entry, when "Read the original" leads to the article that it relays: the thread of a
+                   discussion, the post of a channel. #}
+                {% if line.entrySite %}
+                    <twig:ui:Button as="a" variant="link" size="sm" href="{{ line.url }}" target="_blank" rel="noopener noreferrer" class="px-0 text-muted-foreground" data-test="article-entry">{{ 'article.view_on'|trans({site: line.entrySite}) }} <span aria-hidden="true">↗</span></twig:ui:Button>
                 {% endif %}
                 <twig:MarkUnread :article="line.place.id.toRfc4122" />
             </div>

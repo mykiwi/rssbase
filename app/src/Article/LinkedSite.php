@@ -57,6 +57,16 @@ final readonly class LinkedSite
         return null !== $url && \in_array($url->getScheme(), ['http', 'https'], strict: true) ? $url : null;
     }
 
+    /**
+     * The site of an http or https address, as a reader reads it: "t.me".
+     */
+    public static function nameOf(?string $address): ?string
+    {
+        $host = null === $address ? null : self::web($address)?->getUnicodeHost();
+
+        return null === $host ? null : self::siteName($host);
+    }
+
     public static function siteName(string $host): string
     {
         return str_starts_with($host, 'www.') ? substr($host, offset: 4) : $host;

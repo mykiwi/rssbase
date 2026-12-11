@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Feed\Refresh;
 
+use App\Article\ArticleTarget;
 use App\Article\ArticleText;
 use App\Feed\FeedEntry;
 use Symfony\Component\Uid\Uuid;
@@ -28,14 +29,32 @@ final readonly class EntryRow
      */
     public ?string $bodyHash;
 
+    /**
+     * The article that the entry relays (ArticleTarget).
+     */
+    public ?string $target;
+
+    /**
+     * @param string                                                          $feedSite the site of the feed, else its
+     *                                                                                  address
+     * @param ?array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string} $known    the row as it was: an entry
+     *                                                                                  whose address and content stay
+     *                                                                                  keeps its target
+     */
     public function __construct(
         public Uuid $id,
         public FeedEntry $entry,
         \DateTimeImmutable $now,
+        string $feedSite,
+        ?array $known = null,
     ) {
         $this->title = $entry->title ?? ArticleText::titleOf($entry->content) ?? $entry->url ?? '';
         $this->publishedAt = null !== $entry->publishedAt && $entry->publishedAt <= $now ? $entry->publishedAt : null;
         $this->readingMinutes = ArticleText::readingMinutes($entry->content);
         $this->bodyHash = null === $entry->content ? null : hash('xxh128', $entry->content, binary: true);
+        $this->target =
+            null !== $known && $known['url'] === $entry->url && $known['bodyHash'] === $this->bodyHash
+                ? $known['target']
+                : ArticleTarget::of($entry->url, $entry->content, $feedSite);
     }
 }

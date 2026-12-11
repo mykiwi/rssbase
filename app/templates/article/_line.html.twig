@@ -13,13 +13,14 @@
         </twig:ui:Item:Title>
         {# The icon of the site, then the rest of the address: the start of the address shows on the icon. An article
            on another site than its feed's, as the links of an aggregator, names that site before the path, with its
-           own icon. Above the title, but a screen reader starts with the title. The link holds the address of the
+           own icon, and so does the article that an entry relays, for a reader who puts the feed in the category
+           "aggregator" (App\Article\ArticleTarget). Above the title, but a screen reader starts with the title. The link holds the address of the
            original, which the browser shows on hover, and a click goes through "article_original", which marks the
            article as read. #}
         <p class="order-first flex min-w-0 text-sm text-muted-foreground" data-test="article-address">
-            {% if line.url %}
+            {% if line.address %}
                 <a
-                    href="{{ line.url }}"
+                    href="{{ line.address }}"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex max-w-full min-w-0 items-center gap-1.5 underline-offset-4 hover:text-foreground hover:underline"

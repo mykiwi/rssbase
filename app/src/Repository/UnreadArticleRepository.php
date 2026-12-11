@@ -47,6 +47,7 @@ final class UnreadArticleRepository extends ServiceEntityRepository
         ?string $category = null,
     ): array {
         $shelves = self::SHELVES;
+        $target = self::target();
         $followed = self::followedFeed('unread_article.feed_id');
         [$arrived, $arrival] = self::shownUpTo($shownUpTo);
         [$inCategory, $categoryParameter] = null === $category
@@ -64,8 +65,9 @@ final class UnreadArticleRepository extends ServiceEntityRepository
             ];
 
         return $this->pageOf('unread_article', static fn(string $place, string $order): string => <<<SQL
-            SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
-                feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
+            SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
+                article.reading_minutes, feed.record_key,
+                COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                 COALESCE(feed.site_url, feed.url) AS feed_site,
                 'unread' AS state, {$shelves}
             FROM account

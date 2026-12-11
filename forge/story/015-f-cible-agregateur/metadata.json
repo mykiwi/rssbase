@@ -18,6 +18,30 @@
       "date": "2026-12-11",
       "type": "Planification",
       "description": "Plan validé : cible calculée à la lecture dans article.target_url, rattrapée à la lecture suivante par version, montrée par un EXISTS sur la catégorie."
+    },
+    {
+      "date": "2026-12-11",
+      "type": "Implémentation",
+      "description": "Étapes 1 à 6 livrées, castor qa vert, EXPLAIN et captures faits. Écarts : rattrapage après la boucle des lectures (ReadingResult::catchUp), car pendant elle il ferait expirer les transferts en cours (relecture) ; ArticleTargetRows, LinkedSiteIcons, LinkedSite::nameOf et forget() sans boucle, pour les limites de Mago ; articles sans contenu sautés au rattrapage ; index account_feed_category(feed_id) déjà là ; glossaire laissé à /forge:glossary."
+    },
+    {
+      "date": "2026-12-11",
+      "type": "Sync",
+      "description": "7 écarts réalignés dans le plan et le pitch, 12/12 critères d'acceptation et 8/8 de sortie cochés, 2 dettes ouvertes."
+    },
+    {
+      "date": "2026-12-11",
+      "type": "Review",
+      "description": "Prêt à commiter ; 1 important corrigé avant la passe : [ROBUSTESSE] rattrapage pendant les transferts d'un lot ; 1 mineur ouvert : [TEST] attente de la fin des transferts non testée."
+    },
+    {
+      "date": "2026-12-11",
+      "type": "Livraison",
+      "description": "Les flux de la catégorie « aggregator » mènent aux articles qu'ils relaient : la ligne et « Original » ouvrent le premier lien du contenu vers un autre site."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-11",
+    "release": null
+  }
 }

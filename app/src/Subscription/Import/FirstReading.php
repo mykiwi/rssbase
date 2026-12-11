@@ -34,6 +34,7 @@ final readonly class FirstReading
         $feed = $this->feeds->findOneByKey($address->recordKey());
         if (null !== $feed && !$feed->wasReadRecently($now)) {
             $this->result->apply($feed, $reading, $now);
+            $this->result->catchUp($feed);
             $this->feeds->save($feed);
         }
     }

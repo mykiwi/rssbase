@@ -65,14 +65,15 @@ final class ArticleController extends AbstractController
     }
 
     /**
-     * The original of the article, on its site, which marks it as read. The address comes from the article, never
-     * from the request.
+     * The original of the article, on its site, which marks it as read: the article that it relays, for an account
+     * that puts its feed in the category "aggregator" (App\Article\ArticleTarget). The address comes from the article,
+     * never from the request.
      */
     #[Route('/articles/{id}/original', name: 'article_original', requirements: ['id' => self::ID], methods: ['GET'])]
     public function original(Uuid $id, ArticleRepository $articles, ReadState $readState): RedirectResponse
     {
         $did = $this->user()->did;
-        $url = $articles->findReadable($did, $id)?->line->url ?? throw $this->createNotFoundException(
+        $url = $articles->findReadable($did, $id)?->line->address() ?? throw $this->createNotFoundException(
             'No such article to read on its site.',
         );
         $readState->open($did, $id);

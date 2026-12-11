@@ -130,6 +130,7 @@ shelves.later.empty.text: The clock of an article keeps it here until you check 
 article.page_title: '{title}: {app_name}'
 article.author: 'By {author}'
 article.original: Read the original
+article.view_on: View on {site}
 article.no_content: Its feed publishes no content for this article. Read it on its site.
 article.neighbors.label: Other articles
 article.neighbors.previous: Previous

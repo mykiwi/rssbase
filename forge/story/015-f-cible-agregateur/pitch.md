@@ -50,7 +50,7 @@ La ligne montre alors l'icône du canal et le chemin du post, la même pour tous
 
 **La cible**
 
-4. Seul un article dont l'adresse reste sur le site du flux cherche sa cible. Un article dont l'adresse mène déjà ailleurs garde son adresse, comme aujourd'hui.
+4. Seul un article dont l'adresse reste sur le site du flux, ou qui n'a pas d'adresse, cherche sa cible. Un article dont l'adresse mène déjà ailleurs garde son adresse, comme aujourd'hui.
 5. La cible est le premier lien du contenu de l'article, dans l'ordre du texte, qui mène vers un autre site que celui du flux par une adresse web (http ou https). Comme pour la ligne aujourd'hui, un « www. » devant le nom ne fait pas un autre site.
 6. Un lien vers le site du flux est sauté, y compris un lien relatif, qui mène au site du flux : le lien « 1.1.1.1 » que Telegram tire du texte « Cloudflare's forced withdrawal of 1.1.1.1 » ne compte pas. Un lien qui n'est pas une adresse web est sauté aussi.
 7. Sans lien vers un autre site, l'article garde son adresse.
@@ -60,7 +60,7 @@ La ligne montre alors l'icône du canal et le chemin du post, la même pour tous
 
 9. La ligne de l'article nomme le site de la cible, avec son icône, puis le chemin de la cible, comme la ligne d'un article dont l'adresse mène déjà ailleurs. Partout où la ligne s'affiche : « Articles », la liste d'une catégorie, la page du flux, « Historique », « Favoris », « À lire plus tard ».
 10. « Original » sur la ligne et « Lire l'original » sur la page de l'article ouvrent la cible dans un nouvel onglet et marquent l'article lu.
-11. La page de l'article garde un lien discret vers la page de l'entrée, qui nomme son site : « Voir sur t.me » (View on t.me). Chez Reddit, c'est le fil de discussion.
+11. La page de l'article garde un lien discret vers la page de l'entrée, qui nomme son site : « Voir sur t.me » (View on t.me). Chez Reddit, c'est le fil de discussion. Une entrée sans adresse n'a pas ce lien.
 12. Le contenu de l'article ne change pas.
 13. « Récupérer l'article complet » et les rubriques des statistiques du flux restent sur l'adresse que le flux donne, pour tous ses lecteurs.
 
@@ -71,18 +71,18 @@ La ligne montre alors l'icône du canal et le chemin du post, la même pour tous
 
 ## Critères d'acceptation
 
-- [ ] Un flux construit comme celui de l'exemple, rangé dans « aggregator », montre sur ses lignes le site de l'article relayé et son icône (`blog.cloudflare.com`, `hyperknot.com`…) au lieu de `t.me`.
-- [ ] Sur ces articles, « Original » sur la ligne et « Lire l'original » sur la page ouvrent l'article relayé et marquent l'article lu.
-- [ ] La page d'un de ces articles montre « Voir sur t.me », qui ouvre le post de l'entrée.
-- [ ] Dans la première entrée de l'exemple, le lien relatif « 1.1.1.1 » est sauté : la cible est `blog.cloudflare.com`.
-- [ ] Un article dont le contenu ne mène vers aucun autre site garde son adresse et sa ligne d'aujourd'hui.
-- [ ] Un article dont l'adresse mène déjà hors du site du flux garde son adresse, même quand son contenu cite un autre site.
-- [ ] Un autre compte qui suit le même flux sans la catégorie voit ses lignes inchangées.
-- [ ] Une catégorie « Aggregator » donne le même résultat ; « Agrégateurs » et « aggregators » ne changent rien.
-- [ ] Les articles reçus avant que le flux entre dans la catégorie changent aussi, et le retirer de la catégorie les remet comme avant.
-- [ ] Un abonnement privé rangé dans « aggregator » donne le même résultat qu'un abonnement public.
-- [ ] « Récupérer l'article complet » et les rubriques des statistiques restent sur l'adresse que le flux donne.
-- [ ] « Voir sur … » existe en français et en anglais, et le glossaire décrit la catégorie « aggregator ».
+- [x] Un flux construit comme celui de l'exemple, rangé dans « aggregator », montre sur ses lignes le site de l'article relayé et son icône (`blog.cloudflare.com`, `hyperknot.com`…) au lieu de `t.me`.
+- [x] Sur ces articles, « Original » sur la ligne et « Lire l'original » sur la page ouvrent l'article relayé et marquent l'article lu.
+- [x] La page d'un de ces articles montre « Voir sur t.me », qui ouvre le post de l'entrée.
+- [x] Dans la première entrée de l'exemple, le lien relatif « 1.1.1.1 » est sauté : la cible est `blog.cloudflare.com`.
+- [x] Un article dont le contenu ne mène vers aucun autre site garde son adresse et sa ligne d'aujourd'hui.
+- [x] Un article dont l'adresse mène déjà hors du site du flux garde son adresse, même quand son contenu cite un autre site.
+- [x] Un autre compte qui suit le même flux sans la catégorie voit ses lignes inchangées.
+- [x] Une catégorie « Aggregator » donne le même résultat ; « Agrégateurs » et « aggregators » ne changent rien.
+- [x] Les articles reçus avant que le flux entre dans la catégorie changent aussi, et le retirer de la catégorie les remet comme avant.
+- [x] Un abonnement privé rangé dans « aggregator » donne le même résultat qu'un abonnement public.
+- [x] « Récupérer l'article complet » et les rubriques des statistiques restent sur l'adresse que le flux donne.
+- [x] « Voir sur … » existe en français et en anglais, et le glossaire décrit la catégorie « aggregator ».
 
 ## Hors scope
 
@@ -108,7 +108,7 @@ La ligne montre alors l'icône du canal et le chemin du post, la même pour tous
 
 ## Questions ouvertes
 
-- **Articles d'une ancienne adresse** : après un changement d'adresse, les articles de l'ancien flux s'affichent sous le nouveau. Le site du flux de la règle 4 est-il celui de l'ancien flux ou celui du nouveau ? Options : (a) celui de l'ancien flux, (b) celui du nouveau. Recommandé : (a), l'adresse de ces articles vient de l'ancien flux. Délégué au plan.
+- **Articles d'une ancienne adresse** : après un changement d'adresse, les articles de l'ancien flux s'affichent sous le nouveau. Le site du flux de la règle 4 est-il celui de l'ancien flux ou celui du nouveau ? Options : (a) celui de l'ancien flux, (b) celui du nouveau. Recommandé : (a), l'adresse de ces articles vient de l'ancien flux. Délégué au plan. → tranché : (a), la cible se calcule à la lecture de l'ancien flux, contre son site.
 
 ---
 

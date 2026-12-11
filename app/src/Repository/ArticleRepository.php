@@ -37,12 +37,12 @@ final class ArticleRepository extends ServiceEntityRepository
     }
 
     /**
-     * The articles of a feed that a reading finds again, with their address and the digest of the content written for
-     * each.
+     * The articles of a feed that a reading finds again, with their address, the digest of the content written for
+     * each, and their target (App\Article\ArticleTarget).
      *
      * @param list<string> $identities
      *
-     * @return array<string, array{id: Uuid, url: ?string, bodyHash: ?string}> by identity
+     * @return array<string, array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string}> by identity
      */
     public function findKnown(int $feedId, array $identities): array
     {
@@ -53,19 +53,19 @@ final class ArticleRepository extends ServiceEntityRepository
         $rows = $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAllAssociative(
-                'SELECT identity, article_id, url, body_hash FROM article WHERE feed_id = :feed AND identity IN (:identities)',
-                ['feed' => $feedId, 'identities' => $identities],
-                ['identities' => ArrayParameterType::BINARY],
-            );
+            ->fetchAllAssociative(<<<'SQL'
+                SELECT identity, article_id, url, body_hash, target_url FROM article
+                WHERE feed_id = :feed AND identity IN (:identities)
+                SQL, ['feed' => $feedId, 'identities' => $identities], ['identities' => ArrayParameterType::BINARY]);
 
         $known = [];
         foreach ($rows as $row) {
-            /** @var array{identity: string, article_id: string, url: ?string, body_hash: ?string} $row */
+            /** @var array{identity: string, article_id: string, url: ?string, body_hash: ?string, target_url: ?string} $row */
             $known[$row['identity']] = [
                 'id' => Uuid::fromBinary($row['article_id']),
                 'url' => $row['url'],
                 'bodyHash' => $row['body_hash'],
+                'target' => $row['target_url'],
             ];
         }
 
@@ -81,7 +81,7 @@ final class ArticleRepository extends ServiceEntityRepository
      * @param list<EntryRow>                                                $rows
      * @param list<Uuid>                                                    $arrivals the ids of the rows that are new
      *                                                                                articles
-     * @param array<string, array{id: Uuid, url: ?string, bodyHash: ?string}> $known    the other rows as they were, by
+     * @param array<string, array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string}> $known    the other rows as they were, by
      *                                                                                identity (findKnown)
      */
     public function record(int $feedId, array $rows, array $arrivals, array $known = []): void
@@ -91,15 +91,16 @@ final class ArticleRepository extends ServiceEntityRepository
             foreach ($rows as $row) {
                 $connection->executeStatement(<<<'SQL'
                     INSERT INTO article (
-                        article_id, feed_id, identity, url, title, author, published_at, first_seen_at,
+                        article_id, feed_id, identity, url, target_url, title, author, published_at, first_seen_at,
                         reading_minutes, body_hash
                     )
                     VALUES (
-                        :id, :feed, :identity, :url, :title, :author, COALESCE(:published, CURRENT_TIMESTAMP),
+                        :id, :feed, :identity, :url, :target, :title, :author, COALESCE(:published, CURRENT_TIMESTAMP),
                         CURRENT_TIMESTAMP, :minutes, :hash
                     )
                     ON CONFLICT (feed_id, identity) DO UPDATE SET
                         url = excluded.url,
+                        target_url = excluded.target_url,
                         title = excluded.title,
                         author = excluded.author,
                         reading_minutes = CASE
@@ -108,6 +109,7 @@ final class ArticleRepository extends ServiceEntityRepository
                         END,
                         body_hash = excluded.body_hash
                     WHERE article.url IS NOT excluded.url
+                        OR article.target_url IS NOT excluded.target_url
                         OR article.title IS NOT excluded.title
                         OR article.author IS NOT excluded.author
                         OR article.body_hash IS NOT excluded.body_hash
@@ -116,6 +118,7 @@ final class ArticleRepository extends ServiceEntityRepository
                     'feed' => $feedId,
                     'identity' => $row->entry->identity,
                     'url' => $row->entry->url,
+                    'target' => $row->target,
                     'title' => $row->title,
                     'author' => $row->entry->author,
                     'published' => $row->publishedAt,
@@ -163,12 +166,14 @@ final class ArticleRepository extends ServiceEntityRepository
     ): array {
         $state = self::STATE;
         $shelves = self::SHELVES;
+        $target = self::target();
         [$feeds, $moves] = $this->moves->articlesOfFeedPage($did, $feedKey);
         [$arrived, $arrival] = self::shownUpTo($shownUpTo);
 
         return $this->pageOf('article', static fn(string $place, string $order): string => <<<SQL
-            SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
-                feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
+            SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
+                article.reading_minutes, feed.record_key,
+                COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                 COALESCE(feed.site_url, feed.url) AS feed_site,
                 {$state}, {$shelves}
             FROM account
@@ -214,13 +219,14 @@ final class ArticleRepository extends ServiceEntityRepository
     {
         $state = self::STATE;
         $shelves = self::SHELVES;
+        $target = self::target();
         $followed = self::followedFeed('article.feed_id');
         $row = $this
             ->getEntityManager()
             ->getConnection()
             ->fetchAssociative(<<<SQL
-                SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
-                    article.author, article.full_state, article.full_requested_at, feed.record_key,
+                SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
+                    article.reading_minutes, article.author, article.full_state, article.full_requested_at, feed.record_key,
                     COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                     COALESCE(feed.site_url, feed.url) AS feed_site, origin.record_key AS content_key,
                     origin.site_url, {$state}, {$shelves}

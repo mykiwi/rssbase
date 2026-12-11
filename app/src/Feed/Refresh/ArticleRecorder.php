@@ -6,13 +6,11 @@ namespace App\Feed\Refresh;
 
 use App\Article\Analysis\ArticleAnalyses;
 use App\Article\ArticleBodies;
-use App\Article\LinkedSite;
 use App\Entity\Feed;
 use App\Feed\Feed as ReadFeed;
 use App\Feed\FeedEntry;
 use App\Feed\Icon\FindFeedIcon;
-use App\Feed\Icon\FindSiteIcon;
-use App\Feed\Icon\SiteIcons;
+use App\Feed\Icon\LinkedSiteIcons;
 use App\Repository\ArticleRepository;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Uid\Uuid;
@@ -21,8 +19,8 @@ use Zenstruck\Messenger\Monitor\Stamp\DisableMonitoringStamp;
 /**
  * Keeps the articles that a reading finds: their contents first, in the file of the feed, then their rows. A worker
  * stopped in between leaves at worst a content without a row, which the next reading writes again. A content is
- * written again only when it changed. Once a week, the reading asks for the icon of the site, and for the icon of each
- * other site that its entries link to and that SiteIcons does not know. The new articles count in the metric
+ * written again only when it changed. Once a week, the reading asks for the icon of the site, and each time for the
+ * icons of the other sites that its entries link to (LinkedSiteIcons). The new articles count in the metric
  * "article.arrival" of Sentry, and go to a language model when the analysis of their feed is on.
  */
 final readonly class ArticleRecorder
@@ -31,8 +29,8 @@ final readonly class ArticleRecorder
         private ArticleRepository $articles,
         private ArticleBodies $bodies,
         private MessageBusInterface $bus,
-        private SiteIcons $siteIcons,
         private ArticleAnalyses $analyses,
+        private LinkedSiteIcons $linkedSiteIcons,
     ) {}
 
     /**
@@ -48,12 +46,13 @@ final readonly class ArticleRecorder
             $entries,
         ));
 
+        $site = $feed->getSiteUrl() ?? $feed->getUrl();
         $rows = [];
         $arrivals = [];
         $contents = [];
         foreach ($entries as $entry) {
             $found = $known[$entry->identity] ?? null;
-            $row = new EntryRow($found['id'] ?? Uuid::v7(), $entry, $now);
+            $row = new EntryRow($found['id'] ?? Uuid::v7(), $entry, $now, $site, $found);
             if (null === $found) {
                 $arrivals[] = $row->id;
             }
@@ -77,23 +76,6 @@ final readonly class ArticleRecorder
             $this->bus->dispatch(new FindFeedIcon($feed->getRecordKey()), [new DisableMonitoringStamp()]);
         }
 
-        $this->findLinkedSiteIcons($feed->getSiteUrl() ?? $feed->getUrl(), $entries);
-    }
-
-    /**
-     * @param list<FeedEntry> $entries
-     */
-    private function findLinkedSiteIcons(string $feedSite, array $entries): void
-    {
-        $asked = [];
-        foreach ($entries as $entry) {
-            $origin = LinkedSite::of($entry->url, $feedSite)?->origin;
-            if (null === $origin || ($asked[$origin] ?? false) || $this->siteIcons->knows($origin)) {
-                continue;
-            }
-
-            $asked[$origin] = true;
-            $this->bus->dispatch(new FindSiteIcon($origin), [new DisableMonitoringStamp()]);
-        }
+        $this->linkedSiteIcons->find($feedId, $site, $rows);
     }
 }

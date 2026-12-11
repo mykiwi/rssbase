@@ -41,6 +41,15 @@ class Article
     #[ORM\Column(length: 2048, nullable: true)]
     private ?string $url = null;
 
+    /**
+     * The article that the entry relays (App\Article\ArticleTarget), the same for every reader. A list shows it instead
+     * of the address of the entry only to a reader who puts the feed in the category "aggregator". Null when the
+     * address already leads elsewhere, when the content cites no other site, and for the articles of a feed that no
+     * reading has caught up yet.
+     */
+    #[ORM\Column(length: 2048, nullable: true)]
+    private ?string $targetUrl = null;
+
     #[ORM\Column(length: 512)]
     private string $title;
 
@@ -106,6 +115,11 @@ class Article
     public function getUrl(): ?string
     {
         return $this->url;
+    }
+
+    public function getTargetUrl(): ?string
+    {
+        return $this->targetUrl;
     }
 
     public function getTitle(): string

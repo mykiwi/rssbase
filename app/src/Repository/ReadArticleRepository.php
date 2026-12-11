@@ -52,14 +52,16 @@ final class ReadArticleRepository extends ServiceEntityRepository
             );
 
         $shelves = self::SHELVES;
+        $target = self::target();
         $followed = self::followedFeed('read_article.feed_id');
         $rows = $this
             ->getEntityManager()
             ->getConnection()
             ->fetchAllAssociative(
                 <<<SQL
-                    SELECT article.article_id, article.title, article.url, article.published_at, article.reading_minutes,
-                        feed.record_key, COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
+                    SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
+                        article.reading_minutes, feed.record_key,
+                        COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                         COALESCE(feed.site_url, feed.url) AS feed_site,
                         'read' AS state, {$shelves}, read_article.read_at
                     FROM account

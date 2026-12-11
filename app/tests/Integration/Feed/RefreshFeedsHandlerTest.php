@@ -82,6 +82,7 @@ final class RefreshFeedsHandlerTest extends KernelTestCase
                 Uuid::v7(),
                 new FeedEntry(hash('sha256', $guid, binary: true), null, $guid, null, null, null),
                 $now,
+                'https://blog.fake.test/',
             ),
             ['a', 'b', 'c'],
         );

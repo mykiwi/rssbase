@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Article\ArticleLine;
+use App\Article\ArticleTarget;
 use App\Article\FeedOfLine;
 use App\Article\ListCursor;
 use App\Article\ReadingState;
@@ -55,6 +56,24 @@ trait ReadsArticleLines
                 AND shelved_article.article_id = article.article_id
         ) AS later
         SQL;
+
+    /**
+     * The column of the target of an article (App\Article\ArticleTarget), null unless the account puts the feed that
+     * it follows in the category "aggregator", in a statement that joins the account and its row of account_feed.
+     */
+    private static function target(): string
+    {
+        $category = ArticleTarget::CATEGORY;
+
+        return <<<SQL
+            CASE WHEN EXISTS (
+                SELECT 1 FROM account_feed_category
+                WHERE account_feed_category.account_id = account.account_id
+                    AND account_feed_category.folded = '{$category}'
+                    AND account_feed_category.feed_id = account_feed.feed_id
+            ) THEN article.target_url END AS target_url
+            SQL;
+    }
 
     /**
      * The feed of the index of the account under which an article of a feed shows, in a statement that joins the
@@ -130,7 +149,7 @@ trait ReadsArticleLines
      */
     private static function line(array $row): ArticleLine
     {
-        /** @var array{article_id: string, title: string, url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, feed_site: string, state: string, favorite: int, later: int} $row */
+        /** @var array{article_id: string, title: string, url: ?string, target_url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, feed_site: string, state: string, favorite: int, later: int} $row */
         return new ArticleLine(
             new ListCursor(
                 new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
@@ -138,6 +157,7 @@ trait ReadsArticleLines
             ),
             $row['title'],
             $row['url'],
+            $row['target_url'],
             $row['reading_minutes'],
             new FeedOfLine($row['record_key'], $row['feed_title'], $row['icon_url'], $row['feed_site']),
             ReadingState::from($row['state']),

@@ -149,6 +149,14 @@ class Feed
     #[ORM\Column(options: ['default' => false])]
     private bool $analysisEnabled = false;
 
+    /**
+     * The version of App\Article\ArticleTarget that computed the targets of the articles of the feed: behind it, the
+     * next reading computes them all again (App\Feed\Refresh\ArticleTargets). Back to 0 when the site of the feed
+     * changes, as a target is a link to another site than that one.
+     */
+    #[ORM\Column(type: Types::SMALLINT, options: ['default' => 0])]
+    private int $targetsVersion = 0;
+
     public function __construct(string $recordKey, string $url, \DateTimeImmutable $nextFetchAt)
     {
         $this->recordKey = $recordKey;
@@ -181,6 +189,16 @@ class Feed
         return $this->analysisEnabled;
     }
 
+    public function hasTargetsOf(int $version): bool
+    {
+        return $this->targetsVersion === $version;
+    }
+
+    public function foundTargets(int $version): void
+    {
+        $this->targetsVersion = $version;
+    }
+
     public function wasReadRecently(\DateTimeImmutable $now): bool
     {
         return (
@@ -195,9 +213,14 @@ class Feed
      */
     public function succeeded(FeedAddress $kept, ?ReadFeed $read, Validators $validators, \DateTimeImmutable $now): void
     {
+        $site = $this->siteUrl ?? $this->url;
         $this->url = $kept->value;
         $this->title = $read->title ?? $this->title;
         $this->siteUrl = $read->siteUrl ?? $this->siteUrl;
+        if (($this->siteUrl ?? $this->url) !== $site) {
+            $this->targetsVersion = 0;
+        }
+
         $this->etag = $validators->etag;
         $this->lastModified = $validators->lastModified;
         $this->lastFetchedAt = $now;
