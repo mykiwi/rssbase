@@ -59,7 +59,7 @@ let
       "/composer.json"
       "/composer.lock"
     ];
-    vendorHash = "sha256-NyNZNmkAGymr4pYph9cprHzfVQwmlKcDTDyGDDDIVwk=";
+    vendorHash = "sha256-E+a13aUPqLrK91S3ANaz/g/SqnxSEStJVjMXJfNnFss=";
   };
 
   # With the plugins of Composer: the one of symfony/runtime writes vendor/autoload_runtime.php,
@@ -94,7 +94,7 @@ let
     dontFixup = true;
 
     outputHashMode = "recursive";
-    outputHash = "sha256-xdTarLs0IX+lvh8eMo4JPNZhBsEGHSTxyb5U6TGBmvY=";
+    outputHash = "sha256-EDmQTg2hGQjwdYTlPr8i3EYEKh46nEjqqGUZkrKPEg8=";
   };
 in
 stdenvNoCC.mkDerivation {
