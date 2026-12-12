@@ -2,7 +2,7 @@
   "version": 3,
   "title": "Un article qui arrive par plusieurs flux ne s'affiche qu'une fois",
   "created": "2026-12-11",
-  "updated": "2026-12-11",
+  "updated": "2026-12-12",
   "tags": [
     "lecture",
     "agregateur"
@@ -17,6 +17,11 @@
       "date": "2026-12-11",
       "type": "Planification",
       "description": "Plan validé : clés d'adresse sur l'article, état par adresse dans account_article à la place des trois tables, copie montrée tenue à jour ; pitch amendé (règles 10, 17, 18, 24)."
+    },
+    {
+      "date": "2026-12-12",
+      "type": "Implémentation",
+      "description": "5 étapes livrées, QA verte (992 tests, 26 e2e). Écarts : colonne copy_feeds (choix utilisateur, comptes de 229 à 20 ms) ; ArticleCopies dès l'étape 2 (conversion) et fragment SQL dans ArticleCopy ; clés et conversion dans up() sans postUp (19 → 10 s, 11,5 → 5,4 s) ; index partiels sans WHERE au mapping (DBAL) ; ordres de jointure des comptes corrigés (8,3 s → 12 ms, lenteur antérieure) ; lecteurs de listes en classes readonly ; MarkedPage garde les ids ; ArticleSources à part (limite de méthodes) ; « Voir sur » entre parenthèses ; adresses de test …/{id} ; glossaire et stack.md laissés à /forge:sync."
     }
   ]
 }
