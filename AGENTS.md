@@ -263,15 +263,34 @@ Run them from the repository root, through the dev shell:
   the migration that created the table, are before the history. A failure keeps its cause on the feed
   (`feed.failure_cause`): the status of the answer, or a word of the closed list `App\Feed\FailureCause`, never the
   message of the error, which holds the address of the site.
-- Read state is a mark per article, private to the account, kept in RssBase and never written to the PDS. An article of a followed feed is unread
-  (a row of `unread_article`), read (a row of `read_article`, with the date of reading that orders the history), or older than the subscription
-  (neither). A new article becomes unread for the accounts of the index of its feed, a feed that enters the index brings unread its
-  `feed.entry_count` most recent articles, and the rows stay when the account leaves the feed: the lists and the counters join `account_feed`.
-  `App\Article\ReadState` moves the rows; opening an article, or its original through `/articles/{id}/original`, marks it read.
-- "Favorites" and "Read later" (`App\Article\Shelf`) are a prototype of the interface: their rows live in the `shelved_article`
-  table of RssBase, without export, until the lexicon of the library holds them (the line `favoris` of the backlog). The star
-  and the clock of a line put an article on a shelf or take it out. "Read later" keeps an article until the reader checks it
-  as read (`ReadState::check`): opening it, or "Mark this page as read", leaves it there.
+- The copies of an article make one line. At each reading, the worker keeps on each article the key of the address of its entry
+  (`article.address_key`, `App\Article\ArticleAddress`: the address normalized as the address of a feed, without the parameters
+  `utm_*`, else the id of the article), the key of its target (`article.target_key`), and whether its address leaves the site of its
+  feed (`article.leaves_site`). For an account, the key of an article is the key of its target when the account puts the feed in the
+  category "aggregator" and the entry has a target, else the key of its address; the articles of the feeds that the account follows,
+  old addresses included, with the same key are the copies of one article (`App\Repository\ArticleCopy`, the one place of this rule
+  in SQL). A copy is an original when it does not take its target and its address stays on the site of its feed, a relay otherwise.
+  The line shows the original that came first, else the most recent relay by the date of its entry, and says "+N sources" for the
+  other copies, except on the page of a feed, which keeps all its entries. The page of an article names the feed of each other copy
+  (`App\Repository\ArticleSources`), with "View on <site>" toward an entry that leads elsewhere than the article.
+- Read state is a mark per article and per account, the same for all its copies, kept in RssBase and never written to the PDS: one
+  row of `account_article` for each key of the account. An article of a followed feed is unread (`unread = 1`), read (`read_at`, the
+  date of reading that orders the history), or older than the subscription (no row, or a row of a shelf alone). The row keeps the
+  copy shown, its feed and its date, which order the lists, the number of the other copies, and `copy_feeds`, the JSON list of the
+  feeds of the index that have a copy, which the counts by feed and by category and the list of a category read. Partial indexes, one
+  for each list, which DBAL cannot write for SQLite: the migration writes them (`App\Entity\AccountArticle`). A new copy makes the
+  article unread unless it is read, a feed that enters the index brings unread its `feed.entry_count` most recent articles, and the
+  rows stay when the account leaves the feed: the lists and the counters join `account_feed`. `App\Repository\ArticleCopies` keeps
+  the rows on the copies at each event: a reading, a feed that enters or leaves the index or moves, a feed put in or taken out of
+  "aggregator", an entry whose key or site changes, a forgotten feed erased. A copy whose key changes takes the state of its row to its
+  new key, read winning over unread and each date keeping the oldest one: a feed taken out of "aggregator" gives its entries the state
+  of their article. `App\Article\ReadState` and `App\Repository\AccountArticleRepository` act on all the copies at once; opening an
+  article, or its original through `/articles/{id}/original`, marks it read.
+- "Favorites" and "Read later" (`App\Article\Shelf`) are a prototype of the interface: their dates live in the row of
+  `account_article` of the article, without export, until the lexicon of the library holds them (the line `favoris` of the
+  backlog, which must keep them for all the copies). The star and the clock of a line put an article on a shelf or take it out.
+  "Read later" keeps an article until the reader checks it as read (`ReadState::check`): opening it, or "Mark this page as read",
+  leaves it there.
 - Feeds display chronologically. No ranking algorithm.
 - A language model may analyze the new articles of a feed (`App\Article\Analysis\`): its kind (`editorial`, `promotion`, `affiliate`,
   `sponsored`), whether its title is clickbait, with a factual title, and whether its title asks a question, with the short answer of the
