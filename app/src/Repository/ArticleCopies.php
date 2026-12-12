@@ -35,7 +35,9 @@ final readonly class ArticleCopies
         }
 
         $key = ArticleCopy::key('article', 'account_feed.account_id', 'account_feed.feed_id');
-        $this->show($this->connection->fetchFirstColumn(<<<SQL
+        $parameters = ['ids' => array_map(static fn(Uuid $id): string => $id->toBinary(), $ids)];
+        $types = ['ids' => ArrayParameterType::BINARY];
+        $added = $this->connection->fetchFirstColumn(<<<SQL
             INSERT INTO account_article (account_id, address_key, article_id, feed_id, published_at, arrival, unread)
             SELECT account_feed.account_id, {$key}, article.article_id, article.feed_id, article.published_at,
                 article.rowid, 1
@@ -43,10 +45,26 @@ final readonly class ArticleCopies
             WHERE article.article_id IN (:ids) AND account_feed.skips_backlog = 0
             ON CONFLICT (account_id, address_key) DO UPDATE SET unread = account_article.read_at IS NULL
             RETURNING account_article_id
-            SQL, ['ids' => array_map(
-            static fn(Uuid $id): string => $id->toBinary(),
-            $ids,
-        )], ['ids' => ArrayParameterType::BINARY]));
+            SQL, $parameters, $types);
+        // The accounts that skip the backlog of the feed, and those that follow it as an old address, get no new row:
+        // their rows of the same keys show the new copy all the same.
+        $joined = $this->connection->fetchFirstColumn(<<<SQL
+            WITH viewer AS (
+                SELECT account_feed.account_id, account_feed.feed_id, article.article_id FROM article
+                JOIN account_feed ON account_feed.feed_id = article.feed_id
+                WHERE article.article_id IN (:ids) AND account_feed.skips_backlog = 1
+                UNION ALL
+                SELECT moved_feed.account_id, moved_feed.to_feed_id, article.article_id FROM article
+                JOIN moved_feed ON moved_feed.from_feed_id = article.feed_id
+                WHERE article.article_id IN (:ids)
+            )
+            SELECT account_article.account_article_id FROM viewer
+            JOIN article ON article.article_id = viewer.article_id
+            JOIN account_feed ON account_feed.account_id = viewer.account_id AND account_feed.feed_id = viewer.feed_id
+            JOIN account_article ON account_article.account_id = account_feed.account_id
+                AND account_article.address_key = {$key}
+            SQL, $parameters, $types);
+        $this->show([...$added, ...$joined]);
     }
 
     /**
@@ -106,7 +124,7 @@ final readonly class ArticleCopies
     /**
      * The feeds entered or left the index of the account, or one of them moved: the rows of the keys of their articles,
      * and of the articles of their old addresses, show again their copies. A row whose copies all left keeps its state,
-     * out of the lists.
+     * out of the lists, and takes the key of its copy when the copy comes back under another key.
      *
      * @param list<string> $feedKeys
      */
@@ -116,15 +134,39 @@ final readonly class ArticleCopies
             return;
         }
 
-        $this->show($this->connection->fetchFirstColumn(<<<'SQL'
-            WITH changed AS (
+        $changed = <<<'SQL'
+            changed AS (
                 SELECT feed.feed_id FROM feed WHERE feed.record_key IN (:keys)
                 UNION
                 SELECT moved_feed.from_feed_id FROM account
                 JOIN moved_feed ON moved_feed.account_id = account.account_id
                 JOIN feed ON feed.feed_id = moved_feed.to_feed_id
                 WHERE account.did = :did AND feed.record_key IN (:keys)
-            ),
+            )
+            SQL;
+        $parameters = ['did' => $did->value, 'keys' => $feedKeys];
+        $types = ['keys' => ArrayParameterType::STRING];
+
+        // A row whose copy shown is followed again under another key, as a feed of "aggregator" that comes back out
+        // of the category, takes that key (rekey()): its line would come back with a key that no action reaches. The
+        // unary plus keeps SQLite on the index of the articles: 20 ms for a feed of 8,000 articles, where the rows of
+        // the account read one by one took 600 ms.
+        $key = ArticleCopy::key('article', 'account.account_id', 'account_feed.feed_id');
+        $followed = ArticleCopy::followedFeed('account.account_id', 'article.feed_id');
+        $this->rekey(<<<SQL
+            WITH {$changed}
+            SELECT account_article.account_id, account_article.article_id, account_article.address_key, {$key}
+            FROM account
+            JOIN changed
+            JOIN article ON article.feed_id = changed.feed_id
+            JOIN account_article ON account_article.article_id = article.article_id
+                AND +account_article.account_id = account.account_id
+            JOIN account_feed ON account_feed.account_id = account.account_id AND account_feed.feed_id = {$followed}
+            WHERE account.did = :did AND {$key} IS NOT account_article.address_key
+            SQL, $parameters, $types);
+
+        $this->show($this->connection->fetchFirstColumn(<<<SQL
+            WITH {$changed},
             article_keys AS (
                 SELECT article.address_key AS address_key FROM changed JOIN article ON article.feed_id = changed.feed_id
                 UNION
@@ -134,7 +176,7 @@ final readonly class ArticleCopies
             SELECT account_article.account_article_id FROM account
             JOIN account_article ON account_article.account_id = account.account_id
             WHERE account.did = :did AND account_article.address_key IN (SELECT address_key FROM article_keys)
-            SQL, ['did' => $did->value, 'keys' => $feedKeys], ['keys' => ArrayParameterType::STRING]));
+            SQL, $parameters, $types));
     }
 
     /**

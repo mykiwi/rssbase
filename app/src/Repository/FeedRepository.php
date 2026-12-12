@@ -241,7 +241,6 @@ final class FeedRepository extends ServiceEntityRepository
             );
         }
 
-        // The rows of the read state that show an article of the feeds show another copy, or go.
         $this->copies->forget($forgotten, ['limit' => $limit], ['limit' => Types::INTEGER]);
 
         $connection->executeStatement(

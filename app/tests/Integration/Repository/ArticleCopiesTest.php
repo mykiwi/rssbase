@@ -8,6 +8,10 @@ use App\Article\ReadState;
 use App\Article\Shelf;
 use App\AtProto\Identity\Did;
 use App\Repository\AccountArticleRepository;
+use App\Repository\AccountFeedRows;
+use App\Subscription\Copies;
+use App\Subscription\Place;
+use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -92,6 +96,33 @@ final class ArticleCopiesTest extends KernelTestCase
 
         static::assertSame(['Post in the rubric' => ['unread', 1]], self::lines(FakeAtProtoNetwork::ALICE_DID));
         static::assertSame(['Message' => ['unread', 2]], self::lines(FakeAtProtoNetwork::BOB_DID));
+        self::assertCopiesHold();
+    }
+
+    /**
+     * An imported feed skips the articles of its first reading, which still join the lines of their article.
+     */
+    public function testTheOriginalOfAFeedImportedBeforeItsFirstReadingTakesTheLineOfItsRelay(): void
+    {
+        $this->follow(FakeAtProtoNetwork::ALICE_DID, [self::NEWS => []]);
+        $this->publish(self::NEWS, [self::relay('hn', 'http://blog.fake.test/post', 'Tue, 24 Nov 2026 09:00:00 GMT')]);
+        $blog = self::address(self::BLOG);
+        self::service(AccountFeedRows::class)
+            ->addImported(
+                Did::fromString(FakeAtProtoNetwork::ALICE_DID),
+                [new Subscription(
+                    $blog,
+                    null,
+                    null,
+                    $this->clock->now(),
+                    Copies::one(Place::Repository, $blog->recordKey()),
+                )],
+                $this->clock->now(),
+            );
+
+        $this->publish(self::BLOG, [self::POST]);
+
+        static::assertSame(['Post' => ['unread', 1]], self::lines(FakeAtProtoNetwork::ALICE_DID));
         self::assertCopiesHold();
     }
 

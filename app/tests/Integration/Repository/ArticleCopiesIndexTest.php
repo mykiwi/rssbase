@@ -77,25 +77,39 @@ final class ArticleCopiesIndexTest extends KernelTestCase
     public function testTheArticlesOfAnOldAddressStayCopiesUnderTheNewFeed(): void
     {
         $this->follow(FakeAtProtoNetwork::ALICE_DID, [self::NEWS => [], self::BLOG => []]);
-        $old = new Subscription(
-            self::address(self::BLOG),
-            null,
-            null,
-            $this->clock->now(),
-            Copies::one(Place::Repository, self::address(self::BLOG)->recordKey()),
-        );
-        $moved = new Subscription(
-            self::address(self::ATOM),
-            null,
-            null,
-            $this->clock->now(),
-            Copies::one(Place::Repository, self::address(self::ATOM)->recordKey()),
-        );
-
-        self::service(AccountFeedRows::class)
-            ->moved(Did::fromString(FakeAtProtoNetwork::ALICE_DID), $old, $moved, $this->clock->now());
+        $this->moveTheBlog();
 
         static::assertSame(['Post' => ['unread', 1]], self::lines(FakeAtProtoNetwork::ALICE_DID));
+        self::assertCopiesHold();
+    }
+
+    public function testAnArticleThatTheOldAddressPublishesAfterTheMoveJoinsTheLineOfItsRelay(): void
+    {
+        $this->follow(FakeAtProtoNetwork::ALICE_DID, [self::NEWS => [], self::BLOG => []]);
+        $this->moveTheBlog();
+        $this->publish(self::NEWS, [
+            [
+                'guid' => 'hn2',
+                'title' => 'On hn again',
+                'link' => 'https://blog.fake.test/later',
+                'pubDate' => 'Wed, 25 Nov 2026 09:00:00 GMT',
+            ],
+        ]);
+
+        // Bob still follows the old address, which publishes the post.
+        $this->publish(self::BLOG, [
+            [
+                'guid' => 'later',
+                'title' => 'Later',
+                'link' => 'https://blog.fake.test/later',
+                'pubDate' => 'Wed, 25 Nov 2026 08:00:00 GMT',
+            ],
+        ]);
+
+        static::assertSame(
+            ['Later' => ['unread', 1], 'Post' => ['unread', 1]],
+            self::lines(FakeAtProtoNetwork::ALICE_DID),
+        );
         self::assertCopiesHold();
     }
 
@@ -117,5 +131,26 @@ final class ArticleCopiesIndexTest extends KernelTestCase
                 ),
         );
         self::assertCopiesHold();
+    }
+
+    /**
+     * Alice gives the blog its new address on the screen "Edit".
+     */
+    private function moveTheBlog(): void
+    {
+        $subscription = fn(string $feed): Subscription => new Subscription(
+            self::address($feed),
+            null,
+            null,
+            $this->clock->now(),
+            Copies::one(Place::Repository, self::address($feed)->recordKey()),
+        );
+        self::service(AccountFeedRows::class)
+            ->moved(
+                Did::fromString(FakeAtProtoNetwork::ALICE_DID),
+                $subscription(self::BLOG),
+                $subscription(self::ATOM),
+                $this->clock->now(),
+            );
     }
 }
