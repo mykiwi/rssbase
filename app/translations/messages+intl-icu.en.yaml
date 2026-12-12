@@ -98,6 +98,8 @@ articles.refresh.count: '{read, number} of {total, number} feeds read'
 articles.list.label: Articles
 articles.date.exact: '{at, date, medium}, {at, time, short} UTC'
 articles.reading_time: '{minutes, number} min read'
+articles.sources.count: '{count, plural, one {+# source} other {+# sources}}'
+articles.sources.label: '{count, plural, one {Also in # other feed of yours} other {Also in # other feeds of yours}}'
 articles.original.new_tab: '(on its site, in a new tab)'
 articles.mark_read.label: 'Mark “{title}” as read'
 articles.mark_read.title: Mark as read
@@ -131,6 +133,7 @@ article.page_title: '{title}: {app_name}'
 article.author: 'By {author}'
 article.original: Read the original
 article.view_on: View on {site}
+article.sources: '{count, plural, one {Other source} other {Other sources}}'
 article.no_content: Its feed publishes no content for this article. Read it on its site.
 article.neighbors.label: Other articles
 article.neighbors.previous: Previous

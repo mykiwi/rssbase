@@ -130,7 +130,7 @@ trait ReadsArticleLines
      */
     private static function line(array $row): ArticleLine
     {
-        /** @var array{article_id: string, title: string, url: ?string, target_url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, feed_site: string, state: string, favorite: int, later: int} $row */
+        /** @var array{article_id: string, title: string, url: ?string, target_url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, feed_site: string, state: string, favorite: int, later: int, other_copies?: int} $row */
         return new ArticleLine(
             new ListCursor(
                 new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
@@ -144,6 +144,7 @@ trait ReadsArticleLines
             ReadingState::from($row['state']),
             1 === $row['favorite'],
             1 === $row['later'],
+            $row['other_copies'] ?? 0,
         );
     }
 }

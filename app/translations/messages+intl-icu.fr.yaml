@@ -98,6 +98,8 @@ articles.refresh.count: '{read, plural, one {# flux lu sur {total, number}} othe
 articles.list.label: Articles
 articles.date.exact: '{at, date, medium} à {at, time, short} UTC'
 articles.reading_time: '{minutes, number} min de lecture'
+articles.sources.count: '{count, plural, one {+# source} other {+# sources}}'
+articles.sources.label: '{count, plural, one {Aussi dans # autre de vos flux} other {Aussi dans # autres de vos flux}}'
 articles.original.new_tab: '(sur son site, dans un nouvel onglet)'
 articles.mark_read.label: "Marquer «\u202F{title}\u202F» comme lu"
 articles.mark_read.title: Marquer comme lu
@@ -131,6 +133,7 @@ article.page_title: "{title}\u00A0: {app_name}"
 article.author: 'Par {author}'
 article.original: Lire l’original
 article.view_on: Voir sur {site}
+article.sources: '{count, plural, one {Autre source} other {Autres sources}}'
 article.no_content: Son flux ne publie aucun contenu pour cet article. Lisez-le sur son site.
 article.neighbors.label: Autres articles
 article.neighbors.previous: Précédent

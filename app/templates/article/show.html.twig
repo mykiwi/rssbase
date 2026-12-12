@@ -50,6 +50,26 @@
                 {% endif %}
                 <twig:MarkUnread :article="line.place.id.toRfc4122" />
             </div>
+            {# The other feeds of the reader that have the article, whichever copy the page shows, with the entry of
+               each when it leads elsewhere than the article (App\Repository\ArticleSources). #}
+            {% if sources %}
+                <section class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground" aria-labelledby="article-sources-title" data-test="article-sources">
+                    <h2 id="article-sources-title">{{ 'article.sources'|trans({count: sources|length}) }}</h2>
+                    <ul class="meta-line flex min-w-0 flex-wrap items-center gap-x-2">
+                        {% for source in sources %}
+                            <li class="inline-flex max-w-full min-w-0 flex-wrap items-center gap-x-1.5" data-test="article-source">
+                                <a href="{{ path('feeds_show', {key: source.feed.key}) }}" class="inline-flex max-w-full min-w-0 items-center {{ link }}" data-test="article-source-feed">
+                                    <twig:FeedIcon :url="source.feed.iconUrl" :small="true" class="me-1.5" />
+                                    <span class="truncate">{{ source.feed.title }}</span>
+                                </a>
+                                {% if source.entrySite %}
+                                    <span>(<a href="{{ source.entry }}" target="_blank" rel="noopener noreferrer" class="{{ link }}" data-test="article-source-entry">{{ 'article.view_on'|trans({site: source.entrySite}) }} <span aria-hidden="true">↗</span></a>)</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
         </header>
 
         <twig:ArticleReader :article="line.place.id.toRfc4122" />

@@ -50,6 +50,10 @@
         </p>
         <twig:ui:Item:Description class="meta-line mt-auto line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary">
             <span class="inline-flex max-w-full min-w-0"><a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a></span>
+            {# The other feeds of the reader that have the article, which its page names (App\Repository\ArticleCopy). #}
+            {% if line.otherCopies %}
+                <span title="{{ 'articles.sources.label'|trans({count: line.otherCopies}) }}" data-test="article-sources">{{ 'articles.sources.count'|trans({count: line.otherCopies}) }}</span>
+            {% endif %}
             {% set at = line.place.publishedAt %}
             <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
             {% if line.readingMinutes %}

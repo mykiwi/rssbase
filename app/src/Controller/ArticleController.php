@@ -9,6 +9,7 @@ use App\Article\ReadState;
 use App\Article\Shelf;
 use App\Repository\AccountFeedCategoryRepository;
 use App\Repository\ArticleRepository;
+use App\Repository\ArticleSources;
 use App\Security\AtProtoUser;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -28,6 +29,7 @@ final class ArticleController extends AbstractController
 
     public function __construct(
         private readonly AccountFeedCategoryRepository $categories,
+        private readonly ArticleSources $sources,
     ) {}
 
     #[Route('/articles/{id}', name: 'article_show', requirements: ['id' => self::ID], methods: ['GET'])]
@@ -61,6 +63,7 @@ final class ArticleController extends AbstractController
             'category' => $category,
             'previous' => $previous,
             'next' => $next,
+            'sources' => $this->sources->of($did, $id),
         ]);
     }
 

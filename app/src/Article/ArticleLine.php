@@ -14,8 +14,10 @@ final readonly class ArticleLine
      * @param ?string    $url      the address of the entry, as its feed gives it
      * @param ?string    $target   the article that the entry relays (ArticleTarget), only for an account that puts the
      *                             feed in the category "aggregator"
-     * @param bool       $favorite whether the account keeps the article in Shelf::Favorites
-     * @param bool       $later    whether the account keeps the article in Shelf::Later
+     * @param bool       $favorite    whether the account keeps the article in Shelf::Favorites
+     * @param bool       $later       whether the account keeps the article in Shelf::Later
+     * @param int        $otherCopies the copies of the article in the other feeds of the account, the N of "+N
+     *                                sources": none on the page of a feed, which speaks of its entries only
      */
     // The columns of a line, as the statements of the lists select them.
     // @mago-expect lint:excessive-parameter-list
@@ -29,6 +31,7 @@ final readonly class ArticleLine
         public ReadingState $state,
         public bool $favorite,
         public bool $later,
+        public int $otherCopies = 0,
     ) {}
 
     /**

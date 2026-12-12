@@ -57,7 +57,7 @@ final readonly class ReadArticleRepository
                     article.reading_minutes, feed.record_key,
                     COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                     COALESCE(feed.site_url, feed.url) AS feed_site,
-                    {$state}, account_article.read_at
+                    {$state}, account_article.other_copies, account_article.read_at
                 FROM account
                 JOIN account_article ON account_article.account_id = account.account_id
                 JOIN account_feed ON account_feed.account_id = account.account_id
