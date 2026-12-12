@@ -95,26 +95,26 @@ Le lecteur trie à la main ce que RssBase peut savoir être le même article. «
 
 ## Critères d'acceptation
 
-- [ ] Un lecteur qui suit le flux d'un blog et un flux qui relaie un de ses billets voit le billet une fois dans « Articles », sous le nom du blog, avec « +1 source ».
-- [ ] Sans le flux du blog, avec deux agrégateurs qui relaient le billet, la ligne vient du relais le plus récent, à sa date.
-- [ ] Le billet donné par son flux avec `?utm_source=rss`, ou en http, et relayé sans ce paramètre, ou en https, ne fait qu'une ligne.
-- [ ] Deux articles d'adresses différentes et de même titre restent deux lignes.
-- [ ] Un agrégateur qui relaie deux fois le même lien donne une ligne, avec « +1 source ».
-- [ ] Le flux de Hacker News, sans catégorie, compte comme un relais : la ligne garde le blog.
-- [ ] Un canal Telegram qui relaie le billet se regroupe avec le blog quand il est rangé dans « aggregator », et reste une ligne à part sinon.
-- [ ] Ouvrir la ligne marque lues toutes les copies : la page de chaque flux les montre lues, le nombre de « Articles » baisse de un, et celui de chaque flux concerné de un.
-- [ ] Un relais arrivé après la lecture du billet arrive lu.
-- [ ] « Marquer comme non lu » remet l'article non lu sur la page de chaque flux qui l'a.
-- [ ] L'étoile mise sur la copie d'un agrégateur reste quand l'original arrive : « Favoris » montre la ligne du blog, étoilée, et la retirer là retire l'article de « Favoris ».
-- [ ] La page de l'article nomme chaque autre source, avec « Voir sur … » vers son entrée quand elle en a une à elle.
-- [ ] La liste de la catégorie « aggregator » montre le billet relayé sur la ligne du blog, avec « +N sources », comme « Articles », et la barre des catégories le compte une fois dans chaque catégorie qui a une de ses copies.
-- [ ] La page d'un agrégateur montre toutes ses entrées, y compris celles regroupées sous le blog, sans « +N sources ».
-- [ ] Un canal Telegram retiré de « aggregator » montre de nouveau ses posts à part, lus quand le billet l'était.
-- [ ] Quand l'original arrive après un relais déjà affiché, la ligne passe au blog, à sa date, avec l'état qu'avait l'article.
-- [ ] Deux flux du même site, le principal et une rubrique, donnent une ligne, sous le flux qui a apporté l'article le premier.
-- [ ] Les articles reçus avant la livraison se regroupent aussi, lus si une de leurs copies l'était.
-- [ ] « +N sources » et les libellés des sources de la page de l'article existent en français et en anglais.
-- [ ] Un autre compte qui ne suit qu'un de ces flux voit ses lignes inchangées.
+- [x] Un lecteur qui suit le flux d'un blog et un flux qui relaie un de ses billets voit le billet une fois dans « Articles », sous le nom du blog, avec « +1 source ».
+- [x] Sans le flux du blog, avec deux agrégateurs qui relaient le billet, la ligne vient du relais le plus récent, à sa date.
+- [x] Le billet donné par son flux avec `?utm_source=rss`, ou en http, et relayé sans ce paramètre, ou en https, ne fait qu'une ligne.
+- [x] Deux articles d'adresses différentes et de même titre restent deux lignes.
+- [x] Un agrégateur qui relaie deux fois le même lien donne une ligne, avec « +1 source ».
+- [x] Le flux de Hacker News, sans catégorie, compte comme un relais : la ligne garde le blog.
+- [x] Un canal Telegram qui relaie le billet se regroupe avec le blog quand il est rangé dans « aggregator », et reste une ligne à part sinon.
+- [x] Ouvrir la ligne marque lues toutes les copies : la page de chaque flux les montre lues, le nombre de « Articles » baisse de un, et celui de chaque flux concerné de un.
+- [x] Un relais arrivé après la lecture du billet arrive lu.
+- [x] « Marquer comme non lu » remet l'article non lu sur la page de chaque flux qui l'a.
+- [x] L'étoile mise sur la copie d'un agrégateur reste quand l'original arrive : « Favoris » montre la ligne du blog, étoilée, et la retirer là retire l'article de « Favoris ».
+- [x] La page de l'article nomme chaque autre source, avec « Voir sur … » vers son entrée quand elle en a une à elle.
+- [x] La liste de la catégorie « aggregator » montre le billet relayé sur la ligne du blog, avec « +N sources », comme « Articles », et la barre des catégories le compte une fois dans chaque catégorie qui a une de ses copies.
+- [x] La page d'un agrégateur montre toutes ses entrées, y compris celles regroupées sous le blog, sans « +N sources ».
+- [x] Un canal Telegram retiré de « aggregator » montre de nouveau ses posts à part, lus quand le billet l'était.
+- [x] Quand l'original arrive après un relais déjà affiché, la ligne passe au blog, à sa date, avec l'état qu'avait l'article.
+- [x] Deux flux du même site, le principal et une rubrique, donnent une ligne, sous le flux qui a apporté l'article le premier.
+- [x] Les articles reçus avant la livraison se regroupent aussi, lus si une de leurs copies l'était.
+- [x] « +N sources » et les libellés des sources de la page de l'article existent en français et en anglais.
+- [x] Un autre compte qui ne suit qu'un de ces flux voit ses lignes inchangées.
 
 ## Hors scope
 

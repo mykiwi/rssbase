@@ -7,6 +7,7 @@
     "lecture",
     "agregateur"
   ],
+  "backlog": "doublons-articles",
   "changelog": [
     {
       "date": "2026-12-11",
@@ -22,6 +23,30 @@
       "date": "2026-12-12",
       "type": "Implémentation",
       "description": "5 étapes livrées, QA verte (992 tests, 26 e2e). Écarts : colonne copy_feeds (choix utilisateur, comptes de 229 à 20 ms) ; ArticleCopies dès l'étape 2 (conversion) et fragment SQL dans ArticleCopy ; clés et conversion dans up() sans postUp (19 → 10 s, 11,5 → 5,4 s) ; index partiels sans WHERE au mapping (DBAL) ; ordres de jointure des comptes corrigés (8,3 s → 12 ms, lenteur antérieure) ; lecteurs de listes en classes readonly ; MarkedPage garde les ids ; ArticleSources à part (limite de méthodes) ; « Voir sur » entre parenthèses ; adresses de test …/{id} ; glossaire et stack.md laissés à /forge:sync."
+    },
+    {
+      "date": "2026-12-12",
+      "type": "Review",
+      "description": "Corrections requises : 1 bloquant (ligne restée sur une ancienne clé au retour d'un flux), 1 important (arrivées sans rafraîchissement pour les comptes qui sautent l'arriéré), 2 mineurs."
+    },
+    {
+      "date": "2026-12-12",
+      "type": "Review",
+      "description": "Prêt à commiter ; 1 bloquant, 1 important et 1 mineur corrigés : [BUG] ligne restée sur une ancienne clé au retour d'un flux, [BUG] arrivées sans rafraîchissement pour les comptes qui sautent l'arriéré ou suivent une ancienne adresse, [STYLE] commentaire redondant ; 1 mineur ouvert : [ARCHI] connection() de l'historique."
+    },
+    {
+      "date": "2026-12-12",
+      "type": "Sync",
+      "description": "8 écarts réalignés dans le plan, 20/20 critères cochés, 8/9 critères de sortie ; backlog enrichi (C3.9, doublons-articles), stack et glossaire à jour ; 3 dettes dont 1 critique."
+    },
+    {
+      "date": "2026-12-12",
+      "type": "Livraison",
+      "description": "Un article qui arrive par plusieurs flux ne s'affiche qu'une fois : une ligne, « +N sources », un état de lecture pour toutes les copies."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-12",
+    "release": null
+  }
 }

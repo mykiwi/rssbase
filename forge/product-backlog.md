@@ -2,7 +2,7 @@
 
 > Carte des capacités fonctionnelles et backlog priorisé dérivé de `forge/vision.md`.
 
-_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-08._
+_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-12._
 
 _Glossaire des notions de l'interface : [`glossaire.md`](glossaire.md)._
 
@@ -25,6 +25,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-12-07 | Enrichir | C2.8, C2.9, `modifier-abonnement-categories`, P3, P4, P5 | Modifier un abonnement (titre, adresse, visibilité) et ranger ses flux par catégories, cadrés et livrés hors du backlog par la story, sync post-livraison de la story 010-f-modifier-abonnement-categories |
 | 2026-12-07 | Enrichir | C2.10, `statistiques-flux`, P5 | Rythme de publication et rubriques d'un flux sur sa page, cadrés et livrés hors du backlog par la story, sync post-livraison de la story 011-f-statistiques-flux |
 | 2026-12-07 | Enrichir | C3.8, `historique-lectures`, P5 | Échecs de lecture d'un flux sur sa page et flux en échec dans l'administration, cadrés et livrés hors du backlog par la story, sync post-livraison de la story 012-f-historique-lectures |
+| 2026-12-12 | Enrichir | C3.9, `doublons-articles` | Une ligne par article reçu par plusieurs flux, avec ses autres sources et un état pour toutes ses copies, cadrée et livrée hors du backlog par la story, sync post-livraison de la story 016-f-doublons-articles |
 
 ## Domaines fonctionnels
 
@@ -73,6 +74,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - **C3.6** — Un utilisateur peut retrouver les articles qu'il a lus, le dernier lu en tête.
 - **C3.7** — Un utilisateur peut chercher un article parmi ceux de ses flux.
 - **C3.8** — Un utilisateur peut voir sur la page d'un flux qu'il ne répond plus, et jour par jour quand RssBase l'a lu, a échoué ou ne l'a pas lu, avec ses dernières pannes ; un administrateur voit les flux en échec et la cause précise de leur dernier échec.
+- **C3.9** — Un utilisateur voit une seule fois un article que plusieurs de ses flux publient ou relaient, avec le nombre et le nom des autres sources, et un seul état de lecture pour toutes ses copies.
 
 ### D4 — Favoris
 
@@ -182,7 +184,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Story `005-f-lecture-chronologique` · **livrée**
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
 
-### V2 — Court terme post-lancement · `7/10 livrées`
+### V2 — Court terme post-lancement · `7/11 livrées`
 
 - [x] `curseur-lecture` — Permettre à un utilisateur de ne voir que ses articles non lus, de marquer lue une page ou un article, et de retrouver ses lectures dans un historique, pour reprendre là où il s'est arrêté.
   - Story `008-f-marquer-lu` · **livrée**
@@ -214,6 +216,9 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [x] `historique-lectures` — Permettre à un utilisateur de voir quand et pourquoi la lecture d'un flux échoue, et à un administrateur de voir les flux en échec avec leur cause, pour distinguer un site qui se tait d'un flux que RssBase n'arrive pas à lire.
   - Story `012-f-historique-lectures` · **livrée**
   - C3.8 · P5 · dép. `statistiques-flux` · Vision : horizon 3-6 mois (remplacer FreshRSS au quotidien)
+- [ ] `doublons-articles` — Permettre à un utilisateur de voir une seule fois un article qui arrive par plusieurs de ses flux, sous le flux de son site s'il le suit, avec ses autres sources, pour ne plus trier lui-même les doublons des agrégateurs.
+  - Story `016-f-doublons-articles` · **clôture en cours**
+  - C3.9 · P4 · dép. `curseur-lecture` · Vision : horizon 3-6 mois (remplacer FreshRSS ou Miniflux au quotidien) / signal d'arrêt / principe 4
 
 ### V3 — Long terme · `0/2 livrées`
 
@@ -231,7 +236,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 ### Capacités par horizon
 
 - **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6 (retirée par `bascule-public-prive`), C3.1, C3.2, C3.3 · planifiées : —
-- **V2** — livrées : C1.2, C1.3, C2.2, C2.5, C2.7, C2.8, C2.9, C2.10, C3.4, C3.5, C3.6, C3.8 · planifiées : C1.4, C3.7, C4.1, C4.2, C4.3
+- **V2** — livrées : C1.2, C1.3, C2.2, C2.5, C2.7, C2.8, C2.9, C2.10, C3.4, C3.5, C3.6, C3.8 · planifiées : C1.4, C3.7, C3.9, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
 ### Capacités non couvertes (à challenger)

@@ -21,8 +21,9 @@ La copie montrée suit la règle 7 du pitch parmi les copies des flux que le com
 - **Le rattrapage `ArticleTargets` et `feed.targets_version`** : il recalcule aussi les clés et le drapeau, que le site du flux change ou que la règle change. Sans saut de version : la migration remplit tout.
 - **La reconstruction de l'index (`AccountFeedRepository`, `AccountFeedRows::write`)** : le seul passage des abonnements, des désabonnements et des catégories, « aggregator » compris. Elle sait quels flux entrent, sortent ou changent de catégorie, et appelle la tenue à jour pour ces flux.
 - **`followedFeed()` de `ReadsArticleLines`** : une copie d'une ancienne adresse compte comme une copie du nouveau flux, comme dans toutes les listes (question 2 du pitch, tranchée (a)).
-- **Index partiels de SQLite** : un index par liste sur `account_article`, chacun limité aux lignes de sa liste (`WHERE unread = 1`, `read_at IS NOT NULL`…), pour la pagination par curseur d'aujourd'hui.
-- **Une fonction PHP enregistrée sur la connexion SQLite dans `postUp`** (`Pdo\Sqlite::createFunction`) : la migration calcule les clés de tous les articles en un `UPDATE`, avec le code PHP du rangement, sur le modèle de `StatisticsRebuild` appelé par `postUp`.
+- **Index partiels de SQLite** : un index par liste sur `account_article`, chacun limité aux lignes de sa liste (`WHERE unread = 1`, `read_at IS NOT NULL`…), pour la pagination par curseur d'aujourd'hui. DBAL n'écrit pas d'index partiel pour SQLite : le mapping les déclare sans `WHERE`, la migration écrit le `WHERE`.
+- **Les flux des copies gardés sur la ligne** (`copy_feeds`, liste JSON) : écrits par le même calcul que la copie montrée, ils servent les comptes par flux, ceux de la barre des catégories et le filtre de la liste d'une catégorie, sans rechercher les copies à la lecture (229 ms → 20 ms pour la barre sur la base représentative).
+- **Une fonction PHP enregistrée sur la connexion SQLite dans `up()`** (`Pdo\Sqlite::createFunction`) : la migration calcule les clés de tous les articles en un `UPDATE`, avec le code PHP du rangement, avant de construire les index ; la conversion de l'état est une suite d'instructions SQL (`ReadStateConversion`) placée entre la création de `account_article` et la suppression des anciennes tables, et `down()` en fait autant à l'envers. Rien en `postUp` : tout le SQL se lit en `--dry-run`.
 - **Des clés ICU avec `{count}`** : « +1 source », « +N sources », et l'intitulé des sources de la page de l'article, dans les deux langues.
 
 ### Alternatives écartées
@@ -64,6 +65,7 @@ La migration est générée par `doctrine:migrations:diff` sur le gestionnaire d
 | `feedId` | entier (`feed_id`) | non | le flux de la copie montrée, recopié pour les comptes par flux |
 | `publishedAt` | date (`published_at`) | non | la date de la copie montrée, recopiée pour l'ordre des listes |
 | `otherCopies` | petit entier (`other_copies`) | non | défaut 0 ; les autres copies dans les flux suivis, le N de « +N sources » |
+| `copyFeeds` | texte (`copy_feeds`) | oui | liste JSON des flux de l'index qui ont une copie, quand la ligne a d'autres copies ; lue par les comptes et la liste d'une catégorie |
 | `unread` | booléen | non | défaut 0 |
 | `arrival` | entier | non | le rowid de la copie qui a créé la ligne, gardé quand la copie montrée change : la borne des articles arrivés pendant l'affichage d'une liste (`ArrivedArticles`) |
 | `readAt` | date (`read_at`) | oui | la première lecture, l'ordre de l'historique |
@@ -86,14 +88,17 @@ Leurs tables sont converties puis supprimées par la même migration. `down()` l
 |---|---|
 | `app/src/Article/ArticleAddress.php` | Le rangement d'une adresse d'article (retrait des `utm_*`, puis `FeedAddress`) et sa clé de 16 octets, l'identifiant de l'article à défaut. |
 | `app/src/Entity/AccountArticle.php` | La ligne d'état d'un compte pour une adresse, ses index partiels. |
-| `app/src/Repository/AccountArticleRepository.php` | Les actions du lecteur par adresse (ouvrir, lire, non lu, annuler, étagères) et la liste des autres sources d'un article. |
-| `app/src/Repository/ArticleCopies.php` | La tenue à jour des lignes : copie montrée et nombre de copies selon la règle 7, arrivée, entrée dans l'index, sortie, changement de clé avec réunion de l'état, effacement. Un seul fragment SQL dit la clé et l'originalité d'une copie pour un compte. |
+| `app/src/Repository/AccountArticleRepository.php` | Les actions du lecteur par adresse (ouvrir, lire, non lu, annuler, étagères). |
+| `app/src/Repository/ArticleCopy.php` | Le seul fragment SQL de ce qu'est une copie pour un compte : sa clé, son flux suivi, les copies d'une ligne, et l'instruction qui choisit la copie montrée. |
+| `app/src/Repository/ArticleSources.php`, `app/src/Article/ArticleSource.php` | Les autres sources d'un article, que sa page nomme. |
+| `app/src/Repository/ArticleCopies.php` | La tenue à jour des lignes : copie montrée et nombre de copies selon la règle 7, arrivée, entrée dans l'index, sortie, changement de clé avec réunion de l'état, effacement. |
 | `app/src/Article/ReadStateConversion.php` | La conversion des trois anciennes tables en `account_article`, appelée par `postUp` et par son test. |
 | `app/src/Migrations/` (nouvelle version) | Colonnes de `article`, table `account_article`, clés calculées, état converti, anciennes tables supprimées ; `down()` qui les recrée. |
 | `app/tests/Unit/Article/ArticleAddressTest.php` | Schéma, port, fragment, barres finales, `utm_*` retirés et autres paramètres gardés, hôte international, adresse refusée, entrée sans adresse. |
 | `app/tests/Integration/Repository/ArticleCopiesTest.php` | Chaque événement de la tenue à jour, et l'invariant après chacun : une ligne par adresse, la bonne copie montrée, le bon nombre de copies. |
 | `app/tests/Integration/Article/ReadStateConversionTest.php` | Des lignes des anciennes tables converties : lu l'emporte, dates les plus anciennes, étagères réunies, copie montrée, puis `down()`. |
 | `app/tests/Functional/DuplicatesTest.php` | Les critères d'acceptation, sur des flux de `FakeWeb` : un blog, un flux à la Hacker News, un canal à la Telegram. |
+| `app/tests/Integration/Repository/ArticleCopiesIndexTest.php`, `ArticleCopiesKeyTest.php`, `KeepsCopies.php` | Les événements de l'index et des clés, et l'invariant commun aux trois classes de test de la tenue à jour. |
 | `app/tests/E2E/DuplicatesBrowserTest.php` | « +1 source » sur la ligne, les sources de la page de l'article, l'article lu partout après son ouverture. |
 
 ### Fichiers à modifier
@@ -102,7 +107,7 @@ Leurs tables sont converties puis supprimées par la même migration. `down()` l
 |---|---|
 | `app/src/Entity/Article.php` | Ajouter `address_key`, `target_key`, `leaves_site` et leurs index. |
 | `app/src/Feed/Refresh/EntryRow.php` | Ajouter les deux clés et le drapeau de l'entrée. |
-| `app/src/Feed/Refresh/ArticleRecorder.php` | Passer le site du flux pour le drapeau. |
+| `app/src/Feed/FeedAddress.php` | Donner le condensat de l'adresse rangée (`digest()`), sans changer la clé des records. |
 | `app/src/Repository/ArticleRepository.php` | `findKnown` renvoie les clés ; `record` les écrit, compte leur changement, puis appelle la tenue à jour pour les arrivées et les clés changées ; `findLines` (page d'un flux) et `findReadable` lisent l'état par la clé de la copie. |
 | `app/src/Feed/Refresh/ArticleTargets.php`, `app/src/Repository/ArticleTargetRows.php` | Le rattrapage écrit aussi les clés et le drapeau, puis appelle la tenue à jour pour les copies dont la clé a changé. |
 | `app/src/Repository/ReadsArticleLines.php` | Le fragment de la clé d'une copie pour le compte ; `STATE` et `SHELVES` par clé ; la pagination sur `account_article` ; `line()` reçoit le nombre des autres copies. |
@@ -111,11 +116,9 @@ Leurs tables sont converties puis supprimées par la même migration. `down()` l
 | `app/src/Repository/ShelvedArticleRepository.php` | Lire les étagères dans `account_article` ; l'ajout et le retrait passent à `AccountArticleRepository`. |
 | `app/src/Repository/AccountFeedCategoryRepository.php` | `countUnread` compte une fois chaque adresse non lue dont une copie est dans la catégorie. |
 | `app/src/Repository/AccountFeedRepository.php`, `app/src/Repository/AccountFeedRows.php` | Après l'écriture de l'index : tenue à jour des flux entrés (non-lus récents), sortis, et de ceux qui entrent dans « aggregator » ou en sortent (changement de clé). |
-| `app/src/Repository/MovedFeedRepository.php` | Tenue à jour des copies de l'ancienne adresse quand un mémo naît ou disparaît. |
 | `app/src/Repository/FeedRepository.php` | L'effacement d'un flux oublié refait la copie montrée des lignes qui la prenaient dans ce flux, et supprime celles qui n'ont plus de copie, au lieu de vider les trois anciennes tables. |
 | `app/src/Repository/ArrivedArticles.php` | La borne porte sur `account_article.arrival`. |
 | `app/src/Article/ReadState.php` | Agir par adresse, par `AccountArticleRepository`. |
-| `app/src/Article/MarkedPage.php` | Garder ce qu'« Annuler » remet, par adresse. |
 | `app/src/Twig/Components/ShelvesArticles.php` | L'étoile et l'horloge par `AccountArticleRepository`. |
 | `app/src/Article/ArticleLine.php` | Ajouter le nombre des autres copies, 0 sur la page d'un flux. |
 | `app/src/Controller/ArticleController.php` | Donner à la page de l'article la liste des autres sources. |
@@ -124,8 +127,8 @@ Leurs tables sont converties puis supprimées par la même migration. `down()` l
 | `app/translations/messages+intl-icu.fr.yaml`, `app/translations/messages+intl-icu.en.yaml` | « +{count} source(s) » au pluriel ICU, l'intitulé des sources de la page de l'article. |
 | Tests existants : `app/tests/Integration/Article/ReadStateTest.php`, `Repository/UnreadArticleRepositoryTest.php`, `Repository/MovedFeedTest.php`, `Feed/ForgottenFeedsTest.php`, `Feed/RefreshFeedsHandlerTest.php`, `ResetsTheReading.php`, `app/tests/Functional/ImportTest.php`, `ImportWritingTest.php`, `UnreadCountTest.php` | Passer des trois anciennes tables à `account_article`, sans changer ce qu'ils vérifient. |
 | `AGENTS.md` | Règles du domaine : l'état et les étagères gardés par adresse, les clés d'adresse calculées à la lecture, la copie montrée et sa tenue à jour. |
-| `forge/glossaire.md` | « Articles », « Page d'un article » et « Catégorie » décrivent le regroupement, par `/forge:glossary`. |
-| `forge/stack.md` | Les tables de l'état de lecture, par `/forge:stack`. |
+| `forge/glossaire.md` | « Articles », « Page d'un article » et « Catégorie » décrivent le regroupement, par `/forge:sync`. |
+| `forge/stack.md` | Les tables de l'état de lecture, par `/forge:sync`. |
 
 ### Fichiers à supprimer
 
@@ -172,31 +175,31 @@ Leurs tables sont converties puis supprimées par la même migration. `down()` l
 
 ## Ordre d'exécution
 
-1. [ ] **Clés d'adresse des articles**
+1. [x] **Clés d'adresse des articles**
    - Objectif : chaque lecture et chaque rattrapage écrivent les deux clés et le drapeau.
    - Fichiers : `ArticleAddress`, `Article`, `EntryRow`, `ArticleRecorder`, `ArticleRepository::findKnown` et `::record` (colonnes seules), `ArticleTargets`, `ArticleTargetRows`, migration (colonnes, et clés de tous les articles dans `postUp`), `ArticleAddressTest`.
    - Vérification : tests unitaires et d'intégration ; migration en `up`, `down` et `--dry-run` ; trois `ADD COLUMN` sans copie de table ; durée du calcul des clés sur la base représentative.
    - Commitable seule : oui.
 
-2. [ ] **État par adresse**
+2. [x] **État par adresse**
    - Objectif : `account_article` remplace les trois tables, l'état existant est converti, et chaque lecture et chaque action passent par elle. Sans copie multiple, rien ne change à l'écran.
    - Fichiers : `AccountArticle`, `AccountArticleRepository`, `ReadStateConversion`, la même migration (table, conversion, suppression, `down()`), `ReadsArticleLines`, les trois repositories de listes, `AccountFeedCategoryRepository`, `ArrivedArticles`, `ReadState`, `MarkedPage`, `ShelvesArticles`, `FeedRepository`, tests existants adaptés, `ReadStateConversionTest`.
    - Vérification : suites `default` et `e2e` vertes sans changer ce qu'elles vérifient ; EXPLAIN de chaque liste et de chaque compte avant et après.
    - Commitable seule : oui.
 
-3. [ ] **Copie montrée tenue à jour**
+3. [x] **Copie montrée tenue à jour**
    - Objectif : les copies d'une adresse forment une ligne, quel que soit l'ordre des événements.
    - Fichiers : `ArticleCopies`, `ArticleRepository::record`, `ArticleTargets`, `AccountFeedRepository`, `AccountFeedRows`, `MovedFeedRepository`, `FeedRepository`, `ArticleCopiesTest`.
    - Vérification : tests d'intégration ; EXPLAIN et durée de la tenue à jour pour une lecture de 100 articles suivis par 50 comptes, et pour un flux de 8 000 articles qui entre dans « aggregator ».
    - Commitable seule : oui.
 
-4. [ ] **« +N sources » et sources de la page de l'article**
+4. [x] **« +N sources » et sources de la page de l'article**
    - Objectif : le lecteur voit combien d'autres sources a un article, et lesquelles sur sa page.
    - Fichiers : `ArticleLine`, `ArticleController`, `AccountArticleRepository` (sources), `_line.html.twig`, `show.html.twig`, traductions, `DuplicatesTest`.
    - Vérification : tests fonctionnels ; captures des deux sites, sur écran large et à 390 points.
    - Commitable seule : oui.
 
-5. [ ] **Parcours dans le navigateur, documentation et QA finale**
+5. [x] **Parcours dans le navigateur, documentation et QA finale**
    - Objectif : le parcours complet vérifié, les règles du domaine et le glossaire à jour.
    - Fichiers : `DuplicatesBrowserTest`, `AGENTS.md`, `forge/glossaire.md` par `/forge:glossary`, `forge/stack.md` par `/forge:stack`, `app/igor-baseline.json` si Igor relève un état gardé justifié.
    - Vérification : `nix develop -c castor qa`, puis `castor qa --coverage-since=main`.
@@ -204,15 +207,15 @@ Leurs tables sont converties puis supprimées par la même migration. `down()` l
 
 ## Critères de sortie
 
-- [ ] Chaque article a une `address_key` après la migration et après chaque lecture ; `target_key` suit `target_url`.
-- [ ] Les tables `unread_article`, `read_article` et `shelved_article` n'existent plus, et `account_article` tient l'état converti (`ReadStateConversionTest`).
-- [ ] Pour tout compte et toute adresse, une ligne au plus, dont la copie montrée suit la règle 7 et dont `other_copies` compte les autres copies des flux suivis, après chaque événement de la tenue à jour (`ArticleCopiesTest`).
-- [ ] Les suites existantes restent vertes sans changer ce qu'elles vérifient : un compte sans copie multiple voit ses listes et ses comptes à l'identique.
-- [ ] EXPLAIN avant et après consignés pour les quatre listes, la page d'un flux, la page d'un article, les trois comptes et la tenue à jour, sur la base représentative : les listes et le total ne sont pas plus lents qu'aujourd'hui, la durée des comptes par flux à 20 000 non-lus est consignée et revue au-delà de 50 ms.
-- [ ] Durée de la migration consignée sur la base représentative, et revue avant le déploiement au-delà de 30 s.
+- [x] Chaque article a une `address_key` après la migration et après chaque lecture ; `target_key` suit `target_url`.
+- [x] Les tables `unread_article`, `read_article` et `shelved_article` n'existent plus, et `account_article` tient l'état converti (`ReadStateConversionTest`).
+- [x] Pour tout compte et toute adresse, une ligne au plus, dont la copie montrée suit la règle 7 et dont `other_copies` compte les autres copies des flux suivis, après chaque événement de la tenue à jour (`ArticleCopiesTest`).
+- [x] Les suites existantes restent vertes sans changer ce qu'elles vérifient : un compte sans copie multiple voit ses listes et ses comptes à l'identique.
+- [x] EXPLAIN avant et après consignés pour les quatre listes, la page d'un flux, la page d'un article, les trois comptes et la tenue à jour, sur la base représentative : les listes et le total ne sont pas plus lents qu'aujourd'hui, la durée des comptes par flux à 20 000 non-lus est consignée et revue au-delà de 50 ms.
+- [x] Durée de la migration consignée sur la base représentative, et revue avant le déploiement au-delà de 30 s.
 - [ ] La migration passe en `up`, `down` et `--dry-run`.
-- [ ] `nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, Igor, suites `default` et `e2e`.
-- [ ] Captures d'une ligne « +N sources » et de la page d'un article à plusieurs sources, sur les deux sites, dans le thème sombre, sur écran large et sur téléphone.
+- [x] `nix develop -c castor qa` vert : Mago, symfony-lsp, `lint:*`, traductions, Igor, suites `default` et `e2e`.
+- [x] Captures d'une ligne « +N sources » et de la page d'un article à plusieurs sources, sur les deux sites, dans le thème sombre, sur écran large et sur téléphone.
 
 ## Risques et mitigations
 
