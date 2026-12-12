@@ -5,23 +5,19 @@ declare(strict_types=1);
 namespace App\Article;
 
 use App\AtProto\Identity\Did;
-use App\Repository\ReadArticleRepository;
-use App\Repository\ShelvedArticleRepository;
-use App\Repository\UnreadArticleRepository;
+use App\Repository\AccountArticleRepository;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * What the reader does with the read state of an account: each action moves the rows between the unread and the read
- * articles in one transaction. An action repeated changes nothing.
+ * What the reader does with the read state of an account. Each action reaches all the copies of an article at once
+ * (App\Repository\ArticleCopy), in one transaction. An action repeated changes nothing.
  */
 final readonly class ReadState
 {
     public function __construct(
-        private UnreadArticleRepository $unread,
-        private ReadArticleRepository $read,
-        private ShelvedArticleRepository $shelved,
+        private AccountArticleRepository $articles,
         private Connection $connection,
         private ClockInterface $clock,
     ) {}
@@ -36,12 +32,7 @@ final readonly class ReadState
      */
     public function markRead(Did $did, array $ids): array
     {
-        return $this->connection->transactional(function () use ($did, $ids): array {
-            $moved = $this->read->addUnread($did, $ids, $this->clock->now());
-            $this->unread->remove($did, $moved);
-
-            return $moved;
-        });
+        return $this->articles->markRead($did, $ids, $this->clock->now());
     }
 
     /**
@@ -52,7 +43,7 @@ final readonly class ReadState
     {
         return $this->connection->transactional(fn(): MarkedPage => MarkedPage::of(
             $this->markRead($did, [$id]),
-            later: $this->shelved->remove($did, [$id], Shelf::Later),
+            later: $this->articles->unshelve($did, [$id], Shelf::Later),
         ));
     }
 
@@ -63,7 +54,7 @@ final readonly class ReadState
     {
         $this->connection->transactional(function () use ($did, $marked): void {
             $this->markUnread($did, $marked->ids());
-            $this->shelved->add($did, $marked->laterIds(), Shelf::Later, $this->clock->now());
+            $this->articles->shelve($did, $marked->laterIds(), Shelf::Later, $this->clock->now());
         });
     }
 
@@ -74,9 +65,7 @@ final readonly class ReadState
      */
     public function markUnread(Did $did, array $ids): void
     {
-        $this->connection->transactional(function () use ($did, $ids): void {
-            $this->read->remove($did, $this->unread->addRead($did, $ids));
-        });
+        $this->articles->markUnread($did, $ids);
     }
 
     /**
@@ -85,9 +74,6 @@ final readonly class ReadState
      */
     public function open(Did $did, Uuid $id): void
     {
-        $this->connection->transactional(function () use ($did, $id): void {
-            $this->read->addOpened($did, $id, $this->clock->now());
-            $this->unread->remove($did, [$id]);
-        });
+        $this->articles->open($did, $id, $this->clock->now());
     }
 }

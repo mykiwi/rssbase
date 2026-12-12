@@ -94,8 +94,8 @@ final class ForgottenFeedsTest extends KernelTestCase
         $blog = self::addArticles(self::BLOG, count: 2, from: '2026-11-20 10:00');
         $connection = self::service(Connection::class);
         foreach ([$letters, $blog] as [$unread, $read]) {
-            self::state('unread_article', $unread);
-            self::state('read_article', $read);
+            self::state($unread, 'unread = 1');
+            self::state($read, 'read_at = CURRENT_TIMESTAMP');
             $connection->executeStatement(
                 "INSERT INTO article_analysis (article_id, feed_id, kind, clickbait, question, model, prompt_version,
                     analyzed_at)
@@ -120,30 +120,35 @@ final class ForgottenFeedsTest extends KernelTestCase
         self::service(ForgottenFeeds::class)->erase();
 
         foreach ([
-            'unread_article' => $blog[0],
-            'read_article' => $blog[1],
+            'account_article WHERE unread = 1' => $blog[0],
+            'account_article WHERE read_at IS NOT NULL' => $blog[1],
             'article_analysis' => $blog[0],
             'language_model_call' => $blog[0],
-        ] as $table => $kept) {
-            static::assertSame([$kept->toBinary()], $connection->fetchFirstColumn("SELECT article_id FROM {$table}"));
+        ] as $rows => $kept) {
+            static::assertSame([$kept->toBinary()], $connection->fetchFirstColumn("SELECT article_id FROM {$rows}"));
         }
     }
 
     /**
-     * Alice has this article in this table of the read state.
+     * Alice has this article in this state, which an assignment of account_article gives.
      */
-    private static function state(string $table, Uuid $article): void
+    private static function state(Uuid $article, string $state): void
     {
-        $readAt = 'read_article' === $table ? ', read_at' : '';
-        $now = 'read_article' === $table ? ', CURRENT_TIMESTAMP' : '';
-        self::service(Connection::class)
-            ->executeStatement(
-                "INSERT INTO {$table} (account_id, article_id, feed_id, published_at{$readAt})
-            SELECT account.account_id, article.article_id, article.feed_id, article.published_at{$now}
-            FROM account, article WHERE account.did = :did AND article.article_id = :article",
-                ['did' => FakeAtProtoNetwork::ALICE_DID, 'article' => $article->toBinary()],
-                ['article' => ParameterType::BINARY],
-            );
+        $connection = self::service(Connection::class);
+        $connection->executeStatement(
+            'INSERT INTO account_article (account_id, address_key, article_id, feed_id, published_at, arrival)
+            SELECT account.account_id, article.address_key, article.article_id, article.feed_id, article.published_at,
+                article.rowid
+            FROM account, article WHERE account.did = :did AND article.article_id = :article
+            ON CONFLICT (account_id, address_key) DO NOTHING',
+            ['did' => FakeAtProtoNetwork::ALICE_DID, 'article' => $article->toBinary()],
+            ['article' => ParameterType::BINARY],
+        );
+        $connection->executeStatement(
+            "UPDATE account_article SET unread = 0, read_at = NULL, {$state} WHERE article_id = :article",
+            ['article' => $article->toBinary()],
+            ['article' => ParameterType::BINARY],
+        );
     }
 
     /**

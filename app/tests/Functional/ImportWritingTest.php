@@ -70,7 +70,10 @@ final class ImportWritingTest extends WebTestCase
         $this->client->request('GET', uri: '/subscriptions');
 
         static::assertSame('1 feed followed in public', $page->filter('[data-test="import-summary-public"]')->text());
-        static::assertSame(0, (int) self::connection()->fetchOne('SELECT COUNT(*) FROM unread_article'));
+        static::assertSame(
+            0,
+            (int) self::connection()->fetchOne('SELECT COUNT(*) FROM account_article WHERE unread = 1'),
+        );
     }
 
     public function testOnlyTheWritingThatEndsTheImportSumsItUpOnArticles(): void

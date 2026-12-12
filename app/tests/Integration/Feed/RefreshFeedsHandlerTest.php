@@ -106,7 +106,7 @@ final class RefreshFeedsHandlerTest extends KernelTestCase
         FakeWeb::feed(self::FEED, title: 'Blog', items: [['guid' => 'a', 'title' => 'A']]);
         $this->refresh();
         // Bob reads A.
-        $this->connection->executeStatement('DELETE FROM unread_article WHERE account_id = (SELECT account_id FROM account WHERE did = ?)', [
+        $this->connection->executeStatement('DELETE FROM account_article WHERE account_id = (SELECT account_id FROM account WHERE did = ?)', [
             FakeAtProtoNetwork::BOB_DID,
         ]);
 
@@ -124,9 +124,10 @@ final class RefreshFeedsHandlerTest extends KernelTestCase
                 [FakeAtProtoNetwork::BOB_DID,   'B'],
             ],
             $this->connection->fetchAllNumeric(<<<'SQL'
-                SELECT account.did, article.title FROM unread_article
-                JOIN account ON account.account_id = unread_article.account_id
-                JOIN article ON article.article_id = unread_article.article_id
+                SELECT account.did, article.title FROM account_article
+                JOIN account ON account.account_id = account_article.account_id
+                JOIN article ON article.article_id = account_article.article_id
+                WHERE account_article.unread = 1
                 ORDER BY account.did, article.title
                 SQL),
         );

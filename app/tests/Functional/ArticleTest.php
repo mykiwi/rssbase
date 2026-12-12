@@ -101,7 +101,7 @@ final class ArticleTest extends WebTestCase
 
         $this->client->request('GET', uri: \sprintf('/articles/%s/original', $ids[0]->toRfc4122()));
 
-        self::assertResponseRedirects(self::BLOG . '#0', expectedCode: 302);
+        self::assertResponseRedirects(self::BLOG . '/' . $ids[0]->toRfc4122(), expectedCode: 302);
         $this->client->request('GET', uri: '/feeds');
         self::assertSelectorExists('[data-test="articles-all-read"]');
     }
@@ -124,7 +124,7 @@ final class ArticleTest extends WebTestCase
             'HTTP_X_REAL_IP' => '203.0.113.7',
         ]);
 
-        self::assertResponseRedirects(self::BLOG . '#0', expectedCode: 302);
+        self::assertResponseRedirects(self::BLOG . '/' . $ids[0]->toRfc4122(), expectedCode: 302);
         $transactions = FakeSentryTransport::transactions();
         static::assertCount(1, $transactions);
         $trace = (string) json_encode($transactions[0]->getContexts()['trace'] ?? [], \JSON_UNESCAPED_SLASHES);

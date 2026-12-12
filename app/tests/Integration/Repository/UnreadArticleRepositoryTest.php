@@ -90,22 +90,17 @@ final class UnreadArticleRepositoryTest extends KernelTestCase
     }
 
     /**
-     * As the reader would leave it: the row moves from the unread articles to the read ones.
+     * As the reader would leave it: the row of the article becomes read.
      */
     private static function markRead(Uuid $article): void
     {
-        $connection = self::service(Connection::class);
-        $params = ['did' => self::READER, 'article' => $article->toBinary()];
-        $types = ['article' => ParameterType::BINARY];
-        $connection->executeStatement(<<<'SQL'
-            DELETE FROM unread_article
-            WHERE account_id = (SELECT account_id FROM account WHERE did = :did) AND article_id = :article
-            SQL, $params, $types);
-        $connection->executeStatement(<<<'SQL'
-            INSERT INTO read_article (account_id, article_id, feed_id, published_at, read_at)
-            SELECT account.account_id, article.article_id, article.feed_id, article.published_at, CURRENT_TIMESTAMP
+        self::service(Connection::class)->executeStatement(<<<'SQL'
+            INSERT INTO account_article (account_id, address_key, article_id, feed_id, published_at, arrival, read_at)
+            SELECT account.account_id, article.address_key, article.article_id, article.feed_id, article.published_at,
+                article.rowid, CURRENT_TIMESTAMP
             FROM account, article WHERE account.did = :did AND article.article_id = :article
-            SQL, $params, $types);
+            ON CONFLICT (account_id, address_key) DO UPDATE SET unread = 0, read_at = excluded.read_at
+            SQL, ['did' => self::READER, 'article' => $article->toBinary()], ['article' => ParameterType::BINARY]);
     }
 
     /**
@@ -114,10 +109,10 @@ final class UnreadArticleRepositoryTest extends KernelTestCase
     private static function unread(): array
     {
         $ids = self::service(Connection::class)->fetchFirstColumn(<<<'SQL'
-            SELECT unread_article.article_id FROM unread_article
-            JOIN account ON account.account_id = unread_article.account_id
-            WHERE account.did = ?
-            ORDER BY unread_article.published_at DESC, unread_article.article_id DESC
+            SELECT account_article.article_id FROM account_article
+            JOIN account ON account.account_id = account_article.account_id
+            WHERE account.did = ? AND account_article.unread = 1
+            ORDER BY account_article.published_at DESC, account_article.article_id DESC
             SQL, [self::READER]);
 
         return array_map(static fn(mixed $id): string => Uuid::fromBinary(

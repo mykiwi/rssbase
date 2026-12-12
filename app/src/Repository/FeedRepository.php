@@ -226,8 +226,6 @@ final class FeedRepository extends ServiceEntityRepository
         // language model, and the counters of the statistics and the history of the readings of the feed go first,
         // explicitly.
         foreach ([
-            'unread_article',
-            'read_article',
             'article_analysis',
             'language_model_call',
             'feed_day',
@@ -241,9 +239,9 @@ final class FeedRepository extends ServiceEntityRepository
             );
         }
 
-        // Through the articles: shelved_article has no index on feed_id, and this runs every minute.
+        // Through the articles: account_article has no index on feed_id, and this runs every minute.
         $connection->executeStatement(
-            "DELETE FROM shelved_article WHERE article_id IN (SELECT article_id FROM article WHERE feed_id IN ({$forgotten}))",
+            "DELETE FROM account_article WHERE article_id IN (SELECT article_id FROM article WHERE feed_id IN ({$forgotten}))",
             ['limit' => $limit],
             ['limit' => Types::INTEGER],
         );

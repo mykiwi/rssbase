@@ -6,7 +6,7 @@ namespace App\Twig\Components;
 
 use App\Article\Shelf;
 use App\AtProto\Identity\Did;
-use App\Repository\ShelvedArticleRepository;
+use App\Repository\AccountArticleRepository;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -28,13 +28,13 @@ trait ShelvesArticles
         string $id,
         #[LiveArg]
         string $shelf,
-        ShelvedArticleRepository $shelves,
+        AccountArticleRepository $articles,
         ClockInterface $clock,
     ): void {
         $did = $this->did();
         $place = Shelf::tryFrom($shelf);
         if (null !== $did && null !== $place && Uuid::isValid($id)) {
-            $shelves->add($did, [Uuid::fromString($id)], $place, $clock->now());
+            $articles->shelve($did, [Uuid::fromString($id)], $place, $clock->now());
         }
     }
 
@@ -43,12 +43,12 @@ trait ShelvesArticles
      * @param string $shelf the value of a Shelf
      */
     #[LiveAction]
-    public function unshelve(#[LiveArg] string $id, #[LiveArg] string $shelf, ShelvedArticleRepository $shelves): void
+    public function unshelve(#[LiveArg] string $id, #[LiveArg] string $shelf, AccountArticleRepository $articles): void
     {
         $did = $this->did();
         $place = Shelf::tryFrom($shelf);
         if (null !== $did && null !== $place && Uuid::isValid($id)) {
-            $shelves->remove($did, [Uuid::fromString($id)], $place);
+            $articles->unshelve($did, [Uuid::fromString($id)], $place);
         }
     }
 

@@ -65,12 +65,12 @@ final class ReadStateTest extends KernelTestCase
 
         // RETURNING gives the rows in no set order.
         static::assertEqualsCanonicalizing([$first, $second], $marked);
-        static::assertSame([$third->toRfc4122()], self::rows('unread_article', FakeAtProtoNetwork::ALICE_DID));
+        static::assertSame([$third->toRfc4122()], self::unread(FakeAtProtoNetwork::ALICE_DID));
         static::assertSame(
             [[$first->toRfc4122(), '2026-12-03 10:00:00'], [$second->toRfc4122(), '2026-12-03 10:00:00']],
             self::read(FakeAtProtoNetwork::ALICE_DID),
         );
-        static::assertCount(3, self::rows('unread_article', FakeAtProtoNetwork::BOB_DID));
+        static::assertCount(3, self::unread(FakeAtProtoNetwork::BOB_DID));
         static::assertSame([], self::readState()->markRead(self::alice(), [$first, $second]));
     }
 
@@ -80,10 +80,7 @@ final class ReadStateTest extends KernelTestCase
 
         self::readState()->markUnread(self::alice(), [$this->articles[0], $this->earlier]);
 
-        static::assertSame(
-            [$this->articles[0]->toRfc4122()],
-            self::rows('unread_article', FakeAtProtoNetwork::ALICE_DID),
-        );
+        static::assertSame([$this->articles[0]->toRfc4122()], self::unread(FakeAtProtoNetwork::ALICE_DID));
         static::assertCount(2, self::read(FakeAtProtoNetwork::ALICE_DID));
     }
 
@@ -102,7 +99,7 @@ final class ReadStateTest extends KernelTestCase
             ],
             self::read(FakeAtProtoNetwork::ALICE_DID),
         );
-        static::assertCount(2, self::rows('unread_article', FakeAtProtoNetwork::ALICE_DID));
+        static::assertCount(2, self::unread(FakeAtProtoNetwork::ALICE_DID));
         static::assertSame([], self::read(FakeAtProtoNetwork::BOB_DID));
     }
 
@@ -117,11 +114,11 @@ final class ReadStateTest extends KernelTestCase
     }
 
     /**
-     * @return list<string> the articles of the account in this table, the oldest first
+     * @return list<string> the unread articles of the account, the oldest first
      */
-    private static function rows(string $table, string $did): array
+    private static function unread(string $did): array
     {
-        return array_column(self::fetch($table, $did, columns: ''), 0);
+        return array_column(self::fetch('account_article.unread = 1', $did, columns: ''), 0);
     }
 
     /**
@@ -129,17 +126,17 @@ final class ReadStateTest extends KernelTestCase
      */
     private static function read(string $did): array
     {
-        return self::fetch('read_article', $did, columns: ', read_at');
+        return self::fetch('account_article.read_at IS NOT NULL', $did, columns: ', account_article.read_at');
     }
 
     /**
-     * @return list<array{string, string}>
+     * @return list<array{string, string}> the article shown by each row of the account that matches the condition
      */
-    private static function fetch(string $table, string $did, string $columns): array
+    private static function fetch(string $condition, string $did, string $columns): array
     {
-        $rows = self::service(Connection::class)->fetchAllNumeric("SELECT {$table}.article_id{$columns} FROM {$table}
-            JOIN account ON account.account_id = {$table}.account_id
-            WHERE account.did = ? ORDER BY {$table}.published_at", [$did]);
+        $rows = self::service(Connection::class)->fetchAllNumeric("SELECT account_article.article_id{$columns}
+            FROM account_article JOIN account ON account.account_id = account_article.account_id
+            WHERE account.did = ? AND {$condition} ORDER BY account_article.published_at", [$did]);
 
         return array_map(static fn(array $row): array => [
             Uuid::fromBinary(\is_string($row[0]) ? $row[0] : '')->toRfc4122(),

@@ -15,6 +15,7 @@ use App\Entity\Article;
 use App\Feed\Refresh\EntryRow;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -29,7 +30,7 @@ final class ArticleRepository extends ServiceEntityRepository
 
     public function __construct(
         ManagerRegistry $registry,
-        private readonly UnreadArticleRepository $unread,
+        private readonly ArticleCopies $copies,
         private readonly MovedFeedRepository $moves,
         private readonly FeedStatisticsRepository $statistics,
     ) {
@@ -74,8 +75,8 @@ final class ArticleRepository extends ServiceEntityRepository
 
     /**
      * Inserts the new articles and updates the others, in one transaction. The date of an article never changes, and
-     * a row that did not change is not written. The new articles become unread for the accounts that follow the feed;
-     * an article that the feed publishes again keeps its state. The feed keeps the number of its entries, and the
+     * a row that did not change is not written. The new articles reach the accounts that follow the feed
+     * (ArticleCopies::addArrivals()); an article that the feed publishes again keeps its state. The feed keeps the number of its entries, and the
      * counters of its statistics follow the new articles and the new addresses.
      *
      * @param list<EntryRow>                                                $rows
@@ -144,12 +145,12 @@ final class ArticleRepository extends ServiceEntityRepository
                 ]);
             }
 
-            // In the same transaction: a feed that enters an index meanwhile finds both (UnreadArticleRepository).
+            // In the same transaction: a feed that enters an index meanwhile finds both (ArticleCopies::addRecentOf()).
             $connection->executeStatement('UPDATE feed SET entry_count = :count WHERE feed_id = :feed', [
                 'count' => \count($rows),
                 'feed' => $feedId,
             ]);
-            $this->unread->addArrivals($arrivals);
+            $this->copies->addArrivals($arrivals);
             $this->statistics->addArrivals($feedId, $arrivals);
             $this->statistics->moveAddresses($feedId, $rows, $known);
             $connection->executeStatement('UPDATE account_feed SET skips_backlog = 0 WHERE feed_id = :feed AND skips_backlog = 1', [
@@ -176,22 +177,23 @@ final class ArticleRepository extends ServiceEntityRepository
         int $limit = ArticlePage::SIZE + 1,
         ?int $shownUpTo = null,
     ): array {
-        $state = self::STATE;
-        $shelves = self::SHELVES;
+        $state = self::state('article_state');
+        $stateOfArticle = self::stateOfArticle();
         $target = self::target();
         [$feeds, $moves] = $this->moves->articlesOfFeedPage($did, $feedKey);
-        [$arrived, $arrival] = self::shownUpTo($shownUpTo);
+        [$arrived, $arrival] = self::shownUpTo($shownUpTo, 'article.rowid');
 
         return $this->pageOf('article', static fn(string $place, string $order): string => <<<SQL
             SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
                 article.reading_minutes, feed.record_key,
                 COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                 COALESCE(feed.site_url, feed.url) AS feed_site,
-                {$state}, {$shelves}
+                {$state}
             FROM account
             JOIN account_feed ON account_feed.account_id = account.account_id
             JOIN feed ON feed.feed_id = account_feed.feed_id
             JOIN article ON {$feeds}
+            {$stateOfArticle}
             WHERE account.did = :did AND feed.record_key = :feed {$place} {$arrived}
             {$order} LIMIT {$limit}
             SQL, ['did' => $did->value, 'feed' => $feedKey, ...$arrival, ...$moves], $before, $after);
@@ -229,8 +231,8 @@ final class ArticleRepository extends ServiceEntityRepository
      */
     public function findReadable(Did $did, Uuid $id): ?ReadableArticle
     {
-        $state = self::STATE;
-        $shelves = self::SHELVES;
+        $state = self::state('article_state');
+        $stateOfArticle = self::stateOfArticle();
         $target = self::target();
         $followed = self::followedFeed('article.feed_id');
         $row = $this
@@ -241,12 +243,13 @@ final class ArticleRepository extends ServiceEntityRepository
                     article.reading_minutes, article.author, article.full_state, article.full_requested_at, feed.record_key,
                     COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                     COALESCE(feed.site_url, feed.url) AS feed_site, origin.record_key AS content_key,
-                    origin.site_url, {$state}, {$shelves}
+                    origin.site_url, {$state}
                 FROM article
                 JOIN account ON account.did = :did
                 JOIN account_feed ON account_feed.account_id = account.account_id AND account_feed.feed_id = {$followed}
                 JOIN feed ON feed.feed_id = account_feed.feed_id
                 JOIN feed AS origin ON origin.feed_id = article.feed_id
+                {$stateOfArticle}
                 WHERE article.article_id = :id
                 SQL, ['id' => $id->toBinary(), 'did' => $did->value], ['id' => ParameterType::BINARY]);
 
@@ -324,5 +327,10 @@ final class ArticleRepository extends ServiceEntityRepository
                 'minutes' => $readingMinutes,
                 'id' => $id->toBinary(),
             ], ['id' => ParameterType::BINARY]);
+    }
+
+    private function connection(): Connection
+    {
+        return $this->getEntityManager()->getConnection();
     }
 }

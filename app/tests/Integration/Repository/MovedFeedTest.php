@@ -10,6 +10,7 @@ use App\Article\ReadState;
 use App\Article\Shelf;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
+use App\Repository\AccountArticleRepository;
 use App\Repository\AccountFeedRepository;
 use App\Repository\AccountFeedRows;
 use App\Repository\AccountRepository;
@@ -57,12 +58,8 @@ final class MovedFeedTest extends KernelTestCase
         self::followInTheIndex(FakeAtProtoNetwork::ALICE_DID, [self::OLD => 'Letters']);
         $old = self::addArticles(self::OLD, count: 3, from: '2026-11-01 10:00', prefix: 'Old');
         self::service(ReadState::class)->markRead($this->alice, [$old[0]]);
-        self::service(ShelvedArticleRepository::class)->add(
-            $this->alice,
-            [$old[1]],
-            Shelf::Favorites,
-            new \DateTimeImmutable(),
-        );
+        self::service(AccountArticleRepository::class)
+            ->shelve($this->alice, [$old[1]], Shelf::Favorites, new \DateTimeImmutable());
         self::addArticles(self::NEW, count: 2, from: '2026-11-02 10:00', prefix: 'New');
         self::service(Connection::class)->executeStatement('UPDATE feed SET last_succeeded_at = CURRENT_TIMESTAMP');
 
@@ -110,9 +107,12 @@ final class MovedFeedTest extends KernelTestCase
         self::service(Connection::class)
             ->executeStatement(
                 <<<'SQL'
-                    INSERT INTO article (article_id, feed_id, identity, url, title, published_at, first_seen_at, reading_minutes)
-                    SELECT randomblob(16), (SELECT feed_id FROM feed WHERE url = :new), identity, url, title, published_at,
-                        CURRENT_TIMESTAMP, reading_minutes
+                    INSERT INTO article (
+                        article_id, feed_id, identity, url, address_key, title, published_at, first_seen_at,
+                        reading_minutes
+                    )
+                    SELECT randomblob(16), (SELECT feed_id FROM feed WHERE url = :new), identity, url, address_key,
+                        title, published_at, CURRENT_TIMESTAMP, reading_minutes
                     FROM article WHERE title = 'Old 2'
                     SQL,
                 ['new' => self::NEW],
@@ -212,12 +212,8 @@ final class MovedFeedTest extends KernelTestCase
         self::followInTheIndex(FakeAtProtoNetwork::ALICE_DID, [self::OLD => null, self::NEXT => null]);
         self::addArticles(self::OLD, count: 1, from: '2026-11-01 10:00');
         $next = self::addArticles(self::NEXT, count: 1, from: '2026-11-01 10:00');
-        self::service(ShelvedArticleRepository::class)->add(
-            $this->alice,
-            $next,
-            Shelf::Later,
-            new \DateTimeImmutable(),
-        );
+        self::service(AccountArticleRepository::class)
+            ->shelve($this->alice, $next, Shelf::Later, new \DateTimeImmutable());
         $feeds = self::service(FeedRepository::class);
         $feeds->markPrivate([self::feedAddress(self::OLD)->recordKey(), self::feedAddress(self::NEXT)->recordKey()]);
         $this->move(self::OLD, self::NEW);
@@ -226,7 +222,10 @@ final class MovedFeedTest extends KernelTestCase
         static::assertSame([self::feedAddress(self::NEXT)->recordKey()], $feeds->eraseForgotten(limit: 10));
 
         $connection = self::service(Connection::class);
-        static::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM shelved_article'));
+        static::assertSame(
+            0,
+            (int) $connection->fetchOne('SELECT COUNT(*) FROM account_article WHERE later_at IS NOT NULL'),
+        );
         static::assertSame(
             1,
             (int) $connection->fetchOne('SELECT COUNT(*) FROM article JOIN feed ON feed.feed_id = article.feed_id WHERE feed.url = ?', [

@@ -118,31 +118,53 @@ final class AccountFeedCategoryRepository extends ServiceEntityRepository
 
     /**
      * The categories of the account, each with its unread articles, those of the old addresses of its feeds included
-     * (App\Entity\MovedFeed). Two spellings of one category, which other clients may write, show as the first one in
-     * the order of the bytes.
+     * (App\Entity\MovedFeed). An article counts once in each category that has one of its copies, shown or not
+     * (ArticleCopy). Two spellings of one category, which other clients may write, show as the first one in the
+     * order of the bytes.
      *
      * @return list<array{name: string, folded: string, unread: int}>
      */
     public function countUnread(Did $did): array
     {
+        $shownFeed = ArticleCopy::followedFeed('account_article.account_id', 'account_article.feed_id');
         $rows = $this
             ->getEntityManager()
             ->getConnection()
             ->fetchAllAssociative(
-                <<<'SQL'
+                <<<SQL
+                    WITH elsewhere AS (
+                        -- CROSS JOIN keeps this order: the rows of several copies, then the categories of their feeds.
+                        SELECT member.folded, COUNT(DISTINCT account_article.account_article_id) AS unread
+                        FROM account
+                        CROSS JOIN account_article ON account_article.account_id = account.account_id
+                        CROSS JOIN json_each(account_article.copy_feeds) AS copy_feed
+                        CROSS JOIN account_feed_category AS member ON member.account_id = account_article.account_id
+                            AND member.feed_id = copy_feed.value
+                        WHERE account.did = :did AND account_article.unread = 1 AND account_article.other_copies > 0
+                            AND NOT EXISTS (
+                                SELECT 1 FROM account_feed_category AS shown
+                                WHERE shown.account_id = account_article.account_id AND shown.feed_id = {$shownFeed}
+                                    AND shown.folded = member.folded
+                            )
+                        GROUP BY member.folded
+                    )
                     SELECT category.name, category.folded, (
-                        SELECT COUNT(*) FROM account_feed_category AS member
-                        JOIN unread_article ON unread_article.account_id = member.account_id
-                            AND unread_article.feed_id = member.feed_id
-                        WHERE member.account_id = category.account_id AND member.folded = category.folded
+                        SELECT COUNT(*) FROM account_article
+                        WHERE account_article.account_id = category.account_id AND account_article.unread = 1
+                            AND account_article.feed_id IN (
+                                SELECT member.feed_id FROM account_feed_category AS member
+                                WHERE member.account_id = category.account_id AND member.folded = category.folded
+                            )
                     ) + (
-                        SELECT COUNT(*) FROM account_feed_category AS member
-                        JOIN moved_feed ON moved_feed.account_id = member.account_id
-                            AND moved_feed.to_feed_id = member.feed_id
-                        JOIN unread_article ON unread_article.account_id = member.account_id
-                            AND unread_article.feed_id = moved_feed.from_feed_id
-                        WHERE member.account_id = category.account_id AND member.folded = category.folded
-                    ) AS unread
+                        SELECT COUNT(*) FROM account_article
+                        WHERE account_article.account_id = category.account_id AND account_article.unread = 1
+                            AND account_article.feed_id IN (
+                                SELECT moved_feed.from_feed_id FROM account_feed_category AS member
+                                JOIN moved_feed ON moved_feed.account_id = member.account_id
+                                    AND moved_feed.to_feed_id = member.feed_id
+                                WHERE member.account_id = category.account_id AND member.folded = category.folded
+                            )
+                    ) + COALESCE(elsewhere.unread, 0) AS unread
                     FROM (
                         SELECT account_feed_category.account_id, account_feed_category.folded,
                             MIN(account_feed_category.name) AS name
@@ -150,6 +172,7 @@ final class AccountFeedCategoryRepository extends ServiceEntityRepository
                         WHERE account.did = :did
                         GROUP BY account_feed_category.account_id, account_feed_category.folded
                     ) AS category
+                    LEFT JOIN elsewhere ON elsewhere.folded = category.folded
                     SQL,
                 ['did' => $did->value],
             );

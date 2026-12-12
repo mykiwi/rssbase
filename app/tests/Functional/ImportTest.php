@@ -170,8 +170,8 @@ final class ImportTest extends WebTestCase
     private static function readState(): array
     {
         return [
-            (int) self::connection()->fetchOne('SELECT COUNT(*) FROM unread_article'),
-            (int) self::connection()->fetchOne('SELECT COUNT(*) FROM read_article'),
+            (int) self::connection()->fetchOne('SELECT COUNT(*) FROM account_article WHERE unread = 1'),
+            (int) self::connection()->fetchOne('SELECT COUNT(*) FROM account_article WHERE read_at IS NOT NULL'),
         ];
     }
 

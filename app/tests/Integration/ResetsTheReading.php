@@ -24,14 +24,12 @@ trait ResetsTheReading
         static::assertInstanceOf(Connection::class, $connection);
 
         foreach ([
-            'unread_article',
-            'read_article',
+            'account_article',
             'article_analysis',
             'language_model_call',
             'feed_day',
             'feed_section',
             'feed_reading_day',
-            'shelved_article',
             'account_feed_category',
             'moved_feed',
             'account_feed',

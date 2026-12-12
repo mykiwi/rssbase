@@ -6,7 +6,7 @@ namespace App\Tests\Functional;
 
 use App\Article\Shelf;
 use App\AtProto\Identity\Did;
-use App\Repository\ShelvedArticleRepository;
+use App\Repository\AccountArticleRepository;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
@@ -77,12 +77,8 @@ final class AggregatorTest extends WebTestCase
         static::assertSame(self::RELAYED, self::paths($this->client->request('GET', '/feeds/' . self::channelKey())));
 
         $ids = self::ids($articles);
-        self::service(ShelvedArticleRepository::class)->add(
-            Did::fromString(FakeAtProtoNetwork::ALICE_DID),
-            [$ids[1]],
-            Shelf::Later,
-            new \DateTimeImmutable(),
-        );
+        self::service(AccountArticleRepository::class)
+            ->shelve(Did::fromString(FakeAtProtoNetwork::ALICE_DID), [$ids[1]], Shelf::Later, new \DateTimeImmutable());
         static::assertSame([self::RELAYED[1]], self::paths($this->client->request('GET', '/later')));
         $this->client->request('GET', "/articles/{$ids[0]->toRfc4122()}");
         static::assertSame([self::RELAYED[0]], self::paths($this->client->request('GET', '/history')));

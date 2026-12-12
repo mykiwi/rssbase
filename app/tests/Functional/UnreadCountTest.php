@@ -52,9 +52,12 @@ final class UnreadCountTest extends WebTestCase
             SELECT randomblob(16), feed_id, randomblob(32), 'Many', '2026-11-01 00:00:00', '2026-11-01 00:00:00'
             FROM n, feed
             SQL);
+        // Without an address, the key of an article is its id.
+        $connection->executeStatement("UPDATE article SET address_key = article_id WHERE title = 'Many'");
         $connection->executeStatement(<<<'SQL'
-            INSERT INTO unread_article (account_id, article_id, feed_id, published_at)
-            SELECT account.account_id, article.article_id, article.feed_id, article.published_at
+            INSERT INTO account_article (account_id, address_key, article_id, feed_id, published_at, arrival, unread)
+            SELECT account.account_id, article.address_key, article.article_id, article.feed_id, article.published_at,
+                article.rowid, 1
             FROM account, article WHERE account.did = ? AND article.title = 'Many'
             SQL, [FakeAtProtoNetwork::ALICE_DID]);
 

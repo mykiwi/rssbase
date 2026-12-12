@@ -24,7 +24,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
     public function __construct(
         ManagerRegistry $registry,
         private readonly FeedRepository $feeds,
-        private readonly UnreadArticleRepository $unread,
+        private readonly ArticleCopies $copies,
         private readonly AccountFeedRows $rows,
         private readonly AccountFeedCategoryRepository $categories,
     ) {
@@ -37,7 +37,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
      * were read may lose a feed: a session that may not read the library keeps its feeds in the index. A feed followed
      * in private is marked, so that it is erased once nobody follows it. The title and the categories of each feed are
      * those of its subscription. A feed that enters the index brings its most
-     * recent articles unread (UnreadArticleRepository::addRecentOf). A visit that changes nothing writes nothing.
+     * recent articles unread (ArticleCopies::addRecentOf()). A visit that changes nothing writes nothing.
      *
      * @param list<Subscription>    $subscriptions
      * @param non-empty-list<Place> $read          the places that the subscriptions come from
@@ -90,7 +90,7 @@ final class AccountFeedRepository extends ServiceEntityRepository
         );
         $connection->transactional(function () use ($did, $changed, $entering, $left): void {
             $this->rows->write($did, $changed);
-            $this->unread->addRecentOf($did, array_map(strval(...), array_keys($entering)));
+            $this->copies->addRecentOf($did, array_map(strval(...), array_keys($entering)));
 
             if ([] !== $left) {
                 $this->rows->remove($did, $left);
