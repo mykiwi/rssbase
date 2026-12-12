@@ -104,16 +104,19 @@ final class AccountFeedRepository extends ServiceEntityRepository
     public function forgetLibrary(Did $did): void
     {
         $this->categories->removePlace($did, Place::Space);
-        $this
+        /** @var list<string> $left */
+        $left = $this
             ->getEntityManager()
             ->getConnection()
-            ->executeStatement(
+            ->fetchFirstColumn(
                 <<<'SQL'
                     DELETE FROM account_feed
                     WHERE account_id = (SELECT account_id FROM account WHERE did = :did) AND place = :place
+                    RETURNING (SELECT record_key FROM feed WHERE feed.feed_id = account_feed.feed_id)
                     SQL,
                 ['did' => $did->value, 'place' => Place::Space->value],
             );
+        $this->copies->refreshFeeds($did, $left);
     }
 
     /**

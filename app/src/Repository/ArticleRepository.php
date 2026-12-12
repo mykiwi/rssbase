@@ -39,11 +39,12 @@ final class ArticleRepository extends ServiceEntityRepository
 
     /**
      * The articles of a feed that a reading finds again, with their address, the digest of the content written for
-     * each, and their target (App\Article\ArticleTarget).
+     * each, their target (App\Article\ArticleTarget), and the keys and the site that make their copies
+     * (App\Article\ArticleAddress).
      *
      * @param list<string> $identities
      *
-     * @return array<string, array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string}> by identity
+     * @return array<string, array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string, addressKey: ?string, targetKey: ?string, leavesSite: bool}> by identity
      */
     public function findKnown(int $feedId, array $identities): array
     {
@@ -55,18 +56,21 @@ final class ArticleRepository extends ServiceEntityRepository
             ->getEntityManager()
             ->getConnection()
             ->fetchAllAssociative(<<<'SQL'
-                SELECT identity, article_id, url, body_hash, target_url FROM article
+                SELECT identity, article_id, url, body_hash, target_url, address_key, target_key, leaves_site FROM article
                 WHERE feed_id = :feed AND identity IN (:identities)
                 SQL, ['feed' => $feedId, 'identities' => $identities], ['identities' => ArrayParameterType::BINARY]);
 
         $known = [];
         foreach ($rows as $row) {
-            /** @var array{identity: string, article_id: string, url: ?string, body_hash: ?string, target_url: ?string} $row */
+            /** @var array{identity: string, article_id: string, url: ?string, body_hash: ?string, target_url: ?string, address_key: ?string, target_key: ?string, leaves_site: int} $row */
             $known[$row['identity']] = [
                 'id' => Uuid::fromBinary($row['article_id']),
                 'url' => $row['url'],
                 'bodyHash' => $row['body_hash'],
                 'target' => $row['target_url'],
+                'addressKey' => $row['address_key'],
+                'targetKey' => $row['target_key'],
+                'leavesSite' => 1 === $row['leaves_site'],
             ];
         }
 
@@ -82,7 +86,7 @@ final class ArticleRepository extends ServiceEntityRepository
      * @param list<EntryRow>                                                $rows
      * @param list<Uuid>                                                    $arrivals the ids of the rows that are new
      *                                                                                articles
-     * @param array<string, array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string}> $known    the other rows as they were, by
+     * @param array<string, array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string, addressKey: ?string, targetKey: ?string, leavesSite: bool}> $known    the other rows as they were, by
      *                                                                                identity (findKnown)
      */
     public function record(int $feedId, array $rows, array $arrivals, array $known = []): void
@@ -150,6 +154,9 @@ final class ArticleRepository extends ServiceEntityRepository
                 'count' => \count($rows),
                 'feed' => $feedId,
             ]);
+            $this->copies->rekeyEntries(array_values(array_filter(array_map(static fn(EntryRow $row): ?array => (
+                null === $row->formerKeys ? null : [$row->id, ...$row->formerKeys]
+            ), $rows))));
             $this->copies->addArrivals($arrivals);
             $this->statistics->addArrivals($feedId, $arrivals);
             $this->statistics->moveAddresses($feedId, $rows, $known);

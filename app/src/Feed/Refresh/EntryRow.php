@@ -47,9 +47,17 @@ final readonly class EntryRow
     public bool $leavesSite;
 
     /**
+     * The keys of the address and of the target before this reading, when they or the site changed: the copies of the
+     * article change (App\Repository\ArticleCopies::rekeyEntries()). Null for a new or an unchanged entry.
+     *
+     * @var ?array{string, ?string}
+     */
+    public ?array $formerKeys;
+
+    /**
      * @param string                                                          $feedSite the site of the feed, else its
      *                                                                                  address
-     * @param ?array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string} $known    the row as it was: an entry
+     * @param ?array{id: Uuid, url: ?string, bodyHash: ?string, target: ?string, addressKey: ?string, targetKey: ?string, leavesSite: bool} $known    the row as it was: an entry
      *                                                                                  whose address and content stay
      *                                                                                  keeps its target
      */
@@ -71,5 +79,15 @@ final readonly class EntryRow
         $this->addressKey = ArticleAddress::ofEntry($entry->url, $id);
         $this->targetKey = ArticleAddress::keyOf($this->target);
         $this->leavesSite = null !== LinkedSite::of($entry->url, $feedSite);
+        $this->formerKeys =
+            null !== $known
+            && null !== $known['addressKey']
+            && (
+                $known['addressKey'] !== $this->addressKey
+                || $known['targetKey'] !== $this->targetKey
+                || $known['leavesSite'] !== $this->leavesSite
+            )
+                ? [$known['addressKey'], $known['targetKey']]
+                : null;
     }
 }

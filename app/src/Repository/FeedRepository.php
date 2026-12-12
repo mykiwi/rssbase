@@ -24,8 +24,10 @@ final class FeedRepository extends ServiceEntityRepository
      */
     public const int ROWS_PER_STATEMENT = 500;
 
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly ArticleCopies $copies,
+    ) {
         parent::__construct($registry, Feed::class);
     }
 
@@ -201,11 +203,11 @@ final class FeedRepository extends ServiceEntityRepository
 
     /**
      * Erases a batch of the feeds that an account followed in private and that nobody follows anymore, with their
-     * articles, their read state and their shelves. A feed that a line of an import still has to write in an account
-     * is spared, and so is the old address of a feed that an account follows (App\Entity\MovedFeed). All the statements select the same feeds: the oldest first, in the transaction of the
-     * caller. The selection
-     * scans the feeds without an index: 9 ms for 50,000 feeds, once a minute in the worker, where an index would cost the
-     * rebuild of the table that DBAL generates for SQLite.
+     * articles, and the rows of the read state and of the shelves that have no other copy (ArticleCopies::forget()). A
+     * feed that a line of an import still has to write in an account is spared, and so is the old address of a feed
+     * that an account follows (App\Entity\MovedFeed). All the statements select the same feeds: the oldest first, in
+     * the transaction of the caller. The selection scans the feeds without an index: 9 ms for 50,000 feeds, once a
+     * minute in the worker, where an index would cost the rebuild of the table that DBAL generates for SQLite.
      *
      * @return list<string> the keys of the feeds erased, whose contents the caller erases too
      */
@@ -239,12 +241,8 @@ final class FeedRepository extends ServiceEntityRepository
             );
         }
 
-        // Through the articles: account_article has no index on feed_id, and this runs every minute.
-        $connection->executeStatement(
-            "DELETE FROM account_article WHERE article_id IN (SELECT article_id FROM article WHERE feed_id IN ({$forgotten}))",
-            ['limit' => $limit],
-            ['limit' => Types::INTEGER],
-        );
+        // The rows of the read state that show an article of the feeds show another copy, or go.
+        $this->copies->forget($forgotten, ['limit' => $limit], ['limit' => Types::INTEGER]);
 
         $connection->executeStatement(
             "DELETE FROM article WHERE feed_id IN ({$forgotten})",

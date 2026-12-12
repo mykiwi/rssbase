@@ -22,16 +22,24 @@ final readonly class AccountFeedRows
         private FeedRepository $feeds,
         private AccountFeedCategoryRepository $categories,
         private MovedFeedRepository $moves,
+        private ArticleCopies $copies,
     ) {}
 
     /**
      * Writes the rows of the changed subscriptions with their categories, and marks the feeds that one of them follows
-     * in private. A feed that the account follows is no old address of another one (MovedFeedRepository).
+     * in private. A feed that the account follows is no old address of another one (MovedFeedRepository). The rows of
+     * the read state follow the copies that the feeds bring, and the entries of a followed feed that enters or leaves
+     * the category "aggregator" change their key (ArticleCopies).
      *
      * @param array<string, Subscription> $changed by the key of the feed
      */
     public function write(Did $did, array $changed): void
     {
+        $keys = array_map(strval(...), array_keys($changed));
+        // The aggregators among the feeds already in the index, before their categories change.
+        $indexed = $this->indexedOf($did, $keys);
+        $before = $this->aggregatorsOf($did, $indexed);
+
         foreach (array_chunk($changed, FeedRepository::ROWS_PER_STATEMENT) as $chunk) {
             $values = [];
             foreach ($chunk as $subscription) {
@@ -60,7 +68,7 @@ final readonly class AccountFeedRows
         }
 
         $this->categories->write($did, $changed);
-        $this->moves->forgetFrom($did, array_map(strval(...), array_keys($changed)));
+        $this->moves->forgetFrom($did, $keys);
         $private = array_keys(array_filter($changed, static fn(Subscription $subscription): bool => $subscription
             ->copies
             ->place()
@@ -68,6 +76,46 @@ final readonly class AccountFeedRows
         if ([] !== $private) {
             $this->feeds->markPrivate(array_map(strval(...), $private));
         }
+
+        $after = $this->aggregatorsOf($did, $indexed);
+        $this->copies->refreshFeeds($did, array_values(array_diff($keys, $indexed)));
+        $this->copies->recategorize(
+            $did,
+            array_values(array_diff($after, $before)),
+            array_values(array_diff($before, $after)),
+        );
+    }
+
+    /**
+     * @param list<string> $keys
+     *
+     * @return list<string> those of these feeds that the index of the account holds
+     */
+    private function indexedOf(Did $did, array $keys): array
+    {
+        /** @var list<string> */
+        return [] === $keys ? [] : $this->connection->fetchFirstColumn(<<<'SQL'
+                SELECT feed.record_key FROM account
+                JOIN account_feed ON account_feed.account_id = account.account_id
+                JOIN feed ON feed.feed_id = account_feed.feed_id
+                WHERE account.did = :did AND feed.record_key IN (:keys)
+                SQL, ['did' => $did->value, 'keys' => $keys], ['keys' => ArrayParameterType::STRING]);
+    }
+
+    /**
+     * @param list<string> $keys
+     *
+     * @return list<string> those of these feeds that the account puts in the category "aggregator"
+     */
+    private function aggregatorsOf(Did $did, array $keys): array
+    {
+        $aggregator = ArticleCopy::inAggregator('account.account_id', 'feed.feed_id');
+
+        /** @var list<string> */
+        return [] === $keys ? [] : $this->connection->fetchFirstColumn(<<<SQL
+                SELECT feed.record_key FROM account, feed
+                WHERE account.did = :did AND feed.record_key IN (:keys) AND {$aggregator}
+                SQL, ['did' => $did->value, 'keys' => $keys], ['keys' => ArrayParameterType::STRING]);
     }
 
     /**
@@ -145,7 +193,8 @@ final readonly class AccountFeedRows
     }
 
     /**
-     * The feeds that the account left leave its index, with their categories.
+     * The feeds that the account left leave its index, with their categories. The rows of the read state show their
+     * other copies, or keep their state out of the lists.
      *
      * @param list<string> $keys
      */
@@ -157,6 +206,7 @@ final readonly class AccountFeedRows
             WHERE account_id = (SELECT account_id FROM account WHERE did = :did)
             AND feed_id IN (SELECT feed_id FROM feed WHERE record_key IN (:keys))
             SQL, ['did' => $did->value, 'keys' => $keys], ['keys' => ArrayParameterType::STRING]);
+        $this->copies->refreshFeeds($did, $keys);
     }
 
     /**
