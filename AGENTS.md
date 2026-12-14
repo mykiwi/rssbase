@@ -275,7 +275,8 @@ Run them from the repository root, through the dev shell:
   (`App\Feed\NewAddress\`). `feed.failing_since` keeps the first failed reading since the last one that succeeded; the
   reading that fails sends `SearchFeedAddress` to the transport `feeds` when the search is due (`Feed::needsAddressSearch`),
   never for an address that the client refused as private. So only the feeds that RssBase still reads, for an account
-  seen in 30 days, are searched, and "Refresh" adds no search. A first wave reads the page of the site, the home pages of
+  seen in 30 days, are searched. "Refresh" is a reading as another: it sends the search when the search is due, never
+  sooner. A first wave reads the page of the site, the home pages of
   the hosts of the site and of the feed, and `/feed`, `/rss.xml`, `/atom.xml` and `/index.xml` on the site
   (`SiteAddresses`); a second wave reads the feeds that those pages announce: 12 documents at most, 15 seconds each, all
   of a wave at once. A feed found is a candidate when a page announces it, or when it lives on the site of the feed or
