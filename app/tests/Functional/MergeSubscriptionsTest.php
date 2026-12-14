@@ -174,6 +174,49 @@ final class MergeSubscriptionsTest extends WebTestCase
         static::assertSame([], FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 
+    public function testAMergeOfAPrivateSubscriptionIntoAPublicOneLeavesNoPublicRecord(): void
+    {
+        FakeSpaces::put(
+            FakeAtProtoNetwork::ALICE_DID,
+            Subscription::COLLECTION,
+            self::key(self::BLOG),
+            self::BLOG_RECORD,
+        );
+        FakeRepository::put(
+            FakeAtProtoNetwork::ALICE_DID,
+            Subscription::COLLECTION,
+            self::key(self::NEWS),
+            self::NEWS_RECORD,
+        );
+        self::publish();
+        $this->signInAndFollow();
+
+        $proposal = $this->save([
+            'address' => self::NEWS,
+            'title' => 'My blog',
+            'categories' => ['Tech'],
+            'visibility' => 'private',
+        ]);
+        static::assertCount(1, $proposal->filter('[data-test="edit-private"][checked]'));
+
+        $this->save([
+            'address' => self::NEWS,
+            'title' => 'My blog',
+            'categories' => ['Tech', 'News'],
+            'visibility' => 'private',
+            'merge' => self::key(self::NEWS),
+        ]);
+
+        static::assertResponseRedirects('/feeds/' . self::key(self::NEWS));
+        static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+        $library = FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION);
+        static::assertSame([self::key(self::NEWS)], array_keys($library));
+        static::assertSame(['My blog', ['News', 'Tech']], [
+            $library[self::key(self::NEWS)]['customTitle'] ?? null,
+            $library[self::key(self::NEWS)]['tags'] ?? null,
+        ]);
+    }
+
     public function testAMergeOfMoreThanTenCategoriesAsksToRemoveSome(): void
     {
         $tags = array_map(static fn(int $number): string => "Topic {$number}", range(start: 1, end: 6));
