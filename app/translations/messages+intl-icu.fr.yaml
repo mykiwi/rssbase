@@ -213,6 +213,9 @@ subscriptions.suggestion.found: "Nouvelle adresse trouvée\u00A0:"
 subscriptions.suggestion.followed: vous la suivez déjà
 subscriptions.suggestion.use: Utiliser
 subscriptions.suggestion.use_label: Utiliser la nouvelle adresse de {title}
+subscriptions.suggestion.ignore: Ignorer
+subscriptions.suggestion.ignore_label: Ignorer la nouvelle adresse de {title}
+subscriptions.suggestion.ignored: Nouvelle adresse ignorée dans ce navigateur.
 
 subscriptions.subscribe.label: Adresse d’un site ou d’un flux
 subscriptions.subscribe.placeholder: exemple.fr
