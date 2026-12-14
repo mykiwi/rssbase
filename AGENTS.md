@@ -307,9 +307,10 @@ Run them from the repository root, through the dev shell:
   failing feed is never silent. A fact of the feed, the same for all its readers. The pill "Silent (N)", after
   "Failing (N)", keeps the silent feeds, and the line of a silent feed says "No articles since <date>", or "No
   articles".
-- "Subscriptions" opens on a line of totals above the feeds (`App\Twig\Components\SubscriptionTotals`): the feeds of
-  the index by visibility, the failing and the silent ones, which lead to their pill, the unread articles as
-  "Articles" counts them, and the articles received in the last 30 days. An article received is a row of
+- "Subscriptions" opens on a line of totals above the feeds (`App\Twig\Components\SubscriptionTotals`), for an
+  account that follows a feed: the feeds by visibility, the failing and the silent ones, which lead to their pill,
+  counted in the places that the list reads (`Subscriptions::readablePlaces()`), the unread articles as "Articles"
+  counts them, and the articles received in the last 30 days. An article received is a row of
   `account_article`, unread or read, whose copy shown is dated in the period, in a feed that the account follows,
   old addresses included (`App\Repository\ReceivedArticles`): neither a row of a shelf alone nor a row marked
   `before_subscription`, and each article once whatever its copies. The page renders the list first, which brings
@@ -318,8 +319,9 @@ Run them from the repository root, through the dev shell:
   and unread, where each feed counts its copy of an article, as the unread counts of the lines do
   (`App\Twig\Components\FeedsOverview`). It is a live component rendered lazily in the folded block: its query runs
   once the block opens. The rows count by feed before they meet the index of the feeds, the read ones through the
-  partial index `idx_account_article_read_published`: on `data_bench.db`, about 10 ms for the totals, against
-  231 ms for a join for each row, and 25 to 90 ms for the chart.
+  partial index `idx_account_article_read_published`: on `data_bench.db`, the articles received count in 10 to
+  40 ms, against 231 ms with a join for each row, and the chart in 20 to 90 ms, on a laptop whose speed varies by a
+  factor of 3 with its load.
 - The copies of an article make one line. At each reading, the worker keeps on each article the key of the address of its entry
   (`article.address_key`, `App\Article\ArticleAddress`: the address normalized as the address of a feed, without the parameters
   `utm_*`, else the id of the article), the key of its target (`article.target_key`), and whether its address leaves the site of its
