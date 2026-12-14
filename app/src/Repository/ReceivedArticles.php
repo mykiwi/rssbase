@@ -13,10 +13,11 @@ use Doctrine\DBAL\Types\Types;
 /**
  * The articles that an account received from a date on: those of the feeds that it follows, old addresses included,
  * that became unread after its subscription, read since or not, by the date of their copy shown. The rows of a shelf
- * alone and the articles from before the subscription have neither state, and do not count.
+ * alone have neither state, and the rows of the articles from before the subscription that the account opened or
+ * shelved are marked (before_subscription): neither counts.
  *
  * The rows come through the partial index of each state, and count by feed before they meet the index of the feeds:
- * a join for each row took 231 ms for the 16,000 rows of 30 days of a reader of 650 feeds, against 20 ms.
+ * a join for each row took 231 ms for the 16,000 rows of 30 days of a reader of 650 feeds, against 10 ms.
  */
 final readonly class ReceivedArticles
 {
@@ -101,18 +102,21 @@ final readonly class ReceivedArticles
     }
 
     /**
-     * The rows of the reader received since :since, the unread ones then the read ones.
+     * The rows of the reader received since :since, the unread ones then the read ones, without those of the articles
+     * older than the subscription that the account opened or shelved.
      */
     private static function rows(string $columns): string
     {
         return <<<SQL
             SELECT {$columns} FROM reader
             CROSS JOIN account_article ON account_article.account_id = reader.account_id
-            WHERE account_article.unread = 1 AND account_article.published_at >= :since
+            WHERE account_article.unread = 1 AND account_article.before_subscription = 0
+                AND account_article.published_at >= :since
             UNION ALL
             SELECT {$columns} FROM reader
             CROSS JOIN account_article ON account_article.account_id = reader.account_id
-            WHERE account_article.read_at IS NOT NULL AND account_article.published_at >= :since
+            WHERE account_article.read_at IS NOT NULL AND account_article.before_subscription = 0
+                AND account_article.published_at >= :since
             SQL;
     }
 }

@@ -63,7 +63,7 @@ final class AccountArticleRepository extends ServiceEntityRepository
 
     /**
      * The article becomes read at this date, whether it was unread or came before the subscription. An article read
-     * before keeps its date.
+     * before keeps its date. An article from before the subscription gets a row marked as such (add()).
      */
     public function open(Did $did, Uuid $id, \DateTimeImmutable $readAt): void
     {
@@ -160,7 +160,8 @@ final class AccountArticleRepository extends ServiceEntityRepository
 
     /**
      * Gives these articles a row with the date in the column, or sets it on the row of their key, then shows the copy
-     * that the row of a new key takes.
+     * that the row of a new key takes. A new row is one of an article older than the subscription, as an article that
+     * arrives after it has a row already (ArticleCopies).
      *
      * @param list<Uuid> $ids
      */
@@ -184,9 +185,10 @@ final class AccountArticleRepository extends ServiceEntityRepository
             $followed,
         ): void {
             $this->copies->show($connection->fetchFirstColumn(<<<SQL
-                INSERT INTO account_article (account_id, address_key, article_id, feed_id, published_at, arrival, {$column})
+                INSERT INTO account_article (account_id, address_key, article_id, feed_id, published_at, arrival,
+                    before_subscription, {$column})
                 SELECT account.account_id, {$key}, article.article_id, article.feed_id, article.published_at,
-                    article.rowid, :at
+                    article.rowid, 1, :at
                 FROM account
                 JOIN article ON article.article_id IN (:ids)
                 JOIN account_feed ON account_feed.account_id = account.account_id

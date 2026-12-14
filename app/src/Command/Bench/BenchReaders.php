@@ -188,9 +188,9 @@ final readonly class BenchReaders
     {
         $this->connection->executeStatement(<<<'SQL'
             INSERT INTO account_article (account_id, address_key, article_id, feed_id, published_at, arrival,
-                favorite_at)
+                before_subscription, favorite_at)
             SELECT :account, article.address_key, article.article_id, article.feed_id, article.published_at,
-                article.rowid, article.published_at
+                article.rowid, 1, article.published_at
             FROM article
             JOIN bench_subscription ON bench_subscription.feed_id = article.feed_id
             WHERE article.published_at < bench_subscription.since AND article.rowid % 97 = 0

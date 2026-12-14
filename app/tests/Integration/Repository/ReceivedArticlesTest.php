@@ -31,11 +31,15 @@ final class ReceivedArticlesTest extends KernelTestCase
     public function testUnreadAndReadArticlesOfThe30DaysCountButNeitherAnOlderOneNorOneFromBeforeTheSubscription(): void
     {
         $this->follow(FakeAtProtoNetwork::BOB_DID, [self::BLOG => []]);
-        $this->publish(self::BLOG, [self::item('Earlier', 'Tue, 10 Nov 2026 09:00:00 GMT')]);
+        $this->publish(self::BLOG, [
+            self::item('Earliest', 'Mon, 09 Nov 2026 09:00:00 GMT'),
+            self::item('Earlier', 'Tue, 10 Nov 2026 09:00:00 GMT'),
+        ]);
         $this->publish(self::BLOG, [self::item('Later', 'Thu, 12 Nov 2026 09:00:00 GMT')]);
         $this->follow(FakeAtProtoNetwork::ALICE_DID, [self::BLOG => []]);
         self::service(AccountArticleRepository::class)
             ->shelve(self::alice(), [self::idOf('Earlier')], Shelf::Favorites, $this->clock->now());
+        self::service(ReadState::class)->open(self::alice(), self::idOf('Earliest'));
 
         $this->publish(self::BLOG, [
             self::item('Read', 'Mon, 23 Nov 2026 09:00:00 GMT'),
@@ -43,10 +47,36 @@ final class ReceivedArticlesTest extends KernelTestCase
         ]);
         self::service(ReadState::class)->markRead(self::alice(), [self::idOf('Read')]);
 
-        static::assertSame(2, $this->received()->countOf(self::alice(), $this->since()));
+        static::assertSame(2, self::service(ReceivedArticles::class)->countOf(self::alice(), $this->since()));
         static::assertSame(
             [['https://blog.fake.test/', 2, 1]],
-            self::counts($this->received()->topFeeds(self::alice(), $this->since(), 10)),
+            self::counts(self::service(ReceivedArticles::class)->topFeeds(self::alice(), $this->since(), 10)),
+        );
+    }
+
+    public function testAnArticleFromBeforeTheSubscriptionThatTheReaderOpenedCountsOnceANewCopyOfItArrives(): void
+    {
+        $this->follow(FakeAtProtoNetwork::BOB_DID, [self::BLOG => []]);
+        $this->publish(self::BLOG, [self::item('Earliest', 'Mon, 09 Nov 2026 09:00:00 GMT')]);
+        $this->publish(self::BLOG, [self::item('Later', 'Thu, 12 Nov 2026 09:00:00 GMT')]);
+        $this->follow(FakeAtProtoNetwork::ALICE_DID, [self::BLOG => [], self::NEWS => []]);
+        self::service(ReadState::class)->open(self::alice(), self::idOf('Earliest'));
+        static::assertSame(1, self::service(ReceivedArticles::class)->countOf(self::alice(), $this->since()));
+
+        $this->publish(self::NEWS, [[
+            'guid' => 'hn',
+            'title' => 'On hn',
+            'link' => 'https://blog.fake.test/earliest',
+            'pubDate' => 'Tue, 24 Nov 2026 09:00:00 GMT',
+        ]]);
+
+        static::assertSame(2, self::service(ReceivedArticles::class)->countOf(self::alice(), $this->since()));
+        static::assertSame(
+            [
+                ['https://blog.fake.test/', 2, 1],
+                ['https://news.fake.test/', 1, 1],
+            ],
+            self::counts(self::service(ReceivedArticles::class)->topFeeds(self::alice(), $this->since(), 10)),
         );
     }
 
@@ -60,24 +90,24 @@ final class ReceivedArticlesTest extends KernelTestCase
             'link' => 'https://blog.fake.test/post',
             'pubDate' => 'Tue, 24 Nov 2026 09:00:00 GMT',
         ]]);
-        static::assertSame(1, $this->received()->countOf(self::alice(), $this->since()));
+        static::assertSame(1, self::service(ReceivedArticles::class)->countOf(self::alice(), $this->since()));
         static::assertSame(
             [
                 ['https://blog.fake.test/', 1, 0],
                 ['https://news.fake.test/', 1, 0],
             ],
-            self::counts($this->received()->topFeeds(self::alice(), $this->since(), 10)),
+            self::counts(self::service(ReceivedArticles::class)->topFeeds(self::alice(), $this->since(), 10)),
         );
 
         self::service(ReadState::class)->markRead(self::alice(), [self::idOf('On hn')]);
 
-        static::assertSame(1, $this->received()->countOf(self::alice(), $this->since()));
+        static::assertSame(1, self::service(ReceivedArticles::class)->countOf(self::alice(), $this->since()));
         static::assertSame(
             [
                 ['https://blog.fake.test/', 1, 1],
                 ['https://news.fake.test/', 1, 1],
             ],
-            self::counts($this->received()->topFeeds(self::alice(), $this->since(), 10)),
+            self::counts(self::service(ReceivedArticles::class)->topFeeds(self::alice(), $this->since(), 10)),
         );
     }
 
@@ -101,16 +131,11 @@ final class ReceivedArticlesTest extends KernelTestCase
             );
         $this->follow(FakeAtProtoNetwork::ALICE_DID, [self::BLOG => []]);
 
-        static::assertSame(1, $this->received()->countOf(self::alice(), $this->since()));
+        static::assertSame(1, self::service(ReceivedArticles::class)->countOf(self::alice(), $this->since()));
         static::assertSame(
             [[self::BLOG, 1, 0]],
-            self::counts($this->received()->topFeeds(self::alice(), $this->since(), 10)),
+            self::counts(self::service(ReceivedArticles::class)->topFeeds(self::alice(), $this->since(), 10)),
         );
-    }
-
-    private function received(): ReceivedArticles
-    {
-        return new ReceivedArticles(self::service(Connection::class));
     }
 
     private function since(): \DateTimeImmutable

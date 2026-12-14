@@ -18,9 +18,10 @@ use Doctrine\ORM\Mapping as ORM;
  * indexes that hold the rows of one list each: WHERE unread = 1 for the unread articles and the counts by feed,
  * read_at IS NOT NULL for the history, favorite_at IS NOT NULL and later_at IS NOT NULL for the shelves, and unread = 1
  * AND other_copies > 0 for the articles of several feeds. The articles read by the date of their copy shown, with its
- * feed, count the articles received in a period (App\Repository\ReceivedArticles): read_at is in that index too, as
- * SQLite reads the row for a column of the WHERE of a partial index. DBAL writes no partial index for SQLite: the
- * migration writes them, and a table rebuilt by a later migration must write them again.
+ * feed, count the articles received in a period (App\Repository\ReceivedArticles), those of before_subscription = 0
+ * only: read_at is in that index too, as SQLite reads the row for a column of the WHERE of a partial index that is not
+ * equal to a constant. DBAL writes no partial index for SQLite: the migration writes them, and a table rebuilt by a
+ * later migration must write them again.
  */
 // The columns of the table, which its repositories read and write in SQL.
 // @mago-expect lint:too-many-properties
@@ -102,6 +103,13 @@ class AccountArticle
     private ?\DateTimeImmutable $readAt = null;
 
     /**
+     * Whether the row came from an article older than the subscription, that the account opened or put on a shelf: it
+     * never arrived in the feeds of the account, and does not count as received. An arrival of a copy unsets it.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $beforeSubscription = false;
+
+    /**
      * The entry in "Favorites", a prototype of the interface: RssBase keeps it, with no export, until the lexicon of
      * the library holds it.
      */
@@ -177,6 +185,11 @@ class AccountArticle
     public function getReadAt(): ?\DateTimeImmutable
     {
         return $this->readAt;
+    }
+
+    public function isBeforeSubscription(): bool
+    {
+        return $this->beforeSubscription;
     }
 
     public function getFavoriteAt(): ?\DateTimeImmutable

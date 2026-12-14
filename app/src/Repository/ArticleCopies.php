@@ -43,7 +43,8 @@ final readonly class ArticleCopies
                 article.rowid, 1
             FROM article JOIN account_feed ON account_feed.feed_id = article.feed_id
             WHERE article.article_id IN (:ids) AND account_feed.skips_backlog = 0
-            ON CONFLICT (account_id, address_key) DO UPDATE SET unread = account_article.read_at IS NULL
+            ON CONFLICT (account_id, address_key) DO UPDATE SET unread = account_article.read_at IS NULL,
+                before_subscription = 0
             RETURNING account_article_id
             SQL, $parameters, $types);
         // The accounts that skip the backlog of the feed, and those that follow it as an old address, get no new row:
@@ -96,7 +97,8 @@ final readonly class ArticleCopies
                 recent.arrival, 1
             FROM recent, account
             WHERE account.did = :did AND recent.position <= recent.entry_count
-            ON CONFLICT (account_id, address_key) DO UPDATE SET unread = account_article.read_at IS NULL
+            ON CONFLICT (account_id, address_key) DO UPDATE SET unread = account_article.read_at IS NULL,
+                before_subscription = 0
             RETURNING account_article_id
             SQL, ['keys' => $feedKeys, 'did' => $did->value], ['keys' => ArrayParameterType::STRING]));
     }
@@ -295,8 +297,9 @@ final readonly class ArticleCopies
 
     /**
      * Moves the state of the rows of the old keys of these copies to their new keys, a copy of it when the old row
-     * keeps other copies: read wins over unread, and each date keeps the oldest one. Then the rows of both keys show
-     * their copies again, and an old row whose last copy left goes.
+     * keeps other copies: read wins over unread, each date keeps the oldest one, and the merge is from before the
+     * subscription only when both rows were. Then the rows of both keys show their copies again, and an old row whose
+     * last copy left goes.
      *
      * @param string               $changes    a statement that selects, for each account and copy, the account, the
      *                                         article, the old key and the new key
@@ -321,10 +324,10 @@ final readonly class ArticleCopies
             $connection->executeStatement(<<<'SQL'
                 INSERT INTO account_article (
                     account_id, address_key, article_id, feed_id, published_at, arrival, unread, read_at, favorite_at,
-                    later_at
+                    later_at, before_subscription
                 )
                 SELECT change.account_id, change.new_key, article.article_id, article.feed_id, article.published_at,
-                    old.arrival, old.unread, old.read_at, old.favorite_at, old.later_at
+                    old.arrival, old.unread, old.read_at, old.favorite_at, old.later_at, old.before_subscription
                 FROM temp.key_change AS change
                 JOIN account_article AS old ON old.account_id = change.account_id AND old.address_key = change.old_key
                 JOIN article ON article.article_id = change.article_id
@@ -345,7 +348,8 @@ final readonly class ArticleCopies
                     later_at = MIN(
                         COALESCE(account_article.later_at, excluded.later_at),
                         COALESCE(excluded.later_at, account_article.later_at)
-                    )
+                    ),
+                    before_subscription = MIN(account_article.before_subscription, excluded.before_subscription)
                 SQL);
             $this->show($connection->fetchFirstColumn(<<<'SQL'
                 SELECT account_article.account_article_id FROM temp.key_change AS change

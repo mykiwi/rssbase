@@ -311,8 +311,8 @@ Run them from the repository root, through the dev shell:
   the index by visibility, the failing and the silent ones, which lead to their pill, the unread articles as
   "Articles" counts them, and the articles received in the last 30 days. An article received is a row of
   `account_article`, unread or read, whose copy shown is dated in the period, in a feed that the account follows,
-  old addresses included (`App\Repository\ReceivedArticles`): neither a row of a shelf alone nor an article from
-  before the subscription, and each article once whatever its copies. The page renders the list first, which brings
+  old addresses included (`App\Repository\ReceivedArticles`): neither a row of a shelf alone nor a row marked
+  `before_subscription`, and each article once whatever its copies. The page renders the list first, which brings
   the index up to date, then the totals above it: the actions of the list render neither again. "Overview", folded,
   shows the 10 feeds that brought the most articles in 30 days, then by title, each with a bar of its articles read
   and unread, where each feed counts its copy of an article, as the unread counts of the lines do
@@ -332,7 +332,9 @@ Run them from the repository root, through the dev shell:
   (`App\Repository\ArticleSources`), with "View on <site>" toward an entry that leads elsewhere than the article.
 - Read state is a mark per article and per account, the same for all its copies, kept in RssBase and never written to the PDS: one
   row of `account_article` for each key of the account. An article of a followed feed is unread (`unread = 1`), read (`read_at`, the
-  date of reading that orders the history), or older than the subscription (no row, or a row of a shelf alone). The row keeps the
+  date of reading that orders the history), or older than the subscription (no row, or a row of a shelf alone). An article older
+  than the subscription that the account opens or puts on a shelf gets a row marked `before_subscription`, which the arrival of a
+  copy unsets: it never counts as received. The row keeps the
   copy shown, its feed and its date, which order the lists, the number of the other copies, and `copy_feeds`, the JSON list of the
   feeds of the index that have a copy, which the counts by feed and by category and the list of a category read. Partial indexes, one
   for each list, which DBAL cannot write for SQLite: the migration writes them (`App\Entity\AccountArticle`). A new copy makes the
