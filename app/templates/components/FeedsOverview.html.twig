@@ -1,0 +1,40 @@
+{# What the folded block holds until it opens and the component renders (loading="lazy"). #}
+{% macro placeholder(props) %}
+    <p class="text-sm text-muted-foreground" aria-busy="true" data-test="overview-loading">{{ 'subscriptions.overview.loading'|trans }}</p>
+{% endmacro %}
+
+{% set feeds = this.feeds %}
+{% set days = constant('App\\Twig\\Components\\SubscriptionTotals::DAYS') %}
+<div {{ attributes }} data-test="feeds-overview">
+    {% if feeds is empty %}
+        <p class="text-sm text-muted-foreground" data-test="overview-empty">{{ 'subscriptions.overview.empty'|trans({days: days}) }}</p>
+    {% else %}
+        {# Each bar is as long as the articles of its feed, against the first: the articles read, then the unread ones. #}
+        {% set most = (feeds|first).received %}
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="overview-title" class="text-sm font-medium">{{ 'subscriptions.overview.title'|trans({count: feeds|length, days: days}) }}</h2>
+            <ul class="flex gap-3 text-xs text-muted-foreground" aria-hidden="true">
+                <li class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-xs bg-(--overview-read)"></span>{{ 'subscriptions.overview.legend.read'|trans }}</li>
+                <li class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-xs bg-(--overview-unread)"></span>{{ 'subscriptions.overview.legend.unread'|trans }}</li>
+            </ul>
+        </div>
+        <ol class="mt-3 space-y-3" aria-labelledby="overview-title">
+            {% for feed in feeds %}
+                <li data-test="overview-feed">
+                    <div class="flex items-baseline justify-between gap-3 text-sm">
+                        <a href="{{ path('feeds_show', {key: feed.key}) }}" class="min-w-0 truncate underline-offset-4 hover:text-primary hover:underline pointer-coarse:py-2" data-test="overview-title">{{ feed.title }}</a>
+                        <span class="shrink-0 text-xs text-muted-foreground tabular-nums" data-test="overview-read">{{ 'subscriptions.overview.read'|trans({read: feed.read, received: feed.received}) }}</span>
+                    </div>
+                    <div class="mt-1 flex h-3 gap-0.5" style="width: {{ (feed.received / most * 100)|round(2) }}%" aria-hidden="true">
+                        {% if feed.read > 0 %}
+                            <span class="h-full bg-(--overview-read) {{ feed.unread > 0 ? '' : 'rounded-e' }}" style="flex: {{ feed.read }} 1 0"></span>
+                        {% endif %}
+                        {% if feed.unread > 0 %}
+                            <span class="h-full rounded-e bg-(--overview-unread)" style="flex: {{ feed.unread }} 1 0"></span>
+                        {% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+</div>

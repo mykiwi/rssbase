@@ -332,6 +332,14 @@ subscriptions.totals.unread: '{count, plural, other {# unread}}'
 subscriptions.totals.unread_many: More than 999 unread
 subscriptions.totals.received: '{count, plural, one {# article received in {days} days} other {# articles received in {days} days}}'
 
+subscriptions.overview.toggle: Overview
+subscriptions.overview.loading: Loading…
+subscriptions.overview.empty: No articles received in the last {days} days.
+subscriptions.overview.title: '{count, plural, one {The feed that brought you articles in {days} days} other {The # feeds that brought you the most articles in {days} days}}'
+subscriptions.overview.legend.read: Read
+subscriptions.overview.legend.unread: Unread
+subscriptions.overview.read: '{read, number} read of {received, number}'
+
 subscriptions.library.missing: '{app_name} can’t read your private subscriptions in this session. Approve {app_name} again to see them.'
 subscriptions.error.private_needs_approval: 'To follow feeds in private, approve {app_name} again: your provider asks for your agreement.'
 subscriptions.error.private_unknown: Your provider doesn’t answer clearly right now, so nothing is kept. Try again in a moment.

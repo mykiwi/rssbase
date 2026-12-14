@@ -117,6 +117,11 @@
     --failures-2: #ad4555;
     --failures-3: #d65a6d;
     --failures-4: #f7768e;
+    /* The articles read and unread of a feed in "Overview" of "Subscriptions": two categories, the orange of the
+       unread articles of the site and a blue, the dark pair of the charts of /admin, checked with the validator of
+       the dataviz skill on the card. */
+    --overview-read: #338ced;
+    --overview-unread: #e76624;
 }
 
 @layer base {

@@ -332,6 +332,14 @@ subscriptions.totals.unread: '{count, plural, one {# non lu} other {# non lus}}'
 subscriptions.totals.unread_many: Plus de 999 non lus
 subscriptions.totals.received: '{count, plural, one {# article reçu en {days} jours} other {# articles reçus en {days} jours}}'
 
+subscriptions.overview.toggle: Vue d’ensemble
+subscriptions.overview.loading: Chargement…
+subscriptions.overview.empty: Aucun article reçu ces {days} derniers jours.
+subscriptions.overview.title: '{count, plural, one {Le flux qui vous a apporté des articles en {days} jours} other {Les # flux qui vous ont apporté le plus d’articles en {days} jours}}'
+subscriptions.overview.legend.read: Lus
+subscriptions.overview.legend.unread: Non lus
+subscriptions.overview.read: '{read, plural, one {# lu} other {# lus}} sur {received, number}'
+
 subscriptions.library.missing: '{app_name} ne peut pas lire vos abonnements privés dans cette session. Approuvez de nouveau {app_name} pour les voir.'
 subscriptions.error.private_needs_approval: "Pour suivre des flux en privé, approuvez de nouveau {app_name}\u00A0: votre fournisseur demande votre accord."
 subscriptions.error.private_unknown: Votre fournisseur ne répond pas clairement pour l’instant, rien n’est enregistré. Réessayez dans un moment.
