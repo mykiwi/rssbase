@@ -17,8 +17,10 @@ use Doctrine\ORM\Mapping as ORM;
  * The lists page on the copy shown, whose feed, date and number of other copies the row keeps, through partial
  * indexes that hold the rows of one list each: WHERE unread = 1 for the unread articles and the counts by feed,
  * read_at IS NOT NULL for the history, favorite_at IS NOT NULL and later_at IS NOT NULL for the shelves, and unread = 1
- * AND other_copies > 0 for the articles of several feeds. DBAL writes no partial index for SQLite: the migration writes
- * them, and a table rebuilt by a later migration must write them again.
+ * AND other_copies > 0 for the articles of several feeds. The articles read by the date of their copy shown, with its
+ * feed, count the articles received in a period (App\Repository\ReceivedArticles): read_at is in that index too, as
+ * SQLite reads the row for a column of the WHERE of a partial index. DBAL writes no partial index for SQLite: the
+ * migration writes them, and a table rebuilt by a later migration must write them again.
  */
 // The columns of the table, which its repositories read and write in SQL.
 // @mago-expect lint:too-many-properties
@@ -28,6 +30,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_account_article_unread_feed', columns: ['account_id', 'feed_id'])]
 #[ORM\Index(name: 'idx_account_article_unread_copies', columns: ['account_id'])]
 #[ORM\Index(name: 'idx_account_article_read', columns: ['account_id', 'read_at', 'published_at', 'article_id'])]
+#[ORM\Index(name: 'idx_account_article_read_published', columns: ['account_id', 'published_at', 'feed_id', 'read_at'])]
 #[ORM\Index(name: 'idx_account_article_favorites', columns: ['account_id', 'published_at', 'article_id'])]
 #[ORM\Index(name: 'idx_account_article_later', columns: ['account_id', 'published_at', 'article_id'])]
 #[ORM\Index(name: 'idx_account_article_article', columns: ['article_id'])]

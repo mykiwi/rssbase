@@ -16,7 +16,7 @@ final readonly class FeedStatistics
      * The first day that the statistics count. A feed may announce the zero date of Hugo, 0001-01-01, or the epoch of
      * Unix, from before the web: its articles keep that date in the lists, and count in the total only.
      */
-    private const string FIRST_DAY = '1991-01-01';
+    public const string FIRST_DAY = '1991-01-01';
 
     public \DateTimeImmutable $firstDay;
 
