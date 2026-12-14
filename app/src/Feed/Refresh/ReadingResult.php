@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Feed\Refresh;
 
 use App\Entity\Feed;
+use App\Feed\NewAddress\SearchFeedAddress;
 use App\Feed\ReadingFailure;
 use App\Repository\FeedReadingRepository;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Zenstruck\Messenger\Monitor\Stamp\DisableMonitoringStamp;
 
 /**
  * What a reading leaves on a feed: its state, then the articles it found, then the targets of all its articles when
  * the feed is behind the rule (ArticleTargets). The hourly readings and the opening of an imported feed apply it the
  * same way. Each reading counts in the history of the readings of the feed, and in the
- * metric "feed.reading" of Sentry, by its result.
+ * metric "feed.reading" of Sentry, by its result. A reading that fails after 3 days of failures asks for a search of
+ * the new address of the feed, once a week (App\Feed\NewAddress\).
  */
 final readonly class ReadingResult
 {
@@ -20,6 +24,7 @@ final readonly class ReadingResult
         private ArticleRecorder $recorder,
         private FeedReadingRepository $readings,
         private ArticleTargets $targets,
+        private MessageBusInterface $bus,
     ) {}
 
     public function apply(Feed $feed, Reading|ReadingFailure $reading, \DateTimeImmutable $now): void
@@ -32,6 +37,9 @@ final readonly class ReadingResult
 
         if ($reading instanceof ReadingFailure) {
             $feed->failed($reading, $now);
+            if ($feed->needsAddressSearch($now)) {
+                $this->bus->dispatch(new SearchFeedAddress($feed->getRecordKey()), [new DisableMonitoringStamp()]);
+            }
 
             return;
         }
