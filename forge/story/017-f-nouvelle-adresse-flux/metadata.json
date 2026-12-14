@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "title": "Un flux qui ne répond plus propose sa nouvelle adresse, sans jamais la changer seul",
+  "created": "2026-12-14",
+  "updated": "2026-12-14",
+  "tags": [
+    "abonnements",
+    "crawler"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-14",
+      "type": "Création",
+      "description": "Pitch rédigé : recherche après 3 jours de panne puis chaque semaine, même site et un signe de parenté, « Utiliser » vers « Modifier », « Ignorer » dans le navigateur, fusion, pastille « En échec »."
+    },
+    {
+      "date": "2026-12-14",
+      "type": "Planification",
+      "description": "Plan validé : recherche envoyée par la lecture qui échoue, failing_since, 2 vagues et 30 s, fusion par un service à part en deux temps ; 2 questions du pitch tranchées."
+    }
+  ]
+}
