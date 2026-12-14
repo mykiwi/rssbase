@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Feed\NewAddress;
 
+use App\Article\LinkedSite;
 use App\AtProto\Deadline;
 use App\Entity\Feed;
 use App\Feed\Feed as ReadFeed;
@@ -19,7 +20,7 @@ use Psr\Clock\ClockInterface;
  * Searches the site of a failing feed for the feed that replaces it. A first wave reads the pages of the site and the
  * usual addresses of a feed (SiteAddresses). A second wave reads the feeds that those pages announce. Every address
  * comes from the site or from its pages, after the redirections that the site gives.
- * Among the feeds found, Kinship chooses the one to propose. A feed that never answered has no title, no article and
+ * Among the feeds found on the site or announced by its pages, Kinship chooses the one to propose. A feed that never answered has no title, no article and
  * no site: the search proposes the feed that the home page of its host announces, when the page announces only one.
  */
 final readonly class AddressSearch
@@ -51,8 +52,7 @@ final readonly class AddressSearch
     public function search(Feed $feed): ?FeedAddress
     {
         $old = $feed->address();
-        $feedId = $feed->getId();
-        if (null === $old || null === $feedId) {
+        if (null === $old) {
             return null;
         }
 
@@ -62,10 +62,12 @@ final readonly class AddressSearch
             : SiteAddresses::ofSite($old, FeedAddress::tryFrom($feed->getSiteUrl() ?? ''));
         $documents = $this->read($first->all());
         $feeds = self::feedsOf($documents);
-        $announced = self::announcedBy(array_diff_key(array_intersect_key($documents, $first->pages), $feeds));
-        unset($announced[$old->recordKey()]);
+        $pages = array_diff_key(array_intersect_key($documents, $first->pages), $feeds);
+        $announced = self::announcedBy($pages);
+        // The address that the feed reads, and the one of its subscriptions, before a permanent redirection.
+        $others = array_diff_key($announced, [$old->recordKey() => true, $feed->getRecordKey() => true]);
         $next = \array_slice(
-            array_diff_key($announced, $first->all()),
+            array_diff_key($others, $first->all()),
             offset: 0,
             length: min(self::MAX_ANNOUNCED, self::MAX_DOCUMENTS - \count($first->all())),
             preserve_keys: true,
@@ -73,10 +75,16 @@ final readonly class AddressSearch
         $feeds += self::feedsOf($this->read($next));
 
         if ($neverRead) {
-            return 1 === \count($announced) ? $feeds[array_key_first($announced)]->address ?? null : null;
+            // A page that announces the failing feed and another one announces two feeds.
+            return 1 === \count($announced) ? ($feeds[(string) array_key_first($others)] ?? null)?->address : null;
         }
 
-        return $this->kinship->closest($feed, $feedId, $old, $feeds, array_keys($announced));
+        return $this->kinship->closest($feed, Candidates::of(
+            $feed,
+            $feeds,
+            array_map(strval(...), array_keys($others)),
+            self::sitesOf($feed, $pages),
+        ));
     }
 
     /**
@@ -122,6 +130,28 @@ final readonly class AddressSearch
         }
 
         return $feeds;
+    }
+
+    /**
+     * The sites where a feed found may live without a page that announces it: the one of the failing feed, its site,
+     * and those where the pages of the site led, as a site that moved to another host redirects there.
+     *
+     * @param array<string, FetchedDocument> $pages
+     *
+     * @return list<string> the names of the sites (LinkedSite::nameOf)
+     */
+    private static function sitesOf(Feed $feed, array $pages): array
+    {
+        $addresses = [
+            $feed->getUrl(),
+            $feed->getSiteUrl(),
+            ...array_map(static fn(FetchedDocument $page): string => $page->location->value, array_values($pages)),
+        ];
+
+        return array_values(array_unique(array_filter(
+            array_map(LinkedSite::nameOf(...), $addresses),
+            static fn(?string $name): bool => null !== $name,
+        )));
     }
 
     /**

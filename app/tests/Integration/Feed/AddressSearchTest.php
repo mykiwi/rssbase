@@ -134,6 +134,10 @@ final class AddressSearchTest extends KernelTestCase
             'Comments' => 'https://blog.fake.test/comments/rss',
         ]);
         static::assertNull($this->search());
+
+        // The page still announces the failing feed: it announces two.
+        FakeWeb::page(self::SITE, ['Blog' => self::FEED, 'Comments' => 'https://blog.fake.test/rss']);
+        static::assertNull($this->search());
     }
 
     public function testTheAddressProposedIsTheOneAtTheEndOfThePermanentRedirections(): void

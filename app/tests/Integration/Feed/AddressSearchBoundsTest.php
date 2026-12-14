@@ -60,6 +60,40 @@ final class AddressSearchBoundsTest extends KernelTestCase
         static::assertNull($this->search($this->slowSearch($slow, seconds: 16)));
     }
 
+    public function testTheAddressOfTheSubscriptionsIsNotProposedAfterAPermanentRedirection(): void
+    {
+        FakeWeb::redirect(self::FEED, to: 'https://blog.fake.test/moved.xml');
+        FakeWeb::feed('https://blog.fake.test/moved.xml', title: 'My Blog', items: [self::item(
+            'https://blog.fake.test/a',
+        )]);
+        $this->refresh();
+        FakeAtProtoNetwork::publish(
+            'https://blog.fake.test/moved.xml',
+            body: '',
+            status: 404,
+            contentType: 'text/html',
+        );
+        FakeWeb::feed(self::FEED, title: 'My Blog', items: [self::item('https://blog.fake.test/a')]);
+        FakeWeb::page(self::SITE, ['My Blog' => self::FEED]);
+
+        static::assertNull($this->search());
+    }
+
+    public function testAUsualAddressThatLeadsToAnotherSiteIsNotProposedUnlessTheSiteMovedThere(): void
+    {
+        $this->readThenLose(['https://blog.fake.test/a']);
+        FakeWeb::page(self::SITE);
+        FakeWeb::redirect('https://blog.fake.test/feed', to: 'https://elsewhere.fake.test/feed');
+        FakeWeb::feed('https://elsewhere.fake.test/feed', title: 'My Blog', items: [self::item(
+            'https://blog.fake.test/a',
+        )]);
+        static::assertNull($this->search());
+
+        FakeWeb::redirect(self::SITE, to: 'https://elsewhere.fake.test/');
+        FakeWeb::page('https://elsewhere.fake.test/');
+        static::assertSame('https://elsewhere.fake.test/feed', $this->search());
+    }
+
     /**
      * A search whose requests to these addresses answer after this many seconds. The clock of the test moves at each
      * of them: the other requests answer at once, as they would during the slow ones.

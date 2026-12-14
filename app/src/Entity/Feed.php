@@ -311,6 +311,15 @@ class Feed
     }
 
     /**
+     * Whether the address names this feed: the one that it reads, or the one of its subscriptions, which a permanent
+     * redirection left behind.
+     */
+    public function isAt(FeedAddress $address): bool
+    {
+        return \in_array($address->recordKey(), [$this->recordKey, $this->address()?->recordKey()], strict: true);
+    }
+
+    /**
      * @param ?FeedAddress $found null when the search found no other feed
      */
     public function addressSearched(?FeedAddress $found, \DateTimeImmutable $now): void

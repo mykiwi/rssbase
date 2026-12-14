@@ -14,9 +14,9 @@ use App\Subscription\CategoryName;
 use Uri\WhatWg\Url;
 
 /**
- * Chooses the feed that replaces a failing one among the feeds found on its site. A feed is proposed only when it
- * shares the address of an article with the failing feed, or has its title. The one that shares the most articles
- * wins, then the one with the same title, then the first that the pages of the site announce.
+ * Chooses the feed that replaces a failing one among the candidates found on its site (Candidates). A candidate is
+ * proposed only when it shares the address of an article with the failing feed, or has its title. The one that shares
+ * the most articles wins, then the one with the same title, then the first candidate.
  */
 final readonly class Kinship
 {
@@ -25,27 +25,18 @@ final readonly class Kinship
     ) {}
 
     /**
-     * @param array<string, ReadFeed> $feeds     by the key of the address that was read, in the order of the reading
-     * @param list<string>            $announced the keys of the announced feeds, in the order of the pages
+     * @param list<ReadFeed> $candidates in the order in which they win a tie (Candidates)
      */
-    public function closest(Feed $feed, int $feedId, FeedAddress $old, array $feeds, array $announced): ?FeedAddress
+    public function closest(Feed $feed, array $candidates): ?FeedAddress
     {
+        $feedId = $feed->getId() ?? throw new \LogicException('The feed is not stored.');
         $title = self::folded($feed->getTitle());
-        $order = array_flip($announced);
         $ranked = [];
-        foreach (array_keys($feeds) as $index => $key) {
-            $found = $feeds[$key];
-            if ($found->address->recordKey() === $old->recordKey()) {
-                continue;
-            }
-
+        foreach ($candidates as $position => $found) {
             $shared = $this->shared->count($feedId, self::addressKeys($found));
             $sameTitle = null !== $title && $title === self::folded($found->title);
             if ($shared > 0 || $sameTitle) {
-                $ranked[] = [
-                    [-$shared, $sameTitle ? 0 : 1, $order[$key] ?? (\count($order) + $index)],
-                    $found->address,
-                ];
+                $ranked[] = [[-$shared, $sameTitle ? 0 : 1, $position], $found->address];
             }
         }
 
