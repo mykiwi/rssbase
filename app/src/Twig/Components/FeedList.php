@@ -25,6 +25,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 
 /**
  * The feeds of the signed-in account, read in its repository, its library and RssBase at each render, which also
@@ -58,6 +59,10 @@ final class FeedList
     /** Whether the list keeps the feeds without a category, from the address of the page. */
     #[LiveProp(url: true)]
     public bool $uncategorized = false;
+
+    /** Whether the list keeps the feeds whose last reading failed, from the parameter "failing" of the address. */
+    #[LiveProp(url: new UrlMapping(as: 'failing'))]
+    public bool $failingOnly = false;
 
     public function __construct(
         private readonly Subscriptions $subscriptions,

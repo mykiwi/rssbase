@@ -310,9 +310,10 @@ categories.error.name: A category has a name of {max} characters at most.
 categories.error.library: '{count, plural, one {# private subscription keeps the old category: approve {app_name} again to change it.} other {# private subscriptions keep the old category: approve {app_name} again to change them.}}'
 categories.error.left: '{count, plural, one {# subscription could not be changed: your account didn’t answer. Try again.} other {# subscriptions could not be changed: your account didn’t answer. Try again.}}'
 
-subscriptions.filter.label: Filter by category
+subscriptions.filter.label: Filter the subscriptions
 subscriptions.filter.all: All
 subscriptions.filter.none: Without a category
+subscriptions.filter.failing: Failing ({count})
 subscriptions.filter.empty: No subscription here.
 subscriptions.library.missing: '{app_name} can’t read your private subscriptions in this session. Approve {app_name} again to see them.'
 subscriptions.error.private_needs_approval: 'To follow feeds in private, approve {app_name} again: your provider asks for your agreement.'

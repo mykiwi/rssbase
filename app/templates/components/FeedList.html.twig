@@ -89,26 +89,37 @@
     {% else %}
         {% set categories = categories_of(subscriptions) %}
         {% set followed_keys = failing is empty ? [] : subscriptions|map(subscription => subscription.key) %}
+        {# The feeds that the list shows in red: those of the index that the account still follows. #}
+        {% set failing_count = failing is empty ? 0 : subscriptions|filter(subscription => failing[subscription.key] is defined)|length %}
         {%
-            set shown = uncategorized
-                ? subscriptions|filter(subscription => subscription.categories.names is empty)
+            set shown = failingOnly
+                ? subscriptions|filter(subscription => failing[subscription.key] is defined)
                 : (
-                    category
-                        ? subscriptions|filter(subscription => category in subscription.categories.folded)
-                        : subscriptions
+                    uncategorized
+                        ? subscriptions|filter(subscription => subscription.categories.names is empty)
+                        : (
+                            category
+                                ? subscriptions|filter(subscription => category in subscription.categories.folded)
+                                : subscriptions
+                        )
                 )
         %}
-        {% if categories is not empty %}
+        {% if categories is not empty or failing_count > 0 or failingOnly %}
             {%
                 set pill = 'inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm whitespace-nowrap hover:bg-muted pointer-coarse:h-11 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground'
             %}
             <nav aria-label="{{ 'subscriptions.filter.label'|trans }}" class="-mx-1 mb-3 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]" data-test="subscriptions-filter">
                 <ul class="flex gap-1.5">
-                    <li><a href="{{ path('subscriptions') }}" class="{{ pill }}" {% if not category and not uncategorized %}aria-current="page"{% endif %}>{{ 'subscriptions.filter.all'|trans }}</a></li>
-                    {% for folded, name in categories %}
-                        <li><a href="{{ path('subscriptions', {category: folded}) }}" class="{{ pill }}" {% if category == folded %}aria-current="page"{% endif %} data-test="filter-category">{{ name }}</a></li>
-                    {% endfor %}
-                    <li><a href="{{ path('subscriptions', {uncategorized: 1}) }}" class="{{ pill }}" {% if uncategorized %}aria-current="page"{% endif %} data-test="filter-uncategorized">{{ 'subscriptions.filter.none'|trans }}</a></li>
+                    <li><a href="{{ path('subscriptions') }}" class="{{ pill }}" {% if not category and not uncategorized and not failingOnly %}aria-current="page"{% endif %} data-test="filter-all">{{ 'subscriptions.filter.all'|trans }}</a></li>
+                    {% if categories is not empty %}
+                        {% for folded, name in categories %}
+                            <li><a href="{{ path('subscriptions', {category: folded}) }}" class="{{ pill }}" {% if category == folded and not failingOnly %}aria-current="page"{% endif %} data-test="filter-category">{{ name }}</a></li>
+                        {% endfor %}
+                        <li><a href="{{ path('subscriptions', {uncategorized: 1}) }}" class="{{ pill }}" {% if uncategorized and not failingOnly %}aria-current="page"{% endif %} data-test="filter-uncategorized">{{ 'subscriptions.filter.none'|trans }}</a></li>
+                    {% endif %}
+                    {% if failing_count > 0 %}
+                        <li><a href="{{ path('subscriptions', {failing: 1}) }}" class="{{ pill }}" {% if failingOnly %}aria-current="page"{% endif %} data-test="filter-failing">{{ 'subscriptions.filter.failing'|trans({count: failing_count}) }}</a></li>
+                    {% endif %}
                 </ul>
             </nav>
         {% endif %}
