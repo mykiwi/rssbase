@@ -86,6 +86,8 @@ Run them from the repository root, through the dev shell:
   The analyses of the articles count in `article.analysis.queued`, `article.analysis`, by `result` (`analyzed`, by `platform`,
   `retried`, `failed`), the distribution `article.analysis.delay` (from the arrival of the article to its analysis, in seconds), all
   three by `origin` (`arrival`, or `catch_up` for the hourly catch-up), and `article.analysis.tokens`, by `platform`.
+  The searches of the new address of a failing feed count in `feed.address_search`, by `result` (`found`, `none`), and the
+  subscriptions that move or merge to the address found in `feed.address_suggestion.used`.
   Each minute, `App\Metrics\RecordGauges` gives the gauges `account.count` (the accounts that signed in once), `account.connected`
   (the accounts seen in the last hour, as the date of a visit is written once an hour at most) and `feed.count`, by `state` (`ok` or
   the failure), of the feeds read for an account seen in 30 days. Sentry checks the home page every minute (an uptime monitor of the
@@ -228,7 +230,13 @@ Run them from the repository root, through the dev shell:
   (`App\Subscription\AddressChange`) writes the record of the new feed before it deletes the old one, and `moved_feed` keeps the old feed for
   the account: the lists show its articles under the new feed, and the page of the feed shows those seen before the move. A memo goes a day
   after the account leaves the new feed, or at once when the account follows the old feed again. The erasure of the forgotten private feeds
-  spares the feeds that a memo names, so those of an account absent for 30 days stay until its next visit.
+  spares the feeds that a memo names, so those of an account absent for 30 days stay until its next visit. An address that leads to another
+  feed that the account follows proposes to merge the two subscriptions: the form shows the one that remains at that address, with the
+  title of the form, the categories of both and the most private visibility, and its "Save" sends the key of that feed in `merge`
+  (`App\Subscription\SubscriptionMerge`): an address changed on the proposal gets a proposal of its own. The subscription that remains is written first, with the oldest date of the two, through the
+  same writes as an edit; then the index keeps the old feed under it with a memo, without skipping the backlog of the kept feed
+  (`App\Repository\AccountFeedRows::merged`); then the records of the old subscription are deleted. A feed that only the index holds, in a
+  library that the session cannot read, is refused as before.
 - A reader who puts a feed in the category "aggregator", in any case and under no other name, reads the articles that its entries relay.
   At each reading, for every feed, the worker keeps in `article.target_url` the first link of the content of an entry to another site
   than the one of the feed, when the address of the entry stays on that site or is missing (`App\Article\ArticleTarget`): the same for
@@ -263,6 +271,27 @@ Run them from the repository root, through the dev shell:
   the migration that created the table, are before the history. A failure keeps its cause on the feed
   (`feed.failure_cause`): the status of the answer, or a word of the closed list `App\Feed\FailureCause`, never the
   message of the error, which holds the address of the site.
+- A feed whose readings fail for 3 days gets a search of its new address on its site, once a week while the outage lasts
+  (`App\Feed\NewAddress\`). `feed.failing_since` keeps the first failed reading since the last one that succeeded; the
+  reading that fails sends `SearchFeedAddress` to the transport `feeds` when the search is due (`Feed::needsAddressSearch`),
+  never for an address that the client refused as private. So only the feeds that RssBase still reads, for an account
+  seen in 30 days, are searched, and "Refresh" adds no search. A first wave reads the page of the site, the home pages of
+  the hosts of the site and of the feed, and `/feed`, `/rss.xml`, `/atom.xml` and `/index.xml` on the site
+  (`SiteAddresses`); a second wave reads the feeds that those pages announce: 12 documents at most, 15 seconds each, all
+  of a wave at once. A feed found is a candidate when a page announces it, or when it lives on the site of the feed or
+  where the pages of the site redirect, and never under an address of the failing feed, the one of its subscriptions
+  included (`Candidates`). A candidate is kept only when it shares the address of an article with the failing feed (an
+  entry whose address has a fragment, as a comment, counts for none), or has its title without its case and its
+  spaces; the one that shares the most wins, then the same title, then the first announced (`Kinship`). A feed that
+  never answered gets the feed that the home page of its host announces, when it announces one only, the failing feed
+  counted. The address found
+  (`feed.suggested_url`, after its permanent redirections) and the date of the search (`feed.address_searched_at`) are
+  public content of the feed, the same for all its readers; a reading that succeeds erases the three columns. The line
+  of the feed in "Subscriptions" and its page propose it with "Use", which opens "Edit" with the address read on the
+  feed (`feeds_edit_suggestion`), never from the request, and "Ignore", which hides it in this browser only: the
+  refusal stays in the local storage, by feed and address (`ignore_suggestion_controller.js`), and an adopted style
+  sheet hides it, which the renders of the live components do not undo. The pill "Failing (N)" of the filter of
+  "Subscriptions" keeps the feeds whose last reading failed.
 - The copies of an article make one line. At each reading, the worker keeps on each article the key of the address of its entry
   (`article.address_key`, `App\Article\ArticleAddress`: the address normalized as the address of a feed, without the parameters
   `utm_*`, else the id of the article), the key of its target (`article.target_key`), and whether its address leaves the site of its
