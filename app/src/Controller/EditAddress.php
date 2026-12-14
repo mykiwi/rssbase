@@ -25,7 +25,8 @@ use Symfony\Component\Translation\TranslatableMessage;
  * The address of the screen "Edit": the feed of a new address is found as "Subscribe" finds it, with its limit of
  * lookups, its errors and its choice between the feeds of a site. An address of the same feed changes nothing. The
  * address of another feed that the account follows proposes to merge the two subscriptions, and the form sent again
- * with "merge" merges them; a feed that only the index holds, in a library that the session cannot read, is refused.
+ * with the key of that feed in "merge" merges them; a feed that only the index holds, in a library that the session
+ * cannot read, is refused.
  */
 final readonly class EditAddress
 {
@@ -114,7 +115,8 @@ final readonly class EditAddress
 
         $followed = array_find($subscriptions, static fn(Subscription $other): bool => $other->key() === $key);
         if (null !== $followed) {
-            return $request->request->getBoolean('merge')
+            // The form merges into the feed that its proposal named: another address gets a proposal of its own.
+            return $request->request->getString('merge') === $key
                 ? $edit->at($feed)->into($followed)
                 : $this->form->merge($subscription, $subscriptions, $edit, $followed);
         }

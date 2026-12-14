@@ -81,7 +81,22 @@ final class MergeSubscriptionsTest extends WebTestCase
         static::assertCount(1, $proposal->filter('[data-test="edit-public"][checked]'));
         static::assertSame($records, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
-        $this->save(['address' => self::NEWS, 'title' => 'My blog', 'categories' => ['Tech', 'News'], 'merge' => '1']);
+        // A merge that does not name the feed of the address, as after a change of the address, proposes again.
+        $this->save([
+            'address' => self::NEWS,
+            'title' => 'My blog',
+            'categories' => ['Tech'],
+            'merge' => '1',
+        ]);
+        static::assertResponseIsSuccessful();
+        static::assertSame($records, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
+
+        $this->save([
+            'address' => self::NEWS,
+            'title' => 'My blog',
+            'categories' => ['Tech', 'News'],
+            'merge' => self::key(self::NEWS),
+        ]);
 
         static::assertResponseRedirects('/feeds/' . self::key(self::NEWS));
         $records = FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION);
@@ -130,7 +145,7 @@ final class MergeSubscriptionsTest extends WebTestCase
             'address' => self::NEWS,
             'title' => 'My blog',
             'categories' => ['Tech', 'News'],
-            'merge' => '1',
+            'merge' => self::key(self::NEWS),
         ]);
         static::assertSame(self::NEWS, $confirm->filter('[data-test="confirm-address"]')->text());
         static::assertSame(
@@ -147,7 +162,7 @@ final class MergeSubscriptionsTest extends WebTestCase
             'address' => self::NEWS,
             'title' => 'My blog',
             'categories' => ['Tech', 'News'],
-            'merge' => '1',
+            'merge' => self::key(self::NEWS),
             'confirmed' => '1',
         ]);
 
@@ -179,7 +194,11 @@ final class MergeSubscriptionsTest extends WebTestCase
             $proposal->filter('[data-categories-field-target="list"] input[type="checkbox"][checked]'),
         );
 
-        $this->save(['address' => self::NEWS, 'categories' => [...$tags, 'A', 'B', 'C', 'D', 'E'], 'merge' => '1']);
+        $this->save([
+            'address' => self::NEWS,
+            'categories' => [...$tags, 'A', 'B', 'C', 'D', 'E'],
+            'merge' => self::key(self::NEWS),
+        ]);
 
         static::assertResponseStatusCodeSame(422);
         static::assertSame(

@@ -223,11 +223,9 @@ final readonly class EditForm
      */
     private static function merging(Request $request, array $subscriptions): ?Subscription
     {
-        $key = FeedAddress::tryFrom($request->request->getString('address'))?->recordKey();
+        $key = $request->request->getString('merge');
 
-        return $request->request->getBoolean('merge') && null !== $key
-            ? array_find($subscriptions, static fn(Subscription $followed): bool => $followed->key() === $key)
-            : null;
+        return array_find($subscriptions, static fn(Subscription $followed): bool => $followed->key() === $key);
     }
 
     private static function visibilityOf(Request $request): Visibility

@@ -66,7 +66,7 @@
                 {% endfor %}
                 <input type="hidden" name="visibility" value="public">
                 {% if confirm.into %}
-                    <input type="hidden" name="merge" value="1">
+                    <input type="hidden" name="merge" value="{{ confirm.into.key }}">
                 {% endif %}
                 <input type="hidden" name="confirmed" value="1">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token(constant('App\\Controller\\EditSubscriptionController::CSRF')) }}" data-controller="csrf-protection">
@@ -81,7 +81,7 @@
                         <twig:ui:Alert:Title id="merge-title"><h2>{{ 'edit.merge.title'|trans }}</h2></twig:ui:Alert:Title>
                         <twig:ui:Alert:Description>{{ 'edit.merge.text'|trans({title: form.merging.displayTitle, since: since}) }}</twig:ui:Alert:Description>
                     </twig:ui:Alert>
-                    <input type="hidden" name="merge" value="1">
+                    <input type="hidden" name="merge" value="{{ form.merging.key }}">
                 {% endif %}
                 <twig:ui:Field>
                     <twig:ui:Field:Label for="title">{{ 'edit.field.title'|trans }}</twig:ui:Field:Label>
