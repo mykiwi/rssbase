@@ -301,6 +301,25 @@ Run them from the repository root, through the dev shell:
   refusal stays in the local storage, by feed and address (`ignore_suggestion_controller.js`), and an adopted style
   sheet hides it, which the renders of the live components do not undo. The pill "Failing (N)" of the filter of
   "Subscriptions" keeps the feeds whose last reading failed.
+- A feed is silent when it answers but publishes no more (`App\Feed\SilentFeed`, `App\Repository\SilentFeeds`): its
+  last reading succeeded, and its last article in `feed_day`, from 1991 on as for the statistics, is more than 3
+  months old, or, for a feed without an article, its first day in `feed_reading_day` with a reading that succeeded. A
+  failing feed is never silent. A fact of the feed, the same for all its readers. The pill "Silent (N)", after
+  "Failing (N)", keeps the silent feeds, and the line of a silent feed says "No articles since <date>", or "No
+  articles".
+- "Subscriptions" opens on a line of totals above the feeds (`App\Twig\Components\SubscriptionTotals`): the feeds of
+  the index by visibility, the failing and the silent ones, which lead to their pill, the unread articles as
+  "Articles" counts them, and the articles received in the last 30 days. An article received is a row of
+  `account_article`, unread or read, whose copy shown is dated in the period, in a feed that the account follows,
+  old addresses included (`App\Repository\ReceivedArticles`): neither a row of a shelf alone nor an article from
+  before the subscription, and each article once whatever its copies. The page renders the list first, which brings
+  the index up to date, then the totals above it: the actions of the list render neither again. "Overview", folded,
+  shows the 10 feeds that brought the most articles in 30 days, then by title, each with a bar of its articles read
+  and unread, where each feed counts its copy of an article, as the unread counts of the lines do
+  (`App\Twig\Components\FeedsOverview`). It is a live component rendered lazily in the folded block: its query runs
+  once the block opens. The rows count by feed before they meet the index of the feeds, the read ones through the
+  partial index `idx_account_article_read_published`: on `data_bench.db`, about 10 ms for the totals, against
+  231 ms for a join for each row, and 25 to 90 ms for the chart.
 - The copies of an article make one line. At each reading, the worker keeps on each article the key of the address of its entry
   (`article.address_key`, `App\Article\ArticleAddress`: the address normalized as the address of a feed, without the parameters
   `utm_*`, else the id of the article), the key of its target (`article.target_key`), and whether its address leaves the site of its
