@@ -54,10 +54,12 @@
             </p>
             {# Shown by the controller for the delay of "Undo". #}
             <p role="status" class="hidden flex-wrap items-center gap-x-2" data-ignored-suggestion-id="{{ id }}" data-test="suggestion-ignored">
-                <span class="text-muted-foreground">{{ 'subscriptions.suggestion.ignored'|trans }}</span>
+                <span id="ignored-{{ id }}" class="text-muted-foreground">{{ 'subscriptions.suggestion.ignored'|trans }}</span>
+                {# The region was hidden, not empty: a screen reader may not read it, but it reads the button that takes the focus. #}
                 <twig:ui:Button
                     variant="link"
                     size="sm"
+                    aria-describedby="ignored-{{ id }}"
                     class="px-0 pointer-coarse:h-11"
                     data-action="ignore-suggestion#undo"
                     data-ignore-suggestion-target="undo"

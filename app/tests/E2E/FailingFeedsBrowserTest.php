@@ -6,6 +6,7 @@ namespace App\Tests\E2E;
 
 use App\Tests\Fake\FakeWeb;
 use Doctrine\DBAL\Connection;
+use Playwright\Assertions\LocatorAssertions;
 use Playwright\Symfony\Test\PlaywrightTestCase;
 
 use function Playwright\Testing\expect;
@@ -35,6 +36,10 @@ final class FailingFeedsBrowserTest extends PlaywrightTestCase
         expect($suggestion)->toBeHidden();
         expect($page->locator('[data-test="suggestion-ignored"]'))->toBeVisible();
         expect($page->getByRole('button', ['name' => 'Undo']))->toBeFocused();
+        // expect() of playwright-php has no toHaveAccessibleDescription().
+        new LocatorAssertions($page->getByRole('button', ['name' => 'Undo']))->toHaveAccessibleDescription(
+            'New address ignored in this browser.',
+        );
         $page->getByRole('button', ['name' => 'Undo'])->click();
         expect($suggestion)->toBeVisible();
         expect($ignore)->toBeFocused();
