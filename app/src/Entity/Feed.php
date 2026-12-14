@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Feed\FailureCause;
 use App\Feed\Feed as ReadFeed;
 use App\Feed\FeedAddress;
 use App\Feed\FeedFailure;
@@ -17,8 +18,10 @@ use Doctrine\ORM\Mapping as ORM;
  * A feed that RssBase reads, once for all of its readers, and the state of its readings. Its articles are public
  * content of the site, shared by its readers: no data of a user lives here.
  */
-// The columns of the table, which its repository reads and writes in SQL.
+// The columns of the table, which its repository reads and writes in SQL, and the transitions of the state of a
+// reading.
 // @mago-expect lint:too-many-properties
+// @mago-expect lint:too-many-methods
 #[ORM\Entity(repositoryClass: FeedRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_feed_record_key', columns: ['record_key'])]
 #[ORM\Index(name: 'idx_feed_next_fetch_at', columns: ['next_fetch_at'])]
@@ -48,6 +51,16 @@ class Feed
      * Seconds between two searches of the icon of the site.
      */
     public const int ICON_INTERVAL = 604_800;
+
+    /**
+     * Seconds of failed readings after which RssBase searches the site for a new address of the feed.
+     */
+    public const int ADDRESS_SEARCH_AFTER = 259_200;
+
+    /**
+     * Seconds between two searches of a new address, while the readings fail.
+     */
+    public const int ADDRESS_SEARCH_INTERVAL = 604_800;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -126,6 +139,26 @@ class Feed
      */
     #[ORM\Column(type: Types::SMALLINT, options: ['default' => 0])]
     private int $failures = 0;
+
+    /**
+     * The first failed reading since the last one that succeeded, or since the first reading: null while the feed
+     * answers.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $failingSince = null;
+
+    /**
+     * The address of a feed of the site that the last search found for this one (App\Feed\NewAddress\), the same for
+     * all its readers: null when the search found nothing, and while the feed answers.
+     */
+    #[ORM\Column(length: 2048, nullable: true)]
+    private ?string $suggestedUrl = null;
+
+    /**
+     * When RssBase last searched a new address for the feed: null while the feed answers.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $addressSearchedAt = null;
 
     /**
      * Whether an account followed it in private: once nobody follows it, it is erased with its articles. Written in SQL
@@ -228,6 +261,9 @@ class Feed
         $this->failure = null;
         $this->failureCause = null;
         $this->failures = 0;
+        $this->failingSince = null;
+        $this->suggestedUrl = null;
+        $this->addressSearchedAt = null;
         $this->nextFetchAt = $now->modify(\sprintf('+%d seconds', self::INTERVAL));
     }
 
@@ -252,7 +288,35 @@ class Feed
         $this->failure = $failure->failure;
         $this->failureCause = $failure->storedCause();
         ++$this->failures;
+        $this->failingSince ??= $now;
         $this->nextFetchAt = $now->modify(\sprintf('+%d seconds', $spacing));
+    }
+
+    /**
+     * Whether the readings have failed for long enough, and the last search is old enough, to search the site for a new
+     * address. An address that the client refused as private is never searched around: RssBase reaches no private
+     * network.
+     */
+    public function needsAddressSearch(\DateTimeImmutable $now): bool
+    {
+        return (
+            null !== $this->failingSince
+            && FailureCause::Blocked->value !== $this->failureCause
+            && $this->failingSince->getTimestamp() <= ($now->getTimestamp() - self::ADDRESS_SEARCH_AFTER)
+            && (
+                null === $this->addressSearchedAt
+                || $this->addressSearchedAt->getTimestamp() <= ($now->getTimestamp() - self::ADDRESS_SEARCH_INTERVAL)
+            )
+        );
+    }
+
+    /**
+     * @param ?FeedAddress $found null when the search found no other feed
+     */
+    public function addressSearched(?FeedAddress $found, \DateTimeImmutable $now): void
+    {
+        $this->suggestedUrl = $found?->value;
+        $this->addressSearchedAt = $now;
     }
 
     public function getId(): ?int
@@ -333,5 +397,10 @@ class Feed
     public function getFailures(): int
     {
         return $this->failures;
+    }
+
+    public function getSuggestedUrl(): ?string
+    {
+        return $this->suggestedUrl;
     }
 }

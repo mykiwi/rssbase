@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Feed;
 
+use App\Feed\FeedAddress;
+use App\Repository\FeedRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeSentryTransport;
 use App\Tests\Fake\FakeWeb;
@@ -30,6 +32,30 @@ final class FeedStateTest extends KernelTestCase
 
         static::assertSame([null, 0, '2026-11-25 16:00:01'], $this->failureState());
         static::assertSame('2026-11-25 15:00:01', $this->feed()['last_succeeded_at']);
+    }
+
+    public function testAnOutageStartsAtItsFirstFailedReadingAndEndsWithTheSuggestionAtTheNextOneThatSucceeds(): void
+    {
+        FakeAtProtoNetwork::makeUnreachable('blog.fake.test');
+        $this->refresh();
+        $this->clock->sleep(3601);
+        $this->refresh();
+        static::assertSame('2026-11-25 12:00:00', $this->feed()['failing_since']);
+
+        $feeds = self::service(FeedRepository::class);
+        $feed = $feeds->findOneByKey(self::address()->recordKey()) ?? throw new \LogicException('No feed.');
+        $feed->addressSearched(FeedAddress::tryFrom('https://blog.fake.test/feed'), $this->clock->now());
+        $feeds->save($feed);
+        FakeAtProtoNetwork::reset();
+        FakeWeb::feed(self::FEED, title: 'Blog', items: [['guid' => 'a', 'title' => 'Back']]);
+        $this->clock->sleep(7200);
+        $this->refresh();
+
+        static::assertSame([null, null, null], [
+            $this->feed()['failing_since'],
+            $this->feed()['suggested_url'],
+            $this->feed()['address_searched_at'],
+        ]);
     }
 
     public function testAFeedThatIsNoFeedIsUnreadableAndAFeedThatIsGoneIsNotFound(): void
