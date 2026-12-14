@@ -27,6 +27,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-12-07 | Enrichir | C3.8, `historique-lectures`, P5 | Échecs de lecture d'un flux sur sa page et flux en échec dans l'administration, cadrés et livrés hors du backlog par la story, sync post-livraison de la story 012-f-historique-lectures |
 | 2026-12-12 | Enrichir | C3.9, `doublons-articles` | Une ligne par article reçu par plusieurs flux, avec ses autres sources et un état pour toutes ses copies, cadrée et livrée hors du backlog par la story, sync post-livraison de la story 016-f-doublons-articles |
 | 2026-12-14 | Enrichir | C2.11, `nouvelle-adresse-flux`, P5 | Nouvelle adresse proposée pour un flux en panne, fusion de deux abonnements et pastille « En échec », cadrées et livrées hors du backlog par la story, sync post-livraison de la story 017-f-nouvelle-adresse-flux |
+| 2026-12-14 | Enrichir | C2.12, `vue-ensemble-abonnements`, P5 | Ligne de totaux, « Vue d'ensemble » des flux qui apportent le plus et pastille « Silencieux » sur « Abonnements », cadrées et livrées hors du backlog par la story, sync post-livraison de la story 018-f-vue-ensemble-abonnements |
 
 ## Domaines fonctionnels
 
@@ -65,6 +66,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - **C2.9** — Un utilisateur peut ranger ses abonnements dans des catégories, gardées dans son compte, lire ses articles non lus catégorie par catégorie, et renommer ou supprimer une catégorie ; les dossiers d'un fichier OPML importé peuvent en devenir.
 - **C2.10** — Un utilisateur peut voir sur la page d'un flux combien d'articles il publie par jour, jour par jour dans un calendrier d'activité, et dans quelles rubriques, tirées des adresses de ses articles.
 - **C2.11** — Un utilisateur dont un flux ne répond plus se voit proposer sa nouvelle adresse, trouvée par RssBase sur le site, et l'adopte, ou réunit deux abonnements au même flux, sans perdre les articles de l'ancien ; il retrouve ses flux en panne d'un geste.
+- **C2.12** — Un utilisateur voit en haut de ses abonnements combien il suit de flux, publics et privés, combien sont en échec ou silencieux, ses non-lus et les articles reçus en 30 jours, les 10 flux qui lui en ont apporté le plus avec la part qu'il en a lue, et retrouve d'un geste les flux qui ne publient plus depuis 3 mois.
 
 ### D3 — Lecture
 
@@ -127,7 +129,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 
 - **Acteur** : utilisateur connecté.
 - **Déclencheur** : découverte d'un flux, ou flux devenu sans intérêt.
-- **Étapes** : C2.1 → C2.5 (C2.7 si le fournisseur n’a pas les spaces) → C2.8 → C2.9 → C2.10 → C3.8 → C2.11 → C2.4.
+- **Étapes** : C2.1 → C2.5 (C2.7 si le fournisseur n’a pas les spaces) → C2.8 → C2.9 → C2.10 → C3.8 → C2.11 → C2.12 → C2.4.
 - **État final** : la liste d'abonnements est à jour, chaque flux avec la visibilité voulue.
 - **Fréquence** : quelques fois par mois.
 
@@ -186,7 +188,7 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
   - Story `005-f-lecture-chronologique` · **livrée**
   - C3.1, C3.2, C3.3 · P3, P4 · dép. `abonnement-flux` · Vision : bénéfice utilisateur (lire au quotidien dans RssBase) / principe 4
 
-### V2 — Court terme post-lancement · `8/12 livrées`
+### V2 — Court terme post-lancement · `9/13 livrées`
 
 - [x] `curseur-lecture` — Permettre à un utilisateur de ne voir que ses articles non lus, de marquer lue une page ou un article, et de retrouver ses lectures dans un historique, pour reprendre là où il s'est arrêté.
   - Story `008-f-marquer-lu` · **livrée**
@@ -221,9 +223,12 @@ AT Protocol n'est pas un domaine : c'est une règle transverse qui s'applique au
 - [x] `doublons-articles` — Permettre à un utilisateur de voir une seule fois un article qui arrive par plusieurs de ses flux, sous le flux de son site s'il le suit, avec ses autres sources, pour ne plus trier lui-même les doublons des agrégateurs.
   - Story `016-f-doublons-articles` · **livrée**
   - C3.9 · P4 · dép. `curseur-lecture` · Vision : horizon 3-6 mois (remplacer FreshRSS ou Miniflux au quotidien) / signal d'arrêt / principe 4
-- [ ] `nouvelle-adresse-flux` — Permettre à un utilisateur dont un flux ne répond plus de recevoir sa nouvelle adresse trouvée sur le site, de l'adopter ou de réunir deux abonnements au même flux, et de retrouver ses flux en panne d'un geste, pour ne pas perdre en silence un site qui a déménagé.
-  - Story `017-f-nouvelle-adresse-flux` · **clôture en cours**
+- [x] `nouvelle-adresse-flux` — Permettre à un utilisateur dont un flux ne répond plus de recevoir sa nouvelle adresse trouvée sur le site, de l'adopter ou de réunir deux abonnements au même flux, et de retrouver ses flux en panne d'un geste, pour ne pas perdre en silence un site qui a déménagé.
+  - Story `017-f-nouvelle-adresse-flux` · **livrée**
   - C2.11 · P5 · dép. `historique-lectures`, `modifier-abonnement-categories` · Vision : horizon 3-6 mois (remplacer FreshRSS ou Miniflux au quotidien)
+- [ ] `vue-ensemble-abonnements` — Permettre à un utilisateur de voir d'un coup d'œil ce que ses flux lui apportent, la part qu'il en lit et lesquels ne publient plus, pour entretenir une longue liste d'abonnements sans le faire à l'aveugle.
+  - Story `018-f-vue-ensemble-abonnements` · **clôture en cours**
+  - C2.12 · P5 · dép. `nouvelle-adresse-flux`, `statistiques-flux` · Vision : horizon 3-6 mois (remplacer FreshRSS ou Miniflux au quotidien) / principe 4
 
 ### V3 — Long terme · `0/2 livrées`
 
@@ -241,7 +246,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 ### Capacités par horizon
 
 - **MVP** — livrées : C1.1, C1.4, C1.5, C1.6, C1.7, C2.1, C2.3, C2.4, C2.6 (retirée par `bascule-public-prive`), C3.1, C3.2, C3.3 · planifiées : —
-- **V2** — livrées : C1.2, C1.3, C2.2, C2.5, C2.7, C2.8, C2.9, C2.10, C3.4, C3.5, C3.6, C3.8, C3.9 · planifiées : C1.4, C2.11, C3.7, C4.1, C4.2, C4.3
+- **V2** — livrées : C1.2, C1.3, C2.2, C2.5, C2.7, C2.8, C2.9, C2.10, C2.11, C3.4, C3.5, C3.6, C3.8, C3.9 · planifiées : C1.4, C2.12, C3.7, C4.1, C4.2, C4.3
 - **V3** — livrées : — · planifiées : C5.1, C5.2
 
 ### Capacités non couvertes (à challenger)
@@ -254,7 +259,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 - **P2** : supporté en MVP (C1.4 portée par `connexion-atproto`).
 - **P3** : supporté en V2 : import OPML (C2.2) livré par `import-opml`, après le retrait de C2.6 ; les dossiers du fichier en catégories (C2.9) livrés par `modifier-abonnement-categories`.
 - **P4** : partiellement supporté : état de lecture et historique (C3.4, C3.5, C3.6) livrés en V2 par `curseur-lecture`, une ligne par article reçu par plusieurs flux (C3.9) par `doublons-articles` ; favoris (C4.1) pas encore.
-- **P5** : supporté en V2 : abonnements privés et bascule de visibilité (C2.5, C2.7) livrés par `bascule-public-prive` ; modification et catégories (C2.8, C2.9) livrées par `modifier-abonnement-categories` ; rythme et rubriques d'un flux (C2.10) livrés par `statistiques-flux` ; échecs de lecture d'un flux (C3.8) livrés par `historique-lectures` ; nouvelle adresse d'un flux en panne et fusion (C2.11) en clôture par `nouvelle-adresse-flux`.
+- **P5** : supporté en V2 : abonnements privés et bascule de visibilité (C2.5, C2.7) livrés par `bascule-public-prive` ; modification et catégories (C2.8, C2.9) livrées par `modifier-abonnement-categories` ; rythme et rubriques d'un flux (C2.10) livrés par `statistiques-flux` ; échecs de lecture d'un flux (C3.8) livrés par `historique-lectures` ; nouvelle adresse d'un flux en panne et fusion (C2.11) livrées par `nouvelle-adresse-flux` ; totaux, vue d'ensemble et flux silencieux (C2.12) en clôture par `vue-ensemble-abonnements`.
 - **P6** : non supporté avant la V3.
 
 ## Notes pour `/feature-pitch`

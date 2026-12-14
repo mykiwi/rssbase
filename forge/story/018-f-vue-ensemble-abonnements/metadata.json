@@ -7,6 +7,7 @@
     "abonnements",
     "statistiques"
   ],
+  "backlog": "vue-ensemble-abonnements",
   "changelog": [
     {
       "date": "2026-12-14",
@@ -32,6 +33,20 @@
       "date": "2026-12-14",
       "type": "Review",
       "description": "Fin de passe : PRÊT À COMMITER ; 2 importants et 5 mineurs corrigés en 6 commits (07:27 à 07:32), 1 mineur laissé en dette : [BUG] article d'avant l'abonnement ouvert compté comme reçu (colonne before_subscription), [ROBUSTESSE] totaux comptés hors des places que la session lit (Subscriptions::readablePlaces), [BUG] seuil des 3 mois en fin de mois, [TEST] flux sans reçu sous la limite, [UX] ligne et « Vue d'ensemble » masquées sans flux, [DOC] durées et règle de l'état de lecture dans AGENTS.md ; dette : [ROBUSTESSE] compteur du menu rendu avant la liste."
+    },
+    {
+      "date": "2026-12-14",
+      "type": "Sync",
+      "description": "11 écarts, 9 réalignés dans le plan et le pitch, 12/13 critères cochés, 3 dettes ; ligne vue-ensemble-abonnements ajoutée au backlog, glossaire enrichi."
+    },
+    {
+      "date": "2026-12-14",
+      "type": "Livraison",
+      "description": "La page « Abonnements » montre la ligne de totaux, la « Vue d'ensemble » des 10 flux qui apportent le plus et la pastille « Silencieux »."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-14",
+    "release": null
+  }
 }

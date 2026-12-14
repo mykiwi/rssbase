@@ -46,7 +46,7 @@ La story 017 ajoute au filtre de « Abonnements » la pastille « En échec (N) 
 
 **Ce que compte un nombre**
 
-1. Un article reçu est un article d'un flux que le lecteur suit aujourd'hui, entré dans ses non-lus depuis son abonnement, lu depuis ou non, paru dans les 30 derniers jours. Les articles parus avant l'abonnement, gris sur la page du flux, ne comptent pas.
+1. Un article reçu est un article d'un flux que le lecteur suit aujourd'hui, entré dans ses non-lus depuis son abonnement, lu depuis ou non, paru dans les 30 derniers jours. Les articles parus avant l'abonnement, gris sur la page du flux, ne comptent pas, même quand le lecteur les ouvre ou les met de côté ; une copie arrivée après l'abonnement dans un de ses flux les fait compter.
 2. Un article est lu quand le lecteur l'a ouvert ou marqué lu, « Marquer la page comme lue » compris. RssBase ne distingue pas les deux.
 3. Les articles d'une ancienne adresse comptent sous le flux qui l'a remplacée, comme dans les listes.
 4. Un article reçu par plusieurs flux compte une fois dans les totaux, comme dans « Articles », et une fois dans chaque flux qui en a une copie, comme les non-lus de chaque ligne : la somme des flux peut dépasser le total.
@@ -59,7 +59,7 @@ La story 017 ajoute au filtre de « Abonnements » la pastille « En échec (N) 
    3. le nombre de flux silencieux, qui mène à la pastille « Silencieux (N) » ;
    4. le nombre de non-lus, le même que celui de « Articles » dans le menu ;
    5. le nombre d'articles reçus en 30 jours.
-6. Un nombre nul s'affiche, sauf ceux des flux en échec et des flux silencieux, qui disparaissent avec leur pastille.
+6. Un nombre nul s'affiche, sauf ceux des flux en échec et des flux silencieux, qui disparaissent avec leur pastille. Un lecteur qui ne suit aucun flux ne voit ni la ligne ni « Vue d'ensemble ». Les flux se comptent parmi ceux que la liste montre : une session qui ne peut pas lire la bibliothèque du compte ne compte pas ses flux privés. Les non-lus et les articles reçus se comptent comme « Articles ».
 
 **Vue d'ensemble**
 
@@ -81,19 +81,19 @@ La story 017 ajoute au filtre de « Abonnements » la pastille « En échec (N) 
 
 ## Critères d'acceptation
 
-- [ ] Un lecteur qui suit 12 flux, dont 3 privés, voit « 12 flux (9 publics, 3 privés) » dans la ligne de totaux, avec ses non-lus et ses articles reçus en 30 jours.
-- [ ] Le nombre de non-lus de la ligne de totaux est celui de « Articles » dans le menu.
-- [ ] Un article reçu par deux flux suivis compte une fois dans les articles reçus de la ligne de totaux, et une fois dans la barre de chacun des deux flux.
-- [ ] Les articles parus avant l'abonnement à un flux ne comptent ni dans les totaux ni dans sa barre.
-- [ ] « Vue d'ensemble » est replié à l'ouverture. Déplié, il montre au plus 10 flux, du plus au moins d'articles reçus en 30 jours, chacun avec « N lus sur M » et une barre partagée entre lus et non lus.
-- [ ] Marquer une page comme lue augmente la part lue des flux concernés à l'ouverture suivante.
-- [ ] Un flux dont la dernière lecture a réussi et dont le dernier article a 4 mois compte dans « Silencieux (N) » et sa ligne dit « Aucun article depuis le … ».
-- [ ] Un flux dont le dernier article a 2 mois n'est pas silencieux. Un flux en échec n'est jamais silencieux.
-- [ ] Un lecteur sans catégorie, avec un flux silencieux, voit « Tous » et « Silencieux (1) » ; la pastille ne montre que ce flux.
-- [ ] Les nombres de flux en échec et silencieux de la ligne de totaux mènent à leur pastille.
-- [ ] Après un changement d'adresse, les articles de l'ancienne adresse comptent sous le nouveau flux.
+- [x] Un lecteur qui suit 12 flux, dont 3 privés, voit « 12 flux (9 publics, 3 privés) » dans la ligne de totaux, avec ses non-lus et ses articles reçus en 30 jours.
+- [x] Le nombre de non-lus de la ligne de totaux est celui de « Articles » dans le menu.
+- [x] Un article reçu par deux flux suivis compte une fois dans les articles reçus de la ligne de totaux, et une fois dans la barre de chacun des deux flux.
+- [x] Les articles parus avant l'abonnement à un flux ne comptent ni dans les totaux ni dans sa barre.
+- [x] « Vue d'ensemble » est replié à l'ouverture. Déplié, il montre au plus 10 flux, du plus au moins d'articles reçus en 30 jours, chacun avec « N lus sur M » et une barre partagée entre lus et non lus.
+- [x] Marquer une page comme lue augmente la part lue des flux concernés à l'ouverture suivante.
+- [x] Un flux dont la dernière lecture a réussi et dont le dernier article a 4 mois compte dans « Silencieux (N) » et sa ligne dit « Aucun article depuis le … ».
+- [x] Un flux dont le dernier article a 2 mois n'est pas silencieux. Un flux en échec n'est jamais silencieux.
+- [x] Un lecteur sans catégorie, avec un flux silencieux, voit « Tous » et « Silencieux (1) » ; la pastille ne montre que ce flux.
+- [x] Les nombres de flux en échec et silencieux de la ligne de totaux mènent à leur pastille.
+- [x] Après un changement d'adresse, les articles de l'ancienne adresse comptent sous le nouveau flux.
 - [ ] Sur un compte de 650 flux, la liste des abonnements s'affiche aussi vite qu'avant la livraison.
-- [ ] La ligne de totaux, « Vue d'ensemble » et « Silencieux (N) » existent en français et en anglais, et se lisent sur téléphone et dans le thème sombre.
+- [x] La ligne de totaux, « Vue d'ensemble » et « Silencieux (N) » existent en français et en anglais, et se lisent sur téléphone et dans le thème sombre.
 
 ## Hors scope
 
