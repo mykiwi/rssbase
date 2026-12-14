@@ -90,7 +90,11 @@
         {% set categories = categories_of(subscriptions) %}
         {% set followed_keys = failing is empty ? [] : subscriptions|map(subscription => subscription.key) %}
         {# The feeds that the list shows in red: those of the index that the account still follows. #}
-        {% set failing_count = failing is empty ? 0 : subscriptions|filter(subscription => failing[subscription.key] is defined)|length %}
+        {%
+            set failing_count = failing is empty
+                ? 0
+                : subscriptions|filter(subscription => failing[subscription.key] is defined)|length
+        %}
         {%
             set shown = failingOnly
                 ? subscriptions|filter(subscription => failing[subscription.key] is defined)
@@ -167,7 +171,16 @@
                             {% endif %}
                         </p>
                         {% if failure %}
-                            {{ failure_parts.suggestion(failure, subscription.key, subscription.displayTitle, failure.suggestion and failure.suggestion.recordKey in followed_keys, can_write, 'mt-1 text-xs') }}
+                            {{
+                                failure_parts.suggestion(
+                                    failure,
+                                    subscription.key,
+                                    subscription.displayTitle,
+                                    failure.suggestion and failure.suggestion.recordKey in followed_keys,
+                                    can_write,
+                                    'mt-1 text-xs'
+                                )
+                            }}
                         {% endif %}
                     </div>
                     {% if can_write %}
