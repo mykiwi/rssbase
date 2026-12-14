@@ -94,6 +94,13 @@ final class FeedStatistics
         return $this->failing ??= $this->isFollowed() ? $this->readingRepository->findFailing($this->feed) : null;
     }
 
+    public function canWrite(): bool
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof AtProtoUser && $user->canWrite;
+    }
+
     /**
      * Whether the account follows the new address that the search of the site of the feed found.
      */

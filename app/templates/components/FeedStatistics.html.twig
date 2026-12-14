@@ -7,7 +7,7 @@
 <div {{ attributes.defaults({class: 'min-w-0'}) }} data-test="feed-statistics">
     {% if failing %}
         <p class="mt-1 text-sm text-destructive" data-test="feed-failure">{{ failure_parts.reason(failing) }}</p>
-        {{ failure_parts.suggestion(failing, feed, null, this.suggestionFollowed, true, 'mt-1 text-sm') }}
+        {{ failure_parts.suggestion(failing, feed, null, this.suggestionFollowed, this.canWrite, 'mt-1 text-sm') }}
     {% endif %}
     {% if statistics %}
         {# Rounded as the message writes it: ICU would round 0.05 down to 0.0. #}
