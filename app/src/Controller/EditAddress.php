@@ -23,8 +23,9 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The address of the screen "Edit": the feed of a new address is found as "Subscribe" finds it, with its limit of
- * lookups, its errors and its choice between the feeds of a site. An address of the same feed changes nothing; the
- * address of another feed that the account follows is refused.
+ * lookups, its errors and its choice between the feeds of a site. An address of the same feed changes nothing. The
+ * address of another feed that the account follows proposes to merge the two subscriptions, and the form sent again
+ * with "merge" merges them; a feed that only the index holds, in a library that the session cannot read, is refused.
  */
 final readonly class EditAddress
 {
@@ -111,22 +112,24 @@ final readonly class EditAddress
             return $edit;
         }
 
+        $followed = array_find($subscriptions, static fn(Subscription $other): bool => $other->key() === $key);
+        if (null !== $followed) {
+            return $request->request->getBoolean('merge')
+                ? $edit->at($feed)->into($followed)
+                : $this->form->merge($subscription, $subscriptions, $edit, $followed);
+        }
+
         // The index holds the feeds of the library too, which a session without its access does not read: the
         // address of a feed followed in private must not go to the repository.
         $user = $this->security->getUser();
         $indexed = $user instanceof AtProtoUser ? $this->index->keysOf($user->did) : [];
-        foreach ([
-            ...array_map(static fn(Subscription $followed): string => $followed->key(), $subscriptions),
-            ...$indexed,
-        ] as $followed) {
-            if ($followed === $key) {
-                return $this->form->render(
-                    $subscription,
-                    $subscriptions,
-                    $request,
-                    new TranslatableMessage('subscriptions.error.already_followed'),
-                );
-            }
+        if (\in_array($key, $indexed, strict: true)) {
+            return $this->form->render(
+                $subscription,
+                $subscriptions,
+                $request,
+                new TranslatableMessage('subscriptions.error.already_followed'),
+            );
         }
 
         return $edit->at($feed);

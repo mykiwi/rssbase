@@ -20,8 +20,11 @@ use Psr\Clock\ClockInterface;
  * Moves a subscription to the address of another feed. The key of a record derives from its address: the record of the
  * new address is written first, then the copies of the old one are deleted, so that a stop between the two leaves two
  * subscriptions rather than none. The index follows the new feed at once, and keeps the articles of the old one under
- * it (App\Entity\MovedFeed).
+ * it (App\Entity\MovedFeed). A merge (SubscriptionMerge) ends the same way, once the subscription that the account had
+ * at the new address is written.
  */
+// The places of the records and the index, the time, and the metric of the suggestions.
+// @mago-expect lint:excessive-parameter-list
 final readonly class AddressChange
 {
     public function __construct(
@@ -30,6 +33,7 @@ final readonly class AddressChange
         private SessionPds $session,
         private AccountFeedRows $rows,
         private ClockInterface $clock,
+        private SuggestionUse $suggestions,
     ) {}
 
     /**
@@ -72,10 +76,26 @@ final readonly class AddressChange
             }
         }
 
+        $this->suggestions->count($subscription, $moved->feed);
         $this->rows->moved($did, $subscription, $moved, $this->clock->now());
         $this->removeOld($subscription);
 
         return $place;
+    }
+
+    /**
+     * The account follows $kept alone, which it followed already and which is written: the index keeps the articles of
+     * the old feed under it, then the copies of the old subscription are deleted.
+     *
+     * @throws OldAddressKept once the subscriptions are merged, when the old record could not be deleted
+     * @throws WriteRefused
+     */
+    public function merged(Subscription $old, Subscription $kept): void
+    {
+        $did = $this->session->did() ?? throw new WriteRefused('The session holds no tokens.');
+        $this->suggestions->count($old, $kept->feed);
+        $this->rows->merged($did, $old, $kept, $this->clock->now());
+        $this->removeOld($old);
     }
 
     /**

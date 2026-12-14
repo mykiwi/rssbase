@@ -40,11 +40,28 @@ final readonly class SubscriptionEdit
             return $this->address->move($subscription, $edit->feed, $edit);
         }
 
-        $edited = $edit->of($subscription);
+        return $this->save($subscription, $edit->of($subscription), $edit->visibility);
+    }
+
+    /**
+     * Writes the subscription as edited, with this visibility, where it lives or in its new place.
+     *
+     * @param Subscription $edited the subscription with its new title, categories and date, and its copies
+     *
+     * @return Place where the subscription lives now
+     *
+     * @throws AccountNotFound
+     * @throws ProviderUnreachable
+     * @throws PrivateUnavailable
+     * @throws SpaceRefused
+     * @throws WriteRefused
+     */
+    public function save(Subscription $subscription, Subscription $edited, Visibility $visibility): Place
+    {
         $place = $subscription->copies->place();
 
-        if ((Visibility::Private === $edit->visibility) !== $place->isPrivate()) {
-            if (Visibility::Private === $edit->visibility) {
+        if ((Visibility::Private === $visibility) !== $place->isPrivate()) {
+            if (Visibility::Private === $visibility) {
                 return $this->visibility->makePrivate($edited);
             }
 
@@ -67,6 +84,7 @@ final readonly class SubscriptionEdit
         return (
             $subscription->customTitle !== $edited->customTitle
             || $subscription->categories->names() !== $edited->categories->names()
+            || 0 !== ($subscription->createdAt <=> $edited->createdAt)
         );
     }
 

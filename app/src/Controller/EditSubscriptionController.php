@@ -8,7 +8,6 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
-use App\Repository\FeedReadingRepository;
 use App\Subscription\Edit;
 use App\Subscription\Exception\OldAddressKept;
 use App\Subscription\Exception\PrivateUnavailable;
@@ -17,6 +16,7 @@ use App\Subscription\Place;
 use App\Subscription\PrivateNotice;
 use App\Subscription\Subscription;
 use App\Subscription\SubscriptionEdit;
+use App\Subscription\SubscriptionMerge;
 use App\Subscription\Visibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +25,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The screen "Edit" of a subscription: its title, its address, its categories and its visibility. Nothing is written
- * before "Save". Making a subscription public shows first what becomes public: its address and its categories.
+ * before "Save". Making a subscription public shows first what becomes public: its address and its categories. The
+ * address of another feed that the account follows merges the two subscriptions (SubscriptionMerge).
  */
 final class EditSubscriptionController extends AbstractController
 {
@@ -38,7 +39,7 @@ final class EditSubscriptionController extends AbstractController
         private readonly EditForm $form,
         private readonly EditAddress $address,
         private readonly SubscriptionEdit $edits,
-        private readonly FeedReadingRepository $readings,
+        private readonly SubscriptionMerge $merges,
     ) {}
 
     #[Route('/feeds/{key}/edit', name: 'feeds_edit', requirements: ['key' => '[a-z2-7]{52}'], methods: ['GET'])]
@@ -69,13 +70,7 @@ final class EditSubscriptionController extends AbstractController
             return $this->form->unavailable();
         }
 
-        $subscription = $this->find($subscriptions, $key);
-
-        return $this->form->suggest(
-            $subscription,
-            $subscriptions,
-            $this->readings->findFailing($key)->suggestion ?? $subscription->feed,
-        );
+        return $this->form->suggest($this->find($subscriptions, $key), $subscriptions);
     }
 
     #[Route('/feeds/{key}/edit', name: 'feeds_update', requirements: ['key' => '[a-z2-7]{52}'], methods: ['POST'])]
@@ -121,13 +116,22 @@ final class EditSubscriptionController extends AbstractController
             return $edit;
         }
 
-        $publishes = Visibility::Public === $edit->visibility && $subscription->copies->place()->isPrivate();
-        if ($publishes && !$request->request->getBoolean('confirmed')) {
+        if (self::publishes($subscription, $edit) && !$request->request->getBoolean('confirmed')) {
             return $this->form->render($subscription, $subscriptions, $request, confirm: $edit);
         }
 
+        return $this->save($request, $subscription, $subscriptions, $edit);
+    }
+
+    /**
+     * Writes the edit, then opens the feed that the subscription follows.
+     *
+     * @param list<Subscription> $subscriptions
+     */
+    private function save(Request $request, Subscription $subscription, array $subscriptions, Edit $edit): Response
+    {
         try {
-            $place = $this->edits->apply($subscription, $edit);
+            $place = $this->write($subscription, $edit);
         } catch (AccountNotFound|PrivateUnavailable|ProviderUnreachable|SpaceRefused|WriteRefused $exception) {
             return $this->form->render($subscription, $subscriptions, $request, EditForm::failure($exception));
         } catch (OldAddressKept) {
@@ -141,8 +145,36 @@ final class EditSubscriptionController extends AbstractController
 
         return $this->redirectToRoute(
             'feeds_show',
-            ['key' => $edit->feed?->address->recordKey() ?? $key],
+            ['key' => $edit->feed?->address->recordKey() ?? $subscription->key()],
             Response::HTTP_SEE_OTHER,
+        );
+    }
+
+    /**
+     * @return Place where the subscription lives now
+     *
+     * @throws AccountNotFound
+     * @throws OldAddressKept
+     * @throws PrivateUnavailable
+     * @throws ProviderUnreachable
+     * @throws SpaceRefused
+     * @throws WriteRefused
+     */
+    private function write(Subscription $subscription, Edit $edit): Place
+    {
+        return null === $edit->into
+            ? $this->edits->apply($subscription, $edit)
+            : $this->merges->merge($subscription, $edit);
+    }
+
+    /**
+     * Whether the edit makes public a subscription that is private, or merges it into one that is.
+     */
+    private static function publishes(Subscription $subscription, Edit $edit): bool
+    {
+        return (
+            Visibility::Public === $edit->visibility
+            && ($subscription->copies->place()->isPrivate() || true === $edit->into?->copies->place()->isPrivate())
         );
     }
 }

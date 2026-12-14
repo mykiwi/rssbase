@@ -16,6 +16,7 @@ use App\Subscription\Subscriptions;
 use App\Subscription\Visibility;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
+use App\Tests\Fake\FakeSentryTransport;
 use App\Tests\Integration\ResetsTheReading;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -68,6 +69,21 @@ final class AddressChangeTest extends KernelTestCase
             static::assertCount(2, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
             static::assertSame(1, (int) self::service(Connection::class)->fetchOne('SELECT COUNT(*) FROM moved_feed'));
         }
+    }
+
+    public function testAMoveToTheNewAddressThatTheSearchFoundCountsInTheMetrics(): void
+    {
+        FakeSentryTransport::reset();
+        self::service(Connection::class)
+            ->executeStatement("UPDATE feed SET failure = 'not_found', suggested_url = ? WHERE url = ?", [
+                self::NEW,
+                self::OLD,
+            ]);
+
+        $this->move();
+        \Sentry\traceMetrics()->flush();
+
+        static::assertSame(1, FakeSentryTransport::counter('feed.address_suggestion.used'));
     }
 
     private function move(): void

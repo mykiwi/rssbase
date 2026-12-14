@@ -11,6 +11,7 @@ use App\AtProto\Space\Exception\SpaceRefused;
 use App\Feed\FeedAddress;
 use App\Feed\FeedCandidate;
 use App\Feed\FeedTitle;
+use App\Repository\FeedReadingRepository;
 use App\Subscription\Categories;
 use App\Subscription\CategoryName;
 use App\Subscription\CategorySpellings;
@@ -27,10 +28,14 @@ use Twig\Environment;
 /**
  * The form of the screen "Edit": what it shows, what it reads, and why a change was not written.
  */
+// A method for each state of the screen: the form, the new address found, the proposal of a merge, the choice between
+// the feeds of a site, the confirmation of a publication and the account that does not answer.
+// @mago-expect lint:too-many-methods
 final readonly class EditForm
 {
     public function __construct(
         private Environment $twig,
+        private FeedReadingRepository $readings,
     ) {}
 
     /**
@@ -53,19 +58,45 @@ final readonly class EditForm
                 'address' => $request->request->getString('address', $subscription->feed->value),
                 'categories' => array_values(array_filter($request->request->all('categories'), \is_string(...))),
                 'private' => self::visibilityOf($request) === Visibility::Private,
+                'merging' => self::merging($request, $subscriptions),
             ];
 
         return $this->page($subscription, $subscriptions, $form, $error, $confirm);
     }
 
     /**
-     * The form of the subscription with another address in its field, before it is sent.
+     * "Use": the form of the subscription with the new address that the search of the site of its feed found, read on
+     * the feed. Without one, the form keeps the address of the subscription.
      *
      * @param list<Subscription> $subscriptions
      */
-    public function suggest(Subscription $subscription, array $subscriptions, FeedAddress $address): Response
+    public function suggest(Subscription $subscription, array $subscriptions): Response
     {
+        $address = $this->readings->findFailing($subscription->key())->suggestion ?? $subscription->feed;
+
         return $this->page($subscription, $subscriptions, self::formOf($subscription, $address));
+    }
+
+    /**
+     * The address leads to another feed that the account follows: the form proposes the subscription that would remain
+     * at that address, with the title of this one, the categories of both and the most private visibility. Nothing is
+     * written before the form is sent again.
+     *
+     * @param list<Subscription> $subscriptions
+     */
+    public function merge(
+        Subscription $subscription,
+        array $subscriptions,
+        Edit $edit,
+        Subscription $followed,
+    ): Response {
+        return $this->page($subscription, $subscriptions, [
+            'title' => $edit->customTitle ?? '',
+            'address' => $followed->feed->value,
+            'categories' => $edit->categories->union($followed->categories),
+            'private' => Visibility::Private === $edit->visibility || $followed->copies->place()->isPrivate(),
+            'merging' => $followed,
+        ]);
     }
 
     /**
@@ -144,8 +175,8 @@ final readonly class EditForm
     }
 
     /**
-     * @param list<Subscription>                                                                    $subscriptions
-     * @param array{title: string, address: string, categories: list<string>, private: bool} $form
+     * @param list<Subscription>                                                                                         $subscriptions
+     * @param array{title: string, address: string, categories: list<string>, private: bool, merging: ?Subscription} $form
      */
     private function page(
         Subscription $subscription,
@@ -172,7 +203,7 @@ final readonly class EditForm
     }
 
     /**
-     * @return array{title: string, address: string, categories: list<string>, private: bool}
+     * @return array{title: string, address: string, categories: list<string>, private: bool, merging: null}
      */
     private static function formOf(Subscription $subscription, FeedAddress $address): array
     {
@@ -181,7 +212,22 @@ final readonly class EditForm
             'address' => $address->value,
             'categories' => $subscription->categories->names(),
             'private' => $subscription->copies->place()->isPrivate(),
+            'merging' => null,
         ];
+    }
+
+    /**
+     * The subscription into which the form sent merges this one, which the page names again when it shows the form.
+     *
+     * @param list<Subscription> $subscriptions
+     */
+    private static function merging(Request $request, array $subscriptions): ?Subscription
+    {
+        $key = FeedAddress::tryFrom($request->request->getString('address'))?->recordKey();
+
+        return $request->request->getBoolean('merge') && null !== $key
+            ? array_find($subscriptions, static fn(Subscription $followed): bool => $followed->key() === $key)
+            : null;
     }
 
     private static function visibilityOf(Request $request): Visibility

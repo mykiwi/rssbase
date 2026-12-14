@@ -293,6 +293,8 @@ edit.analysis.unconfigured: 'No model is configured on this server: nothing goes
 edit.analysis.turn_on: Analyze this feed
 edit.analysis.turn_off: Stop the analysis
 edit.old_address_kept: 'The subscription follows its new address, but your account didn’t delete the old one: unsubscribe from it in Subscriptions.'
+edit.merge.title: You already follow this feed
+edit.merge.text: '"Save" merges this subscription and "{title}" into one at this address, followed since {since, date, long}: the categories of both, the most private visibility, and the articles of the old address with their state.'
 
 categories.page_title: '{name}: {app_name}'
 categories.bar.label: Categories

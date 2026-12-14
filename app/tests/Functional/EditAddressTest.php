@@ -122,7 +122,7 @@ final class EditAddressTest extends WebTestCase
         static::assertSame([], FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
     }
 
-    public function testTheAddressOfAnotherFollowedFeedIsRefusedAndAnotherFormOfTheSameFeedChangesNothing(): void
+    public function testTheAddressOfAnotherFollowedFeedProposesAMergeAndAnotherFormOfTheSameFeedChangesNothing(): void
     {
         FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(self::OLD), self::VALUE);
         FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(self::NEW), [
@@ -133,11 +133,12 @@ final class EditAddressTest extends WebTestCase
         $this->signIn();
 
         $this->save(self::OLD, ['address' => self::NEW]);
-        static::assertResponseStatusCodeSame(422);
+        static::assertResponseIsSuccessful();
         static::assertSame(
-            'You already follow this feed.',
-            $this->client->getCrawler()->filter('[data-test="edit-error"]')->text(),
+            'You already follow this feed',
+            $this->client->getCrawler()->filter('[data-test="edit-merge"] h2')->text(),
         );
+        static::assertCount(2, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
         $this->save(self::OLD, ['address' => 'https://Letters.fake.test:443/feed.xml', 'title' => 'My letters']);
         static::assertResponseRedirects('/feeds/' . self::key(self::OLD));

@@ -293,6 +293,8 @@ edit.analysis.unconfigured: "Aucun modèle n’est configuré sur ce serveur\u00
 edit.analysis.turn_on: Analyser ce flux
 edit.analysis.turn_off: Arrêter l’analyse
 edit.old_address_kept: "L’abonnement suit sa nouvelle adresse, mais votre compte n’a pas supprimé l’ancienne\u00A0: désabonnez-vous-en dans Abonnements."
+edit.merge.title: Vous suivez déjà ce flux
+edit.merge.text: "«\u202FEnregistrer\u202F» réunit cet abonnement et «\u202F{title}\u202F» en un seul à cette adresse, suivi depuis le {since, date, long}\u00A0: les catégories des deux, la visibilité la plus privée, et les articles de l’ancienne adresse avec leur état."
 
 categories.page_title: "{name}\u00A0: {app_name}"
 categories.bar.label: Catégories

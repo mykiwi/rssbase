@@ -193,6 +193,20 @@ final readonly class AccountFeedRows
     }
 
     /**
+     * The account follows the feed of $kept alone, which it followed already, instead of the one of $old too: the
+     * articles of the old feed stay under the kept one (MovedFeedRepository). The kept feed is no new subscription: its
+     * articles keep their state, and its next reading brings its new articles as before.
+     */
+    public function merged(Did $did, Subscription $old, Subscription $kept, \DateTimeImmutable $now): void
+    {
+        $this->connection->transactional(function () use ($did, $old, $kept, $now): void {
+            $this->write($did, [$kept->key() => $kept]);
+            $this->moves->record($did, $old->key(), $kept->key(), $now);
+            $this->remove($did, [$old->key()]);
+        });
+    }
+
+    /**
      * The feeds that the account left leave its index, with their categories. The rows of the read state show their
      * other copies, or keep their state out of the lists.
      *

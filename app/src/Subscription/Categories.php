@@ -98,6 +98,15 @@ final readonly class Categories
     }
 
     /**
+     * @return list<string> the names of these categories, then those of the other that these lack, all of them: a form
+     *                      refuses more than MAX
+     */
+    public function union(self $other): array
+    {
+        return [...$this->names(), ...array_values(array_diff_key($other->names, $this->names))];
+    }
+
+    /**
      * These categories and the new names, up to 10: the names that do not fit are left out.
      *
      * @param list<string> $names
