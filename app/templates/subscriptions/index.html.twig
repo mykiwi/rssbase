@@ -90,5 +90,8 @@
         </twig:ui:Alert>
     {% endif %}
 
-    <twig:FeedList :removed="removed" />
+    {# The list renders first: it brings the index of the feeds up to date, which the totals count. #}
+    {% set feed_list %}<twig:FeedList :removed="removed" />{% endset %}
+    <twig:SubscriptionTotals class="mt-8" />
+    {{ feed_list }}
 {% endblock %}

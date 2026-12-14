@@ -8,6 +8,7 @@ use App\Feed\FeedAddress;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeRepository;
+use App\Tests\Fake\FakeSpaces;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\Integration\ResetsTheReading;
 use App\Tests\ResetsRateLimiters;
@@ -16,7 +17,8 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * What "Subscriptions" says of the feeds as a whole: the silent feeds, for an account without categories.
+ * What "Subscriptions" says of the feeds as a whole: the line of totals and the silent feeds, for an account without
+ * categories.
  */
 final class SubscriptionsOverviewTest extends WebTestCase
 {
@@ -35,17 +37,49 @@ final class SubscriptionsOverviewTest extends WebTestCase
         $this->client->followRedirects();
     }
 
+    public function testTheTotalsCountTheFeedsByVisibilityTheUnreadArticlesAndEachArticleReceivedIn30DaysOnce(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-14 09:00:00'));
+        $this->follow('A', [
+            'A1' => 'Thu, 10 Dec 2026 09:00:00 GMT',
+            'A2' => 'Sat, 12 Dec 2026 09:00:00 GMT',
+            'Shared' => 'Sun, 13 Dec 2026 09:00:00 GMT',
+        ]);
+        $this->follow('B', ['B old' => 'Sun, 01 Nov 2026 09:00:00 GMT', 'B1' => 'Tue, 01 Dec 2026 09:00:00 GMT']);
+        $this->follow('Down', ['Down 1' => 'Tue, 01 Dec 2026 09:00:00 GMT']);
+        $this->follow(
+            'C',
+            ['On C' => 'Sun, 13 Dec 2026 10:00:00 GMT'],
+            ['On C' => 'https://a.fake.test/shared'],
+            FakeSpaces::put(...),
+        );
+        $this->follow('D', [], put: FakeSpaces::put(...));
+        FakeAtProtoNetwork::makeUnreachable('down.fake.test');
+
+        $this->client->request('GET', uri: '/subscriptions');
+
+        static::assertSame(
+            ['5 feeds (3 public, 2 private)', '1 failing', '5 unread', '4 articles received in 30 days'],
+            $this->texts('[data-test="subscription-totals"] li'),
+        );
+        // The header renders before the list brings the index up to date: it counts the feeds of the last visit.
+        $this->client->request('GET', uri: '/subscriptions');
+        self::assertSelectorTextSame('[data-test="totals-unread"]', text: '5 unread');
+        self::assertSelectorTextSame('[data-test="unread-count"] [aria-hidden="true"]', text: '5');
+        $this->client->clickLink('1 failing');
+        self::assertSelectorTextSame('[data-test="filter-failing"][aria-current="page"]', text: 'Failing (1)');
+    }
+
     public function testSilentKeepsTheFeedsThatAnswerWithoutAnArticleFor3MonthsButNotAFailingOne(): void
     {
         $clock = self::mockTime(new \DateTimeImmutable('2026-09-01 09:00:00'));
-        $this->follow([
-            'Old' => 'Mon, 10 Aug 2026 09:00:00 GMT',
-            'Empty' => null,
-            'Fine' => 'Thu, 10 Dec 2026 09:00:00 GMT',
-            'Down' => 'Thu, 20 Aug 2026 09:00:00 GMT',
-        ]);
+        $this->follow('Old', ['Old 1' => 'Mon, 10 Aug 2026 09:00:00 GMT']);
+        $this->follow('Empty', []);
+        $this->follow('Fine', ['Fine 1' => 'Thu, 10 Dec 2026 09:00:00 GMT']);
+        $this->follow('Down', ['Down 1' => 'Thu, 20 Aug 2026 09:00:00 GMT']);
         $this->client->request('GET', uri: '/subscriptions');
         self::assertSelectorNotExists('[data-test="subscriptions-filter"]');
+        self::assertSelectorNotExists('[data-test="totals-silent"]');
 
         $clock->sleep(104 * 86_400);
         FakeAtProtoNetwork::makeUnreachable('down.fake.test');
@@ -56,7 +90,7 @@ final class SubscriptionsOverviewTest extends WebTestCase
             $this->silentLines(),
         );
 
-        $this->client->clickLink('Silent (2)');
+        $this->client->clickLink('2 silent');
 
         self::assertSelectorTextSame('[data-test="filter-silent"][aria-current="page"]', text: 'Silent (2)');
         self::assertSelectorNotExists('[data-test="filter-all"][aria-current="page"]');
@@ -64,34 +98,38 @@ final class SubscriptionsOverviewTest extends WebTestCase
     }
 
     /**
-     * Alice follows these feeds, of https://<title>.fake.test/, which publish one article each, or none.
+     * Alice follows the feed of https://<title>.fake.test/, which publishes these entries, each at the address of its
+     * title on the site unless $links gives another one.
      *
-     * @param array<string, ?string> $feeds the date of the article of each feed, by its title
+     * @param array<string, string>                                     $entries the date of each entry, by its title
+     * @param array<string, string>                                     $links   by title
+     * @param ?\Closure(string, string, string, array<string, mixed>): void $put     FakeSpaces::put(...) for a private
+     *                                                                           subscription
      */
-    private function follow(array $feeds): void
+    private function follow(string $title, array $entries, array $links = [], ?\Closure $put = null): void
     {
-        foreach ($feeds as $title => $date) {
-            $site = 'https://' . strtolower($title) . '.fake.test/';
-            $address = FeedAddress::tryFrom("{$site}feed.xml") ?? throw new \LogicException();
-            FakeWeb::feed(
-                $address->value,
-                title: $title,
-                items: null === $date
-                    ? []
-                    : [[
-                        'guid' => "{$title} 1",
-                        'title' => "{$title} 1",
-                        'link' => "{$site}1",
-                        'pubDate' => $date,
-                    ]],
-                site: $site,
-            );
-            FakeRepository::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, $address->recordKey(), [
+        $site = 'https://' . strtolower($title) . '.fake.test/';
+        $address = FeedAddress::tryFrom("{$site}feed.xml") ?? throw new \LogicException();
+        $items = [];
+        foreach ($entries as $entry => $date) {
+            $items[] = [
+                'guid' => $entry,
+                'title' => $entry,
+                'link' => $links[$entry] ?? $site . strtolower(str_replace(' ', replace: '-', subject: $entry)),
+                'pubDate' => $date,
+            ];
+        }
+        FakeWeb::feed($address->value, title: $title, items: $items, site: $site);
+        ($put ?? FakeRepository::put(...))(
+            FakeAtProtoNetwork::ALICE_DID,
+            Subscription::COLLECTION,
+            $address->recordKey(),
+            [
                 'feedUrl' => $address->value,
                 'title' => $title,
                 'createdAt' => '2026-09-01T08:00:00.000Z',
-            ]);
-        }
+            ],
+        );
     }
 
     /**

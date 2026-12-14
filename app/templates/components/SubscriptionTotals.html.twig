@@ -1,0 +1,34 @@
+{% set feeds = this.feeds %}
+{% set silent = this.silent %}
+{% set unread = this.unread %}
+{% set link = 'underline underline-offset-4 hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-3' %}
+{# The numbers of failing and silent feeds lead to their pills, which show only when there are some. #}
+<ul {{ attributes.defaults({class: 'meta-line flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground tabular-nums'}) }} data-test="subscription-totals">
+    <li data-test="totals-feeds">
+        {{-
+            'subscriptions.totals.feeds'|trans(
+                {count: feeds.public + feeds.private, public: feeds.public, private: feeds.private}
+            )
+        -}}
+    </li>
+    {% if feeds.failing > 0 %}
+        <li><a href="{{ path('subscriptions', {failing: 1}) }}" class="{{ link }}" data-test="totals-failing">{{ 'subscriptions.totals.failing'|trans({count: feeds.failing}) }}</a></li>
+    {% endif %}
+    {% if silent > 0 %}
+        <li><a href="{{ path('subscriptions', {silent: 1}) }}" class="{{ link }}" data-test="totals-silent">{{ 'subscriptions.totals.silent'|trans({count: silent}) }}</a></li>
+    {% endif %}
+    <li data-test="totals-unread">
+        {{-
+            unread >= constant('App\\Twig\\Components\\UnreadCount::CAP')
+                ? 'subscriptions.totals.unread_many'|trans
+                : 'subscriptions.totals.unread'|trans({count: unread})
+        -}}
+    </li>
+    <li data-test="totals-received">
+        {{-
+            'subscriptions.totals.received'|trans(
+                {count: this.received, days: constant('App\\Twig\\Components\\SubscriptionTotals::DAYS')}
+            )
+        -}}
+    </li>
+</ul>
