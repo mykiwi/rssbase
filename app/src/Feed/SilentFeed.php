@@ -11,8 +11,8 @@ namespace App\Feed;
  */
 final readonly class SilentFeed
 {
-    /** How long a feed that answers stays without a new article before it is silent. */
-    public const string AFTER = '3 months';
+    /** How long a feed that answers stays without a new article before it is silent, in months. */
+    public const int MONTHS = 3;
 
     /**
      * @param ?\DateTimeImmutable $lastArticleDay the day in UTC of its last article, null for a feed that never published
@@ -23,13 +23,15 @@ final readonly class SilentFeed
     ) {}
 
     /**
-     * The first day, in UTC, of the days without articles after which a feed is silent.
+     * The first day, in UTC, of the days without articles after which a feed is silent: the same day MONTHS months
+     * earlier, or the last day of that month when it is shorter. DateTime::modify() would go on into the next month:
+     * May 31 minus 3 months gives March 3.
      */
     public static function before(\DateTimeImmutable $now): string
     {
-        return $now
-            ->setTimezone(new \DateTimeZone('UTC'))
-            ->modify('-' . self::AFTER)
-            ->format('Y-m-d');
+        $today = $now->setTimezone(new \DateTimeZone('UTC'));
+        $month = $today->modify(\sprintf('first day of -%d months', self::MONTHS));
+
+        return \sprintf('%s-%02d', $month->format('Y-m'), min((int) $today->format('j'), (int) $month->format('t')));
     }
 }
