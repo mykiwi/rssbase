@@ -14,7 +14,6 @@ use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\GetsServices;
 use App\Tests\Integration\AddsArticles;
 use App\Tests\Integration\ResetsTheReading;
-use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -73,11 +72,14 @@ final class ReceivedFeedsOrderTest extends KernelTestCase
             ],
             array_map(
                 static fn(ReceivedFeed $feed): array => [$feed->title, $feed->received, $feed->read],
-                new ReceivedArticles(self::service(Connection::class))->topFeeds(
-                    $alice,
-                    new \DateTimeImmutable('2026-11-01'),
-                    10,
-                ),
+                self::service(ReceivedArticles::class)->topFeeds($alice, new \DateTimeImmutable('2026-11-01'), 10),
+            ),
+        );
+        static::assertSame(
+            ['Apple', 'banana', 'Cherry', 'Grape', 'Date', 'Fig', 'Kiwi', 'Lemon', 'Lime', 'Mango', 'Melon'],
+            array_map(
+                static fn(ReceivedFeed $feed): string => $feed->title,
+                self::service(ReceivedArticles::class)->topFeeds($alice, new \DateTimeImmutable('2026-11-01'), 20),
             ),
         );
     }
