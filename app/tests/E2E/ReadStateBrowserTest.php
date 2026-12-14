@@ -99,7 +99,7 @@ final class ReadStateBrowserTest extends PlaywrightTestCase
         expect($second)->toHaveAttribute('href', 'https://blog.fake.test/2');
         self::expectBadge($page, count: '3');
 
-        $page->getByRole('button', ['name' => 'Mark “First post” as read'])->click();
+        $page->getByRole('button', ['name' => 'Mark as read: First post'])->click();
 
         expect($page->locator('[data-test="marked"]'))->toContainText('1 article marked as read.');
         expect($page->locator('[data-test="article-title"]'))->toHaveCount(2);
@@ -108,7 +108,7 @@ final class ReadStateBrowserTest extends PlaywrightTestCase
 
         $page->getByRole('button', ['name' => 'Undo'])->click();
 
-        expect($page->getByRole('button', ['name' => 'Mark “First post” as read']))->toBeFocused();
+        expect($page->getByRole('button', ['name' => 'Mark as read: First post']))->toBeFocused();
         self::expectBadge($page, count: '3');
 
         $star = $page->getByRole('button', ['name' => 'Favorite: Third post']);

@@ -101,11 +101,13 @@ articles.reading_time: '{minutes, number} min de lecture'
 articles.sources.count: '{count, plural, one {+# source} other {+# sources}}'
 articles.sources.label: '{count, plural, one {Aussi dans # autre de vos flux} other {Aussi dans # autres de vos flux}}'
 articles.original.new_tab: '(sur son site, dans un nouvel onglet)'
-articles.mark_read.label: "Marquer «\u202F{title}\u202F» comme lu"
-articles.mark_read.title: Marquer comme lu
+articles.mark_read.label: "Marquer comme lu\u00A0: {title}"
+articles.mark_read.text: Marquer comme lu
+articles.favorites.text: Favori
 articles.favorites.label: "Favori\u00A0: {title}"
 articles.favorites.add: Ajouter aux favoris
 articles.favorites.remove: Retirer des favoris
+articles.later.text: À lire plus tard
 articles.later.label: "À lire plus tard\u00A0: {title}"
 articles.later.add: Lire plus tard
 articles.later.remove: "Retirer de «\u202FÀ lire plus tard\u202F»"

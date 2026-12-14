@@ -3,12 +3,11 @@
    and a screen reader hears which are unread. #}
 {% set meta_link = 'inline-flex min-w-0 items-center underline-offset-4 hover:text-foreground hover:underline' %}
 {% set toned_down = mixes_states|default(false) and line.state.value != 'unread' %}
-<twig:ui:Item variant="outline" size="sm" role="listitem" class="flex-nowrap gap-2 border-dotted px-3 py-2" data-state="{{ line.state.value }}" data-test="article">
-    {# As high as the column of buttons, taller on a touch screen: the address and the title stay at the top, the meta
-       line goes to the bottom. #}
-    <twig:ui:Item:Content class="min-w-0 gap-0.5 self-stretch">
+{% set id = line.place.id.toRfc4122 %}
+<twig:ui:Item variant="outline" size="sm" role="listitem" class="border-dotted px-3 py-2" data-state="{{ line.state.value }}" data-test="article">
+    <twig:ui:Item:Content class="min-w-0 gap-0.5">
         <twig:ui:Item:Title class="line-clamp-none w-full text-base">
-            <a href="{{ path('article_show', {id: line.place.id.toRfc4122}|merge(from ? {from: from} : {})) }}" class="break-words underline-offset-4 hover:text-primary hover:underline {{ toned_down ? 'font-normal text-muted-foreground' }}" data-test="article-title">{{ line.title }}</a>
+            <a href="{{ path('article_show', {id: id}|merge(from ? {from: from} : {})) }}" class="break-words underline-offset-4 hover:text-primary hover:underline {{ toned_down ? 'font-normal text-muted-foreground' }}" data-test="article-title">{{ line.title }}</a>
             {%- if mixes_states|default(false) and not toned_down %}<span class="sr-only"> {{ 'articles.unread'|trans }}</span>{% endif %}
         </twig:ui:Item:Title>
         {# The icon of the site, then the rest of the address: the start of the address shows on the icon. An article
@@ -24,12 +23,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex max-w-full min-w-0 items-center gap-1.5 underline-offset-4 hover:text-foreground hover:underline"
-                    {{
-                        stimulus_controller(
-                            'original-link',
-                            {via: path('article_original', {id: line.place.id.toRfc4122})}
-                        )
-                    }}
+                    {{ stimulus_controller('original-link', {via: path('article_original', {id: id})}) }}
                     data-action="click->original-link#click mousedown->original-link#press auxclick->original-link#release mouseleave->original-link#release"
                     data-test="article-original"
                 >
@@ -48,76 +42,85 @@
                 <span class="inline-flex" data-test="article-site"><twig:FeedIcon :url="line.feed.iconUrl" :small="true" /></span>
             {% endif %}
         </p>
-        <twig:ui:Item:Description class="meta-line mt-auto line-clamp-none flex flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary">
-            <span class="inline-flex max-w-full min-w-0"><a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a></span>
-            {# The other feeds of the reader that have the article, which its page names (App\Repository\ArticleCopy). #}
-            {% if line.otherCopies %}
-                <span title="{{ 'articles.sources.label'|trans({count: line.otherCopies}) }}" data-test="article-sources">{{ 'articles.sources.count'|trans({count: line.otherCopies}) }}</span>
-            {% endif %}
-            {% set at = line.place.publishedAt %}
-            <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
-            {% if line.readingMinutes %}
-                <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
-            {% endif %}
-        </twig:ui:Item:Description>
+        {# The meta line, then the actions of the line at its right, which go under it when the line is too narrow. #}
+        <div class="flex flex-wrap items-center gap-x-4">
+            <twig:ui:Item:Description class="meta-line me-auto line-clamp-none flex min-w-0 flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary">
+                <span class="inline-flex max-w-full min-w-0"><a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a></span>
+                {# The other feeds of the reader that have the article, which its page names (App\Repository\ArticleCopy). #}
+                {% if line.otherCopies %}
+                    <span title="{{ 'articles.sources.label'|trans({count: line.otherCopies}) }}" data-test="article-sources">{{ 'articles.sources.count'|trans({count: line.otherCopies}) }}</span>
+                {% endif %}
+                {% set at = line.place.publishedAt %}
+                <time datetime="{{ at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" title="{{ 'articles.date.exact'|trans({at: at}) }}" data-controller="relative-date" data-relative-date-at-value="{{ at.timestamp }}" data-test="article-date">{{ 'articles.date.exact'|trans({at: at}) }}</time>
+                {% if line.readingMinutes %}
+                    <span data-test="article-reading-time">{{ 'articles.reading_time'|trans({minutes: line.readingMinutes}) }}</span>
+                {% endif %}
+            </twig:ui:Item:Description>
+            {# The check (MarksPagesRead), which ArticleList has ("checks"): on an unread article, or on an article of
+               "Read later", which the check takes out of it. Then a toggle per shelf (App\Twig\Components\ShelvesArticles).
+               The check comes first: the line of a read article keeps the others in their place. As the actions of the
+               head of the page, their icons stand alone on a phone, and the name of each action starts with its label,
+               followed by the title of the article. #}
+            {%
+                set action = 'h-6 px-2 text-muted-foreground pointer-coarse:h-11 pointer-coarse:min-w-11 [&_svg]:size-3.5'
+            %}
+            <twig:ui:Item:Actions class="-me-2 ms-auto gap-0.5">
+                {% if checks|default(false) and (line.state.value == 'unread' or line.later) %}
+                    <twig:ui:Button
+                        variant="ghost"
+                        size="xs"
+                        id="mark-{{ id }}"
+                        data-action="live#action"
+                        data-live-action-param="markArticle"
+                        data-live-id-param="{{ id }}"
+                        aria-label="{{ 'articles.mark_read.label'|trans({title: line.title}) }}"
+                        class="{{ action }}"
+                        data-test="mark-read"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                        <span class="max-sm:sr-only">{{ 'articles.mark_read.text'|trans }}</span>
+                    </twig:ui:Button>
+                {% endif %}
+                {# Literal keys, which the extraction of the messages finds. #}
+                {%
+                    set shelves = [
+                        {
+                            name: 'favorites',
+                            kept: line.favorite,
+                            text: 'articles.favorites.text'|trans,
+                            label: 'articles.favorites.label'|trans({title: line.title}),
+                            title: line.favorite ? 'articles.favorites.remove'|trans : 'articles.favorites.add'|trans,
+                            pressed: 'aria-pressed:[&_svg]:fill-current',
+                        },
+                        {
+                            name: 'later',
+                            kept: line.later,
+                            text: 'articles.later.text'|trans,
+                            label: 'articles.later.label'|trans({title: line.title}),
+                            title: line.later ? 'articles.later.remove'|trans : 'articles.later.add'|trans,
+                            pressed: 'aria-pressed:[&_svg]:fill-primary/15',
+                        },
+                    ]
+                %}
+                {% for shelf in shelves %}
+                    <twig:ui:Button
+                        variant="ghost"
+                        size="xs"
+                        data-action="live#action"
+                        data-live-action-param="{{ shelf.kept ? 'unshelve' : 'shelve' }}"
+                        data-live-id-param="{{ id }}"
+                        data-live-shelf-param="{{ shelf.name }}"
+                        aria-pressed="{{ shelf.kept ? 'true' : 'false' }}"
+                        aria-label="{{ shelf.label }}"
+                        title="{{ shelf.title }}"
+                        class="{{ action }} aria-pressed:text-primary {{ shelf.pressed }}"
+                        data-test="{{ shelf.name }}"
+                    >
+                        {{ include('article/_shelf_icon.html.twig', {name: shelf.name}) }}
+                        <span class="max-sm:sr-only">{{ shelf.text }}</span>
+                    </twig:ui:Button>
+                {% endfor %}
+            </twig:ui:Item:Actions>
+        </div>
     </twig:ui:Item:Content>
-    {% set id = line.place.id.toRfc4122 %}
-    {# A toggle per shelf (App\Twig\Components\ShelvesArticles), then the check (MarksPagesRead), which ArticleList
-       has ("checks"): on an unread article, or on an article of "Read later", which the check takes out of it. #}
-    {# One column, which leaves its width to the title. 28 pixels a button with a mouse: three of them stay within the
-       height of a line whose title takes one line. #}
-    <twig:ui:Item:Actions class="-my-1 flex-col gap-0 self-center text-muted-foreground">
-        {# Literal keys, which the extraction of the messages finds. #}
-        {%
-            set shelves = [
-                {
-                    name: 'favorites',
-                    kept: line.favorite,
-                    label: 'articles.favorites.label'|trans({title: line.title}),
-                    title: line.favorite ? 'articles.favorites.remove'|trans : 'articles.favorites.add'|trans,
-                    pressed: 'aria-pressed:*:fill-current',
-                },
-                {
-                    name: 'later',
-                    kept: line.later,
-                    label: 'articles.later.label'|trans({title: line.title}),
-                    title: line.later ? 'articles.later.remove'|trans : 'articles.later.add'|trans,
-                    pressed: 'aria-pressed:*:fill-primary/15',
-                },
-            ]
-        %}
-        {% for shelf in shelves %}
-            <twig:ui:Button
-                variant="ghost"
-                size="icon-sm"
-                data-action="live#action"
-                data-live-action-param="{{ shelf.kept ? 'unshelve' : 'shelve' }}"
-                data-live-id-param="{{ id }}"
-                data-live-shelf-param="{{ shelf.name }}"
-                aria-pressed="{{ shelf.kept ? 'true' : 'false' }}"
-                aria-label="{{ shelf.label }}"
-                title="{{ shelf.title }}"
-                class="pointer-coarse:size-11 aria-pressed:text-primary {{ shelf.pressed }}"
-                data-test="{{ shelf.name }}"
-            >
-                {{ include('article/_shelf_icon.html.twig', {name: shelf.name}) }}
-            </twig:ui:Button>
-        {% endfor %}
-        {% if checks|default(false) and (line.state.value == 'unread' or line.later) %}
-            <twig:ui:Button
-                variant="ghost"
-                size="icon-sm"
-                id="mark-{{ id }}"
-                data-action="live#action"
-                data-live-action-param="markArticle"
-                data-live-id-param="{{ id }}"
-                aria-label="{{ 'articles.mark_read.label'|trans({title: line.title}) }}"
-                title="{{ 'articles.mark_read.title'|trans }}"
-                class="pointer-coarse:size-11"
-                data-test="mark-read"
-            >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-            </twig:ui:Button>
-        {% endif %}
-    </twig:ui:Item:Actions>
 </twig:ui:Item>
