@@ -1,0 +1,42 @@
+{#
+    The failure of the last reading of a feed, and the new address that the search of its site found: for the line of
+    the feed in "Subscriptions" and for the page of the feed.
+#}
+
+{# The date since when the feed does not answer, why, and whether the search of its site found nothing. #}
+{% macro reason(failing) -%}
+    {%- if failing.lastSucceededAt -%}
+        {{ 'subscriptions.failure.since'|trans({since: failing.lastSucceededAt}) }}
+    {%- else -%}
+        {{ 'subscriptions.failure.never'|trans }}
+    {%- endif %} · {{ 'subscriptions.failure.reason'|trans({reason: failing.failure.value}) -}}
+    {%- if failing.foundNothing %} · {{ 'subscriptions.failure.nothing_found'|trans }}{% endif -%}
+{%- endmacro %}
+
+{#
+    The new address, which "Use" puts in the form of "Edit": nothing changes before "Save".
+    title: the title of the feed, which names the action for a screen reader on a list of feeds, or null.
+    followed: whether the account follows the new address already.
+    usable: whether the account may change the subscription.
+#}
+{% macro suggestion(failing, key, title, followed, usable, class) %}
+    {% if failing.suggestion %}
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 {{ class }}" data-test="feed-suggestion">
+            <span class="min-w-0 break-all">
+                {{- 'subscriptions.suggestion.found'|trans }} <span class="font-mono" data-test="suggestion-address">{{ failing.suggestion.value|replace({'https://': '', 'http://': ''}) }}</span>
+                {%- if followed %} · <span data-test="suggestion-followed">{{ 'subscriptions.suggestion.followed'|trans }}</span>{% endif -%}
+            </span>
+            {% if usable %}
+                <twig:ui:Button
+                    as="a"
+                    variant="outline"
+                    size="sm"
+                    href="{{ path('feeds_edit_suggestion', {key: key}) }}"
+                    aria-label="{{ title is null ? false : 'subscriptions.suggestion.use_label'|trans({title: title}) }}"
+                    class="pointer-coarse:h-11"
+                    data-test="use-suggestion"
+                >{{ 'subscriptions.suggestion.use'|trans }}</twig:ui:Button>
+            {% endif %}
+        </p>
+    {% endif %}
+{% endmacro %}

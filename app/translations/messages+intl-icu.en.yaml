@@ -207,6 +207,12 @@ subscriptions.undo: Undo
 subscriptions.failure.since: 'Not responding since {since, date, long}'
 subscriptions.failure.never: Not responding
 subscriptions.failure.reason: '{reason, select, unreachable {unreachable} unreadable {unreadable} other {not found}}'
+subscriptions.failure.nothing_found: no other address found
+
+subscriptions.suggestion.found: 'New address found:'
+subscriptions.suggestion.followed: you already follow it
+subscriptions.suggestion.use: Use
+subscriptions.suggestion.use_label: Use the new address of {title}
 
 subscriptions.subscribe.label: Address of a site or of a feed
 subscriptions.subscribe.placeholder: example.com

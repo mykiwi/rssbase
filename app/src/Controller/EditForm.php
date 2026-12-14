@@ -8,6 +8,7 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
+use App\Feed\FeedAddress;
 use App\Feed\FeedCandidate;
 use App\Feed\FeedTitle;
 use App\Subscription\Categories;
@@ -46,12 +47,7 @@ final readonly class EditForm
         ?Edit $confirm = null,
     ): Response {
         $form = null === $request
-            ? [
-                'title' => $subscription->customTitle ?? '',
-                'address' => $subscription->feed->value,
-                'categories' => $subscription->categories->names(),
-                'private' => $subscription->copies->place()->isPrivate(),
-            ]
+            ? self::formOf($subscription, $subscription->feed)
             : [
                 'title' => $request->request->getString('title'),
                 'address' => $request->request->getString('address', $subscription->feed->value),
@@ -59,21 +55,17 @@ final readonly class EditForm
                 'private' => self::visibilityOf($request) === Visibility::Private,
             ];
 
-        return new Response(
-            $this->twig->render('feeds/edit.html.twig', [
-                'subscription' => $subscription,
-                'form' => $form,
-                'suggestions' => array_values(CategorySpellings::of($subscriptions)),
-                'error' => $error,
-                'confirm' => $confirm,
-                'unavailable' => false,
-            ]),
-            match ($error?->getMessage()) {
-                null => Response::HTTP_OK,
-                'subscriptions.error.too_many_lookups' => Response::HTTP_TOO_MANY_REQUESTS,
-                default => Response::HTTP_UNPROCESSABLE_ENTITY,
-            },
-        );
+        return $this->page($subscription, $subscriptions, $form, $error, $confirm);
+    }
+
+    /**
+     * The form of the subscription with another address in its field, before it is sent.
+     *
+     * @param list<Subscription> $subscriptions
+     */
+    public function suggest(Subscription $subscription, array $subscriptions, FeedAddress $address): Response
+    {
+        return $this->page($subscription, $subscriptions, self::formOf($subscription, $address));
     }
 
     /**
@@ -149,6 +141,47 @@ final readonly class EditForm
                 => 'subscriptions.error.write_refused',
             default => 'subscriptions.error.not_changed',
         });
+    }
+
+    /**
+     * @param list<Subscription>                                                                    $subscriptions
+     * @param array{title: string, address: string, categories: list<string>, private: bool} $form
+     */
+    private function page(
+        Subscription $subscription,
+        array $subscriptions,
+        array $form,
+        ?TranslatableMessage $error = null,
+        ?Edit $confirm = null,
+    ): Response {
+        return new Response(
+            $this->twig->render('feeds/edit.html.twig', [
+                'subscription' => $subscription,
+                'form' => $form,
+                'suggestions' => array_values(CategorySpellings::of($subscriptions)),
+                'error' => $error,
+                'confirm' => $confirm,
+                'unavailable' => false,
+            ]),
+            match ($error?->getMessage()) {
+                null => Response::HTTP_OK,
+                'subscriptions.error.too_many_lookups' => Response::HTTP_TOO_MANY_REQUESTS,
+                default => Response::HTTP_UNPROCESSABLE_ENTITY,
+            },
+        );
+    }
+
+    /**
+     * @return array{title: string, address: string, categories: list<string>, private: bool}
+     */
+    private static function formOf(Subscription $subscription, FeedAddress $address): array
+    {
+        return [
+            'title' => $subscription->customTitle ?? '',
+            'address' => $address->value,
+            'categories' => $subscription->categories->names(),
+            'private' => $subscription->copies->place()->isPrivate(),
+        ];
     }
 
     private static function visibilityOf(Request $request): Visibility

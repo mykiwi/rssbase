@@ -111,23 +111,25 @@ final class FeedReadingRepository extends ServiceEntityRepository
      */
     public function findFailing(string $recordKey): ?FailingFeed
     {
-        /** @var false|array{failure: string, last_succeeded_at: ?string} $row */
+        /** @var false|array{failure: string, last_succeeded_at: ?string, suggested_url: ?string, address_searched_at: ?string} $row */
         $row = $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAssociative('SELECT failure, last_succeeded_at FROM feed WHERE record_key = :key AND failure IS NOT NULL', [
-                'key' => $recordKey,
-            ]);
-        $failure = false === $row ? null : FeedFailure::tryFrom($row['failure']);
-        if (false === $row || null === $failure) {
-            return null;
-        }
+            ->fetchAssociative(
+                <<<'SQL'
+                    SELECT failure, last_succeeded_at, suggested_url, address_searched_at FROM feed
+                    WHERE record_key = :key AND failure IS NOT NULL
+                    SQL,
+                ['key' => $recordKey],
+            );
 
-        return new FailingFeed(
-            $failure,
-            null === $row['last_succeeded_at']
-                ? null
-                : new \DateTimeImmutable($row['last_succeeded_at'], new \DateTimeZone('UTC')),
-        );
+        return false === $row
+            ? null
+            : FailingFeed::fromColumns(
+                $row['failure'],
+                $row['last_succeeded_at'],
+                $row['suggested_url'],
+                $row['address_searched_at'],
+            );
     }
 }

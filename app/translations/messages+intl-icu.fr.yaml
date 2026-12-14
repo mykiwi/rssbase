@@ -207,6 +207,12 @@ subscriptions.undo: Annuler
 subscriptions.failure.since: 'Ne répond plus depuis le {since, date, long}'
 subscriptions.failure.never: Ne répond pas
 subscriptions.failure.reason: '{reason, select, unreachable {injoignable} unreadable {illisible} other {introuvable}}'
+subscriptions.failure.nothing_found: aucune autre adresse trouvée
+
+subscriptions.suggestion.found: "Nouvelle adresse trouvée\u00A0:"
+subscriptions.suggestion.followed: vous la suivez déjà
+subscriptions.suggestion.use: Utiliser
+subscriptions.suggestion.use_label: Utiliser la nouvelle adresse de {title}
 
 subscriptions.subscribe.label: Adresse d’un site ou d’un flux
 subscriptions.subscribe.placeholder: exemple.fr

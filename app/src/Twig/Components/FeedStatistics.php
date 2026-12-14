@@ -50,6 +50,8 @@ final class FeedStatistics
 
     private ?bool $followed = null;
 
+    private ?FailingFeed $failing = null;
+
     // One source for each part of the block, and the services of the account and of the time.
     // @mago-expect lint:excessive-parameter-list
     public function __construct(
@@ -89,7 +91,22 @@ final class FeedStatistics
 
     public function getFailing(): ?FailingFeed
     {
-        return $this->isFollowed() ? $this->readingRepository->findFailing($this->feed) : null;
+        return $this->failing ??= $this->isFollowed() ? $this->readingRepository->findFailing($this->feed) : null;
+    }
+
+    /**
+     * Whether the account follows the new address that the search of the site of the feed found.
+     */
+    public function isSuggestionFollowed(): bool
+    {
+        $user = $this->security->getUser();
+        $suggestion = $this->getFailing()?->suggestion;
+
+        return (
+            $user instanceof AtProtoUser
+            && null !== $suggestion
+            && null !== $this->followedFeeds->find($user->did, $suggestion->recordKey())
+        );
     }
 
     /**

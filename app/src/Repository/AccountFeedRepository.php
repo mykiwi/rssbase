@@ -8,7 +8,6 @@ use App\AtProto\Identity\Did;
 use App\Entity\AccountFeed;
 use App\Entity\Feed;
 use App\Feed\FailingFeed;
-use App\Feed\FeedFailure;
 use App\Subscription\FollowedFeed;
 use App\Subscription\Place;
 use App\Subscription\Subscription;
@@ -255,7 +254,9 @@ final class AccountFeedRepository extends ServiceEntityRepository
             ->getConnection()
             ->fetchAllAssociative(
                 <<<'SQL'
-                    SELECT feed.record_key, feed.failure, feed.last_succeeded_at FROM account
+                    SELECT feed.record_key, feed.failure, feed.last_succeeded_at, feed.suggested_url,
+                        feed.address_searched_at
+                    FROM account
                     JOIN account_feed ON account_feed.account_id = account.account_id
                     JOIN feed ON feed.feed_id = account_feed.feed_id
                     WHERE account.did = :did AND feed.failure IS NOT NULL
@@ -265,18 +266,16 @@ final class AccountFeedRepository extends ServiceEntityRepository
 
         $failing = [];
         foreach ($rows as $row) {
-            /** @var array{record_key: string, failure: string, last_succeeded_at: ?string} $row */
-            $failure = FeedFailure::tryFrom($row['failure']);
-            if (null === $failure) {
-                continue;
-            }
-
-            $failing[$row['record_key']] = new FailingFeed(
-                $failure,
-                null === $row['last_succeeded_at']
-                    ? null
-                    : new \DateTimeImmutable($row['last_succeeded_at'], new \DateTimeZone('UTC')),
+            /** @var array{record_key: string, failure: string, last_succeeded_at: ?string, suggested_url: ?string, address_searched_at: ?string} $row */
+            $feed = FailingFeed::fromColumns(
+                $row['failure'],
+                $row['last_succeeded_at'],
+                $row['suggested_url'],
+                $row['address_searched_at'],
             );
+            if (null !== $feed) {
+                $failing[$row['record_key']] = $feed;
+            }
         }
 
         return $failing;

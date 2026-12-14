@@ -8,6 +8,7 @@ use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
+use App\Repository\FeedReadingRepository;
 use App\Subscription\Edit;
 use App\Subscription\Exception\OldAddressKept;
 use App\Subscription\Exception\PrivateUnavailable;
@@ -37,6 +38,7 @@ final class EditSubscriptionController extends AbstractController
         private readonly EditForm $form,
         private readonly EditAddress $address,
         private readonly SubscriptionEdit $edits,
+        private readonly FeedReadingRepository $readings,
     ) {}
 
     #[Route('/feeds/{key}/edit', name: 'feeds_edit', requirements: ['key' => '[a-z2-7]{52}'], methods: ['GET'])]
@@ -48,6 +50,32 @@ final class EditSubscriptionController extends AbstractController
         }
 
         return $this->form->render($this->find($subscriptions, $key), $subscriptions);
+    }
+
+    /**
+     * "Use": the form with the new address that the search of the site of the feed found, read on the feed, never in
+     * the request. Without one, the form keeps the address of the subscription.
+     */
+    #[Route(
+        '/feeds/{key}/edit/suggestion',
+        name: 'feeds_edit_suggestion',
+        requirements: ['key' => '[a-z2-7]{52}'],
+        methods: ['GET'],
+    )]
+    public function suggestion(string $key): Response
+    {
+        $subscriptions = $this->followedFeeds->of($this->user()->did);
+        if (null === $subscriptions) {
+            return $this->form->unavailable();
+        }
+
+        $subscription = $this->find($subscriptions, $key);
+
+        return $this->form->suggest(
+            $subscription,
+            $subscriptions,
+            $this->readings->findFailing($key)->suggestion ?? $subscription->feed,
+        );
     }
 
     #[Route('/feeds/{key}/edit', name: 'feeds_update', requirements: ['key' => '[a-z2-7]{52}'], methods: ['POST'])]

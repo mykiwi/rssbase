@@ -88,6 +88,7 @@
         </twig:ui:Empty>
     {% else %}
         {% set categories = categories_of(subscriptions) %}
+        {% set followed_keys = failing is empty ? [] : subscriptions|map(subscription => subscription.key) %}
         {%
             set shown = uncategorized
                 ? subscriptions|filter(subscription => subscription.categories.names is empty)
@@ -115,6 +116,8 @@
             <p class="text-sm text-muted-foreground" data-test="filter-empty">{{ 'subscriptions.filter.empty'|trans }}</p>
         {% endif %}
         <twig:ui:Item:Group aria-label="{{ 'subscriptions.list.label'|trans }}" data-test="feed-list">
+            {# Here: the content of a component does not see the imports of the template. #}
+            {% import 'feeds/_failure.html.twig' as failure_parts %}
             {% for subscription in shown %}
                 {% set failure = failing[subscription.key] ?? null %}
                 <div
@@ -149,15 +152,12 @@
                                 </span>
                             {% endif %}
                             {% if failure %}
-                                <span class="text-destructive" data-test="feed-failure">
-                                    {%- if failure.lastSucceededAt -%}
-                                        {{ 'subscriptions.failure.since'|trans({since: failure.lastSucceededAt}) }}
-                                    {%- else -%}
-                                        {{ 'subscriptions.failure.never'|trans }}
-                                    {%- endif %} · {{ 'subscriptions.failure.reason'|trans({reason: failure.failure.value}) -}}
-                                </span>
+                                <span class="text-destructive" data-test="feed-failure">{{ failure_parts.reason(failure) }}</span>
                             {% endif %}
                         </p>
+                        {% if failure %}
+                            {{ failure_parts.suggestion(failure, subscription.key, subscription.displayTitle, failure.suggestion and failure.suggestion.recordKey in followed_keys, can_write, 'mt-1 text-xs') }}
+                        {% endif %}
                     </div>
                     {% if can_write %}
                         {% set private = subscription.copies.place.isPrivate %}
