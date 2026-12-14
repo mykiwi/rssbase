@@ -17,6 +17,7 @@ use App\Security\AtProtoUser;
 use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\FollowedFeeds;
 use App\Subscription\LibraryState;
+use App\Subscription\Place;
 use App\Subscription\RemovedFeed;
 use App\Subscription\Subscription;
 use App\Subscription\Subscriptions;
@@ -119,7 +120,7 @@ final class FeedList
     {
         $user = $this->security->getUser();
 
-        return $user instanceof AtProtoUser ? $this->silentFeeds->of($user->did) : [];
+        return $user instanceof AtProtoUser ? $this->silentFeeds->of($user->did, Place::cases()) : [];
     }
 
     public function canWrite(): bool

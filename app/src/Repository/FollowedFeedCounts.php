@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\AtProto\Identity\Did;
 use App\Subscription\Place;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -18,24 +19,27 @@ final readonly class FollowedFeedCounts
     ) {}
 
     /**
+     * @param non-empty-list<Place> $places the places of the subscriptions to count
+     *
      * @return array{public: int, private: int, failing: int} the feeds in its repository, those in a private place, and
      *                                                        those whose last reading failed
      */
-    public function of(Did $did): array
+    public function of(Did $did, array $places): array
     {
         /** @var array{public: int|string|null, private: int|string|null, failing: int|string|null} $row */
-        $row = $this->connection->fetchAssociative(
-            <<<'SQL'
-                SELECT COUNT(*) FILTER (WHERE account_feed.place = :public) AS public,
-                    COUNT(*) FILTER (WHERE account_feed.place <> :public) AS private,
-                    COUNT(*) FILTER (WHERE feed.failure IS NOT NULL) AS failing
-                FROM account
-                JOIN account_feed ON account_feed.account_id = account.account_id
-                JOIN feed ON feed.feed_id = account_feed.feed_id
-                WHERE account.did = :did
-                SQL,
-            ['did' => $did->value, 'public' => Place::Repository->value],
-        );
+        $row = $this->connection->fetchAssociative(<<<'SQL'
+            SELECT COUNT(*) FILTER (WHERE account_feed.place = :public) AS public,
+                COUNT(*) FILTER (WHERE account_feed.place <> :public) AS private,
+                COUNT(*) FILTER (WHERE feed.failure IS NOT NULL) AS failing
+            FROM account
+            JOIN account_feed ON account_feed.account_id = account.account_id
+            JOIN feed ON feed.feed_id = account_feed.feed_id
+            WHERE account.did = :did AND account_feed.place IN (:places)
+            SQL, [
+            'did' => $did->value,
+            'public' => Place::Repository->value,
+            'places' => array_map(static fn(Place $place): string => $place->value, $places),
+        ], ['places' => ArrayParameterType::STRING]);
 
         return [
             'public' => (int) $row['public'],

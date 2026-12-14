@@ -47,7 +47,7 @@ final readonly class Subscriptions
         ];
         $places = [Place::Repository, Place::Local];
 
-        if ($this->session->grantsLibraryOf($did)) {
+        if (\in_array(Place::Space, $this->readablePlaces($did), strict: true)) {
             try {
                 $subscriptions = [...$subscriptions, ...$this->stores->of(Place::Space)->of($did)];
                 $places[] = Place::Space;
@@ -61,6 +61,16 @@ final readonly class Subscriptions
             $this->visibility->repairAll($did, SubscriptionList::combined($subscriptions)),
             $places,
         );
+    }
+
+    /**
+     * The places whose subscriptions the session reads: the library only when the account granted it to the session.
+     *
+     * @return non-empty-list<Place>
+     */
+    public function readablePlaces(Did $did): array
+    {
+        return $this->session->grantsLibraryOf($did) ? Place::cases() : [Place::Repository, Place::Local];
     }
 
     /**

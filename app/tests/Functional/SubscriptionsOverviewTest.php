@@ -7,8 +7,12 @@ namespace App\Tests\Functional;
 use App\Article\ReadState;
 use App\AtProto\Identity\Did;
 use App\Feed\FeedAddress;
+use App\Repository\AccountFeedRows;
+use App\Subscription\Copies;
+use App\Subscription\Place;
 use App\Subscription\Subscription;
 use App\Tests\Fake\FakeAtProtoNetwork;
+use App\Tests\Fake\FakeAuthorizationServer;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSpaces;
 use App\Tests\Fake\FakeWeb;
@@ -76,6 +80,46 @@ final class SubscriptionsOverviewTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="unread-count"] [aria-hidden="true"]', text: '5');
         $this->client->clickLink('1 failing');
         self::assertSelectorTextSame('[data-test="filter-failing"][aria-current="page"]', text: 'Failing (1)');
+    }
+
+    public function testASessionWithoutTheLibraryCountsTheFeedsThatItsListShows(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-14 09:00:00'));
+        $this->follow('Public', ['Public 1' => 'Thu, 10 Dec 2026 09:00:00 GMT']);
+        $this->follow('Secret', ['Secret 1' => 'Mon, 10 Aug 2026 09:00:00 GMT'], put: FakeSpaces::put(...));
+        $this->client->request('GET', uri: '/subscriptions');
+        static::assertSame(
+            ['2 feeds (1 public, 1 private)', '1 silent', '2 unread', '1 article received in 30 days'],
+            $this->texts('[data-test="subscription-totals"] li'),
+        );
+
+        FakeAuthorizationServer::grantOnly('atproto repo:io.rssbase.feed.subscription');
+        $this->client->restart();
+        $this->client->followRedirects(false);
+        $this->signIn();
+        $this->client->followRedirects();
+        // An index that still holds the private feed, as when the provider refused the permission of the library.
+        $secret = FeedAddress::tryFrom('https://secret.fake.test/feed.xml') ?? throw new \LogicException();
+        self::service(AccountFeedRows::class)
+            ->addImported(
+                Did::fromString(FakeAtProtoNetwork::ALICE_DID),
+                [new Subscription(
+                    $secret,
+                    'Secret',
+                    null,
+                    new \DateTimeImmutable('2026-09-01'),
+                    Copies::one(Place::Space, $secret->recordKey()),
+                )],
+                new \DateTimeImmutable(),
+            );
+        $this->client->request('GET', uri: '/subscriptions');
+
+        self::assertSelectorExists('[data-test="library-missing"]');
+        static::assertSame(['Public'], $this->texts('[data-test="feed-title"]'));
+        static::assertSame(
+            ['1 feed (1 public, 0 private)', '2 unread', '1 article received in 30 days'],
+            $this->texts('[data-test="subscription-totals"] li'),
+        );
     }
 
     public function testOverviewOpensOnTheFeedsThatBroughtTheMostAndTheirShareReadGrowsWithAPageMarkedRead(): void

@@ -11,6 +11,7 @@ use App\Repository\AccountRepository;
 use App\Repository\FeedReadingRepository;
 use App\Repository\FeedRepository;
 use App\Repository\SilentFeeds;
+use App\Subscription\Place;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\GetsServices;
 use App\Tests\Integration\AddsArticles;
@@ -122,7 +123,7 @@ final class SilentFeedsTest extends KernelTestCase
             value: null,
         ));
         self::mockTime(new \DateTimeImmutable(self::NOW));
-        $silent = self::service(SilentFeeds::class)->of(Did::fromString(FakeAtProtoNetwork::ALICE_DID));
+        $silent = self::service(SilentFeeds::class)->of(Did::fromString(FakeAtProtoNetwork::ALICE_DID), Place::cases());
         $days = [];
         foreach ($silent as $key => $feed) {
             $days[(string) $addresses[$key]] = $feed->lastArticleDay?->format('Y-m-d');
