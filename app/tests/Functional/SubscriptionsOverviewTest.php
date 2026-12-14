@@ -82,6 +82,15 @@ final class SubscriptionsOverviewTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="filter-failing"][aria-current="page"]', text: 'Failing (1)');
     }
 
+    public function testAnAccountWithoutFeedsSeesNeitherTheTotalsNorOverview(): void
+    {
+        $this->client->request('GET', uri: '/subscriptions');
+
+        self::assertSelectorExists('[data-test="feeds-empty"]');
+        self::assertSelectorNotExists('[data-test="subscription-totals"]');
+        self::assertSelectorNotExists('[data-test="overview"]');
+    }
+
     public function testASessionWithoutTheLibraryCountsTheFeedsThatItsListShows(): void
     {
         self::mockTime(new \DateTimeImmutable('2026-12-14 09:00:00'));

@@ -16,9 +16,10 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
  * The line of totals above the feeds of "Subscriptions": the feeds of the account, public and private, the failing and
- * the silent ones, its unread articles and those that it received in the last 30 days. Rendered once with the page,
- * after the list has brought the index of the feeds up to date: the actions of the list do not render it again. The
- * feeds count in the places that the list reads, as a session may not read the library; the articles count as
+ * the silent ones, its unread articles and those that it received in the last 30 days, then "Overview", folded
+ * (FeedsOverview). Nothing for an account without feeds, which the list invites to subscribe. Rendered once with the
+ * page, after the list has brought the index of the feeds up to date: the actions of the list do not render it again.
+ * The feeds count in the places that the list reads, as a session may not read the library; the articles count as
  * "Articles" lists them, in every place of the index.
  */
 #[AsTwigComponent]

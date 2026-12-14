@@ -1,34 +1,51 @@
 {% set feeds = this.feeds %}
-{% set silent = this.silent %}
-{% set unread = this.unread %}
-{% set link = 'underline underline-offset-4 hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-3' %}
-{# The numbers of failing and silent feeds lead to their pills, which show only when there are some. #}
-<ul {{ attributes.defaults({class: 'meta-line flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground tabular-nums'}) }} data-test="subscription-totals">
-    <li data-test="totals-feeds">
-        {{-
-            'subscriptions.totals.feeds'|trans(
-                {count: feeds.public + feeds.private, public: feeds.public, private: feeds.private}
-            )
-        -}}
-    </li>
-    {% if feeds.failing > 0 %}
-        <li><a href="{{ path('subscriptions', {failing: 1}) }}" class="{{ link }}" data-test="totals-failing">{{ 'subscriptions.totals.failing'|trans({count: feeds.failing}) }}</a></li>
-    {% endif %}
-    {% if silent > 0 %}
-        <li><a href="{{ path('subscriptions', {silent: 1}) }}" class="{{ link }}" data-test="totals-silent">{{ 'subscriptions.totals.silent'|trans({count: silent}) }}</a></li>
-    {% endif %}
-    <li data-test="totals-unread">
-        {{-
-            unread >= constant('App\\Twig\\Components\\UnreadCount::CAP')
-                ? 'subscriptions.totals.unread_many'|trans
-                : 'subscriptions.totals.unread'|trans({count: unread})
-        -}}
-    </li>
-    <li data-test="totals-received">
-        {{-
-            'subscriptions.totals.received'|trans(
-                {count: this.received, days: constant('App\\Twig\\Components\\SubscriptionTotals::DAYS')}
-            )
-        -}}
-    </li>
-</ul>
+{# Nothing for an account without feeds: the list invites it to subscribe. #}
+{% if feeds.public + feeds.private > 0 %}
+    {% set silent = this.silent %}
+    {% set unread = this.unread %}
+    {%
+        set link = 'underline underline-offset-4 hover:text-foreground pointer-coarse:inline-block pointer-coarse:py-3'
+    %}
+    <div {{ attributes }}>
+        {# The numbers of failing and silent feeds lead to their pills, which show only when there are some. #}
+        <ul class="meta-line flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground tabular-nums" data-test="subscription-totals">
+            <li data-test="totals-feeds">
+                {{-
+                    'subscriptions.totals.feeds'|trans(
+                        {count: feeds.public + feeds.private, public: feeds.public, private: feeds.private}
+                    )
+                -}}
+            </li>
+            {% if feeds.failing > 0 %}
+                <li><a href="{{ path('subscriptions', {failing: 1}) }}" class="{{ link }}" data-test="totals-failing">{{ 'subscriptions.totals.failing'|trans({count: feeds.failing}) }}</a></li>
+            {% endif %}
+            {% if silent > 0 %}
+                <li><a href="{{ path('subscriptions', {silent: 1}) }}" class="{{ link }}" data-test="totals-silent">{{ 'subscriptions.totals.silent'|trans({count: silent}) }}</a></li>
+            {% endif %}
+            <li data-test="totals-unread">
+                {{-
+                    unread >= constant('App\\Twig\\Components\\UnreadCount::CAP')
+                        ? 'subscriptions.totals.unread_many'|trans
+                        : 'subscriptions.totals.unread'|trans({count: unread})
+                -}}
+            </li>
+            <li data-test="totals-received">
+                {{-
+                    'subscriptions.totals.received'|trans(
+                        {count: this.received, days: constant('App\\Twig\\Components\\SubscriptionTotals::DAYS')}
+                    )
+                -}}
+            </li>
+        </ul>
+        {# Folded at the opening of the page: its chart renders when the block opens, as it reads 30 days of articles. #}
+        <details class="group/overview mt-1" data-test="overview">
+            <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-sm text-muted-foreground underline-offset-4 select-none hover:text-foreground hover:underline pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+                <svg viewBox="0 0 24 24" class="size-4 transition-transform group-open/overview:rotate-90" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                {{ 'subscriptions.overview.toggle'|trans }}
+            </summary>
+            <div class="mt-2 rounded-md border bg-card p-3 sm:p-4">
+            <twig:FeedsOverview loading="lazy" />
+    </div>
+</details>
+</div>
+{% endif %}
