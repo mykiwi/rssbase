@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "title": "« Abonnements » montre d'un coup d'œil ce que les flux apportent et lesquels se taisent",
+  "created": "2026-12-14",
+  "updated": "2026-12-14",
+  "tags": [
+    "abonnements",
+    "statistiques"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-14",
+      "type": "Création",
+      "description": "Pitch rédigé : ligne de totaux, « Vue d'ensemble » repliée avec les 10 flux qui apportent le plus et leur part lue, pastille « Silencieux » à 3 mois ; coût mesuré au plan."
+    },
+    {
+      "date": "2026-12-14",
+      "type": "Planification",
+      "description": "Plan validé : totaux hors de la liste, graphique chargé à l'ouverture du bloc, index des lus seulement si la mesure l'exige, générateur de base de mesure commité ; 2 questions du pitch tranchées."
+    }
+  ]
+}
