@@ -187,7 +187,8 @@
             {% endif %}
         </twig:ui:Empty>
     {% else %}
-        <twig:ui:Item:Group aria-label="{{ 'articles.list.label'|trans }}" class="gap-1.5 has-data-[size=sm]:gap-1.5" data-test="article-list">
+        {# On a phone, the lines go from one edge of the screen to the other (article/_line.html.twig). #}
+        <twig:ui:Item:Group aria-label="{{ 'articles.list.label'|trans }}" class="gap-1.5 has-data-[size=sm]:gap-1.5 max-sm:-mx-4 max-sm:w-auto max-sm:has-data-[size=sm]:gap-0" data-test="article-list">
             {% for line in page.lines %}
                 {{
                     include(
