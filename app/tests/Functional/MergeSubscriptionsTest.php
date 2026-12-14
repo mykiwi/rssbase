@@ -81,6 +81,17 @@ final class MergeSubscriptionsTest extends WebTestCase
         static::assertCount(1, $proposal->filter('[data-test="edit-public"][checked]'));
         static::assertSame($records, FakeRepository::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
 
+        // Another address that does not answer: the error does not name the feed of the proposal any more.
+        $this->save([
+            'address' => 'https://gone.fake.test/feed.xml',
+            'title' => 'My blog',
+            'categories' => ['Tech'],
+            'merge' => self::key(self::NEWS),
+        ]);
+        static::assertResponseStatusCodeSame(422);
+        self::assertSelectorNotExists('[data-test="edit-merge"]');
+        self::assertSelectorNotExists('[name="merge"]');
+
         // A merge that does not name the feed of the address, as after a change of the address, proposes again.
         $this->save([
             'address' => self::NEWS,

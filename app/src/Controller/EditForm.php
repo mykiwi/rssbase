@@ -217,15 +217,19 @@ final readonly class EditForm
     }
 
     /**
-     * The subscription into which the form sent merges this one, which the page names again when it shows the form.
+     * The subscription into which the form sent merges this one, which the page names again when it shows the form:
+     * only while the address of the form names its feed, as another address gets a proposal of its own.
      *
      * @param list<Subscription> $subscriptions
      */
     private static function merging(Request $request, array $subscriptions): ?Subscription
     {
         $key = $request->request->getString('merge');
+        $address = FeedAddress::tryFrom(trim($request->request->getString('address')));
 
-        return array_find($subscriptions, static fn(Subscription $followed): bool => $followed->key() === $key);
+        return $address?->recordKey() === $key
+            ? array_find($subscriptions, static fn(Subscription $followed): bool => $followed->key() === $key)
+            : null;
     }
 
     private static function visibilityOf(Request $request): Visibility
