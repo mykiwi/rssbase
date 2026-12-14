@@ -8,6 +8,7 @@ use App\AtProto\Identity\Did;
 use App\Feed\SilentFeed;
 use App\Feed\Statistics\FeedStatistics;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 
 /**
  * The silent feeds of the index of an account (SilentFeed).
@@ -16,6 +17,7 @@ final readonly class SilentFeeds
 {
     public function __construct(
         private Connection $connection,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -25,7 +27,7 @@ final readonly class SilentFeeds
      *
      * @return array<string, SilentFeed> by the key of the feed
      */
-    public function of(Did $did, \DateTimeImmutable $now): array
+    public function of(Did $did): array
     {
         /** @var array<string, ?string> $lastDays */
         $lastDays = $this->connection->fetchAllKeyValue(
@@ -47,7 +49,11 @@ final readonly class SilentFeeds
                             + feed_reading_day.unreadable_count + feed_reading_day.not_found_count
                 )) < :before
                 SQL,
-            ['did' => $did->value, 'first_day' => FeedStatistics::FIRST_DAY, 'before' => SilentFeed::before($now)],
+            [
+                'did' => $did->value,
+                'first_day' => FeedStatistics::FIRST_DAY,
+                'before' => SilentFeed::before($this->clock->now()),
+            ],
         );
 
         return array_map(

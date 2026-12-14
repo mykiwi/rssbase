@@ -209,6 +209,9 @@ subscriptions.failure.never: Not responding
 subscriptions.failure.reason: '{reason, select, unreachable {unreachable} unreadable {unreadable} other {not found}}'
 subscriptions.failure.nothing_found: no other address found
 
+subscriptions.silent.since: 'No articles since {since, date, long}'
+subscriptions.silent.never: No articles
+
 subscriptions.suggestion.found: 'New address found:'
 subscriptions.suggestion.followed: you already follow it
 subscriptions.suggestion.use: Use
@@ -319,6 +322,7 @@ subscriptions.filter.label: Filter the subscriptions
 subscriptions.filter.all: All
 subscriptions.filter.none: Without a category
 subscriptions.filter.failing: Failing ({count})
+subscriptions.filter.silent: Silent ({count})
 subscriptions.filter.empty: No subscription here.
 subscriptions.library.missing: '{app_name} can’t read your private subscriptions in this session. Approve {app_name} again to see them.'
 subscriptions.error.private_needs_approval: 'To follow feeds in private, approve {app_name} again: your provider asks for your agreement.'

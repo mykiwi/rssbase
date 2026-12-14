@@ -209,6 +209,9 @@ subscriptions.failure.never: Ne répond pas
 subscriptions.failure.reason: '{reason, select, unreachable {injoignable} unreadable {illisible} other {introuvable}}'
 subscriptions.failure.nothing_found: aucune autre adresse trouvée
 
+subscriptions.silent.since: 'Aucun article depuis le {since, date, long}'
+subscriptions.silent.never: Aucun article
+
 subscriptions.suggestion.found: "Nouvelle adresse trouvée\u00A0:"
 subscriptions.suggestion.followed: vous la suivez déjà
 subscriptions.suggestion.use: Utiliser
@@ -319,6 +322,7 @@ subscriptions.filter.label: Filtrer les abonnements
 subscriptions.filter.all: Tous
 subscriptions.filter.none: Sans catégorie
 subscriptions.filter.failing: En échec ({count})
+subscriptions.filter.silent: Silencieux ({count})
 subscriptions.filter.empty: Aucun abonnement ici.
 subscriptions.library.missing: '{app_name} ne peut pas lire vos abonnements privés dans cette session. Approuvez de nouveau {app_name} pour les voir.'
 subscriptions.error.private_needs_approval: "Pour suivre des flux en privé, approuvez de nouveau {app_name}\u00A0: votre fournisseur demande votre accord."

@@ -17,6 +17,7 @@ use App\Tests\Integration\AddsArticles;
 use App\Tests\Integration\ResetsTheReading;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
  * A feed is silent when its last reading succeeded and its last article is more than 3 months old, or, without an
@@ -25,6 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class SilentFeedsTest extends KernelTestCase
 {
     use AddsArticles;
+    use ClockSensitiveTrait;
     use GetsServices;
     use ResetsTheReading;
 
@@ -119,10 +121,8 @@ final class SilentFeedsTest extends KernelTestCase
             array_map(strval(...), $addresses),
             value: null,
         ));
-        $silent = new SilentFeeds(self::service(Connection::class))->of(
-            Did::fromString(FakeAtProtoNetwork::ALICE_DID),
-            new \DateTimeImmutable(self::NOW),
-        );
+        self::mockTime(new \DateTimeImmutable(self::NOW));
+        $silent = self::service(SilentFeeds::class)->of(Did::fromString(FakeAtProtoNetwork::ALICE_DID));
         $days = [];
         foreach ($silent as $key => $feed) {
             $days[(string) $addresses[$key]] = $feed->lastArticleDay?->format('Y-m-d');

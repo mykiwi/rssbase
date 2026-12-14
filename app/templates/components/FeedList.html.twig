@@ -1,5 +1,6 @@
 {% set subscriptions = this.subscriptions %}
 {% set failing = this.failing %}
+{% set silent = this.silent %}
 {% set unread_counts = unread_counts() %}
 {% set listening = this.listening %}
 {# Read here: in the content of a component of the kit, "this" is that component. #}
@@ -96,33 +97,48 @@
                 : subscriptions|filter(subscription => failing[subscription.key] is defined)|length
         %}
         {%
+            set silent_count = silent is empty
+                ? 0
+                : subscriptions|filter(subscription => silent[subscription.key] is defined)|length
+        %}
+        {%
             set shown = failingOnly
                 ? subscriptions|filter(subscription => failing[subscription.key] is defined)
                 : (
-                    uncategorized
-                        ? subscriptions|filter(subscription => subscription.categories.names is empty)
+                    silentOnly
+                        ? subscriptions|filter(subscription => silent[subscription.key] is defined)
                         : (
-                            category
-                                ? subscriptions|filter(subscription => category in subscription.categories.folded)
-                                : subscriptions
+                            uncategorized
+                                ? subscriptions|filter(subscription => subscription.categories.names is empty)
+                                : (
+                                    category
+                                        ? subscriptions|filter(
+                                            subscription => category in subscription.categories.folded
+                                        )
+                                        : subscriptions
+                                )
                         )
                 )
         %}
-        {% if categories is not empty or failing_count > 0 or failingOnly %}
+        {% set state_only = failingOnly or silentOnly %}
+        {% if categories is not empty or failing_count > 0 or silent_count > 0 or state_only %}
             {%
                 set pill = 'inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm whitespace-nowrap hover:bg-muted pointer-coarse:h-11 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground'
             %}
             <nav aria-label="{{ 'subscriptions.filter.label'|trans }}" class="-mx-1 mb-3 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]" data-test="subscriptions-filter">
                 <ul class="flex gap-1.5">
-                    <li><a href="{{ path('subscriptions') }}" class="{{ pill }}" {% if not category and not uncategorized and not failingOnly %}aria-current="page"{% endif %} data-test="filter-all">{{ 'subscriptions.filter.all'|trans }}</a></li>
+                    <li><a href="{{ path('subscriptions') }}" class="{{ pill }}" {% if not category and not uncategorized and not state_only %}aria-current="page"{% endif %} data-test="filter-all">{{ 'subscriptions.filter.all'|trans }}</a></li>
                     {% if categories is not empty %}
                         {% for folded, name in categories %}
-                            <li><a href="{{ path('subscriptions', {category: folded}) }}" class="{{ pill }}" {% if category == folded and not failingOnly %}aria-current="page"{% endif %} data-test="filter-category">{{ name }}</a></li>
+                            <li><a href="{{ path('subscriptions', {category: folded}) }}" class="{{ pill }}" {% if category == folded and not state_only %}aria-current="page"{% endif %} data-test="filter-category">{{ name }}</a></li>
                         {% endfor %}
-                        <li><a href="{{ path('subscriptions', {uncategorized: 1}) }}" class="{{ pill }}" {% if uncategorized and not failingOnly %}aria-current="page"{% endif %} data-test="filter-uncategorized">{{ 'subscriptions.filter.none'|trans }}</a></li>
+                        <li><a href="{{ path('subscriptions', {uncategorized: 1}) }}" class="{{ pill }}" {% if uncategorized and not state_only %}aria-current="page"{% endif %} data-test="filter-uncategorized">{{ 'subscriptions.filter.none'|trans }}</a></li>
                     {% endif %}
                     {% if failing_count > 0 %}
                         <li><a href="{{ path('subscriptions', {failing: 1}) }}" class="{{ pill }}" {% if failingOnly %}aria-current="page"{% endif %} data-test="filter-failing">{{ 'subscriptions.filter.failing'|trans({count: failing_count}) }}</a></li>
+                    {% endif %}
+                    {% if silent_count > 0 %}
+                        <li><a href="{{ path('subscriptions', {silent: 1}) }}" class="{{ pill }}" {% if silentOnly and not failingOnly %}aria-current="page"{% endif %} data-test="filter-silent">{{ 'subscriptions.filter.silent'|trans({count: silent_count}) }}</a></li>
                     {% endif %}
                 </ul>
             </nav>
@@ -135,6 +151,7 @@
             {% import 'feeds/_failure.html.twig' as failure_parts %}
             {% for subscription in shown %}
                 {% set failure = failing[subscription.key] ?? null %}
+                {% set silence = silent[subscription.key] ?? null %}
                 <div
                     data-slot="item"
                     data-variant="outline"
@@ -168,6 +185,15 @@
                             {% endif %}
                             {% if failure %}
                                 <span class="text-destructive" data-test="feed-failure">{{ failure_parts.reason(failure) }}</span>
+                            {% endif %}
+                            {% if silence %}
+                                <span data-test="feed-silent">
+                                    {{-
+                                        silence.lastArticleDay
+                                            ? 'subscriptions.silent.since'|trans({since: silence.lastArticleDay})
+                                            : 'subscriptions.silent.never'|trans
+                                    -}}
+                                </span>
                             {% endif %}
                         </p>
                         {% if failure %}

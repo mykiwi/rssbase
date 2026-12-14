@@ -9,8 +9,10 @@ use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
 use App\Feed\FailingFeed;
+use App\Feed\SilentFeed;
 use App\Mercure\AccountListener;
 use App\Mercure\Listening;
+use App\Repository\SilentFeeds;
 use App\Security\AtProtoUser;
 use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\FollowedFeeds;
@@ -33,6 +35,8 @@ use Symfony\UX\LiveComponent\Metadata\UrlMapping;
  * puts it back at its place, and each line changes its visibility (ChangesVisibility). While the feeds of the account
  * are read, the list listens on the Mercure hub and reads itself again.
  */
+// Its parts, the feeds, the failing and the silent ones and the listening, then the actions of its lines.
+// @mago-expect lint:too-many-methods
 #[AsLiveComponent]
 final class FeedList
 {
@@ -64,9 +68,14 @@ final class FeedList
     #[LiveProp(url: new UrlMapping(as: 'failing'))]
     public bool $failingOnly = false;
 
+    /** Whether the list keeps the silent feeds, from the parameter "silent" of the address. */
+    #[LiveProp(url: new UrlMapping(as: 'silent'))]
+    public bool $silentOnly = false;
+
     public function __construct(
         private readonly Subscriptions $subscriptions,
         private readonly FollowedFeeds $followedFeeds,
+        private readonly SilentFeeds $silentFeeds,
         private readonly Security $security,
         private readonly AccountListener $listener,
     ) {}
@@ -99,6 +108,18 @@ final class FeedList
         $user = $this->security->getUser();
 
         return $user instanceof AtProtoUser ? $this->followedFeeds->failing($user->did) : [];
+    }
+
+    /**
+     * The feeds of the account that answer but publish no more, after the render has read its subscriptions.
+     *
+     * @return array<string, SilentFeed> by the key of the feed
+     */
+    public function getSilent(): array
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof AtProtoUser ? $this->silentFeeds->of($user->did) : [];
     }
 
     public function canWrite(): bool
