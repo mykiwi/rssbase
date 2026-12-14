@@ -7,6 +7,7 @@
     "abonnements",
     "crawler"
   ],
+  "backlog": "nouvelle-adresse-flux",
   "changelog": [
     {
       "date": "2026-12-14",
@@ -32,6 +33,20 @@
       "date": "2026-12-14",
       "type": "Review",
       "description": "Prêt à commiter ; 1 important et 3 mineurs corrigés : [TEST] fusion qui rend privé l'abonnement public gardé, [UX] proposition de fusion affichée seulement pour son adresse, [A11Y] « Annuler » décrit par le message « Nouvelle adresse ignorée », [DOC] « Actualiser » envoie la recherche quand elle est due. review.md conservé pour sa section Hors review : reprise de failing_since sur une copie de la production, premières recherches après le déploiement."
+    },
+    {
+      "date": "2026-12-14",
+      "type": "Sync",
+      "description": "11 écarts réalignés dans le plan et le pitch, 3 laissés, 20/20 critères d'acceptation et 7/7 critères de sortie cochés, 3 dettes ouvertes ; ligne de backlog nouvelle-adresse-flux ajoutée, glossaire mis à jour."
+    },
+    {
+      "date": "2026-12-14",
+      "type": "Livraison",
+      "description": "Un flux en échec depuis 3 jours propose sa nouvelle adresse chaque semaine, que le lecteur adopte, fusionne ou ignore."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-14",
+    "release": null
+  }
 }

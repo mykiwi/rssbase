@@ -13,24 +13,24 @@ Le service `AddressSearch` lit en deux vagues par `FeedFetcher::fetchEach`, sur 
 1. **Première vague :** la page du site, la racine de son hôte et celle de l'hôte du flux, puis les chemins `/feed`, `/rss.xml`, `/atom.xml` et `/index.xml` sur l'hôte du site, ou du flux à défaut.
 2. **Seconde vague :** les flux que ces pages annoncent (`FeedPage::candidates`) et qui n'ont pas encore été lus, 8 au plus. La recherche lit 12 documents au plus en tout.
 
-Un candidat est retenu s'il se lit (`FeedDocument::read`), s'il est sur le même site (`LinkedSite::nameOf`) ou annoncé par une page lue, et s'il porte un signe de parenté :
-- un recoupement d'adresses d'articles, compté par une requête sur `article (feed_id, address_key)` à partir de `ArticleAddress::keyOf` ;
+Un flux lu est candidat s'il se lit (`FeedDocument::read`), s'il est annoncé par une page lue, ou sinon sur le site du flux ou là où les pages du site redirigent (`LinkedSite::nameOf`), et s'il n'est aucune des adresses du flux en échec, celle de ses abonnements comprise (`Candidates`). Il est retenu s'il porte un signe de parenté (`Kinship`) :
+- un recoupement d'adresses d'articles, compté par une requête sur `article.address_key` (`App\Repository\SharedArticles`) à partir de `ArticleAddress::keyOf`, sans les entrées dont l'adresse a un fragment, comme les commentaires ;
 - ou le même titre, plié.
 
-Un flux qui n'a jamais répondu (`last_succeeded_at` nul) accepte le seul flux que la racine annonce. Les candidats se classent par recoupement, puis par titre, puis par ordre d'annonce. Le flux garde l'adresse retenue (`suggested_url`) ou rien, et la date de la recherche. `Feed::succeeded` efface les trois colonnes.
+Un flux qui n'a jamais répondu (`last_succeeded_at` nul) accepte le seul flux que la racine annonce, le flux en échec compté. Les candidats se classent par recoupement, puis par titre, puis par ordre d'annonce. Les adresses de la première vague sont celles de `SiteAddresses`. Le flux garde l'adresse retenue (`suggested_url`) ou rien, et la date de la recherche. `Feed::succeeded` efface les trois colonnes.
 
-`FailingFeed` porte la suggestion et la date de la dernière recherche, que `findFailingFor` et `findFailing` lisent avec l'échec. Un partial commun affiche la suggestion sur la ligne de `FeedList` et sur la page du flux (`FeedStatistics`). « Utiliser » ouvre `feeds_edit?suggestion=1`, et le serveur pré-remplit l'adresse depuis le flux, jamais depuis l'URL. « Ignorer » est un contrôleur Stimulus qui garde les refus dans le stockage local du navigateur, par clé du flux et adresse suggérée. La pastille « En échec (N) » est un `LiveProp(url: true)` de `FeedList`, comme `uncategorized`.
+`FailingFeed` porte la suggestion et la date de la dernière recherche, que `findFailingFor` et `findFailing` lisent avec l'échec. Un partial commun affiche la suggestion sur la ligne de `FeedList` et sur la page du flux (`FeedStatistics`). « Utiliser » ouvre `feeds_edit_suggestion` (`/feeds/{key}/edit/suggestion`), et le serveur pré-remplit l'adresse depuis le flux, jamais depuis l'URL. « Ignorer » est un contrôleur Stimulus qui garde les refus dans le stockage local du navigateur, par clé du flux et adresse suggérée, et les masque par une feuille de style adoptée par le document. La pastille « En échec (N) » est un `LiveProp(url: true)` de `FeedList`, comme `uncategorized`.
 
 La fusion remplace le refus de `EditAddress::at`. Quand l'adresse mène à un autre flux suivi et lisible dans la session, le formulaire se rend de nouveau en proposition de fusion :
 - l'adresse nouvelle ;
 - l'union des catégories ;
 - la visibilité la plus privée des deux ;
-- un champ caché `merge`.
+- un champ caché `merge`, qui porte la clé du flux proposé : une adresse changée sur la proposition en reçoit une nouvelle.
 
-Le second « Enregistrer » passe à `SubscriptionMerge`, en trois temps :
-1. `SubscriptionEdit::apply` sur l'abonnement gardé : titre, catégories, visibilité. `VisibilityChange` écrit la nouvelle copie avant de supprimer l'ancienne.
-2. `AccountFeedRows::merged` pose le mémo `moved_feed` et retire l'ancien flux de l'index, sans `addImported` ni `skips_backlog` sur le flux gardé.
-3. Les records de l'ancien abonnement sont supprimés, par la suppression partagée avec `AddressChange`, et `OldAddressKept` si elle échoue.
+Le second « Enregistrer » passe à `SubscriptionMerge`, que le contrôleur appelle à la place de `SubscriptionEdit`, en trois temps :
+1. `SubscriptionEdit::save` sur l'abonnement gardé : titre, catégories, visibilité, date la plus ancienne. `VisibilityChange` écrit la nouvelle copie avant de supprimer l'ancienne.
+2. `AddressChange::merged` appelle `AccountFeedRows::merged`, qui pose le mémo `moved_feed` et retire l'ancien flux de l'index, sans `addImported` ni `skips_backlog` sur le flux gardé.
+3. `AddressChange::merged` supprime les records de l'ancien abonnement, et lève `OldAddressKept` si la suppression échoue.
 
 Un arrêt laisse ainsi deux abonnements, jamais aucun.
 
@@ -44,7 +44,7 @@ Un arrêt laisse ainsi deux abonnements, jamais aucun.
 - **Live Component** : `LiveProp(url: true)` pour la pastille, sur le modèle de `$uncategorized`.
 - **Contrôleur Stimulus et `localStorage`** pour « Ignorer », avec un message « Annuler » de 8 s sur le modèle de `dismiss_controller.js`.
 - **`SubscriptionEdit::apply`, `VisibilityChange`, `MovedFeedRepository::record`** : la fusion réutilise les écritures et le mémo des stories 007 et 010 au lieu de les réécrire.
-- **Métriques Sentry** (`\Sentry\traceMetrics()->count`) : `feed.address_search` par `result` (`found`, `none`), et `feed.address_suggestion.used` quand l'adresse enregistrée est la suggestion du flux. Ce sont les compteurs de la question « Mesure » du pitch.
+- **Métriques Sentry** (`\Sentry\traceMetrics()->count`) : `feed.address_search` par `result` (`found`, `none`), et `feed.address_suggestion.used` (`App\Subscription\SuggestionUse`, pour un changement d'adresse comme pour une fusion) quand l'adresse enregistrée est la suggestion du flux. Ce sont les compteurs de la question « Mesure » du pitch.
 
 ### Alternatives écartées
 
@@ -83,43 +83,54 @@ Reprise dans `up()` : `failing_since` des flux en échec prend `last_succeeded_a
 |---|---|
 | `app/src/Feed/NewAddress/SearchFeedAddress.php` | Message : la clé du flux à chercher. |
 | `app/src/Feed/NewAddress/SearchFeedAddressHandler.php` | Recharge le flux, vérifie de nouveau qu'il est dû, lance la recherche, enregistre le résultat et compte `feed.address_search`. |
-| `app/src/Feed/NewAddress/AddressSearch.php` | Les deux vagues, la vérification (même site, signe de parenté, flux jamais lu) et le classement des candidats. |
+| `app/src/Feed/NewAddress/AddressSearch.php` | Les deux vagues et le cas du flux jamais lu. |
+| `app/src/Feed/NewAddress/SiteAddresses.php` | Les adresses de la première vague. |
+| `app/src/Feed/NewAddress/Candidates.php` | Les flux lus qui peuvent remplacer le flux en échec : annoncés, ou sur le site, jamais le flux lui-même. |
+| `app/src/Feed/NewAddress/Kinship.php` | Le signe de parenté et le classement des candidats. |
+| `app/src/Repository/SharedArticles.php` | Le nombre d'articles d'un flux parmi une liste de clés d'adresse. |
+| `app/src/Subscription/SuggestionUse.php` | Le compteur `feed.address_suggestion.used`. |
 | `app/src/Subscription/SubscriptionMerge.php` | La fusion : abonnement gardé réécrit, index et mémo, records de l'ancien supprimés. |
 | `app/templates/feeds/_failure.html.twig` | Échec, suggestion, « vous la suivez déjà », « aucune autre adresse trouvée », « Utiliser » et « Ignorer », pour la ligne et la page du flux. |
 | `app/assets/controllers/ignore_suggestion_controller.js` | Masque les suggestions refusées dans ce navigateur, message « Annuler » de 8 s, masquage qui survit aux rendus de Live. |
 | `app/src/Migrations/Version<date>.php` | Les trois colonnes de `feed` et la reprise de `failing_since` (générée, puis complétée). |
-| `app/tests/Integration/Feed/AddressSearchTest.php` | Règles 5 à 9 du pitch sur des sites de `FakeWeb`, bornes de la recherche. |
+| `app/tests/Integration/Feed/AddressSearchTest.php` | Règles 5 à 9 du pitch sur des sites de `FakeWeb`. |
+| `app/tests/Integration/Feed/AddressSearchBoundsTest.php` | Bornes de la recherche, adresses du flux jamais proposées, site d'un candidat non annoncé. |
+| `app/tests/Integration/Feed/SearchesTheSite.php` | Le flux lu puis perdu, partagé par les deux tests de la recherche. |
 | `app/tests/Integration/Feed/SearchFeedAddressTest.php` | Déclenchement à 3 jours, intervalle d'une semaine, flux non lus en 30 jours, colonnes effacées par une lecture réussie. |
 | `app/tests/Integration/Subscription/SubscriptionMergeTest.php` | Réglages fusionnés, index, mémo, état des articles, `skips_backlog` intact, écritures interrompues. |
-| `app/tests/Functional/FailingFeedSuggestionTest.php` | Ligne et page du flux, « Utiliser » pré-rempli sans écriture, pastille « En échec (N) ». |
+| `app/tests/Functional/FailingFeedSuggestionTest.php` | Ligne et page du flux, « Utiliser » pré-rempli sans écriture. |
+| `app/tests/Functional/FailingFeedsFilterTest.php` | Pastille « En échec (N) ». |
+| `app/tests/Functional/MergeSubscriptionsTest.php` | Proposition de fusion, fusion, visibilité, plus de 10 catégories. |
 | `app/tests/E2E/FailingFeedsBrowserTest.php` | « Ignorer », « Annuler », un autre navigateur, masquage après un rendu de Live. |
 
 ### Fichiers à modifier
 
 | Fichier | Modification |
 |---|---|
-| `app/src/Entity/Feed.php` | Les trois champs ; `failed()` pose `failingSince`, `succeeded()` efface les trois ; `needsAddressSearch()` et `addressSearched(?FeedAddress, now)`. |
+| `app/src/Entity/Feed.php` | Les trois champs ; `failed()` pose `failingSince`, `succeeded()` efface les trois ; `needsAddressSearch()`, `addressSearched(?FeedAddress, now)` et `isAt()`. |
 | `app/src/Feed/Refresh/ReadingResult.php` | Après `failed()`, envoie `SearchFeedAddress` quand `needsAddressSearch()`. |
 | `app/config/packages/messenger.yaml` | Route `SearchFeedAddress` vers `feeds`. |
-| `app/src/Repository/ArticleRepository.php` | Le nombre d'articles d'un flux parmi une liste de clés d'adresse. |
 | `app/src/Feed/FailingFeed.php` | La suggestion (`?FeedAddress`) et la date de la dernière recherche. |
 | `app/src/Repository/AccountFeedRepository.php` | `findFailingFor` lit `suggested_url` et `address_searched_at`. |
 | `app/src/Repository/FeedReadingRepository.php` | `findFailing` lit les mêmes colonnes. |
 | `app/src/Twig/Components/FeedList.php` | `LiveProp(url: true) $failing` pour la pastille. |
 | `app/templates/components/FeedList.html.twig` | Le partial `_failure` ; la pastille « En échec (N) » en fin de barre ; une barre affichée quand il y a des catégories ou des flux en échec ; le filtre des flux en échec. |
-| `app/src/Twig/Components/FeedStatistics.php` | Dit si le lecteur suit déjà la suggestion (clés de l'index du compte). |
+| `app/src/Twig/Components/FeedStatistics.php` | Dit si le lecteur suit déjà la suggestion (clés de l'index du compte) et s'il peut écrire. |
 | `app/templates/components/FeedStatistics.html.twig` | Le partial `_failure` à la place du paragraphe actuel. |
-| `app/src/Controller/EditSubscriptionController.php` | `show()` lit `suggestion` (`#[MapQueryParameter]`) ; `edit()` passe une fusion à `SubscriptionEdit` ; la confirmation de publication vaut aussi quand l'abonnement gardé est privé. |
-| `app/src/Controller/EditForm.php` | Pré-remplissage depuis `Feed::suggestedUrl` au GET ; rendu de la proposition de fusion (message, union des catégories, visibilité la plus privée, champ `merge`). |
+| `app/src/Controller/EditSubscriptionController.php` | La route `feeds_edit_suggestion` ; une fusion passe à `SubscriptionMerge`, le reste à `SubscriptionEdit` ; la confirmation de publication vaut aussi quand l'abonnement gardé est privé. |
+| `app/src/Controller/EditForm.php` | Pré-remplissage depuis `Feed::suggestedUrl` ; rendu de la proposition de fusion (message, union des catégories, visibilité la plus privée, champ `merge`), tant que l'adresse postée nomme le flux proposé. |
 | `app/src/Controller/EditAddress.php` | `at()` : proposition de fusion pour un flux suivi lisible dans la session, fusion confirmée quand `merge` est posté, refus actuel gardé quand le flux n'est que dans l'index. |
 | `app/src/Subscription/Edit.php` | L'abonnement gardé d'une fusion. |
-| `app/src/Subscription/SubscriptionEdit.php` | Passe une fusion à `SubscriptionMerge` ; compte `feed.address_suggestion.used`. |
-| `app/src/Subscription/AddressChange.php` | La suppression des records de l'ancien abonnement, partagée avec la fusion. |
+| `app/src/Subscription/SubscriptionEdit.php` | `save()` public, qui compare aussi la date d'abonnement, pour l'abonnement gardé d'une fusion. |
+| `app/src/Subscription/AddressChange.php` | `merged()` : index, mémo et suppression des records de l'ancien abonnement après une fusion ; le compteur des suggestions utilisées. |
+| `app/src/Subscription/Categories.php` | `union()` : les catégories des deux abonnements, sans limite, pour la proposition. |
 | `app/src/Repository/AccountFeedRows.php` | `merged()` : mémo et retrait de l'ancien flux de l'index, sans `addImported` ni `skips_backlog`, dans une transaction. |
 | `app/templates/feeds/edit.html.twig` | Le message de la proposition de fusion et le champ caché `merge`. |
 | `app/translations/messages+intl-icu.fr.yaml` | Suggestion, « Utiliser », « Ignorer », « Annuler », « aucune autre adresse trouvée », « vous la suivez déjà », « En échec ({count}) », fusion. |
 | `app/translations/messages+intl-icu.en.yaml` | Les mêmes clés en anglais. |
 | `app/tests/Functional/EditAddressTest.php` | Le test du refus devient celui de la proposition de fusion ; une autre forme de la même adresse ne change toujours rien. |
+| `app/tests/Integration/Feed/FeedStateTest.php` | Début de panne et colonnes effacées par une réussite. |
+| `app/tests/Integration/Subscription/AddressChangeTest.php` | Compteur des suggestions utilisées. |
 | `AGENTS.md` | Domain rules : la recherche d'une nouvelle adresse (déclenchement, sources, vérification, colonnes partagées) et la fusion dans « Modifier ». |
 
 ## Hors scope
@@ -151,7 +162,7 @@ Reprise dans `up()` : `failing_since` des flux en échec prend `last_succeeded_a
 | `app/src/Controller/EditSubscriptionController.php` | functional | « Utiliser » pré-remplit l'adresse depuis le flux et n'écrit rien ; adresse d'un flux suivi, puis proposition de fusion, puis fusion ; plus de 10 catégories, erreur existante ; confirmation de publication quand l'un des deux est privé ; flux seulement dans l'index, refus gardé (`EditAddressLibraryTest`). |
 | `app/templates/components/FeedList.html.twig`, `FeedStatistics.html.twig` | functional | Suggestion sur la ligne et la page, « vous la suivez déjà », « aucune autre adresse trouvée », pastille « En échec (N) » sans catégorie, absente à zéro, filtre. |
 | `app/assets/controllers/ignore_suggestion_controller.js` | e2e (Playwright) | « Ignorer » masque, « Annuler » rend, masquage gardé après un rendu de `FeedList` (se désabonner d'un autre flux), autre contexte de navigateur qui voit la suggestion, autre adresse qui réapparaît. |
-| `app/src/Repository/ArticleRepository.php` | EXPLAIN | Le recoupement passe par `idx_article_address_key` (ou `uniq_article_feed_identity`) sans balayer les articles du flux. |
+| `app/src/Repository/SharedArticles.php` | EXPLAIN | Le recoupement passe par `idx_article_address_key` sans balayer les articles du flux (`+feed_id`). |
 
 **Hors scope tests** :
 
@@ -161,43 +172,43 @@ Reprise dans `up()` : `failing_since` des flux en échec prend `last_succeeded_a
 
 ## Ordre d'exécution
 
-1. [ ] **Début de panne et colonnes de la suggestion**
+1. [x] **Début de panne et colonnes de la suggestion**
    - Objectif : `failing_since`, `suggested_url` et `address_searched_at` sur `feed`, tenues par `failed()` et `succeeded()`, avec la reprise.
    - Fichiers : `Feed.php`, migration, `FeedStateTest`.
    - Vérification : `castor qa:phpunit` ; migration jouée sur une copie de `data_dev.db` ; EXPLAIN de l'`UPDATE` de reprise.
    - Commitable seule : oui.
 
-2. [ ] **Recherche dans le worker**
+2. [x] **Recherche dans le worker**
    - Objectif : `AddressSearch`, le message, son handler, son envoi depuis `ReadingResult`, la route et la métrique.
    - Fichiers : `app/src/Feed/NewAddress/*`, `ReadingResult.php`, `messenger.yaml`, `ArticleRepository.php`, `AddressSearchTest`, `SearchFeedAddressTest`.
    - Vérification : tests d'intégration ; EXPLAIN du recoupement ; `castor qa:igor` (services `readonly`, aucun état d'un message au suivant).
    - Commitable seule : oui (rien ne s'affiche encore).
 
-3. [ ] **Suggestion affichée et « Utiliser »**
+3. [x] **Suggestion affichée et « Utiliser »**
    - Objectif : `FailingFeed`, les deux lectures, le partial `_failure`, « vous la suivez déjà », « aucune autre adresse trouvée », `feeds_edit?suggestion=1`, les traductions.
    - Fichiers : `FailingFeed.php`, `AccountFeedRepository.php`, `FeedReadingRepository.php`, `_failure.html.twig`, `FeedList.html.twig`, `FeedStatistics.php`, `FeedStatistics.html.twig`, `EditSubscriptionController.php`, `EditForm.php`, traductions, `FailingFeedSuggestionTest`.
    - Vérification : tests fonctionnels ; EXPLAIN de `findFailingFor` avant et après ; captures de la ligne et de la page, clair et sombre, écran large et téléphone.
    - Commitable seule : oui.
 
-4. [ ] **Pastille « En échec (N) »**
+4. [x] **Pastille « En échec (N) »**
    - Objectif : le `LiveProp`, la barre visible sans catégorie, le filtre.
    - Fichiers : `FeedList.php`, `FeedList.html.twig`, traductions, `FailingFeedSuggestionTest`.
    - Vérification : tests fonctionnels ; capture de la barre.
    - Commitable seule : oui.
 
-5. [ ] **« Ignorer » dans le navigateur**
+5. [x] **« Ignorer » dans le navigateur**
    - Objectif : le contrôleur Stimulus, le message « Annuler », le masquage qui survit aux rendus.
    - Fichiers : `ignore_suggestion_controller.js`, `_failure.html.twig`, traductions, `FailingFeedsBrowserTest`.
    - Vérification : `castor qa:e2e`.
    - Commitable seule : oui.
 
-6. [ ] **Fusion de deux abonnements**
+6. [x] **Fusion de deux abonnements**
    - Objectif : la proposition dans « Modifier », `SubscriptionMerge`, `AccountFeedRows::merged`, la suppression partagée, la confirmation de publication, le compteur des suggestions utilisées.
    - Fichiers : `EditAddress.php`, `EditForm.php`, `EditSubscriptionController.php`, `Edit.php`, `SubscriptionEdit.php`, `SubscriptionMerge.php`, `AddressChange.php`, `AccountFeedRows.php`, `edit.html.twig`, traductions, `SubscriptionMergeTest`, `EditAddressTest`.
    - Vérification : tests d'intégration et fonctionnels, interruptions comprises (`FakeRepository::failWrite`, `loseAnswerOf`).
    - Commitable seule : oui.
 
-7. [ ] **Documentation et QA finale**
+7. [x] **Documentation et QA finale**
    - Objectif : `AGENTS.md` à jour, QA complète.
    - Fichiers : `AGENTS.md`.
    - Vérification : `nix develop -c castor qa` sur un arbre propre.
@@ -205,13 +216,13 @@ Reprise dans `up()` : `failing_since` des flux en échec prend `last_succeeded_a
 
 ## Critères de sortie
 
-- [ ] `nix develop -c castor qa` passe : Mago, symfony-lsp, `lint:*`, Igor, traductions, suites `default` et `e2e`.
-- [ ] EXPLAIN sur SQLite, avant et après, du recoupement d'articles, de `findFailingFor`, de `findFailing` et de l'`UPDATE` de reprise, sur une base de taille représentative. Les plans sont gardés pour le rapport.
-- [ ] Une recherche lit 12 documents au plus et se termine en 30 s au plus face à un site qui ne répond pas (test avec un hôte injoignable et l'horloge du délai).
-- [ ] Aucune écriture d'abonnement sans le POST « Enregistrer » du lecteur : le GET de « Utiliser » et la proposition de fusion n'écrivent rien (tests).
-- [ ] Une fusion laisse `skips_backlog` du flux gardé tel qu'il était, et une fusion interrompue laisse deux abonnements (tests).
-- [ ] Une lecture réussie efface `failing_since`, `suggested_url` et `address_searched_at` (test).
-- [ ] Les compteurs `feed.address_search` et `feed.address_suggestion.used` arrivent dans `FakeSentryTransport`.
+- [x] `nix develop -c castor qa` passe : Mago, symfony-lsp, `lint:*`, Igor, traductions, suites `default` et `e2e`.
+- [x] EXPLAIN sur SQLite, avant et après, du recoupement d'articles, de `findFailingFor`, de `findFailing` et de l'`UPDATE` de reprise, sur une base de taille représentative. Les plans sont gardés pour le rapport.
+- [x] Une recherche lit 12 documents au plus et se termine en 30 s au plus face à un site qui ne répond pas (test avec un hôte injoignable et l'horloge du délai).
+- [x] Aucune écriture d'abonnement sans le POST « Enregistrer » du lecteur : le GET de « Utiliser » et la proposition de fusion n'écrivent rien (tests).
+- [x] Une fusion laisse `skips_backlog` du flux gardé tel qu'il était, et une fusion interrompue laisse deux abonnements (tests).
+- [x] Une lecture réussie efface `failing_since`, `suggested_url` et `address_searched_at` (test).
+- [x] Les compteurs `feed.address_search` et `feed.address_suggestion.used` arrivent dans `FakeSentryTransport`.
 
 ## Risques et mitigations
 
@@ -229,4 +240,4 @@ Reprise dans `up()` : `failing_since` des flux en échec prend `last_succeeded_a
 
 ## Questions ouvertes
 
-- **Masquage de « Ignorer » face aux rendus de Live** : `FeedList` et `FeedStatistics` sont des Live Components, dont le morphing réécrit les attributs que le serveur rend. Options : (a) le contrôleur écrit une règle CSS dans une balise `<style>` hors du composant, une par suggestion refusée ; (b) il réapplique `hidden` après chaque rendu, par le hook de rendu du composant ; (c) `data-live-ignore` sur le bloc de la suggestion. Recommandé : (a), car elle ne dépend d'aucun cycle de rendu et le test e2e la vérifie après un rendu. À trancher à l'implémentation.
+- **Masquage de « Ignorer » face aux rendus de Live** : `FeedList` et `FeedStatistics` sont des Live Components, dont le morphing réécrit les attributs que le serveur rend. Options : (a) le contrôleur écrit une règle CSS dans une balise `<style>` hors du composant, une par suggestion refusée ; (b) il réapplique `hidden` après chaque rendu, par le hook de rendu du composant ; (c) `data-live-ignore` sur le bloc de la suggestion. Recommandé : (a), car elle ne dépend d'aucun cycle de rendu et le test e2e la vérifie après un rendu. À trancher à l'implémentation. → tranché à l'implémentation : (a), par une feuille construite et adoptée par le document plutôt qu'une balise `<style>`.

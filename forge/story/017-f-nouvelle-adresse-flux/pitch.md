@@ -50,7 +50,7 @@ Quand le lecteur s'est déjà abonné à la main à la nouvelle adresse, « Modi
 1. RssBase cherche la nouvelle adresse d'un flux quand ses lectures échouent depuis 3 jours : 3 jours après sa dernière lecture réussie, ou après sa première lecture pour un flux qui n'a jamais répondu.
 2. Tous les échecs lancent la recherche (injoignable, illisible, introuvable, quelle que soit leur cause), sauf une adresse privée refusée : RssBase n'interroge jamais un réseau privé.
 3. Tant que la panne dure, RssBase cherche de nouveau une fois par semaine, qu'il ait trouvé quelque chose ou non.
-4. RssBase ne cherche que pour les flux qu'il lit encore, c'est-à-dire tant qu'un de leurs lecteurs est revenu dans les 30 derniers jours. « Actualiser » relit le flux, mais ne relance pas la recherche.
+4. RssBase ne cherche que pour les flux qu'il lit encore, c'est-à-dire tant qu'un de leurs lecteurs est revenu dans les 30 derniers jours. « Actualiser » relit le flux comme toute lecture : il n'envoie la recherche que quand elle est due, sans l'avancer.
 
 **Où RssBase cherche**
 
@@ -59,11 +59,11 @@ Quand le lecteur s'est déjà abonné à la main à la nouvelle adresse, « Modi
 
 **Ce que RssBase accepte de proposer**
 
-7. Un flux trouvé n'est proposé que s'il se lit (RSS ou Atom), s'il est sur le site de l'ancien flux, un « www. » devant le nom ne comptant pas, ou annoncé par la page de ce site, et s'il porte au moins un signe de parenté :
-   1. au moins un article à la même adresse qu'un article déjà reçu de l'ancien flux ;
+7. Un flux trouvé n'est proposé que s'il se lit (RSS ou Atom), s'il n'est pas l'ancien flux sous une autre de ses adresses, s'il est sur le site de l'ancien flux ou là où les pages de ce site redirigent, un « www. » devant le nom ne comptant pas, ou annoncé par la page de ce site, et s'il porte au moins un signe de parenté :
+   1. au moins un article à la même adresse qu'un article déjà reçu de l'ancien flux ; une entrée qui pointe dans une page, comme un commentaire (`#comment-12`), ne compte pas ;
    2. ou le même titre que l'ancien flux, sans compter la casse ni les espaces.
 8. Entre plusieurs flux qui passent la règle 7, RssBase propose celui qui partage le plus d'articles avec l'ancien, puis celui qui porte le même titre, puis le premier que la page du site annonce.
-9. Un flux qui n'a jamais répondu n'a ni titre, ni article, ni site connu. RssBase cherche alors sur le nom de domaine du flux, et propose le flux que la page du site annonce quand elle en annonce un seul. Si elle en annonce plusieurs, il ne propose rien.
+9. Un flux qui n'a jamais répondu n'a ni titre, ni article, ni site connu. RssBase cherche alors sur le nom de domaine du flux, et propose le flux que la page du site annonce quand elle en annonce un seul, l'ancien flux compté. Si elle en annonce plusieurs, il ne propose rien.
 10. La suggestion vaut pour tous les lecteurs du flux : la même adresse s'affiche chez chacun, et chacun décide pour soi.
 
 **Ce que voit le lecteur**
@@ -98,26 +98,26 @@ Quand le lecteur s'est déjà abonné à la main à la nouvelle adresse, « Modi
 
 ## Critères d'acceptation
 
-- [ ] Un flux dont l'adresse répond 404 depuis 3 jours, et dont le site annonce un flux qui contient des articles déjà reçus, affiche « Nouvelle adresse trouvée : … » avec « Utiliser » et « Ignorer » sur sa ligne dans « Abonnements » et sous le titre de sa page.
-- [ ] Le même flux en panne depuis 2 jours n'affiche aucune suggestion.
-- [ ] « Utiliser » ouvre « Modifier l'abonnement » avec la nouvelle adresse dans « Adresse du flux ». Quitter l'écran ne change rien. « Enregistrer » fait suivre la nouvelle adresse et garde les articles de l'ancienne.
-- [ ] Un flux hébergé sur un nom de domaine mort, dont le site vit sur un autre nom et annonce son nouveau flux, reçoit une suggestion.
-- [ ] Un site qui publie son flux à `/feed` sans l'annoncer donne une suggestion.
-- [ ] Un flux du site qui ne partage aucun article avec l'ancien et porte un autre titre, comme le flux des commentaires, n'est pas proposé.
-- [ ] Un flux très actif qui ne partage plus aucun article avec l'ancien, mais porte le même titre, est proposé.
-- [ ] Quand le site annonce son flux principal et celui d'une rubrique, la suggestion est celui qui partage le plus d'articles avec l'ancien.
-- [ ] Un flux importé qui n'a jamais répondu reçoit une suggestion quand la page de son site annonce un seul flux, et aucune quand elle en annonce plusieurs.
-- [ ] Quand rien n'est trouvé, la ligne et la page disent « aucune autre adresse trouvée ».
-- [ ] Un site qui publie son nouveau flux une semaine après la première recherche le voit proposé à la recherche suivante.
-- [ ] Quand l'ancien flux répond de nouveau, la suggestion disparaît.
-- [ ] « Ignorer » masque la suggestion dans ce navigateur, « Annuler » la rend. Un autre navigateur la montre toujours. Une autre adresse trouvée plus tard s'affiche de nouveau.
-- [ ] Deux lecteurs suivent le flux en panne : l'un utilise la suggestion, l'autre la voit toujours et garde l'ancien flux.
-- [ ] Dans « Modifier », l'adresse d'un autre flux suivi, tapée ou suggérée, propose la fusion. Après « Enregistrer », un seul abonnement reste, avec les catégories des deux, la date d'abonnement la plus ancienne, et les articles de l'ancien flux, leurs états de lecture, « Favoris » et « À lire plus tard » compris.
-- [ ] La fusion d'un abonnement privé et d'un public propose « Privé ». Choisir « Public » montre la confirmation de publication avec l'adresse, le titre et les catégories.
-- [ ] Une suggestion qui mène à un flux déjà suivi dit « vous la suivez déjà », et « Utiliser » mène à la fusion.
-- [ ] Un lecteur sans catégorie, avec deux flux en échec, voit « Tous » et « En échec (2) ». La pastille ne montre que ces deux flux. Elle disparaît quand ils répondent de nouveau.
-- [ ] Aucune adresse d'abonnement ne change sans « Enregistrer » du lecteur.
-- [ ] Les libellés existent en français et en anglais.
+- [x] Un flux dont l'adresse répond 404 depuis 3 jours, et dont le site annonce un flux qui contient des articles déjà reçus, affiche « Nouvelle adresse trouvée : … » avec « Utiliser » et « Ignorer » sur sa ligne dans « Abonnements » et sous le titre de sa page.
+- [x] Le même flux en panne depuis 2 jours n'affiche aucune suggestion.
+- [x] « Utiliser » ouvre « Modifier l'abonnement » avec la nouvelle adresse dans « Adresse du flux ». Quitter l'écran ne change rien. « Enregistrer » fait suivre la nouvelle adresse et garde les articles de l'ancienne.
+- [x] Un flux hébergé sur un nom de domaine mort, dont le site vit sur un autre nom et annonce son nouveau flux, reçoit une suggestion.
+- [x] Un site qui publie son flux à `/feed` sans l'annoncer donne une suggestion.
+- [x] Un flux du site qui ne partage aucun article avec l'ancien et porte un autre titre, comme le flux des commentaires, n'est pas proposé.
+- [x] Un flux très actif qui ne partage plus aucun article avec l'ancien, mais porte le même titre, est proposé.
+- [x] Quand le site annonce son flux principal et celui d'une rubrique, la suggestion est celui qui partage le plus d'articles avec l'ancien.
+- [x] Un flux importé qui n'a jamais répondu reçoit une suggestion quand la page de son site annonce un seul flux, et aucune quand elle en annonce plusieurs.
+- [x] Quand rien n'est trouvé, la ligne et la page disent « aucune autre adresse trouvée ».
+- [x] Un site qui publie son nouveau flux une semaine après la première recherche le voit proposé à la recherche suivante.
+- [x] Quand l'ancien flux répond de nouveau, la suggestion disparaît.
+- [x] « Ignorer » masque la suggestion dans ce navigateur, « Annuler » la rend. Un autre navigateur la montre toujours. Une autre adresse trouvée plus tard s'affiche de nouveau.
+- [x] Deux lecteurs suivent le flux en panne : l'un utilise la suggestion, l'autre la voit toujours et garde l'ancien flux.
+- [x] Dans « Modifier », l'adresse d'un autre flux suivi, tapée ou suggérée, propose la fusion. Après « Enregistrer », un seul abonnement reste, avec les catégories des deux, la date d'abonnement la plus ancienne, et les articles de l'ancien flux, leurs états de lecture, « Favoris » et « À lire plus tard » compris.
+- [x] La fusion d'un abonnement privé et d'un public propose « Privé ». Choisir « Public » montre la confirmation de publication avec l'adresse, le titre et les catégories.
+- [x] Une suggestion qui mène à un flux déjà suivi dit « vous la suivez déjà », et « Utiliser » mène à la fusion.
+- [x] Un lecteur sans catégorie, avec deux flux en échec, voit « Tous » et « En échec (2) ». La pastille ne montre que ces deux flux. Elle disparaît quand ils répondent de nouveau.
+- [x] Aucune adresse d'abonnement ne change sans « Enregistrer » du lecteur.
+- [x] Les libellés existent en français et en anglais.
 
 ## Hors scope
 
