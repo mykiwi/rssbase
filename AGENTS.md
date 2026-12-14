@@ -54,6 +54,14 @@ Run them from the repository root, through the dev shell:
   of the `default` suite when it measures all of `src/`. The files it does not measure get no probes and run at full speed. The PHP of
   the dev shell loads it switched off (`turbocov.enabled = 0` in `flake.nix`): the tasks turn it on for paratest and its processes.
   FrankenPHP and the production image do not load it.
+- `nix develop -c castor bench:database`: builds `app/var/data_bench.db` again from scratch, in about 30 seconds, to measure the plans
+  and the durations of the queries at the scale of production: the migrations of the tree, then `app:bench:database`, a command of the
+  environment `dev` only (`App\Command\BenchDatabaseCommand`). Its reader, `did:plc:benchreader234567abcdefgh`, follows 650 feeds, 50 of
+  them in private, among about 255,000 articles: 21,000 unread articles, 96,000 read ones and 16,000 received in the last 30 days, copies
+  in several feeds, a category "aggregator", old addresses of feeds, failing feeds and feeds silent for months. 50 other readers follow
+  40 feeds each. The command writes through the columns of the migrated tables and `ArticleCopy`, and prints its counts. It runs no
+  `ANALYZE`, as production has no statistics of SQLite. Point a script at it with
+  `DATABASE_URL=sqlite:///%kernel.project_dir%/var/data_bench.db`.
 - `nix develop -c castor docker:up`: serves `app/` mounted in the development image on `http://localhost:8080`, or the next free port. When the code
   changes, it restarts the workers and reloads the browser, but only `castor start` rebuilds the stylesheet. It runs no worker of Messenger and its
   Mercure hub has no JWT key: the readings of the feeds do not run there. Its messages wait in the database of the workers until a worker
