@@ -5,8 +5,10 @@
 {% set toned_down = mixes_states|default(false) and line.state.value != 'unread' %}
 {% set id = line.place.id.toRfc4122 %}
 {# On a phone, the list cancels the margins of the page: a line goes from one edge of the screen to the other, without
-   its sides, its text aligned on the title of the page, and the lines share their dotted lines. #}
-<twig:ui:Item variant="outline" size="sm" role="listitem" class="border-dotted px-3 py-2 max-sm:rounded-none max-sm:border-x-0 max-sm:px-4 max-sm:not-first:border-t-0" data-state="{{ line.state.value }}" data-test="article">
+   its sides, its text aligned on the title of the page, and the lines share their dotted lines. On a touch screen,
+   the actions end the line, and their buttons of 44 pixels already leave room under their icons: the line adds no
+   padding under them. #}
+<twig:ui:Item variant="outline" size="sm" role="listitem" class="border-dotted px-3 py-2 pointer-coarse:pb-0 max-sm:rounded-none max-sm:border-x-0 max-sm:px-4 max-sm:not-first:border-t-0" data-state="{{ line.state.value }}" data-test="article">
     <twig:ui:Item:Content class="min-w-0 gap-0.5">
         <twig:ui:Item:Title class="line-clamp-none w-full text-base">
             <a href="{{ path('article_show', {id: id}|merge(from ? {from: from} : {})) }}" class="break-words underline-offset-4 hover:text-primary hover:underline {{ toned_down ? 'font-normal text-muted-foreground' }}" data-test="article-title">{{ line.title }}</a>
