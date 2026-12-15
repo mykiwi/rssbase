@@ -14,7 +14,7 @@
         "doctrine/doctrine-bundle": "^3.4.2",
         "doctrine/doctrine-migrations-bundle": "^4.0.1",
         "doctrine/orm": "^3.8",
-        "easycorp/easyadmin-bundle": "^5.11.0",
+        "easycorp/easyadmin-bundle": "^5.11.2",
         "fivefilters/readability.php": "^4.1",
         "sentry/sentry-symfony": "^5.17.2",
         "symfony/ai-bundle": "^1.0",
