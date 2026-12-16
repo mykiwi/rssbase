@@ -1,8 +1,10 @@
 # yaml-language-server: $schema=../schema.json
-# One worker consumes the transports in the order "async feeds_now scheduler_default feeds imports" (castor.php and the
-# image of production): it takes a message of a transport only when the ones before it are empty. scheduler_default is
-# the beat of App\Feed\Refresh\FeedSchedule, which puts the hourly readings in feeds. imports comes last: an import
-# never delays a reading that a reader waits for. A second worker consumes analyses alone.
+# One worker consumes the transports in the order "async feeds_now scheduler_default feeds imports pages" (castor.php
+# and the image of production): it takes a message of a transport only when the ones before it are empty.
+# scheduler_default is the beat of App\Feed\Refresh\FeedSchedule, which puts the hourly readings in feeds. imports
+# comes after them: an import never delays a reading that a reader waits for. pages comes last: the pages that it
+# reads for the feeds they announce, hundreds when a feed enters the category "aggregator", never delay a reading or
+# an import. A second worker consumes analyses alone.
 messenger:
     transports:
         # The test of /admin/sentry, which must fail in the worker: a failure ends it, without a retry.
@@ -30,6 +32,14 @@ messenger:
             dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
             options:
                 queue_name: imports
+            retry_strategy:
+                max_retries: 0
+        # The pages of the articles relayed by an aggregator, read for the feeds that they announce
+        # (App\Feed\Announced\). A message whose reading fails comes again with the next reading of its feed.
+        pages:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: pages
             retry_strategy:
                 max_retries: 0
         # The articles that a language model analyzes (App\Article\Analysis\), which a worker of their own consumes: a
@@ -63,6 +73,7 @@ when@test:
             feeds_now: 'sync://'
             feeds: 'sync://'
             imports: 'sync://'
+            pages: 'sync://'
             analyses: 'sync://'
             # The test of /admin/sentry fails in the worker, not in the request: the test consumes it.
             sentry_test:
