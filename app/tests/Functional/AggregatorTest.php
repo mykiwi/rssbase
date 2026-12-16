@@ -100,14 +100,14 @@ final class AggregatorTest extends WebTestCase
         static::assertSame('View on t.me ↗', $page->filter('[data-test="article-entry"]')->text());
         static::assertSame(self::POST . '5759', $page->filter('[data-test="article-entry"]')->attr('href'));
         static::assertCount(1, $page->filter('[data-test="article-original"]'));
+        // The reading already read the page of the relayed article, for the feeds that it announces.
+        $before = \count(FakeAtProtoNetwork::requests());
         $this->createLiveComponent('ArticleReader', ['article' => $cloudflare->toRfc4122()], $this->client)->call(
             'fetchFull',
         );
-        static::assertContains('GET ' . self::POST . '5759', FakeAtProtoNetwork::requests());
-        static::assertNotContains(
-            'GET https://blog.cloudflare.com/1111-withdrawal-from-belgium/',
-            FakeAtProtoNetwork::requests(),
-        );
+        $requests = \array_slice(FakeAtProtoNetwork::requests(), $before);
+        static::assertContains('GET ' . self::POST . '5759', $requests);
+        static::assertNotContains('GET https://blog.cloudflare.com/1111-withdrawal-from-belgium/', $requests);
 
         static::assertCount(
             0,

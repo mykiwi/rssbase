@@ -12,6 +12,7 @@ use App\Feed\Exception\FeedUnreachable;
 use App\Feed\FeedAddress;
 use App\Feed\FeedFetcher;
 use App\Feed\FeedPage;
+use App\Feed\FetchedDocument;
 use App\Feed\WebAddress;
 use Psr\Clock\ClockInterface;
 
@@ -39,15 +40,27 @@ final readonly class SiteIcon
     public function home(FeedAddress $site): SiteHome
     {
         try {
-            $page = $this->fetcher->fetch($site, Deadline::in(self::MAX_DURATION, $this->clock));
-
-            return new SiteHome(
-                self::announced($page->content, $page->location),
-                AnnouncedFeeds::of(FeedPage::candidates($page->content, $page->location)),
-            );
-        } catch (FeedNotFound|FeedTooLarge|FeedUnreachable) {
-            return new SiteHome(self::announced('', $site), []);
+            return self::homeOf($this->fetcher->fetch($site, Deadline::in(self::MAX_DURATION, $this->clock)), $site);
+        } catch (FeedNotFound|FeedTooLarge|FeedUnreachable $failure) {
+            return self::homeOf($failure, $site);
         }
+    }
+
+    /**
+     * The icon and the feeds of a home page that FeedFetcher read, or failed to read.
+     */
+    public static function homeOf(
+        FetchedDocument|FeedNotFound|FeedTooLarge|FeedUnreachable $page,
+        FeedAddress $site,
+    ): SiteHome {
+        return (
+            $page instanceof FetchedDocument
+                ? new SiteHome(
+                    self::announced($page->content, $page->location),
+                    AnnouncedFeeds::of(FeedPage::candidates($page->content, $page->location)),
+                )
+                : new SiteHome(self::announced('', $site), [])
+        );
     }
 
     private static function announced(string $html, FeedAddress $page): ?string
