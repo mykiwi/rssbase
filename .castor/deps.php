@@ -28,8 +28,9 @@ function fix(): int
     io()->section('Updating ' . implode(', ', array_keys($advisories)));
     // Within the constraints of composer.json, and nothing more than the fix needs: a version that nobody reviewed
     // goes to production after the QA. Composer leaves out the versions that have advisories, and fails when none
-    // other is allowed.
-    $update = ['composer', 'update', ...array_keys($advisories), '--with-dependencies', '--minimal-changes', '--no-interaction', '--no-scripts'];
+    // other is allowed. --with-all-dependencies, as --with-dependencies keeps locked a dependency that composer.json
+    // requires too: symfony/ux-live-component 3.9.1 needs symfony/ux-twig-component 3.9.1.
+    $update = ['composer', 'update', ...array_keys($advisories), '--with-all-dependencies', '--minimal-changes', '--no-interaction', '--no-scripts'];
     if (0 !== exit_code($update)) {
         throw new \RuntimeException('No version allowed by composer.json fixes ' . implode(', ', array_keys($advisories)) . ': change the constraint by hand.');
     }

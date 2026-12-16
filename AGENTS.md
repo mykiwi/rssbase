@@ -128,7 +128,8 @@ Run them from the repository root, through the dev shell:
   first. With changes in the checkout, it pushes without a QA, which the CI runs then. A `git push` stays possible: without a note, the CI runs the whole QA. `git push tangled :refs/notes/qa` turns the
   skip off until the next `castor push`.
 - `nix develop -c castor deps:fix`: audits `composer.lock` and, for the packages with an advisory, commits the smallest update that
-  `composer.json` allows (`--minimal-changes`, and `bump-after-update` raises their constraints), with the download hashes of
+  `composer.json` allows, with the dependencies that it needs, those that `composer.json` requires too included
+  (`--with-all-dependencies --minimal-changes`, and `bump-after-update` raises their constraints), with the download hashes of
   `infra/packages/app.nix`, without the server of Playwright, whose browser no update of `composer.lock` changes, and with
   `config/reference.php` and `config/schema.json`, which the container of `dev` writes again: left to the QA of the CI, they made the
   deploy refuse a changed tree. Composer leaves out by itself the versions that have an advisory: without another allowed version, the task fails and
