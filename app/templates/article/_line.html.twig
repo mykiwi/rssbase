@@ -48,27 +48,31 @@
         </p>
         {# The meta line, then the actions of the line at its right, which go under it when the line is too narrow. #}
         <div class="flex flex-wrap items-center gap-x-4">
+            {# "Subscribe" to the site that the line names, whose page announces a feed that the account does not follow
+               (App\Subscription\SiteProposals), before the meta line, whose bars it stays out of. Its name and its
+               tooltip name the site. The button holds the 44 pixels of a touch screen, the pill inside it the look.
+               On a phone, the plus stands alone, as the icons of the actions: its pill stays on the edge of the text,
+               and its 44 pixels reach into the margin of the line. #}
+            {% if line.proposesSubscription %}
+                {% set subscribe_label = 'articles.subscribe.label'|trans({site: line.linkedSite.name}) %}
+                <button
+                    type="button"
+                    id="subscribe-{{ id }}"
+                    data-action="live#action"
+                    data-live-action-param="subscribeToSite"
+                    data-live-id-param="{{ id }}"
+                    aria-label="{{ subscribe_label }}"
+                    title="{{ subscribe_label }}"
+                    class="group/subscribe -me-2 inline-flex shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-sm:pointer-coarse:-ms-2.5 max-sm:pointer-coarse:-me-4"
+                    data-test="subscribe"
+                >
+                    <span class="inline-flex h-5 items-center gap-1 rounded-md border border-border px-1.5 text-xs text-muted-foreground transition-colors group-hover/subscribe:border-primary/60 group-hover/subscribe:text-primary">
+                        <svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        <span class="max-sm:sr-only">{{ 'articles.subscribe.text'|trans }}</span>
+                    </span>
+                </button>
+            {% endif %}
             <twig:ui:Item:Description class="meta-line me-auto line-clamp-none flex min-w-0 flex-wrap items-center gap-x-2 text-xs [&_a:hover]:text-primary">
-                {# "Subscribe" to the site that the line names, whose page announces a feed that the account does not follow
-                   (App\Subscription\SiteProposals). Its name and its tooltip name the site. #}
-                {% if line.proposesSubscription %}
-                    {% set subscribe_label = 'articles.subscribe.label'|trans({site: line.linkedSite.name}) %}
-                    <twig:ui:Button
-                        variant="outline"
-                        size="xs"
-                        id="subscribe-{{ id }}"
-                        data-action="live#action"
-                        data-live-action-param="subscribeToSite"
-                        data-live-id-param="{{ id }}"
-                        aria-label="{{ subscribe_label }}"
-                        title="{{ subscribe_label }}"
-                        class="h-5 font-normal text-muted-foreground hover:text-primary"
-                        data-test="subscribe"
-                    >
-                        <svg data-icon="inline-start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                        {{ 'articles.subscribe.text'|trans }}
-                    </twig:ui:Button>
-                {% endif %}
                 <span class="inline-flex max-w-full min-w-0"><a href="{{ path('feeds_show', {key: line.feed.key}) }}" class="{{ meta_link }} max-w-full" data-test="article-feed"><span class="truncate">{{ line.feed.title }}</span></a></span>
                 {# The other feeds of the reader that have the article, which its page names (App\Repository\ArticleCopy). #}
                 {% if line.otherCopies %}

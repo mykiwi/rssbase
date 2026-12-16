@@ -99,7 +99,7 @@ Le cache `cache.site_icons` garde, par origine, l'icône et les flux annoncés p
 4. [x] **Recherche des flux annoncés** — message, handler (page de l'article, puis page d'accueil, puis reprise d'une copie, lectures par `fetchEach` 6 à la fois, 60 articles par message, nouvel envoi s'il en reste) et envoi par `ReadingResult::catchUp` pour un flux en « aggregator ». Aucune adresse de site dans les logs du handler. Tests d'intégration de la recherche. Vérification : tests verts, EXPLAIN et durée de la sélection et de la reprise sur `data_bench.db` notés dans `## Écarts d'implémentation`, Igor sans nouveau finding.
 5. [x] **Lignes et règle 10** — fragment de `ReadsArticleLines` dans les cinq requêtes, flux trouvés sur `ArticleLine`, service de la règle 10 appliqué aux pages de `ArticleList` et `HistoryList`, bouton dans `_line.html.twig`, traductions. Tests unitaires de la règle 10 et fonctionnels de l'affichage. Vérification : tests verts, EXPLAIN avant et après des cinq requêtes et durée de la lecture des flux suivis sur `data_bench.db` notés.
 6. [x] **Clic, « Annuler » et « Choisissez un flux »** — trait des actions, message et « Approuver de nouveau » dans les deux gabarits, page GET de l'article, retour par `from` dans `subscriptions_choose`. Tests fonctionnels des actions et test E2E du parcours. Vérification : `castor qa:phpunit` et `castor qa:e2e` verts.
-7. [ ] **Rendu sur téléphone** — deux rendus du bouton : texte gardé, et icône seule nommée pour un lecteur d'écran, avec une cible tactile de 44 pixels dans les deux cas. Captures sur écran large et sur téléphone, en français et en anglais, connecté, montrées à l'utilisateur. L'étape s'arrête pour son choix, puis ne garde que le rendu choisi. Vérification : captures montrées, choix appliqué et noté dans `## Écarts d'implémentation`.
+7. [x] **Rendu sur téléphone** — deux rendus du bouton : texte gardé, et icône seule nommée pour un lecteur d'écran, avec une cible tactile de 44 pixels dans les deux cas. Captures sur écran large et sur téléphone, en français et en anglais, connecté, montrées à l'utilisateur. L'étape s'arrête pour son choix, puis ne garde que le rendu choisi. Vérification : captures montrées, choix appliqué et noté dans `## Écarts d'implémentation`.
 8. [ ] **Documentation et QA complète** — règle du domaine dans `AGENTS.md` (flux annoncés, recherche, bouton, « Annuler »), glossaire par `/forge:glossary`. Vérification : `nix develop -c castor qa` vert.
 
 ## Critères de sortie
@@ -127,4 +127,23 @@ Le cache `cache.site_icons` garde, par origine, l'icône et les flux annoncés p
 
 ## Questions ouvertes
 
-- **Rendu sur téléphone** : texte gardé ou icône seule. Tranché sur captures à l'étape 7.
+- **Rendu sur téléphone** : texte gardé ou icône seule. Tranché sur captures à l'étape 7 : icône seule (B).
+
+## Écarts d'implémentation
+
+- Le bouton, ses traductions et les tests fonctionnels de l'affichage sont passés de l'étape 5 à l'étape 6 — aucun commit ne montre un bouton sans son action.
+- `ForgottenFeedsTest` n'a pas changé — la colonne vit sur la ligne de `article`, que l'effacement d'un flux oublié efface déjà.
+- Les aides des tests de la recherche sont dans le trait `SearchesAnnouncedFeeds`, et les tests fonctionnels en trois classes (`SubscribeButtonTest`, `SubscribeFromLineTest`, `ChooseASiteFeedTest`) autour du trait `FollowsAnAggregator` — limite de méthodes par classe de Mago.
+- `AggregatorTest` ne compte plus que les requêtes après la lecture — la lecture d'un flux en « aggregator » lit désormais la page relayée.
+- L'envoi de la recherche est un service à part, `AnnouncedFeedsSearches` — garder le constructeur de `ReadingResult` court.
+- `SiteIcon::homeOf()` est public et statique — les pages d'accueil lues en parallèle par `PageFeeds` donnent leur icône et leurs flux par le même code que `FindSiteIconHandler`.
+- Le fragment `ReadsArticleLines::target()` devient `relayed()` et renvoie les deux colonnes — une seule condition « aggregator » pour la cible et les flux trouvés.
+- Le test « a-t-on des flux et un site » vit dans `SiteProposals`, pas sur `ArticleLine` — complexité cyclomatique de la classe pour Mago.
+- La relecture de l'article pour le clic est `SiteProposals::ofArticle()`, et l'écriture `SiteSubscriber` — constructeur de 5 dépendances au lieu de 7 et complexité de classe sous la limite de Mago.
+- Le retour vers la liste passe par `App\Article\ListPaths` (nom de liste vers adresse, `articles` pour « Articles »), dans `subscriptions_choose` sous le champ `back` — un `from` inconnu ramène à « Abonnements », aucune adresse ne vient de la requête.
+- La page GET « Choisissez un flux » est `article_subscribe` dans `ArticleController` — elle relit l'article comme `article_original`.
+- `ArticleList` porte un `@mago-expect lint:too-many-methods`, comme `FeedList` — les actions du trait `SubscribesToSites` s'ajoutent à celles des pages et des lignes.
+- `igor-baseline.json` liste les mutations des props Live de `SubscribesToSites` — comme pour `MarksPagesRead` et `ChangesVisibility`, un composant Live est construit à chaque rendu.
+- Un E2E de plus, « Choisissez un flux » dans le navigateur — la redirection depuis une action Live passe par le JavaScript de Live, que les tests fonctionnels ne couvrent pas.
+- Rendu sur téléphone : icône seule (B), choisi sur captures. Le bouton est un `<button>` sans le kit, sorti de la ligne de métadonnées : le séparateur `|` de `.meta-line` se dessinait dans le bouton, et la règle tactile du kit (44 px pour tout `[data-slot='button']`) grossissait le cadre visible. Le bouton porte la cible de 44 px, la pastille intérieure de 20 px porte le style ; sous 640 px tactile, la cible déborde dans la marge de la ligne pour garder la pastille au bord du texte. Captures prises en forçant les règles `pointer: coarse` de la feuille de style : Playwright PHP ne crée pas ici de contexte tactile.
+- Mesures sur `data_bench.db` (lecteur à 650 flux, 17 flux en « aggregator ») — sélection des articles à chercher (`hasPending`, `pending`) par `idx_article_feed_published`, 0,05 à 0,4 ms ; `hasFeedIn` par l'index de `feed_id`, 0,03 ms ; reprise d'une copie pour 60 clés par `idx_article_target_key` et `idx_article_address_key`, 0,25 ms. Lignes, médianes avant → après : « Articles » 3,0 → 2,6 ms, catégorie « aggregator » 9,6 → 9,7 ms, page d'un flux en « aggregator » 50,5 → 45,9 ms, « À lire plus tard » 1,1 → 1,3 ms, « Historique » 3,2 → 3,7 ms ; les plans ne gagnent qu'une seconde sous-requête corrélée sur l'index couvrant `uniq_account_feed_category`. Flux suivis pour la règle 10 : 1,6 ms en SQL (650 lignes, `uniq_account_feed` puis la clé de `feed`), 2,0 ms avec le PHP.
