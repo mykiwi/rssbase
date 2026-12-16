@@ -35,6 +35,12 @@ function fix(): int
     }
     $after = locked_packages($lock);
 
+    // The cache:clear of the auto-scripts, which --no-scripts skips: the container compiled in debug mode writes
+    // config/reference.php and config/schema.json again from the bundles installed. Left to the CI, whose QA wrote them,
+    // they made the deploy refuse a changed tree.
+    io()->section('Writing the reference and the schema of the configuration again');
+    run(['bin/console', 'cache:clear', '--env=dev', '--quiet']);
+
     // composer.lock changes what the fixed-output derivations of app.nix download: their new hashes, instead of a
     // failure. Not the browser of playwright-browsers.json, which follows the Playwright of the lock of the server
     // in infra/packages/, that no update of composer.lock changes: no make nor npm to install that server.
@@ -47,7 +53,7 @@ function fix(): int
 
     $c = context()->withWorkingDirectory(context()['root_dir']);
     // composer.json too: bump-after-update raises its constraints to the versions installed.
-    $files = ['app/composer.json', 'app/composer.lock', 'app/symfony.lock', 'infra/packages'];
+    $files = ['app/composer.json', 'app/composer.lock', 'app/symfony.lock', 'app/config/reference.php', 'app/config/schema.json', 'infra/packages'];
     run(['git', 'add', ...$files], context: $c);
     run(['git', 'commit', '--quiet', '--message', message($advisories, $before, $after), '--', ...$files], context: $c);
     // A new dependency with a Flex recipe writes files that the commit above leaves out.
