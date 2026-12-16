@@ -259,6 +259,21 @@ Run them from the repository root, through the dev shell:
   targets of all its articles again from its file (`App\Feed\Refresh\ArticleTargets`), and a new site of the feed puts it behind. The
   reading asks for the icons of the sites of the targets only for a feed that an account puts in the category
   (`App\Feed\Icon\LinkedSiteIcons`).
+- The lines of a feed in the category "aggregator" propose "Subscribe" to the site that they name, when its pages announce a
+  feed that the reader does not follow. After each reading of a feed that an account puts in the category, the worker looks for
+  the feeds that the page of each article of the last 30 days announces (`App\Feed\Announced\`), when the article leaves the site
+  of the feed: its target, else the address of its entry. The messages go to the transport `pages`, which the worker takes last,
+  60 articles each, 6 pages at a time, 15 seconds each. A page that announces none, or does not answer, takes the feeds of the
+  home page of its site, which `cache.site_icons` keeps with its icon for 30 days, and a copy of the article in another feed takes
+  the result of the first. No address is guessed. `article.announced_feeds` keeps the feeds found, 20 at most, null until the
+  search and `[]` when none: public content of the site, the same for every reader. The lines return the column only to an
+  account that puts the feed it follows in the category, and `App\Subscription\SiteProposals` keeps the button for a session
+  that may write, when the account follows neither a feed found nor a feed whose site holds the address of the article ("www."
+  left out, a path of the site that prefixes the one of the address segment by segment, else the host of the feed). A click
+  reads the article again for the account, never its feeds from the request: one feed is opened (`FeedLocator::open`, the
+  limiter `feed_lookups`) and followed in private, without a category (`App\Subscription\SiteSubscriber`), and the list shows
+  "Subscribed privately to {title}" with "Undo" for 8 seconds. Several feeds lead to "Choose a feed" (`article_subscribe`),
+  which leads back to the list that `from` names (`App\Article\ListPaths`), or to "Subscriptions" for an unknown one.
 - An OPML import (`App\Subscription\Import`) keeps the feeds of the file in temporary tables, `opml_import` and its
   lines, from the review to their writing in the account: the user chooses public, private or ignored for each feed
   before anything is written, and a review with a private feed asks for the library first. The worker opens and reads
