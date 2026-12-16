@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace App\Feed\Icon;
 
 use App\AtProto\Deadline;
+use App\Feed\Announced\AnnouncedFeeds;
 use App\Feed\Exception\FeedNotFound;
 use App\Feed\Exception\FeedTooLarge;
 use App\Feed\Exception\FeedUnreachable;
 use App\Feed\FeedAddress;
 use App\Feed\FeedFetcher;
+use App\Feed\FeedPage;
 use App\Feed\WebAddress;
 use Psr\Clock\ClockInterface;
 
 /**
  * The icon that the page of a site announces in its head, else the one that browsers ask for at the root of the
  * site. A site that does not answer leaves the icon of its root: the relay shows the neutral icon when that one does
- * not answer either.
+ * not answer either. The same reading gives the feeds that the page announces.
  *
  * @see https://html.spec.whatwg.org/multipage/links.html#rel-icon
  */
@@ -31,12 +33,20 @@ final readonly class SiteIcon
 
     public function find(FeedAddress $site): ?string
     {
+        return $this->home($site)->icon;
+    }
+
+    public function home(FeedAddress $site): SiteHome
+    {
         try {
             $page = $this->fetcher->fetch($site, Deadline::in(self::MAX_DURATION, $this->clock));
 
-            return self::announced($page->content, $page->location);
+            return new SiteHome(
+                self::announced($page->content, $page->location),
+                AnnouncedFeeds::of(FeedPage::candidates($page->content, $page->location)),
+            );
         } catch (FeedNotFound|FeedTooLarge|FeedUnreachable) {
-            return self::announced('', $site);
+            return new SiteHome(self::announced('', $site), []);
         }
     }
 
