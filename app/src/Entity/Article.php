@@ -113,6 +113,17 @@ class Article
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $fullRequestedAt = null;
 
+    /**
+     * The feeds that the page of the article announces, else those of the home page of its site, the same for every
+     * reader (App\Feed\Announced\AnnouncedFeeds): a list of {url, title}. Null until the worker looks for them, which
+     * it does only for an article that leaves the site of a feed that an account puts in the category "aggregator";
+     * empty when neither page announces a feed.
+     *
+     * @var ?list<array{url: string, title: string}>
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $announcedFeeds = null;
+
     public function __construct(Uuid $id, Feed $feed, string $identity, string $title, \DateTimeImmutable $publishedAt)
     {
         $this->id = $id;
@@ -151,6 +162,14 @@ class Article
     public function getAddressKey(): ?string
     {
         return $this->addressKey;
+    }
+
+    /**
+     * @return ?list<array{url: string, title: string}>
+     */
+    public function getAnnouncedFeeds(): ?array
+    {
+        return $this->announcedFeeds;
     }
 
     public function getTargetKey(): ?string
