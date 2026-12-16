@@ -263,7 +263,7 @@ Run them from the repository root, through the dev shell:
   feed that the reader does not follow. After each reading of a feed that an account puts in the category, the worker looks for
   the feeds that the page of each article of the last 30 days announces (`App\Feed\Announced\`), when the article leaves the site
   of the feed: its target, else the address of its entry. The messages go to the transport `pages`, which the worker takes last,
-  60 articles each, 6 pages at a time, 15 seconds each. A page that announces none, or does not answer, takes the feeds of the
+  12 articles each, 6 pages at a time, 15 seconds each. A page that announces none, or does not answer, takes the feeds of the
   home page of its site, which `cache.site_icons` keeps with its icon for 30 days, and a copy of the article in another feed takes
   the result of the first. No address is guessed. `article.announced_feeds` keeps the feeds found, 20 at most, null until the
   search and `[]` when none: public content of the site, the same for every reader. The lines return the column only to an

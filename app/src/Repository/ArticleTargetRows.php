@@ -46,7 +46,8 @@ final readonly class ArticleTargetRows
     }
 
     /**
-     * Writes the targets, their keys and the flags of these articles, with their copies, in one transaction.
+     * Writes the targets, their keys and the flags of these articles, with their copies, in one transaction. An
+     * article whose page changes loses the feeds that the old page announced, and waits for the search of the new one.
      *
      * @param list<array{id: string, url: ?string, target: ?string, targetKey: ?string, leavesSite: bool, addressKey: ?string}> $rows
      *        the articles as articlesOf() gave them, with their new target, its key and their flag
@@ -58,7 +59,10 @@ final readonly class ArticleTargetRows
         $this->connection->transactional(function () use ($rows, $copies): void {
             foreach ($rows as $row) {
                 $this->connection->executeStatement(<<<'SQL'
-                    UPDATE article SET target_url = :target, target_key = :target_key, leaves_site = :leaves_site
+                    UPDATE article SET target_url = :target, target_key = :target_key, leaves_site = :leaves_site,
+                        announced_feeds = CASE
+                            WHEN COALESCE(:target, url) IS COALESCE(target_url, url) THEN announced_feeds
+                        END
                     WHERE article_id = :id
                     SQL, [
                     'target' => $row['target'],

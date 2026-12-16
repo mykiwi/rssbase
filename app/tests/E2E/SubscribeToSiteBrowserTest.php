@@ -61,7 +61,7 @@ final class SubscribeToSiteBrowserTest extends PlaywrightTestCase
         self::assertNoBrowserError($page);
     }
 
-    public function testAStoryWhosePageAnnouncesSeveralFeedsLeadsToChooseAFeedThenBackToArticles(): void
+    public function testAStoryWhosePageAnnouncesSeveralFeedsLeadsToChooseAFeedThenBackToArticlesWithUndo(): void
     {
         $comments = 'https://elsewhere.fake.test/comments.xml';
         self::followTheLinks(['A story elsewhere' => 'https://elsewhere.fake.test/story'], [
@@ -77,11 +77,19 @@ final class SubscribeToSiteBrowserTest extends PlaywrightTestCase
         $page->getByLabel('Comments')->check();
         $page->getByRole('button', ['name' => 'Follow this feed'])->click();
         $page->waitForURL(self::SITE . '/feeds');
-        expect($page->getByRole('button', ['name' => 'Subscribe to elsewhere.fake.test']))->toHaveCount(0);
+        $button = $page->getByRole('button', ['name' => 'Subscribe to elsewhere.fake.test']);
+        expect($page->locator('[data-test="subscribed"]'))->toContainText('Subscribed privately to Comments');
+        expect($button)->toHaveCount(0);
         static::assertSame(
             [self::key($comments)],
             array_keys(FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION)),
         );
+
+        $page->getByRole('button', ['name' => 'Undo'])->click();
+
+        expect($button)->toHaveCount(1);
+        expect($button)->toBeFocused();
+        static::assertSame([], FakeSpaces::records(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION));
         self::assertNoBrowserError($page);
     }
 

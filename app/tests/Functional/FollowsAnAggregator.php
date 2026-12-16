@@ -54,6 +54,16 @@ trait FollowsAnAggregator
             'tags' => $categories,
             'createdAt' => '2026-11-24T10:00:00.000Z',
         ]);
+        self::publishTheLinks($feeds);
+    }
+
+    /**
+     * "Links", its story and the feeds that the page of the story announces, by title.
+     *
+     * @param array<string, string> $feeds
+     */
+    private static function publishTheLinks(array $feeds = ['Elsewhere' => self::ELSEWHERE]): void
+    {
         $yesterday = new \DateTimeImmutable('-1 day');
         FakeWeb::feed(
             self::LINKS,

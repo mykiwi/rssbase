@@ -12,6 +12,7 @@ use App\AtProto\Identity\Did;
 use App\Feed\Refresh\AwaitedReadings;
 use App\Security\AtProtoUser;
 use App\Subscription\FollowedFeeds;
+use App\Subscription\FollowedFromChoice;
 use App\Subscription\SiteProposals;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -67,6 +68,7 @@ final class ArticleList
         private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
         private readonly SiteProposals $proposals,
+        private readonly FollowedFromChoice $followedFromChoice,
     ) {}
 
     /**
@@ -162,6 +164,11 @@ final class ArticleList
         $user = $this->security->getUser();
 
         return $user instanceof AtProtoUser ? $user : null;
+    }
+
+    private function followedFromChoice(): FollowedFromChoice
+    {
+        return $this->followedFromChoice;
     }
 
     /**

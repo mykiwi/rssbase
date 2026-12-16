@@ -79,13 +79,67 @@ final class AnnouncedFeedsTest extends KernelTestCase
         );
     }
 
-    public function testAFeedThatNoAccountPutsInTheCategoryIsNotSearched(): void
+    public function testAFeedIsSearchedOnceAnAccountPutsItInTheCategoryForTheArticlesItReceivedBefore(): void
     {
         FakeWeb::page('https://elsewhere.fake.test/story', ['Story' => 'https://elsewhere.fake.test/feed.xml']);
-        FakeWeb::feed(self::FEED, title: 'Links', items: [self::entry('story', 'https://elsewhere.fake.test/story')]);
+        $story = self::entry('story', 'https://elsewhere.fake.test/story');
+        FakeWeb::feed(self::FEED, title: 'Links', items: [$story]);
         $this->refresh();
 
         static::assertSame(['story' => null], $this->announced());
+
+        $this->clock->sleep(3601);
+        $this->readInTheCategory([$story]);
+
+        static::assertSame(
+            ['story' => [['url' => 'https://elsewhere.fake.test/feed.xml', 'title' => 'Story']]],
+            $this->announced(),
+        );
+    }
+
+    public function testAnEntryThatLeadsToAnotherPageIsSearchedAgain(): void
+    {
+        FakeWeb::page('https://elsewhere.fake.test/story', ['Story' => 'https://elsewhere.fake.test/feed.xml']);
+        FakeWeb::page('https://other.fake.test/story', ['Other' => 'https://other.fake.test/feed.xml']);
+        $this->readInTheCategory([self::entry('story', 'https://elsewhere.fake.test/story')]);
+
+        FakeWeb::feed(self::FEED, title: 'Links', items: [self::entry('story', 'https://other.fake.test/story')]);
+        $this->clock->sleep(3601);
+        $this->refresh();
+
+        static::assertSame(
+            ['story' => [['url' => 'https://other.fake.test/feed.xml', 'title' => 'Other']]],
+            $this->announced(),
+        );
+    }
+
+    public function testATargetThatTheNextRuleOrANewSiteOfTheFeedChangesIsSearchedAgain(): void
+    {
+        FakeWeb::page('https://elsewhere.fake.test/story', ['Story' => 'https://elsewhere.fake.test/feed.xml']);
+        FakeWeb::page('https://blog.fake.test/relay', ['Blog' => 'https://blog.fake.test/feed.xml']);
+        $this->readInTheCategory([
+            [
+                'guid' => 'relay',
+                'title' => 'relay',
+                'link' => 'https://blog.fake.test/relay',
+                'description' => '<a href="https://elsewhere.fake.test/story">story</a>',
+                'pubDate' => 'Wed, 25 Nov 2026 11:00:00 +0000',
+            ],
+        ]);
+        static::assertSame(
+            [['url' => 'https://elsewhere.fake.test/feed.xml', 'title' => 'Story']],
+            $this->announced()['relay'],
+        );
+
+        // The entry left the document: only the targets computed again from the file of the feed change its page.
+        FakeWeb::feed(self::FEED, title: 'Links', items: [], site: 'https://elsewhere.fake.test/');
+        $this->clock->sleep(3601);
+        $this->refresh();
+
+        static::assertSame(
+            [['url' => 'https://blog.fake.test/feed.xml', 'title' => 'Blog']],
+            $this->announced()['relay'],
+        );
     }
 
     public function testTheArticlesOfMoreThanThirtyDaysAreNotSearched(): void

@@ -109,6 +109,7 @@ final class ArticleController extends AbstractController
             'private' => true,
             'back' => null === $back ? null : $from,
             'back_path' => $back,
+            'article' => $id->toRfc4122(),
         ]);
     }
 

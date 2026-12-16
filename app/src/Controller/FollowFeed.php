@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Article\ListReturn;
 use App\AtProto\Identity\Exception\AccountNotFound;
 use App\AtProto\Identity\Exception\ProviderUnreachable;
 use App\AtProto\Repo\Exception\WriteRefused;
 use App\AtProto\Space\Exception\SpaceRefused;
 use App\Feed\Feed;
 use App\Subscription\Exception\PrivateUnavailable;
+use App\Subscription\FollowedFromChoice;
 use App\Subscription\LibraryState;
 use App\Subscription\Place;
 use App\Subscription\PrivateNotice;
+use App\Subscription\SiteSubscription;
 use App\Subscription\SubscriptionDraft;
 use App\Subscription\Subscriptions;
 use App\Subscription\Visibility;
@@ -34,18 +37,19 @@ final readonly class FollowFeed
         private Subscriptions $subscriptions,
         private SubscriptionsPage $page,
         private UrlGeneratorInterface $urls,
+        private FollowedFromChoice $followedFromChoice,
     ) {}
 
     /**
-     * @param ?string $back the address of the list of articles to go back to (App\Article\ListPaths), else
-     *                      "Subscriptions"
+     * @param ?ListReturn $back the list of articles to go back to, which shows the message of the subscription with
+     *                          "Undo", else "Subscriptions"
      */
     public function __invoke(
         Request $request,
         Feed $feed,
         string $typed,
         Visibility $visibility,
-        ?string $back = null,
+        ?ListReturn $back = null,
     ): Response {
         $private = Visibility::Private === $visibility;
 
@@ -78,11 +82,17 @@ final readonly class FollowFeed
         }
 
         $session = $request->getSession();
+        if (null !== $back) {
+            $this->followedFromChoice->keep(SiteSubscription::of($feed, $back->article));
+
+            return new RedirectResponse($back->path, Response::HTTP_SEE_OTHER);
+        }
+
         if (Place::Local === $place && $session instanceof FlashBagAwareSessionInterface) {
             $session->getFlashBag()->add(PrivateNotice::FLASH, PrivateNotice::KEPT_LOCALLY);
         }
 
-        return new RedirectResponse($back ?? $this->urls->generate('subscriptions'), Response::HTTP_SEE_OTHER);
+        return new RedirectResponse($this->urls->generate('subscriptions'), Response::HTTP_SEE_OTHER);
     }
 
     /**

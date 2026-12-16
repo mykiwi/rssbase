@@ -15,6 +15,7 @@ use App\Tests\Fake\FakeSpaces;
 use App\Tests\Fake\FakeWeb;
 use App\Tests\GetsServices;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -44,14 +45,16 @@ final class SubscribeButtonTest extends WebTestCase
             [self::PROPOSAL],
             self::proposals($this->client->request('GET', '/feeds/' . self::key(self::LINKS))),
         );
-        self::service(AccountArticleRepository::class)
-            ->shelve(
-                Did::fromString(FakeAtProtoNetwork::ALICE_DID),
-                [Uuid::fromString($id)],
-                Shelf::Later,
-                new \DateTimeImmutable(),
-            );
-        static::assertSame([self::PROPOSAL], self::proposals($this->client->request('GET', '/later')));
+        foreach (Shelf::cases() as $shelf) {
+            self::service(AccountArticleRepository::class)
+                ->shelve(
+                    Did::fromString(FakeAtProtoNetwork::ALICE_DID),
+                    [Uuid::fromString($id)],
+                    $shelf,
+                    new \DateTimeImmutable(),
+                );
+            static::assertSame([self::PROPOSAL], self::proposals($this->client->request('GET', '/' . $shelf->value)));
+        }
         $this->client->request('GET', "/articles/{$id}");
         static::assertSame([self::PROPOSAL], self::proposals($this->client->request('GET', '/history')));
     }
@@ -73,13 +76,47 @@ final class SubscribeButtonTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="subscribe"]', text: 'S’abonner');
     }
 
-    public function testWithoutTheCategoryNoLineProposesASite(): void
+    public function testAPrivateSubscriptionToTheAggregatorProposesTheSiteToo(): void
     {
-        self::followTheLinks(categories: ['News']);
+        FakeSpaces::put(FakeAtProtoNetwork::ALICE_DID, Subscription::COLLECTION, self::key(self::LINKS), [
+            'feedUrl' => self::LINKS,
+            'tags' => ['aggregator'],
+            'createdAt' => '2026-11-24T10:00:00.000Z',
+        ]);
+        self::publishTheLinks();
 
         $this->signInAndFollow();
 
-        static::assertSame([], self::proposals($this->client->getCrawler()));
+        static::assertSame([self::PROPOSAL], self::proposals($this->client->getCrawler()));
+    }
+
+    public function testWithoutTheCategoryNoLineProposesASiteNeitherToItsReaderNorToAnotherReader(): void
+    {
+        self::followTheLinks();
+        $this->signInAndFollow();
+        static::assertSame([self::PROPOSAL], self::proposals($this->client->getCrawler()));
+
+        self::followTheLinks(categories: ['News']);
+        static::assertSame([], self::proposals($this->client->request('GET', '/feeds')));
+
+        self::followTheLinks();
+        FakeRepository::put(FakeAtProtoNetwork::BOB_DID, Subscription::COLLECTION, self::key(self::LINKS), [
+            'feedUrl' => self::LINKS,
+            'createdAt' => '2026-11-24T10:00:00.000Z',
+        ]);
+        $this->client->getCookieJar()->clear();
+        $this->client->followRedirects(false);
+        self::answer(
+            $this->client,
+            self::submitHandle($this->client, FakeAtProtoNetwork::BOB),
+            FakeAtProtoNetwork::BOB_DID,
+        );
+
+        $bob = $this->client->request('GET', '/feeds');
+        static::assertContains('A story elsewhere', $bob->filter('[data-test="article-title"]')->each(
+            static fn(Crawler $title): string => $title->text(),
+        ));
+        static::assertSame([], self::proposals($bob));
     }
 
     public function testASiteWhosePagesAnnounceNoFeedIsNotProposed(): void

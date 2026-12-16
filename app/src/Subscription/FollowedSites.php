@@ -35,13 +35,14 @@ final readonly class FollowedSites
         $paths = [];
         foreach ($feeds as $feed) {
             $keys[$feed['record_key']] = true;
-            $site = LinkedSite::web($feed['site_url'] ?? '') ?? LinkedSite::web($feed['url']);
+            $page = LinkedSite::web($feed['site_url'] ?? '');
+            $site = $page ?? LinkedSite::web($feed['url']);
             $host = $site?->getUnicodeHost();
             if (null === $site || null === $host) {
                 continue;
             }
 
-            $path = null === $feed['site_url'] ? '' : rtrim($site->getPath(), characters: '/');
+            $path = null === $page ? '' : rtrim($site->getPath(), characters: '/');
             $paths[LinkedSite::siteName($host)][] = $path;
         }
 

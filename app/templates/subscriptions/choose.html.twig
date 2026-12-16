@@ -27,8 +27,12 @@
         </fieldset>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscribe') }}" data-controller="csrf-protection">
         {% if private %}<input type="hidden" name="private" value="1">{% endif %}
-        {# The list of articles that "Subscribe" of a line came from (App\Article\ListPaths), where the form leads back. #}
-        {% if back|default(null) %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+        {# The list of articles that "Subscribe" of a line came from (App\Article\ListPaths), where the form leads back,
+           and the article of that line. #}
+        {% if back|default(null) %}
+            <input type="hidden" name="back" value="{{ back }}">
+            <input type="hidden" name="article" value="{{ article }}">
+        {% endif %}
         <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <twig:ui:Button type="submit" size="lg">{{ 'subscriptions.choose.submit'|trans }}</twig:ui:Button>
             {% if back_path|default(null) %}

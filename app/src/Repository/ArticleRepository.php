@@ -81,7 +81,8 @@ final class ArticleRepository extends ServiceEntityRepository
      * Inserts the new articles and updates the others, in one transaction. The date of an article never changes, and
      * a row that did not change is not written. The new articles reach the accounts that follow the feed
      * (ArticleCopies::addArrivals()); an article that the feed publishes again keeps its state. The feed keeps the number of its entries, and the
-     * counters of its statistics follow the new articles and the new addresses.
+     * counters of its statistics follow the new articles and the new addresses. An article whose page changes (its
+     * target, else its address) loses the feeds that the old page announced, and waits for the search of the new one.
      *
      * @param list<EntryRow>                                                $rows
      * @param list<Uuid>                                                    $arrivals the ids of the rows that are new
@@ -109,6 +110,10 @@ final class ArticleRepository extends ServiceEntityRepository
                         address_key = excluded.address_key,
                         target_key = excluded.target_key,
                         leaves_site = excluded.leaves_site,
+                        announced_feeds = CASE
+                            WHEN COALESCE(excluded.target_url, excluded.url) IS COALESCE(article.target_url, article.url)
+                                THEN article.announced_feeds
+                        END,
                         title = excluded.title,
                         author = excluded.author,
                         reading_minutes = CASE

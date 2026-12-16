@@ -6,6 +6,7 @@ namespace App\Twig\Components;
 
 use App\Article\ListPaths;
 use App\Security\AtProtoUser;
+use App\Subscription\FollowedFromChoice;
 use App\Subscription\SiteProposals;
 use App\Subscription\SiteSubscriber;
 use App\Subscription\SiteSubscription;
@@ -17,6 +18,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
  * "Subscribe" of a line, which follows in private the feed that the page of its article announces, with "Undo" for
@@ -38,6 +40,15 @@ trait SubscribesToSites
     /**
      * @param string $id the article of the line, in RFC 4122 form
      */
+    /**
+     * The feed that "Choose a feed" followed, when it leads back to this list: the same message, with "Undo".
+     */
+    #[PostMount]
+    public function showTheFeedFollowedFromChoice(): void
+    {
+        $this->subscribed ??= $this->followedFromChoice()->take();
+    }
+
     #[LiveAction]
     public function subscribeToSite(
         #[LiveArg]
@@ -110,4 +121,6 @@ trait SubscribesToSites
     abstract public function getList(): ?string;
 
     abstract private function user(): ?AtProtoUser;
+
+    abstract private function followedFromChoice(): FollowedFromChoice;
 }

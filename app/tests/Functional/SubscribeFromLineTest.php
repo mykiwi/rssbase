@@ -12,6 +12,7 @@ use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeAuthorizationServer;
 use App\Tests\Fake\FakeRepository;
 use App\Tests\Fake\FakeSpaces;
+use App\Tests\Fake\FakeWeb;
 use App\Tests\GetsServices;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -102,12 +103,19 @@ final class SubscribeFromLineTest extends WebTestCase
         static::assertCount(0, $line->filter('[data-test="feed-category"]'));
     }
 
-    public function testAFeedThatNoLongerAnswersOrALookupTooManyWritesNothingAndSaysWhy(): void
+    public function testAFeedThatIsNoFeedOrNoLongerAnswersOrALookupTooManyWritesNothingAndSaysWhy(): void
     {
         self::followTheLinks();
         $this->signInAndFollow();
         $list = $this->articles();
         $id = self::story($list->render()->crawler());
+        FakeWeb::page(self::ELSEWHERE);
+
+        static::assertSame(
+            'This page has no RSS or Atom feed to follow.',
+            self::error($list->call('subscribeToSite', ['id' => $id])->render()->crawler()),
+        );
+
         FakeAtProtoNetwork::makeUnreachable('elsewhere.fake.test');
 
         $failed = $list->call('subscribeToSite', ['id' => $id])->render()->crawler();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Article;
 
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * The address of a list of articles from its name among ArticleLists, which "Choose a feed" leads back to: a page of
@@ -41,5 +42,18 @@ final readonly class ListPaths
             1 === preg_match('/^[a-z2-7]{52}$/D', $list) => $this->urls->generate('feeds_show', ['key' => $list]),
             default => null,
         };
+    }
+
+    /**
+     * @param string $list    as for of()
+     * @param string $article the article whose "Subscribe" led to "Choose a feed", in RFC 4122 form
+     *
+     * @return ?ListReturn null for a name of no list, or an article that is no UUID
+     */
+    public function returnTo(string $list, string $article): ?ListReturn
+    {
+        $path = $this->of($list);
+
+        return null === $path || !Uuid::isValid($article) ? null : new ListReturn($path, Uuid::fromString($article));
     }
 }

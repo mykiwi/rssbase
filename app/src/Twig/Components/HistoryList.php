@@ -12,6 +12,7 @@ use App\Article\ReadLine;
 use App\AtProto\Identity\Did;
 use App\Repository\ReadArticleRepository;
 use App\Security\AtProtoUser;
+use App\Subscription\FollowedFromChoice;
 use App\Subscription\SiteProposals;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -45,6 +46,7 @@ final class HistoryList
         private readonly ReadArticleRepository $read,
         private readonly Security $security,
         private readonly SiteProposals $proposals,
+        private readonly FollowedFromChoice $followedFromChoice,
     ) {}
 
     public function getPage(): HistoryPage
@@ -90,5 +92,10 @@ final class HistoryList
         $user = $this->security->getUser();
 
         return $user instanceof AtProtoUser ? $user : null;
+    }
+
+    private function followedFromChoice(): FollowedFromChoice
+    {
+        return $this->followedFromChoice;
     }
 }

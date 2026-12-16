@@ -40,9 +40,12 @@ final class FollowedSitesTest extends TestCase
         static::assertFalse(self::following(siteUrl: $site)->cover(self::line($article)));
     }
 
-    public function testAFeedWithoutTheAddressOfItsSiteHoldsItsWholeHost(): void
+    #[TestWith([null])]
+    #[TestWith(['/blog'])]
+    #[TestWith(['mailto:news@elsewhere.test'])]
+    public function testAFeedWithoutTheAddressOfItsSiteHoldsItsWholeHost(?string $siteUrl): void
     {
-        $followed = self::following(siteUrl: null, url: 'https://www.elsewhere.test/feeds/all.xml');
+        $followed = self::following($siteUrl, url: 'https://www.elsewhere.test/feeds/all.xml');
 
         static::assertTrue($followed->cover(self::line('https://elsewhere.test/2026/a-post')));
         static::assertFalse($followed->cover(self::line('https://other.test/a-post')));

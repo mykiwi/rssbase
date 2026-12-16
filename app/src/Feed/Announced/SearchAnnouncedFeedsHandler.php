@@ -23,9 +23,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final readonly class SearchAnnouncedFeedsHandler
 {
     /**
-     * The articles of a message: 10 waves of pages read at once.
+     * The articles of a message: 2 waves of pages, and 2 of home pages at most, 60 seconds when every site takes its
+     * 15 seconds. A message holds the single worker, so a reading that a reader waits for waits behind it.
      */
-    public const int BATCH = 60;
+    public const int BATCH = 12;
 
     /**
      * The articles older than this are not looked at, the ones received before a feed enters the category included.
