@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Article\ArticleLine;
 use App\Article\HistoryCursor;
 use App\Article\HistoryPage;
+use App\Article\ReadLine;
 use App\AtProto\Identity\Did;
 use App\Repository\ReadArticleRepository;
 use App\Security\AtProtoUser;
+use App\Subscription\SiteProposals;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -38,23 +41,35 @@ final class HistoryList
     public function __construct(
         private readonly ReadArticleRepository $read,
         private readonly Security $security,
+        private readonly SiteProposals $proposals,
     ) {}
 
     public function getPage(): HistoryPage
     {
-        $did = $this->did();
-        if (null === $did) {
+        $user = $this->security->getUser();
+        if (!$user instanceof AtProtoUser) {
             return new HistoryPage([], older: null, newer: null);
         }
 
         $after = HistoryCursor::tryFrom($this->after);
-        if (null !== $after) {
-            return HistoryPage::newerThan($this->read->findLines($did, before: null, after: $after), $after);
-        }
-
         $before = HistoryCursor::tryFrom($this->before);
+        $page = null === $after
+            ? HistoryPage::olderThan($this->read->findLines($user->did, $before, after: null), $before)
+            : HistoryPage::newerThan($this->read->findLines($user->did, before: null, after: $after), $after);
+        $lines = $this->proposals->of($user, array_map(
+            static fn(ReadLine $read): ArticleLine => $read->line,
+            $page->lines,
+        ));
 
-        return HistoryPage::olderThan($this->read->findLines($did, $before, after: null), $before);
+        return new HistoryPage(
+            array_map(
+                static fn(ReadLine $read, ArticleLine $line): ReadLine => new ReadLine($line, $read->place),
+                $page->lines,
+                $lines,
+            ),
+            $page->older,
+            $page->newer,
+        );
     }
 
     private function did(): ?Did

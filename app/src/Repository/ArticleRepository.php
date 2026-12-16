@@ -186,12 +186,12 @@ final class ArticleRepository extends ServiceEntityRepository
     ): array {
         $state = self::state('article_state');
         $stateOfArticle = self::stateOfArticle();
-        $target = self::target();
+        $relayed = self::relayed();
         [$feeds, $moves] = $this->moves->articlesOfFeedPage($did, $feedKey);
         [$arrived, $arrival] = self::shownUpTo($shownUpTo, 'article.rowid');
 
         return $this->pageOf('article', static fn(string $place, string $order): string => <<<SQL
-            SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
+            SELECT article.article_id, article.title, article.url, {$relayed}, article.published_at,
                 article.reading_minutes, feed.record_key,
                 COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                 COALESCE(feed.site_url, feed.url) AS feed_site,
@@ -240,13 +240,13 @@ final class ArticleRepository extends ServiceEntityRepository
     {
         $state = self::state('article_state');
         $stateOfArticle = self::stateOfArticle();
-        $target = self::target();
+        $relayed = self::relayed();
         $followed = self::followedFeed('article.feed_id');
         $row = $this
             ->getEntityManager()
             ->getConnection()
             ->fetchAssociative(<<<SQL
-                SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
+                SELECT article.article_id, article.title, article.url, {$relayed}, article.published_at,
                     article.reading_minutes, article.author, article.full_state, article.full_requested_at, feed.record_key,
                     COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                     COALESCE(feed.site_url, feed.url) AS feed_site, origin.record_key AS content_key,

@@ -49,11 +49,11 @@ final readonly class ReadArticleRepository
             );
 
         $state = self::state('account_article');
-        $target = self::target();
+        $relayed = self::relayed();
         $followed = self::followedFeed('account_article.feed_id');
         $rows = $this->connection->fetchAllAssociative(
             <<<SQL
-                SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
+                SELECT article.article_id, article.title, article.url, {$relayed}, article.published_at,
                     article.reading_minutes, feed.record_key,
                     COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                     COALESCE(feed.site_url, feed.url) AS feed_site,

@@ -36,7 +36,7 @@ final readonly class ShelvedArticleRepository
         int $limit = ArticlePage::SIZE + 1,
     ): array {
         $state = self::state('account_article');
-        $target = self::target();
+        $relayed = self::relayed();
         $followed = self::followedFeed('account_article.feed_id');
         $kept = match ($shelf) {
             Shelf::Favorites => 'account_article.favorite_at IS NOT NULL',
@@ -44,7 +44,7 @@ final readonly class ShelvedArticleRepository
         };
 
         return $this->pageOf('account_article', static fn(string $place, string $order): string => <<<SQL
-            SELECT article.article_id, article.title, article.url, {$target}, article.published_at,
+            SELECT article.article_id, article.title, article.url, {$relayed}, article.published_at,
                 article.reading_minutes, feed.record_key,
                 COALESCE(account_feed.title, feed.title, feed.url) AS feed_title, feed.icon_url,
                 COALESCE(feed.site_url, feed.url) AS feed_site,

@@ -49,14 +49,18 @@ trait ReadsArticleLines
     }
 
     /**
-     * The column of the target of an article (App\Article\ArticleTarget), null unless the account puts the feed that
-     * it follows in the category "aggregator", in a statement that joins the account and its row of account_feed.
+     * The columns that a line shows only to an account that puts the feed that it follows in the category
+     * "aggregator", null otherwise, in a statement that joins the account and its row of account_feed: the target of
+     * the article (App\Article\ArticleTarget), and the feeds that its page announces (App\Feed\Announced\).
      */
-    private static function target(): string
+    private static function relayed(): string
     {
         $aggregator = ArticleCopy::inAggregator('account.account_id', 'account_feed.feed_id');
 
-        return "CASE WHEN {$aggregator} THEN article.target_url END AS target_url";
+        return <<<SQL
+            CASE WHEN {$aggregator} THEN article.target_url END AS target_url,
+                CASE WHEN {$aggregator} THEN article.announced_feeds END AS announced_feeds
+            SQL;
     }
 
     /**
@@ -130,7 +134,12 @@ trait ReadsArticleLines
      */
     private static function line(array $row): ArticleLine
     {
-        /** @var array{article_id: string, title: string, url: ?string, target_url: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, feed_site: string, state: string, favorite: int, later: int, other_copies?: int} $row */
+        /** @var array{article_id: string, title: string, url: ?string, target_url: ?string, announced_feeds: ?string, published_at: string, reading_minutes: ?int, record_key: string, feed_title: string, icon_url: ?string, feed_site: string, state: string, favorite: int, later: int, other_copies?: int} $row */
+        /** @var ?list<array{url: string, title: string}> $announced */
+        $announced = null === $row['announced_feeds']
+            ? null
+            : json_decode($row['announced_feeds'], associative: true, flags: \JSON_THROW_ON_ERROR);
+
         return new ArticleLine(
             new ListCursor(
                 new \DateTimeImmutable($row['published_at'], new \DateTimeZone('UTC')),
@@ -145,6 +154,7 @@ trait ReadsArticleLines
             1 === $row['favorite'],
             1 === $row['later'],
             $row['other_copies'] ?? 0,
+            $announced,
         );
     }
 }

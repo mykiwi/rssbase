@@ -18,6 +18,11 @@ final readonly class ArticleLine
      * @param bool       $later       whether the account keeps the article in Shelf::Later
      * @param int        $otherCopies the copies of the article in the other feeds of the account, the N of "+N
      *                                sources": none on the page of a feed, which speaks of its entries only
+     * @param ?list<array{url: string, title: string}> $announcedFeeds the feeds that the page of the article
+     *                                announces (App\Feed\Announced\), only for an account that puts the feed in the
+     *                                category "aggregator"
+     * @param bool       $proposesSubscription whether the line proposes "Subscribe" to its site
+     *                                (App\Subscription\SiteProposals)
      */
     // The columns of a line, as the statements of the lists select them.
     // @mago-expect lint:excessive-parameter-list
@@ -32,7 +37,14 @@ final readonly class ArticleLine
         public bool $favorite,
         public bool $later,
         public int $otherCopies = 0,
+        public ?array $announcedFeeds = null,
+        public bool $proposesSubscription = false,
     ) {}
+
+    public function proposingSubscription(): self
+    {
+        return clone($this, ['proposesSubscription' => true]);
+    }
 
     /**
      * The address that the line and "Original" lead to: the target, else the address of the entry.

@@ -12,6 +12,7 @@ use App\AtProto\Identity\Did;
 use App\Feed\Refresh\AwaitedReadings;
 use App\Security\AtProtoUser;
 use App\Subscription\FollowedFeeds;
+use App\Subscription\SiteProposals;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -62,6 +63,7 @@ final class ArticleList
         private readonly ArticleLists $lists,
         private readonly FollowedFeeds $followedFeeds,
         private readonly Security $security,
+        private readonly SiteProposals $proposals,
     ) {}
 
     /**
@@ -86,19 +88,20 @@ final class ArticleList
 
     public function getPage(): ArticlePage
     {
-        $did = $this->did();
+        $user = $this->security->getUser();
+        if (!$user instanceof AtProtoUser) {
+            return new ArticlePage([], older: null, newer: null);
+        }
 
-        return (
-            null === $did
-                ? new ArticlePage([], older: null, newer: null)
-                : $this->lists->page(
-                    $did,
-                    $this->getList(),
-                    ListCursor::tryFrom($this->before),
-                    ListCursor::tryFrom($this->after),
-                    $this->shownUpTo,
-                )
+        $page = $this->lists->page(
+            $user->did,
+            $this->getList(),
+            ListCursor::tryFrom($this->before),
+            ListCursor::tryFrom($this->after),
+            $this->shownUpTo,
         );
+
+        return new ArticlePage($this->proposals->of($user, $page->lines), $page->older, $page->newer);
     }
 
     /**
