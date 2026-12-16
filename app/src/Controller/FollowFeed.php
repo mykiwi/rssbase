@@ -24,8 +24,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * Subscribes the account of the session to a feed that the form found, and answers: back to "Subscriptions", or the
- * page again with what the user typed and chose and the reason.
+ * Subscribes the account of the session to a feed that the form found, and answers: back to "Subscriptions", or to the
+ * list of articles that "Choose a feed" came from, or the page again with what the user typed and chose and the
+ * reason.
  */
 final readonly class FollowFeed
 {
@@ -35,8 +36,17 @@ final readonly class FollowFeed
         private UrlGeneratorInterface $urls,
     ) {}
 
-    public function __invoke(Request $request, Feed $feed, string $typed, Visibility $visibility): Response
-    {
+    /**
+     * @param ?string $back the address of the list of articles to go back to (App\Article\ListPaths), else
+     *                      "Subscriptions"
+     */
+    public function __invoke(
+        Request $request,
+        Feed $feed,
+        string $typed,
+        Visibility $visibility,
+        ?string $back = null,
+    ): Response {
         $private = Visibility::Private === $visibility;
 
         try {
@@ -72,7 +82,7 @@ final readonly class FollowFeed
             $session->getFlashBag()->add(PrivateNotice::FLASH, PrivateNotice::KEPT_LOCALLY);
         }
 
-        return new RedirectResponse($this->urls->generate('subscriptions'), Response::HTTP_SEE_OTHER);
+        return new RedirectResponse($back ?? $this->urls->generate('subscriptions'), Response::HTTP_SEE_OTHER);
     }
 
     /**

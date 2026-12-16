@@ -6,8 +6,12 @@ namespace App\Subscription;
 
 use App\Article\ArticleLine;
 use App\AtProto\Identity\Did;
+use App\Feed\Announced\AnnouncedFeeds;
+use App\Feed\FeedCandidate;
+use App\Repository\ArticleRepository;
 use App\Repository\FollowedFeedSites;
 use App\Security\AtProtoUser;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Which lines of a page propose "Subscribe" to the site that they name, for a session that may write subscriptions:
@@ -19,6 +23,7 @@ final readonly class SiteProposals
 {
     public function __construct(
         private FollowedFeedSites $feeds,
+        private ArticleRepository $articles,
     ) {}
 
     /**
@@ -33,6 +38,25 @@ final readonly class SiteProposals
         }
 
         return $this->among($user->did, $lines);
+    }
+
+    /**
+     * The proposal of the line of an article, read again for the account: a click names the article, never the feeds.
+     *
+     * @return ?array{site: string, feeds: non-empty-list<FeedCandidate>} the site that the line names and the feeds
+     *                                                                    that it proposes, or null when it proposes no
+     *                                                                    subscription
+     */
+    public function ofArticle(AtProtoUser $user, Uuid $article): ?array
+    {
+        $line = $this->articles->findReadable($user->did, $article)?->line;
+        $proposed = null === $line ? null : array_first($this->of($user, [$line]));
+        $site = $proposed?->linkedSite()?->name;
+        $feeds = true === $proposed?->proposesSubscription
+            ? AnnouncedFeeds::candidates($proposed->announcedFeeds ?? [])
+            : [];
+
+        return null === $site || [] === $feeds ? null : ['site' => $site, 'feeds' => $feeds];
     }
 
     /**

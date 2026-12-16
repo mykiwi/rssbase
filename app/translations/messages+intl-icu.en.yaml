@@ -100,6 +100,9 @@ articles.date.exact: '{at, date, medium}, {at, time, short} UTC'
 articles.reading_time: '{minutes, number} min read'
 articles.sources.count: '{count, plural, one {+# source} other {+# sources}}'
 articles.sources.label: '{count, plural, one {Also in # other feed of yours} other {Also in # other feeds of yours}}'
+articles.subscribe.text: Subscribe
+articles.subscribe.label: Subscribe to {site}
+articles.subscribed: Subscribed privately to {title}
 articles.original.new_tab: '(on its site, in a new tab)'
 articles.mark_read.label: 'Mark as read: {title}'
 articles.mark_read.text: Mark as read
@@ -242,6 +245,7 @@ subscriptions.choose.text: '{site} offers several feeds. Choose the one you want
 subscriptions.choose.legend: Feeds of the site
 subscriptions.choose.submit: Follow this feed
 subscriptions.choose.back: Back to Subscriptions
+subscriptions.choose.back_to_articles: Back to the articles
 
 subscriptions.no_write.title: '{app_name} can’t save your subscriptions'
 subscriptions.no_write.text: Your provider didn’t allow {app_name} to write your subscriptions in your account. Approve {app_name} again to follow feeds.

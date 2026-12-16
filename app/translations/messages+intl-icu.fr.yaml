@@ -100,6 +100,9 @@ articles.date.exact: '{at, date, medium} à {at, time, short} UTC'
 articles.reading_time: '{minutes, number} min de lecture'
 articles.sources.count: '{count, plural, one {+# source} other {+# sources}}'
 articles.sources.label: '{count, plural, one {Aussi dans # autre de vos flux} other {Aussi dans # autres de vos flux}}'
+articles.subscribe.text: S’abonner
+articles.subscribe.label: S’abonner à {site}
+articles.subscribed: Abonné en privé à {title}
 articles.original.new_tab: '(sur son site, dans un nouvel onglet)'
 articles.mark_read.label: "Marquer comme lu\u00A0: {title}"
 articles.mark_read.text: Marquer comme lu
@@ -242,6 +245,7 @@ subscriptions.choose.text: '{site} propose plusieurs flux. Choisissez celui que 
 subscriptions.choose.legend: Flux du site
 subscriptions.choose.submit: Suivre ce flux
 subscriptions.choose.back: Retour aux abonnements
+subscriptions.choose.back_to_articles: Retour aux articles
 
 subscriptions.no_write.title: '{app_name} ne peut pas enregistrer vos abonnements'
 subscriptions.no_write.text: Votre fournisseur n’a pas autorisé {app_name} à écrire vos abonnements dans votre compte. Approuvez de nouveau {app_name} pour suivre des flux.

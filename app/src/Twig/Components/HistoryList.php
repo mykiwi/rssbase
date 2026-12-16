@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Twig\Components;
 
 use App\Article\ArticleLine;
+use App\Article\ArticleLists;
 use App\Article\HistoryCursor;
 use App\Article\HistoryPage;
 use App\Article\ReadLine;
@@ -18,13 +19,15 @@ use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * A page of the history of the signed-in account, the last read first, whose lines go on the shelves of the account.
+ * A page of the history of the signed-in account, the last read first, whose lines go on the shelves of the account
+ * and propose to follow the sites that they name.
  */
 #[AsLiveComponent]
 final class HistoryList
 {
     use DefaultActionTrait;
     use ShelvesArticles;
+    use SubscribesToSites;
 
     /** Where the page starts, read before it: the cursor of App\Article\HistoryCursor. */
     #[LiveProp]
@@ -46,8 +49,8 @@ final class HistoryList
 
     public function getPage(): HistoryPage
     {
-        $user = $this->security->getUser();
-        if (!$user instanceof AtProtoUser) {
+        $user = $this->user();
+        if (null === $user) {
             return new HistoryPage([], older: null, newer: null);
         }
 
@@ -72,10 +75,20 @@ final class HistoryList
         );
     }
 
+    public function getList(): string
+    {
+        return ArticleLists::HISTORY;
+    }
+
     private function did(): ?Did
+    {
+        return $this->user()?->did;
+    }
+
+    private function user(): ?AtProtoUser
     {
         $user = $this->security->getUser();
 
-        return $user instanceof AtProtoUser ? $user->did : null;
+        return $user instanceof AtProtoUser ? $user : null;
     }
 }

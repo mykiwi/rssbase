@@ -125,7 +125,9 @@
                 <button type="button" hidden data-dismiss-target="forget" data-action="live#action" data-live-action-param="forget"></button>
             </twig:ui:Alert>
         {% endif %}
+        {{ include('article/_subscribed.html.twig') }}
     </div>
+    {{ include('article/_subscribe_error.html.twig') }}
 
     {% if unavailable %}
         <twig:ui:Alert role="status" class="mb-4" data-test="articles-unavailable">

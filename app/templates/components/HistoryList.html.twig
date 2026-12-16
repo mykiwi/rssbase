@@ -1,6 +1,12 @@
 {% set page = this.page %}
 
 <div {{ attributes.defaults({class: 'mt-4'}) }} data-test="history">
+    {# Always there, so that a screen reader reads the message that comes in it. #}
+    <div role="status" aria-live="polite">
+        {{ include('article/_subscribed.html.twig') }}
+    </div>
+    {{ include('article/_subscribe_error.html.twig') }}
+
     {% if unavailable %}
         <twig:ui:Alert role="status" class="mb-4" data-test="history-unavailable">
             <twig:ui:Alert:Description>{{ 'articles.unavailable'|trans }}</twig:ui:Alert:Description>

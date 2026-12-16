@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Article\ListPaths;
 use App\Feed\Exception\FeedTooLarge;
 use App\Feed\Exception\FeedUnreachable;
 use App\Feed\Exception\NoFeedFound;
@@ -60,10 +61,11 @@ final class SubscribeController extends AbstractController
     }
 
     /**
-     * The chosen feed is opened again: the form could name any address.
+     * The chosen feed is opened again: the form could name any address. "back" names the list of articles that
+     * "Subscribe" of a line came from, which the form leads back to.
      */
     #[Route('/subscriptions/choose', name: 'subscriptions_choose', methods: ['POST'])]
-    public function choose(Request $request, FeedLocator $locator): Response
+    public function choose(Request $request, FeedLocator $locator, ListPaths $paths): Response
     {
         $chosen = $request->request->getString('feed');
         $visibility = self::visibilityOf($request);
@@ -78,7 +80,7 @@ final class SubscribeController extends AbstractController
             return $this->page->render($chosen, self::lookupError($exception), private: self::isPrivate($visibility));
         }
 
-        return ($this->follow)($request, $feed, $chosen, $visibility);
+        return ($this->follow)($request, $feed, $chosen, $visibility, $paths->of($request->request->getString('back')));
     }
 
     private static function lookupError(FeedTooLarge|FeedUnreachable|NoFeedFound $exception): TranslatableMessage

@@ -1,0 +1,8 @@
+{# Why "Subscribe" of a line, or its "Undo", changed nothing, with the messages of the form of "Subscriptions", and
+   the approval asked again when the provider refused the write or the session misses the library. #}
+{% if subscriptionError %}
+    <p role="alert" class="mb-4 text-sm text-destructive" data-test="subscribe-error">{{ subscriptionError|trans }}</p>
+    {% if subscriptionError in constant('App\\Subscription\\SiteSubscriber::ASK_APPROVAL') %}
+        {{ include('subscriptions/_reauthorize.html.twig', {class: 'mb-4'}) }}
+    {% endif %}
+{% endif %}

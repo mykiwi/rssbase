@@ -1,0 +1,19 @@
+{# The feed that "Subscribe" of a line just followed (App\Twig\Components\SubscribesToSites), in the status region of
+   the list. One message per feed: a new id makes a new element, whose controller starts its own delay. After "Undo",
+   the focus goes back to the button of the line, which comes back. #}
+{% if subscribed %}
+    <twig:ui:Alert
+        role="note"
+        id="subscribed-{{ subscribed.key }}"
+        data-controller="dismiss"
+        data-dismiss-after-undo-value="subscribe-{{ subscribed.article }}"
+        class="mb-4 items-center"
+        data-test="subscribed"
+    >
+        <twig:ui:Alert:Description class="truncate text-card-foreground">{{ 'articles.subscribed'|trans({title: subscribed.title}) }}</twig:ui:Alert:Description>
+        <twig:ui:Alert:Action class="top-1/2 -translate-y-1/2">
+            <twig:ui:Button variant="link" size="sm" data-dismiss-target="undo" data-action="dismiss#undo live#action" data-live-action-param="undoSubscription" data-test="undo-subscription">{{ 'articles.undo'|trans }}</twig:ui:Button>
+        </twig:ui:Alert:Action>
+        <button type="button" hidden data-dismiss-target="forget" data-action="live#action" data-live-action-param="forgetSubscription"></button>
+    </twig:ui:Alert>
+{% endif %}

@@ -29,12 +29,15 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  * the account waits for are under way, the line under the title shows their progress, and the list listens on the
  * Mercure hub for their ends.
  */
+// Its parts, the page and the readings, then the actions of the page and of its lines, each set in its trait.
+// @mago-expect lint:too-many-methods
 #[AsLiveComponent]
 final class ArticleList
 {
     use DefaultActionTrait;
     use MarksPagesRead;
     use ShelvesArticles;
+    use SubscribesToSites;
 
     #[LiveProp]
     public string $title = '';
@@ -88,8 +91,8 @@ final class ArticleList
 
     public function getPage(): ArticlePage
     {
-        $user = $this->security->getUser();
-        if (!$user instanceof AtProtoUser) {
+        $user = $this->user();
+        if (null === $user) {
             return new ArticlePage([], older: null, newer: null);
         }
 
@@ -151,9 +154,14 @@ final class ArticleList
 
     private function did(): ?Did
     {
+        return $this->user()?->did;
+    }
+
+    private function user(): ?AtProtoUser
+    {
         $user = $this->security->getUser();
 
-        return $user instanceof AtProtoUser ? $user->did : null;
+        return $user instanceof AtProtoUser ? $user : null;
     }
 
     /**

@@ -247,6 +247,33 @@
                 "line": 135,
                 "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
             }
+        ],
+        "src/Twig/Components/SubscribesToSites.php": [
+            {
+                "message": "Mutation of state 'subscribed' in SubscribesToSites::subscribeToSite()",
+                "line": 49,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'subscriptionError' in SubscribesToSites::subscribeToSite()",
+                "line": 49,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'subscriptionError' in SubscribesToSites::undoSubscription()",
+                "line": 91,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'subscribed' in SubscribesToSites::undoSubscription()",
+                "line": 93,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            },
+            {
+                "message": "Mutation of state 'subscribed' in SubscribesToSites::forgetSubscription()",
+                "line": 104,
+                "reason": "A trait of Live Components, which the container builds for each render (shared: false)."
+            }
         ]
     }
 }

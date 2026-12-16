@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Article\ArticleLists;
+use App\Article\ListPaths;
 use App\Article\ReadState;
 use App\Article\Shelf;
 use App\Repository\AccountFeedCategoryRepository;
 use App\Repository\ArticleRepository;
 use App\Repository\ArticleSources;
 use App\Security\AtProtoUser;
+use App\Subscription\SiteProposals;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -82,6 +84,32 @@ final class ArticleController extends AbstractController
         $readState->open($did, $id);
 
         return $this->redirect($url);
+    }
+
+    /**
+     * "Choose a feed" for the line of an article whose page announces several feeds (App\Subscription\SiteProposals),
+     * in private. The feeds come from the article, and the form leads back to the list that "from" names.
+     */
+    #[Route('/articles/{id}/subscribe', name: 'article_subscribe', requirements: ['id' => self::ID], methods: ['GET'])]
+    public function subscribe(
+        Uuid $id,
+        SiteProposals $proposals,
+        ListPaths $paths,
+        #[MapQueryParameter]
+        ?string $from = null,
+    ): Response {
+        $proposal = $proposals->ofArticle($this->user(), $id) ?? throw $this->createNotFoundException(
+            'No feed of its site to follow.',
+        );
+        $back = null === $from ? null : $paths->of($from);
+
+        return $this->render('subscriptions/choose.html.twig', [
+            'typed' => $proposal['site'],
+            'candidates' => $proposal['feeds'],
+            'private' => true,
+            'back' => null === $back ? null : $from,
+            'back_path' => $back,
+        ]);
     }
 
     private function user(): AtProtoUser
