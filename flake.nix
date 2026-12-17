@@ -11,6 +11,7 @@
 
       pkgs = mv.at "2026-12-01";
       pins = mv.solvePins {
+        # Only the recipe: infra/packages/php.nix builds 8.6.1 from it until the index ships 8.6.1.
         php86 = "8.6.0";
         nodejs_26 = "26.14.0";
       };

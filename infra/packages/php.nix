@@ -1,6 +1,12 @@
 { php86, icu }:
 
 (php86.override {
+  # PHP 8.6.1, a security release, from the recipe of 8.6.0. Drop these three lines once the multiverse index
+  # ships php86 8.6.1 and flake.nix pins it.
+  version = "8.6.1";
+  phpSrc = null;
+  hash = "sha256-hS0O+YWhrslcicaL6cGgn3wNH4fxMFmEwEQdOgmLKAg=";
+
   # FrankenPHP embeds this build, so it must be thread-safe and loadable as a library.
   embedSupport = true;
   ztsSupport = true;
