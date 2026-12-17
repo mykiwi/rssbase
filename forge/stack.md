@@ -1,6 +1,6 @@
 # Stack technique — RssBase
 
-> Dernière mise à jour : 2026-12-12 — cartographie factuelle de la stack, amorcée par la story `001-t-stack-hello-world`. Chaque entrée est prouvée par un fichier du dépôt (source entre parenthèses) ou marquée _non renseigné_. Contrainte déclarée et version résolue sont distinguées : « contrainte » vient d'un manifeste, « résolu » d'un lockfile ou d'une dérivation Nix.
+> Dernière mise à jour : 2026-12-17 — cartographie factuelle de la stack, amorcée par la story `001-t-stack-hello-world`. Chaque entrée est prouvée par un fichier du dépôt (source entre parenthèses) ou marquée _non renseigné_. Contrainte déclarée et version résolue sont distinguées : « contrainte » vient d'un manifeste, « résolu » d'un lockfile ou d'une dérivation Nix.
 
 ## Vue d'ensemble
 
@@ -8,7 +8,7 @@ Monolithe Symfony servi par FrankenPHP en mode worker : un lecteur RSS adossé �
 
 | Couche | Techno principale |
 |---|---|
-| Langage(s) | PHP 8.6.0 (build maison), Node 26 pour l'outillage |
+| Langage(s) | PHP 8.6.1 (build maison), Node 26 pour l'outillage |
 | Backend | Symfony 8.2, FrankenPHP 1.14.1 en mode worker |
 | Frontend | Twig Components, Live Components, AssetMapper, Tailwind 4, UX Toolkit (kit Shadcn) |
 | Données | SQLite via Doctrine ORM |
@@ -17,7 +17,7 @@ Monolithe Symfony servi par FrankenPHP en mode worker : un lecteur RSS adossé �
 
 ## Langages & runtimes
 
-- **PHP** `8.6.0` résolu, ZTS, `embed`, extensions limitées à ce que l'application exige (ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, openssl, pdo, pdo_sqlite, session, simplexml, sodium, tokenizer, xmlwriter), recette `php86` 8.6.0 de l'index multiverse (`infra/packages/php.nix`, `flake.nix`). Contraintes applicatives `php >=8.6`, `ext-intl` et `ext-pdo_sqlite` (`app/composer.json`). Le PHP du shell de dev (`php-dev`) y ajoute l'extension turbocov `0.1.3`, chargée mais désactivée (`turbocov.enabled = 0`) : FrankenPHP et l'image de production gardent le PHP sans elle (`flake.nix`, `infra/packages/turbocov.nix`).
+- **PHP** `8.6.1` résolu, ZTS, `embed`, extensions limitées à ce que l'application exige (ctype, curl, dom, fileinfo, filter, iconv, intl, mbstring, openssl, pdo, pdo_sqlite, session, simplexml, sodium, tokenizer, xmlwriter), recette `php86` 8.6.0 de l'index multiverse, dont `php.nix` surcharge la version et le hash de la source (archive 8.6.1 de php.net, signature vérifiée) tant que l'index ne propose pas la 8.6.1 (`infra/packages/php.nix`, `flake.nix`). Contraintes applicatives `php >=8.6`, `ext-intl` et `ext-pdo_sqlite` (`app/composer.json`). Le PHP du shell de dev (`php-dev`) y ajoute l'extension turbocov `0.1.3`, chargée mais désactivée (`turbocov.enabled = 0`) : FrankenPHP et l'image de production gardent le PHP sans elle (`flake.nix`, `infra/packages/turbocov.nix`).
 - **ICU** `79.1` résolu pour `intl`, au lieu de l'ICU 73 de nixpkgs (`flake.nix`, `infra/packages/php.nix`).
 - **FrankenPHP** `1.14.1` résolu, Caddy 2.11.9, Mercure 1.1.7, compilé contre le PHP maison, point d'entrée amont (Mercure et Vulcain inclus) (`infra/packages/frankenphp.nix`).
 - **Node** `26.14.0` résolu, outillage seulement (Playwright, `npx`) (`flake.nix`).
@@ -142,3 +142,4 @@ Monolithe Symfony servi par FrankenPHP en mode worker : un lecteur RSS adossé �
 - 2026-12-08 — Éditer — backend — Mistral sans API gratuite (Free mode en 402 sans crédits) : production démarrée avec OpenRouter seul, sync post-livraison de la story 013-t-analyse-articles
 - 2026-12-12 — Éditer — backend, données — entité `AccountArticle` et table `account_article` (état de lecture et étagères par clé d'adresse, index partiels écrits par la migration) à la place de `UnreadArticle`, `ReadArticle` et `shelved_article`, sync post-livraison de la story 016-f-doublons-articles
 - 2026-12-12 — Éditer — backend, frontend, outillage — mise à jour des paquets : Symfony `v8.2.1` (hors `symfony/doctrine-messenger` et `symfony/security-csrf`, restés en `v8.2.0`), Twig Components, Live Components, StimulusBundle et UX Toolkit `v3.9.0`, thème `shadcn` `4.24.1`, PHPUnit `13.5.2`, `sentry/sentry-symfony` `5.17.2` et `sentry/sentry` `4.40.0`
+- 2026-12-17 — Éditer — langages — PHP 8.6.1 (version de sécurité, 13 avis) : surcharge de la source de la recette `php86` 8.6.0 dans `infra/packages/php.nix`, à retirer quand l'index multiverse indexera la 8.6.1
