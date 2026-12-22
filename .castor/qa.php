@@ -423,8 +423,25 @@ function e2e_suite(array $arguments, ?string $coverage = null): int
 
     $log = context()->workingDirectory . '/var/phpunit/e2e.junit.xml';
     [$php, $arguments] = measure($coverage, 'e2e', $arguments);
+    // The slowest classes first, by the history of PHPUnit (var/phpunit/test-run-history), so that the four processes end
+    // together: alone, the suite takes 20 s instead of 24 s. Next to the rest of castor qa, the processor is the limit
+    // and the gain is about 1 s. Without a history, as in CI, the order stays the default one. The default suite gains
+    // nothing: its tests that run in a process of their own last 0.6 s each, of which the history counts a tenth.
     $exitCode = exit_code(
-        ['php', ...$php, 'vendor/bin/paratest', '--testsuite', 'e2e', '--processes', '4', '--log-junit', $log, ...$arguments],
+        [
+            'php',
+            ...$php,
+            'vendor/bin/paratest',
+            '--testsuite',
+            'e2e',
+            '--processes',
+            '4',
+            '--order-by',
+            'duration-descending',
+            '--log-junit',
+            $log,
+            ...$arguments,
+        ],
         $context,
     );
     // A browser test drives Chromium through several pages: 500 ms would list them all. Before the tries below,

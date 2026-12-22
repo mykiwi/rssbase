@@ -41,7 +41,8 @@ Run them from the repository root, through the dev shell:
   fail each other's tests. Each suite writes a span for each test, with its duration, its result and the peak and the delta of its
   memory, to `app/var/phpunit/<suite>.telemetry.jsonl`, OTLP JSON lines that each run empties first (flow-php/phpunit-telemetry-bridge in
   `phpunit.dist.xml`), for `jq` (`.resourceSpans[].scopeSpans[].spans[]`). No metrics: the extension writes them when the root suite
-  ends, which no worker of paratest reaches.
+  ends, which no worker of paratest reaches. The
+  `e2e` suite runs its slowest classes first, by the history of PHPUnit, which the CI does not have.
 - `nix develop -c castor qa:igor`: the audit of Igor alone. The binary `igor` of the dev shell (`infra/packages/igor.nix`) reads the map of the
   services that the bundle of `igor-php/igor-php` writes in `var/cache/dev` when the container compiles: both stay at the same version. Not
   `vendor/bin/igor-php`, which downloads the binary from GitHub with no hash to check. `app/igor.json` leaves out the code of `vendor/`.
