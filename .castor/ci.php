@@ -97,7 +97,8 @@ function runs(string $workflow, int $last): array
                 continue;
             }
             foreach ($pipeline['workflows'] as $run) {
-                if ($run['name'] !== $workflow || !\in_array($run['status'], ['success', 'failed'], true)) {
+                // A run that the spindle canceled in its queue fails without a start.
+                if ($run['name'] !== $workflow || !\in_array($run['status'], ['success', 'failed'], true) || !isset($run['startedAt'])) {
                     continue;
                 }
                 $runs[$pipeline['id']] = [
