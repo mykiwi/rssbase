@@ -330,12 +330,14 @@ function default_suite(array $arguments, ?string $coverage = null): int
     // share one container, compiled here once rather than by every process in its first test.
     exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet']);
     $log = context()->workingDirectory . '/var/phpunit/default.junit.xml';
+    $wholeSuite = [] === $arguments;
     [$php, $arguments] = measure($coverage, 'default', $arguments);
     $exitCode = exit_code(
         ['php', ...$php, 'vendor/bin/paratest', '--testsuite', 'default', '--log-junit', $log, ...$arguments],
         context()->withEnvironment(telemetry('default')),
     );
     slow_tests($log);
+    test_reports('default', compareDurations: $wholeSuite && null === $coverage);
 
     return $exitCode;
 }
@@ -349,10 +351,174 @@ function default_suite(array $arguments, ?string $coverage = null): int
  */
 function telemetry(string $suite): array
 {
-    $file = context()->workingDirectory . "/var/phpunit/{$suite}.telemetry.jsonl";
+    $file = telemetry_file($suite);
     fs()->remove($file);
 
     return ['FLOW_PHPUNIT_OTEL_ENDPOINT' => $file];
+}
+
+function telemetry_file(string $suite): string
+{
+    return context()->workingDirectory . "/var/phpunit/{$suite}.telemetry.jsonl";
+}
+
+/**
+ * The reports of the spans of a run: the tests close to the memory limit, then those that slowed down since the last
+ * runs. Only a run of the whole suite compares its durations and keeps them, without the coverage, which slows some
+ * tests more than others.
+ */
+function test_reports(string $suite, bool $compareDurations): void
+{
+    $tests = test_runs($suite);
+    memory_report($tests);
+
+    if ($compareDurations) {
+        slower_tests($suite, $tests);
+    }
+}
+
+/**
+ * The tests of the run of a suite, from the spans of its telemetry file: the duration of each, and the peak of the
+ * memory that PHP reserved during it, which the extension resets before each test, and its result.
+ *
+ * @return array<string, array{duration: float, peak: int, passed: bool}> by the id of the test, Class::method#data set
+ */
+function test_runs(string $suite): array
+{
+    $file = telemetry_file($suite);
+    if (!is_file($file)) {
+        return [];
+    }
+
+    $tests = [];
+    foreach (file($file, \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        // The lines of metrics, which only bin/phpunit writes, hold no spans.
+        foreach (json_decode($line, true)['resourceSpans'] ?? [] as $resource) {
+            foreach ($resource['scopeSpans'] as $scope) {
+                foreach ($scope['spans'] as $span) {
+                    $attributes = array_column($span['attributes'], 'value', 'key');
+                    // The spans of the suites and of the classes have no id of a test.
+                    $id = $attributes['flow.phpunit.test.id']['stringValue'] ?? null;
+                    if (null === $id) {
+                        continue;
+                    }
+
+                    $tests[$id] = [
+                        'duration' => ((int) $span['endTimeUnixNano'] - (int) $span['startTimeUnixNano']) / 1e9,
+                        'peak' => (int) ($attributes['flow.phpunit.test.memory.peak']['intValue'] ?? 0),
+                        'passed' => 'passed' === ($attributes['test.case.result.status']['stringValue'] ?? null),
+                    ];
+                }
+            }
+        }
+    }
+
+    return $tests;
+}
+
+/**
+ * The tests that reserved more than half of the memory_limit of phpunit.dist.xml, so that the suite learns it before
+ * one of them dies on it: a warning past 80 %.
+ *
+ * @param array<string, array{duration: float, peak: int, passed: bool}> $tests
+ */
+function memory_report(array $tests): void
+{
+    $configuration = simplexml_load_file(context()->workingDirectory . '/phpunit.dist.xml');
+    $limit = ini_parse_quantity((string) ($configuration?->xpath('//php/ini[@name="memory_limit"]/@value')[0] ?? '-1'));
+    if ($limit <= 0) {
+        return;
+    }
+
+    $peaks = array_map(static fn(array $test): int => $test['peak'], $tests);
+    $heavy = array_filter($peaks, static fn(int $peak): bool => $peak > ($limit / 2));
+    if ([] === $heavy) {
+        return;
+    }
+
+    arsort($heavy);
+    $title = \sprintf('%d tests reserved more than half of the memory_limit of %d MB:', \count($heavy), $limit >> 20);
+    if (max($heavy) > (0.8 * $limit)) {
+        io()->warning($title);
+    } else {
+        io()->writeln($title);
+    }
+
+    foreach (\array_slice($heavy, 0, 10) as $test => $peak) {
+        io()->writeln(\sprintf('  %4d MB %3d %% %s', $peak >> 20, intdiv(100 * $peak, $limit), $test));
+    }
+}
+
+/**
+ * The tests that took twice as long as in the slowest of the last five runs of the suite, once it has three of them. One
+ * run is not enough to compare with: the duration of a test doubles by chance from one run to the next. The speed of the
+ * machine is set aside: under load, every test is slower, by the median of the ratios of the tests of both runs. A test
+ * of less than 0.5 s is left out, and so is a failed one, which may have waited for its timeout. The runs are in
+ * var/phpunit/<suite>.durations.json.
+ *
+ * @param array<string, array{duration: float, peak: int, passed: bool}> $tests
+ */
+function slower_tests(string $suite, array $tests): void
+{
+    $durations = array_map(
+        static fn(array $test): float => round($test['duration'], 3),
+        array_filter($tests, static fn(array $test): bool => $test['passed']),
+    );
+    if ([] === $durations) {
+        return;
+    }
+
+    $file = context()->workingDirectory . "/var/phpunit/{$suite}.durations.json";
+    /** @var list<array<string, float>> $runs */
+    $runs = is_file($file) ? json_decode((string) file_get_contents($file), true) : [];
+    file_put_contents($file, json_encode([...\array_slice($runs, -4), $durations]));
+    if (\count($runs) < 3) {
+        return;
+    }
+
+    $slowest = [];
+    foreach ($runs as $run) {
+        $speed = speed($run, $durations);
+        foreach ($run as $test => $duration) {
+            $slowest[$test] = max($slowest[$test] ?? 0.0, $duration * $speed);
+        }
+    }
+
+    $slower = array_filter(
+        $durations,
+        static fn(float $duration, string $test): bool => $duration >= 0.5 && isset($slowest[$test]) && $duration >= 2 * $slowest[$test],
+        \ARRAY_FILTER_USE_BOTH,
+    );
+    if ([] === $slower) {
+        return;
+    }
+
+    arsort($slower);
+    io()->warning(\sprintf('%d tests took twice as long as in the slowest of the last %d runs:', \count($slower), \count($runs)));
+    foreach (\array_slice($slower, 0, 10) as $test => $duration) {
+        io()->writeln(\sprintf('  %6.3f s instead of %.3f s %s', $duration, $slowest[$test], $test));
+    }
+}
+
+/**
+ * How many times longer the tests of a run take than those of a previous one, at the median. Below 0.1 s, the ratio of
+ * two durations measures the clock more than the machine.
+ *
+ * @param array<string, float> $previous
+ * @param array<string, float> $durations
+ */
+function speed(array $previous, array $durations): float
+{
+    $ratios = [];
+    foreach (array_intersect_key($durations, $previous) as $test => $duration) {
+        if ($previous[$test] >= 0.1) {
+            $ratios[] = $duration / $previous[$test];
+        }
+    }
+
+    sort($ratios);
+
+    return $ratios[intdiv(\count($ratios), 2)] ?? 1.0;
 }
 
 /**
@@ -422,6 +588,7 @@ function e2e_suite(array $arguments, ?string $coverage = null): int
     exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet'], $context);
 
     $log = context()->workingDirectory . '/var/phpunit/e2e.junit.xml';
+    $wholeSuite = [] === $arguments;
     [$php, $arguments] = measure($coverage, 'e2e', $arguments);
     // The slowest classes first, by the history of PHPUnit (var/phpunit/test-run-history), so that the four processes end
     // together: alone, the suite takes 20 s instead of 24 s. Next to the rest of castor qa, the processor is the limit
@@ -447,6 +614,7 @@ function e2e_suite(array $arguments, ?string $coverage = null): int
     // A browser test drives Chromium through several pages: 500 ms would list them all. Before the tries below,
     // which write their own log and no coverage.
     slow_tests($log, limit: 3.0);
+    test_reports('e2e', compareDurations: $wholeSuite && null === $coverage);
 
     // In CI, a busy runner can make a browser test miss the time it waits for the page: the failed tests run again,
     // alone, up to three times. The warning names them, so that a test that fails for real stays visible.
