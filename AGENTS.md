@@ -11,7 +11,8 @@ Tailwind through AssetMapper. Details: [`forge/stack.md`](forge/stack.md).
 - `app/`: the Symfony application. [`app/AGENTS.md`](app/AGENTS.md) gives its Symfony conventions.
 - `flake.nix`: the dev shell, and the shells of the CI, `ci-qa`, `ci-audit` and `ci-deploy`, which hold only the tools that their step runs,
   each one a part of the dev shell. It pins tool versions through `nixpkgs-multiverse`, except for the packages of `infra/packages/`, which pin their own
-  source or binary (PHP, turbocov, Igor, FrankenPHP, Mago, symfony-lsp, flarectl, Ember, the Chromium of the e2e suite, the development image).
+  source or binary (PHP, turbocov, Igor, FrankenPHP, Mago, symfony-lsp, flarectl, Ember, the CLI of Tangled, the Chromium of the e2e suite,
+  the development image).
   `infra/frankenphp/Caddyfile` is the server configuration.
 - `castor.php` and `.castor/`: the tasks. They ask `app/Makefile` for generated files (vendor, importmap, stylesheet, Chromium, database), which it
   rebuilds only when a source changed.
@@ -118,7 +119,7 @@ Run them from the repository root, through the dev shell:
   it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of
   `src/` that no test runs. On a push to `main`, it reads `refs/notes/qa` with git alone first, and enters neither the shell `ci-qa` nor `castor qa` for a tree whose QA passed locally;
   a run started by hand or a pull request never reads the notes. Each step ends its log with its duration, and the QA with the time it took
-  to get the shell `ci-qa`, the dev shell without FrankenPHP, flarectl, jq, skopeo, cachix and the shortcuts. On each push, the knot prints the command that shows the log of the pipeline in a terminal
+  to get the shell `ci-qa`, the dev shell without FrankenPHP, flarectl, the CLI of Tangled, jq, skopeo, cachix and the shortcuts. On each push, the knot prints the command that shows the log of the pipeline in a terminal
   (`ssh -t -p 3333 tangled.org <DID> <commit>`).
 - `nix develop -c castor push`: pushes the current branch to tangled, whose CI deploys `main`, then to GitHub, the remotes found by their
   address. It refuses a branch that one of them moved, runs `castor qa` on a clean tree without a note and pushes nothing when it fails, makes
@@ -143,6 +144,10 @@ Run them from the repository root, through the dev shell:
   failed), with the parts that `castor prod:deploy` times and the paths to the registry. It reads the public API of the spindle of tangled
   (`org.tangled.ci.queryPipelines`, and the log of each run over the WebSocket of `org.tangled.ci.subscribePipelineLogs`), no secret
   needed.
+- `nix develop -c tangled`: the CLI of Tangled, for the issues, the pull requests and the pipelines of the repository, which it finds from
+  the remotes of the checkout (`-R mykiwi.dev/rssbase.io` otherwise). `tangled auth login <handle>` logs in once through the PDS, in the
+  browser. Then `tangled pipeline list`, `tangled pipeline logs -p <id>` (the log of a pipeline, streamed until it ends), `tangled issue
+  list`, `tangled pull create --fill`; `tangled <command> --help` for the rest.
 - `nix develop -c castor prod:ember`: opens Ember in the running production container, through SSH as `debian`, and sudo for Docker, on the host of `DOKPLOY_URL`. Dokploy
   gives the container, through the `DOKPLOY_*` settings of `prod:deploy`, so that no name of the production is written in the repository. The arguments go to
   Ember (`castor prod:ember status`).

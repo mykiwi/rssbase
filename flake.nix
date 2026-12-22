@@ -38,6 +38,7 @@
       symfony-lsp = pkgs.callPackage ./infra/packages/symfony-lsp.nix { };
       flarectl = pkgs.callPackage ./infra/packages/flarectl.nix { };
       ember = pkgs.callPackage ./infra/packages/ember.nix { };
+      tangled = pkgs.callPackage ./infra/packages/tangled.nix { };
       playwright-browsers = pkgs.callPackage ./infra/packages/playwright-browsers.nix { };
       docker-image-dev = pkgs.callPackage ./infra/packages/docker-image-dev.nix { inherit frankenphp; };
       # The commit the application is built from, marked "-dirty" when the tree has uncommitted changes.
@@ -74,6 +75,7 @@
           symfony-lsp
           flarectl
           ember
+          tangled
           playwright-browsers
           docker-image-dev
           app
@@ -124,6 +126,7 @@
             ++ [
               frankenphp
               flarectl
+              tangled
               pkgs.jq
               pkgs.skopeo
               pkgs.cachix
@@ -152,6 +155,7 @@
           symfony-lsp
           flarectl
           ember
+          tangled
           ;
       };
     };
