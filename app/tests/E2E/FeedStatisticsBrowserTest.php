@@ -38,6 +38,8 @@ final class FeedStatisticsBrowserTest extends PlaywrightTestCase
             ->toHaveAttribute('aria-pressed', 'true');
         expect($statistics)->toHaveAttribute('open', '');
 
+        // The focus scrolls the page: under a mouse left on the star, the grid would write the day under the pointer.
+        $page->mouse()->move(x: 0, y: 0);
         // The years of the feed come before the grid.
         $page->getByRole('button', ['name' => self::day(-400, 'Y'), 'exact' => true])->focus();
         $page->keyboard()->press('Tab');
