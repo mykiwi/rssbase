@@ -370,6 +370,12 @@ function telemetry_file(string $suite): string
 function test_reports(string $suite, bool $compareDurations): void
 {
     $tests = test_runs($suite);
+    if ([] === $tests) {
+        io()->note(\sprintf('No span of a test in var/phpunit/%s.telemetry.jsonl: the memory and the durations of this run are not checked.', $suite));
+
+        return;
+    }
+
     memory_report($tests);
 
     if ($compareDurations) {
@@ -379,7 +385,8 @@ function test_reports(string $suite, bool $compareDurations): void
 
 /**
  * The tests of the run of a suite, from the spans of its telemetry file: the duration of each, and the peak of the
- * memory used during it, which the extension resets before each test, and its result.
+ * memory used during it, which the extension resets before each test, and its result. A test of #[RunInSeparateProcess]
+ * has a span too, but of the parent process: a duration of zero, and not its memory.
  *
  * @return array<string, array{duration: float, peak: int, passed: bool}> by the id of the test, Class::method#data set
  */
