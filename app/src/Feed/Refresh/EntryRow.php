@@ -50,7 +50,7 @@ final readonly class EntryRow
      * The keys of the address and of the target before this reading, when they or the site changed: the copies of the
      * article change (App\Repository\ArticleCopies::rekeyEntries()). Null for a new or an unchanged entry.
      *
-     * @var ?array{string, ?string}
+     * @var ?list{string, ?string}
      */
     public ?array $formerKeys;
 

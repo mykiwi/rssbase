@@ -37,7 +37,6 @@ final class SubscriptionRecord
             return null;
         }
 
-        /** @var array<string, mixed> $extra */
         $extra = array_diff_key(
             array_filter($value->all(), \is_string(...), \ARRAY_FILTER_USE_KEY),
             array_flip(self::FIELDS),
