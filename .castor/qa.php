@@ -450,11 +450,12 @@ function memory_report(array $tests): void
 }
 
 /**
- * The tests that took twice as long as in the slowest of the last five runs of the suite, once it has three of them. One
+ * The tests that took twice as long as in the slowest of the last five runs of the suite, once three of them hold it. One
  * run is not enough to compare with: the duration of a test doubles by chance from one run to the next. The speed of the
  * machine is set aside: under load, every test is slower, by the median of the ratios of the tests of both runs. A test
  * of less than 0.5 s is left out, and so is a failed one, which may have waited for its timeout. The runs are in
- * var/phpunit/<suite>.durations.json.
+ * var/phpunit/<suite>.durations.json, without the durations of the tests reported: a test that stays slow is reported for
+ * three runs, until less than three of the last ones hold it, then its new duration counts.
  *
  * @param array<string, array{duration: float, peak: int, passed: bool}> $tests
  */
@@ -473,24 +474,22 @@ function slower_tests(string $suite, array $tests): void
     // An interrupted run may have left a damaged file: the history starts again, the tests that passed do not fail on it.
     /** @var list<array<string, float>> $runs */
     $runs = \is_array($runs) ? array_values(array_filter($runs, is_array(...))) : [];
-    fs()->dumpFile($file, json_encode([...\array_slice($runs, -4), $durations]));
-    if (\count($runs) < 3) {
-        return;
-    }
 
-    $slowest = [];
+    $previous = [];
     foreach ($runs as $run) {
         $speed = speed($run, $durations);
         foreach ($run as $test => $duration) {
-            $slowest[$test] = max($slowest[$test] ?? 0.0, $duration * $speed);
+            $previous[$test][] = $duration * $speed;
         }
     }
 
+    $slowest = array_map(max(...), array_filter($previous, static fn(array $durations): bool => \count($durations) >= 3));
     $slower = array_filter(
         $durations,
         static fn(float $duration, string $test): bool => $duration >= 0.5 && isset($slowest[$test]) && $duration >= 2 * $slowest[$test],
         \ARRAY_FILTER_USE_BOTH,
     );
+    fs()->dumpFile($file, json_encode([...\array_slice($runs, -4), array_diff_key($durations, $slower)]));
     if ([] === $slower) {
         return;
     }
