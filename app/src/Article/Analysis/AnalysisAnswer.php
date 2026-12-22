@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Article\Analysis;
 
+use App\LanguageModel\InvalidAnswer;
+
 /**
  * The answer of a language model about an article, checked: the API of a model may enforce the schema of
  * AnalysisPrompt loosely, or not at all, and the article it read may try to steer it.

@@ -16,7 +16,7 @@ use Playwright\Symfony\Test\PlaywrightTestCase;
 use function Playwright\Testing\expect;
 
 /**
- * Alice signs in through the fake provider and lands on "Articles", in a browser.
+ * Alice, or another account, signs in through the fake provider and lands on "Articles", in a browser.
  *
  * @require-extends PlaywrightTestCase
  */
@@ -39,12 +39,12 @@ trait BrowsesMyFeeds
         self::resetTheReading();
     }
 
-    private function signIn(): PageInterface
+    private function signIn(string $handle = FakeAtProtoNetwork::ALICE): PageInterface
     {
         $page = $this->getPage();
         $page->context()->route('https://*.fake.test/**', new FakeProviderRoute());
         $page->goto(self::SITE . '/login');
-        $page->getByLabel('Handle')->fill(FakeAtProtoNetwork::ALICE);
+        $page->getByLabel('Handle')->fill($handle);
         $page->getByRole('button', ['name' => 'Continue'])->click();
         $page->getByRole('button', ['name' => 'Yes, continue'])->click();
         $page->waitForURL('https://auth.fake.test/oauth/authorize**');

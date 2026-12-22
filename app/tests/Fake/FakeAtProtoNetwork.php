@@ -34,6 +34,9 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
     public const string CAROL = 'carol.fake.test';
     public const string CAROL_DID = 'did:web:carol.fake.test';
 
+    /** @var array<string, string> the DID of each handle */
+    private static array $dids = [];
+
     /** @var array<string, list<string>> */
     private static array $dns = [];
 
@@ -45,6 +48,7 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
 
     public static function reset(): void
     {
+        self::$dids = [];
         self::$dns = [];
         self::$documents = [];
         FakeOutages::reset();
@@ -130,6 +134,7 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
         ?string $declaredHandle = null,
         string $pds = self::PDS,
     ): void {
+        self::$dids[$handle] = $did;
         match ($resolution) {
             'dns' => self::$dns["_atproto.{$handle}"] = ["did={$did}"],
             'well-known' => self::publish("https://{$handle}/.well-known/atproto-did", $did, contentType: 'text/plain'),
@@ -239,13 +244,11 @@ final class FakeAtProtoNetwork implements DnsTxtRecords
     }
 
     /**
-     * @return ?string the DID the DNS record of the handle declares
+     * @return ?string the DID that the domain of the handle declares
      */
     public static function didOf(string $handle): ?string
     {
-        $record = self::$dns["_atproto.{$handle}"][0] ?? '';
-
-        return str_starts_with($record, 'did=') ? substr($record, offset: 4) : null;
+        return self::$dids[$handle] ?? null;
     }
 
     public function lookup(string $name): array

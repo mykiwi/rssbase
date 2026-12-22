@@ -270,3 +270,8 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 - **Hypothèses de la vision à lever au cadrage** : H2 (lexicon communautaire existant pour les flux) avant `abonnement-flux` ; H1 (spaces disponibles) avant `favoris` et `bascule-public-prive`, qui écrivent des données privées dans le compte ; `curseur-lecture` n'en dépend plus depuis que l'état de lecture reste chez RssBase. → H1 en partie levée au cadrage de `007-f-bascule-public-prive` (2026-12-01), puis par son essai réel sur Eurosky (2026-12-02).
 - **`import-opml`** : après le retrait de la reprise Skyreader, c'est le seul moyen de reprendre ses flux d'un coup.
 - **`creation-compte-fournisseur`** : qui choisit la liste des fournisseurs et celui mis en avant reste à décider. → tranché dans `002-f-connexion-atproto` : liste éditoriale de RssBase, Eurosky mis en avant ; la capacité est livrée avec `connexion-atproto`.
+
+## Dette
+
+- [ ] [ROBUSTESSE] Connexion coupée pendant une requête de Live Component : rien n'est rendu, et la barre des suggestions reste affichée ; à traiter pour tous les composants du site (lu dans le code, non reproduit) — story 020-f-categories-suggerees
+- [ ] [DOC] `forge/stack.md`, « Modèles de langue », décrit Mistral et OpenRouter au lieu de Gemma sur l'API Gemini, écart antérieur à la story — story 020-f-categories-suggerees

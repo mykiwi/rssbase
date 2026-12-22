@@ -1,0 +1,46 @@
+{#
+    The list under the field of the categories of the screen "Edit" (categories_field_controller.js): the suggestions of
+    the language model, for the administrators, then the categories of the account, with the number of their feeds. The
+    controller leaves out those that the subscription has, filters the list with the typed text, and fills the line
+    "Create". The focus stays in the field.
+#}
+<div
+    hidden
+    class="absolute inset-x-0 top-full z-10 mt-1 max-h-[min(20rem,45dvh)] scroll-my-4 overflow-y-auto rounded-md border bg-popover py-1 text-popover-foreground shadow-lg"
+    data-categories-field-target="panel"
+    data-action="mousedown->categories-field#choose:prevent"
+    data-test="category-list"
+>
+    <div id="category-list" role="listbox" aria-label="{{ 'edit.list.label'|trans }}">
+        {% if suggestsFor %}
+            <twig:SuggestedCategories feedKey="{{ suggestsFor }}" />
+        {% endif %}
+        <div role="group" aria-labelledby="category-list-own" data-categories-field-target="group">
+            <p id="category-list-own" role="presentation" class="px-3 py-1 text-xs text-muted-foreground">{{ 'edit.list.own'|trans }}</p>
+            {% for category in categories %}
+                {{
+                    include(
+                        'feeds/_category_option.html.twig',
+                        {
+                            id: 'category-option-' ~ loop.index,
+                            target: 'own',
+                            name: category.name,
+                            feeds: category.feeds
+                        },
+                        with_context: false
+                    )
+                }}
+            {% endfor %}
+        </div>
+        {{
+            include(
+                'feeds/_category_option.html.twig',
+                {id: 'category-create', target: 'create', name: ''},
+                with_context: false
+            )
+        }}
+    </div>
+    <p hidden class="px-3 py-1.5 text-sm text-muted-foreground" data-categories-field-target="limit" data-test="category-limit">{{ 'edit.error.too_many_categories'|trans({max: constant('App\\Subscription\\Categories::MAX')}) }}</p>
+</div>
+{# Out of the list, which a screen reader reads line by line: what the list says without the focus leaving the field. #}
+<p role="status" class="sr-only" data-categories-field-target="status" data-test="category-status"></p>

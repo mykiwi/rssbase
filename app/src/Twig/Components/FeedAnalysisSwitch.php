@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
-use App\Article\Analysis\LanguageModels;
+use App\LanguageModel\LanguageModels;
 use App\Repository\ArticleAnalysisRepository;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 

@@ -38,10 +38,10 @@ rate_limiter:
             policy: sliding_window
             limit: 30
             interval: '1 minute'
-        # Per platform of App\Article\Analysis\LanguageModels. Gemma 4 on the Gemini API takes 30 requests and 16,000
+        # Per platform of App\LanguageModel\LanguageModels. Gemma 4 on the Gemini API takes 30 requests and 16,000
         # input tokens a minute, and 14,400 requests a day (the quota of the project in Google AI Studio). A request
-        # holds up to about 2,000 tokens (AnalysisPrompt::TEXT_LENGTH), so the tokens limit first: a request every
-        # 8 seconds stays under 16,000. The worker of the analyses waits for its turn.
+        # holds up to about 2,000 tokens (AnalysisPrompt::TEXT_LENGTH, SuggestionPrompt), so the tokens limit first: a
+        # request every 8 seconds stays under 16,000. The worker of the model waits for its turn.
         language_models:
             policy: token_bucket
             limit: 1

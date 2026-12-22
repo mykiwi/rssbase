@@ -282,6 +282,17 @@ edit.field.categories_add: Add
 edit.field.categories_hint: '{max} at most. Uncheck a category to remove it.'
 edit.field.categories_public: 'Public subscription: anyone can read its categories, like its address.'
 edit.field.categories_private: 'Private subscription: its categories stay private.'
+edit.list.label: Categories to add
+edit.list.own: Your categories
+edit.list.feeds: '{count, plural, one {# feed} other {# feeds}}'
+edit.list.create: 'Create “{name}”'
+edit.suggestions.title: AI suggestions
+edit.suggestions.searching: Searching for suggestions…
+edit.suggestions.none: No suggestion for this feed
+edit.suggestions.failed: Suggestions unavailable for now
+edit.suggestions.new: New
+edit.suggestions.count: '{count, plural, one {# AI suggestion} other {# AI suggestions}}'
+edit.suggestions.hint: 'Entering this field sends Google the title, the site and the last article titles of this feed, with the names of your public categories and of those of this subscription.'
 edit.field.visibility: Visibility
 edit.visibility.public: Public
 edit.visibility.public_hint: Anyone on the Atmosphere can read its address and its categories.

@@ -1,0 +1,65 @@
+{% set shown = this.shown %}
+{% set secondsLeft = this.secondsLeft %}
+{% set failed = shown is null and searched and secondsLeft == 0 %}
+{% set listener = {} %}
+{% set poll = {} %}
+{% if shown is null and secondsLeft > 0 %}
+    {% set listening = this.listening %}
+    {% if listening %}
+        {# The hub of each site is on its own host: mercure() also sets the cookie that lets this page subscribe. #}
+        {% set listener = stimulus_controller('account-listener', {
+            url: mercure(listening.topic, {subscribe: listening.topic, additionalClaims: {exp: listening.endsAt}}),
+            endsAt: listening.endsAt.timestamp,
+        }) %}
+    {% endif %}
+    {# The search has failed after its delay, which nothing announces when the worker is stopped or late. #}
+    {% set poll = {'data-poll': 'delay(' ~ (secondsLeft + 1) * 1000 ~ ')|$render'} %}
+{% endif %}
+{%
+    set status = shown is not null
+        ? (shown is empty ? 'edit.suggestions.none'|trans : 'edit.suggestions.count'|trans({count: shown|length}))
+        : (failed ? 'edit.suggestions.failed'|trans : (searched ? 'edit.suggestions.searching'|trans : ''))
+%}
+<div
+    {{ attributes.defaults(listener).defaults(poll).defaults({class: 'mb-1 border-b border-dotted pb-1'}) }}
+    role="group"
+    aria-labelledby="category-list-suggested"
+    data-categories-field-target="suggestions"
+    data-status="{{ status }}"
+    data-due="{{ shown is null and not searched ? 'true' : 'false' }}"
+    data-test="category-suggestions"
+>
+    <div class="flex items-center gap-2 px-3 py-1">
+        <p id="category-list-suggested" role="presentation" class="text-xs text-muted-foreground">{{ 'edit.suggestions.title'|trans }}</p>
+        <twig:ui:Badge variant="outline">{{ 'edit.analysis.admin'|trans }}</twig:ui:Badge>
+    </div>
+    {# The height of three lines from the opening of the list: the categories below do not move when the answer comes. #}
+    <div class="{{ shown is null or searched ? 'min-h-24 pointer-coarse:min-h-33' }}">
+        {% if shown %}
+            {% for category in shown %}
+                {{
+                    include(
+                        'feeds/_category_option.html.twig',
+                        {
+                            id: 'category-suggestion-' ~ loop.index,
+                            target: 'suggested',
+                            name: category.name,
+                            isNew: category.isNew
+                        },
+                        with_context: false
+                    )
+                }}
+            {% endfor %}
+        {% elseif shown is not null or failed %}
+            <p role="presentation" class="px-3 py-1.5 text-sm text-muted-foreground" data-test="category-suggestions-message">{{ status }}</p>
+        {% else %}
+            {# The status of the field says it to a screen reader. #}
+            <div aria-hidden="true" class="px-3 py-1.5" data-test="category-suggestions-searching">
+                <p class="text-sm text-muted-foreground">{{ 'edit.suggestions.searching'|trans }}</p>
+                <div class="mt-2 h-0.5 overflow-hidden rounded-full bg-primary/20">
+                    <div class="h-full w-1/4 bg-primary motion-safe:animate-reading motion-reduce:w-full motion-reduce:opacity-50"></div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>

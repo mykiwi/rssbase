@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Article\Analysis;
 
+use App\LanguageModel\LanguageModels;
 use App\Repository\ArticleAnalysisRepository;
 use App\Repository\LanguageModelCallRepository;
 use Psr\Clock\ClockInterface;
@@ -58,7 +59,11 @@ final readonly class AnalyzeArticleHandler
         }
 
         $calledAt = $this->clock->now();
-        $call = $this->models->analyze(AnalysisPrompt::messages($article->title, $article->url, $text));
+        $call = $this->models->ask(
+            AnalysisPrompt::messages($article->title, $article->url, $text),
+            AnalysisPrompt::responseFormat(),
+            AnalysisAnswer::fromArray(...),
+        );
         $this->calls->record($id, $article->feedId, $message, $call, AnalysisPrompt::VERSION, $calledAt);
         $answer = $call->answer;
         if (null === $answer) {

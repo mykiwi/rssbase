@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Article\Analysis;
 
 use App\Entity\Feed;
+use App\LanguageModel\LanguageModels;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;

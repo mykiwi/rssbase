@@ -19,6 +19,7 @@ use App\Subscription\Edit;
 use App\Subscription\Exception\PrivateUnavailable;
 use App\Subscription\LibraryState;
 use App\Subscription\Subscription;
+use App\Subscription\Suggestion\SuggestionAccess;
 use App\Subscription\Visibility;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,6 +37,7 @@ final readonly class EditForm
     public function __construct(
         private Environment $twig,
         private FeedReadingRepository $readings,
+        private SuggestionAccess $suggestions,
     ) {}
 
     /**
@@ -189,7 +191,9 @@ final readonly class EditForm
             $this->twig->render('feeds/edit.html.twig', [
                 'subscription' => $subscription,
                 'form' => $form,
-                'suggestions' => array_values(CategorySpellings::of($subscriptions)),
+                'categories' => CategorySpellings::used($subscriptions),
+                // On the proposal of a merge, the suggestions are those of the subscription that remains.
+                'suggestsFor' => $this->suggestions->feedOf($form['merging'] ?? $subscription),
                 'error' => $error,
                 'confirm' => $confirm,
                 'unavailable' => false,

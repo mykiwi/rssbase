@@ -282,6 +282,17 @@ edit.field.categories_add: Ajouter
 edit.field.categories_hint: '{max} au plus. Décochez une catégorie pour la retirer.'
 edit.field.categories_public: "Abonnement public\u00A0: ses catégories sont lisibles par tout le monde, comme son adresse."
 edit.field.categories_private: "Abonnement privé\u00A0: ses catégories restent privées."
+edit.list.label: Catégories à ajouter
+edit.list.own: Vos catégories
+edit.list.feeds: '{count, plural, one {# flux} other {# flux}}'
+edit.list.create: "Créer «\u202F{name}\u202F»"
+edit.suggestions.title: Suggestions de l’IA
+edit.suggestions.searching: Recherche de suggestions…
+edit.suggestions.none: Aucune suggestion pour ce flux
+edit.suggestions.failed: Suggestions indisponibles pour l’instant
+edit.suggestions.new: Nouvelle
+edit.suggestions.count: '{count, plural, one {# suggestion de l’IA} other {# suggestions de l’IA}}'
+edit.suggestions.hint: Entrer dans ce champ envoie à Google le titre, le site et les derniers titres de ce flux, avec les noms de vos catégories publiques et de celles de cet abonnement.
 edit.field.visibility: Visibilité
 edit.visibility.public: Public
 edit.visibility.public_hint: N’importe qui sur l’Atmosphere peut lire son adresse et ses catégories.

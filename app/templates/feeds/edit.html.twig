@@ -120,19 +120,24 @@
 
                 <fieldset
                     class="flex flex-col gap-2"
-                    aria-describedby="categories-hint"
-                    {{ stimulus_controller('categories-field') }}
+                    aria-describedby="categories-hint{{ suggestsFor ? ' categories-suggestions' }}"
+                    {{
+                        stimulus_controller('categories-field', {
+                            max: constant('App\\Subscription\\Categories::MAX'),
+                            create: 'edit.list.create'|trans({name: '%name%'}),
+                        })
+                    }}
                     data-test="edit-categories"
                 >
                     <legend class="mb-2 text-sm font-medium">{{ 'edit.field.categories'|trans }}</legend>
                     {# A category is a checked box: unchecking it removes the category, with or without JavaScript. #}
-                    <div class="flex flex-wrap gap-1.5 empty:hidden" data-categories-field-target="list">
+                    <div class="flex flex-wrap gap-1.5 empty:hidden" data-categories-field-target="list" data-action="change->categories-field#refresh">
                         {%- for name in form.categories -%}
                             {{ include('feeds/_category_chip.html.twig', {name: name}) }}
                         {%- endfor -%}
                     </div>
                     <template data-categories-field-target="template">{{ include('feeds/_category_chip.html.twig', {name: ''}) }}</template>
-                    <div class="flex gap-2">
+                    <div class="relative flex gap-2">
                         <twig:ui:Input
                             type="text"
                             name="categories[]"
@@ -143,19 +148,24 @@
                             placeholder="{{ 'edit.field.categories_new'|trans }}"
                             class="h-9 min-w-0 flex-1 pointer-coarse:h-11"
                             data-categories-field-target="input"
-                            data-action="keydown.enter->categories-field#add:prevent"
+                            data-action="focus->categories-field#open focus->categories-field#search click->categories-field#open input->categories-field#type keydown->categories-field#navigate blur->categories-field#close"
                             data-test="edit-category-new"
                         />
                         <twig:ui:Button type="button" variant="outline" hidden data-categories-field-target="add" data-action="categories-field#add" class="pointer-coarse:h-11" data-test="edit-category-add">{{ 'edit.field.categories_add'|trans }}</twig:ui:Button>
+                        {{ include('feeds/_category_list.html.twig') }}
                     </div>
+                    {# Without JavaScript, the browser suggests the categories: the controller replaces this list. #}
                     <datalist id="category-suggestions">
-                        {% for suggestion in suggestions %}
-                            <option value="{{ suggestion }}"></option>
+                        {% for category in categories %}
+                            <option value="{{ category.name }}"></option>
                         {% endfor %}
                     </datalist>
                     <p id="categories-hint" class="text-sm text-muted-foreground">{{ 'edit.field.categories_hint'|trans({max: constant('App\\Subscription\\Categories::MAX')}) }}</p>
                     <p id="categories-public" class="text-sm text-muted-foreground group-has-[#visibility-private:checked]:hidden" data-test="categories-public">{{ 'edit.field.categories_public'|trans }}</p>
                     <p id="categories-private" class="hidden text-sm text-muted-foreground group-has-[#visibility-private:checked]:block" data-test="categories-private">{{ 'edit.field.categories_private'|trans }}</p>
+                    {% if suggestsFor %}
+                        <p id="categories-suggestions" class="text-sm text-muted-foreground" data-test="categories-suggestions">{{ 'edit.suggestions.hint'|trans }}</p>
+                    {% endif %}
                 </fieldset>
 
                 <fieldset class="flex flex-col gap-2" data-test="edit-visibility">

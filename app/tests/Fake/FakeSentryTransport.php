@@ -8,6 +8,7 @@ use Sentry\Event;
 use Sentry\EventType;
 use Sentry\Logs\Log;
 use Sentry\Metrics\Types\CounterMetric;
+use Sentry\Metrics\Types\DistributionMetric;
 use Sentry\Metrics\Types\GaugeMetric;
 use Sentry\Metrics\Types\Metric;
 use Sentry\Transport\Result;
@@ -19,6 +20,8 @@ use Sentry\Transport\TransportInterface;
  * entries of the logs and the metrics apart instead of sending them. Its state is static, like the fake network, as
  * the kernel restarts between the requests of a test.
  */
+// A reader for each kind of what the SDK sends.
+// @mago-expect lint:too-many-methods
 final class FakeSentryTransport implements TransportInterface
 {
     /** @var list<Event> */
@@ -90,6 +93,17 @@ final class FakeSentryTransport implements TransportInterface
         return array_sum(array_map(
             static fn(Metric $metric): mixed => $metric->getValue(),
             self::samples(CounterMetric::TYPE, $name, $attributes),
+        ));
+    }
+
+    /**
+     * @return list<mixed> the values of the distribution sent since the last reset, in order
+     */
+    public static function distribution(string $name): array
+    {
+        return array_values(array_map(
+            static fn(Metric $metric): mixed => $metric->getValue(),
+            self::samples(DistributionMetric::TYPE, $name, []),
         ));
     }
 

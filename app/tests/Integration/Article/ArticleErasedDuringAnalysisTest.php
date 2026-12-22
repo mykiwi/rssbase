@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * A feed followed in private only may be erased while the worker of the analyses fetches the page of one of its
+ * A feed followed in private only may be erased while the worker of the language model fetches the page of one of its
  * articles: the analysis stops, and the file of the feed that its write created again goes, unless the feed came back.
  */
 final class ArticleErasedDuringAnalysisTest extends KernelTestCase

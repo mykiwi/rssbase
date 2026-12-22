@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Repository\AccountFeedRepository;
 use App\Subscription\Place;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -50,6 +51,25 @@ class AccountFeed
     #[ORM\Column(options: ['default' => false])]
     private bool $skipsBacklog = false;
 
+    /**
+     * When the search of categories under way started. The three columns of the suggestions are written in SQL only
+     * (App\Repository\AccountFeedSuggestions), and a visit leaves them as they are (AccountFeedRows::write()).
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $categorySearchAt = null;
+
+    /**
+     * The categories that a language model suggests to this account for this feed: for this account only, as they follow
+     * from its own categories. Erased after 30 days.
+     *
+     * @var ?list<string>
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $suggestedCategories = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $categoriesSuggestedAt = null;
+
     public function __construct(Account $account, Feed $feed, ?string $title)
     {
         $this->account = $account;
@@ -65,6 +85,24 @@ class AccountFeed
     public function skipsBacklog(): bool
     {
         return $this->skipsBacklog;
+    }
+
+    public function getCategorySearchAt(): ?\DateTimeImmutable
+    {
+        return $this->categorySearchAt;
+    }
+
+    /**
+     * @return ?list<string>
+     */
+    public function getSuggestedCategories(): ?array
+    {
+        return $this->suggestedCategories;
+    }
+
+    public function getCategoriesSuggestedAt(): ?\DateTimeImmutable
+    {
+        return $this->categoriesSuggestedAt;
     }
 
     public function getAccount(): Account

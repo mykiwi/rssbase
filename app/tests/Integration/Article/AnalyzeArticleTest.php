@@ -7,16 +7,16 @@ namespace App\Tests\Integration\Article;
 use App\Article\Analysis\AnalysisPrompt;
 use App\Article\Analysis\AnalyzeArticle;
 use App\Article\Analysis\AnalyzeArticleHandler;
-use App\Article\Analysis\LanguageModels;
 use App\Article\ArticleBodies;
 use App\AtProto\JsonObject;
+use App\LanguageModel\LanguageModels;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeLanguageModels;
 use App\Tests\Fake\FakeSentryTransport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * A reading queues each new article of a feed whose analysis is on, and the worker of the analyses asks a language
+ * A reading queues each new article of a feed whose analysis is on, and the worker of the model asks a language
  * model what the article is (App\Article\Analysis\). LanguageModelsTest covers the failures of the models.
  */
 final class AnalyzeArticleTest extends KernelTestCase

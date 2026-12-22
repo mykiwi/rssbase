@@ -33,6 +33,25 @@ final class CategorySpellings
     }
 
     /**
+     * @param list<Subscription> $subscriptions
+     *
+     * @return list<CategoryUse> the categories of these subscriptions, in alphabetical order
+     */
+    public static function used(array $subscriptions): array
+    {
+        $feeds = array_count_values(array_merge(...array_map(
+            static fn(Subscription $subscription): array => $subscription->categories->folded(),
+            $subscriptions,
+        )));
+        $used = [];
+        foreach (self::of($subscriptions) as $folded => $name) {
+            $used[] = new CategoryUse($name, $feeds[$folded] ?? 0);
+        }
+
+        return $used;
+    }
+
+    /**
      * The name that an account gives a category: a name that one of its categories has, whatever its case, takes
      * that spelling.
      *

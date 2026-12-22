@@ -15,7 +15,7 @@ http_client:
             headers:
                 User-Agent: '%app.name%'
         # The APIs of the language models (config/packages/ai.yaml), whose addresses the configuration gives. An
-        # answer takes a few seconds: a provider that hangs must not hold the worker of the analyses.
+        # answer takes a few seconds: a provider that hangs must not hold the worker of the model.
         language_model.http_client:
             scope: '^https://'
             timeout: 30

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Article\Analysis;
+namespace App\LanguageModel;
 
 /**
  * A language model answered, but not in the form that RssBase asked for.

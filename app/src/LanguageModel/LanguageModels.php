@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Article\Analysis;
+namespace App\LanguageModel;
 
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformException;
@@ -21,15 +21,17 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientException;
 
 /**
- * The language model that analyzes the articles: Gemma 4 on the Gemini API of Google (config/packages/ai.yaml), free
- * of charge. Its quota limits the input tokens per minute: the limiter "language_models" spaces the requests.
+ * The language model that RssBase asks: Gemma 4 on the Gemini API of Google (config/packages/ai.yaml), free of charge.
+ * Its quota limits the input tokens per minute: the limiter "language_models" spaces the requests of all its uses, the
+ * analyses of the articles (App\Article\Analysis\) and the categories suggested for a feed
+ * (App\Subscription\Suggestion\).
  */
 final readonly class LanguageModels
 {
     public const string MODEL = 'gemma-4-26b-a4b-it';
 
     /**
-     * The JSON of an answer holds two short texts at most.
+     * The JSON of an answer holds a few short texts at most.
      */
     private const int MAX_OUTPUT_TOKENS = 400;
 
@@ -49,9 +51,9 @@ final readonly class LanguageModels
     ) {}
 
     /**
-     * Whether the analyses are on, and the platform has its key: otherwise RssBase queues no analysis. An empty key in
-     * the environment does not turn them off once the key is in the vault: Symfony reads the vault for a variable whose
-     * value is empty. ARTICLE_ANALYSIS=0 does.
+     * Whether the model is on, and the platform has its key: otherwise RssBase asks it nothing. An empty key in the
+     * environment does not turn it off once the key is in the vault: Symfony reads the vault for a variable whose value
+     * is empty. ARTICLE_ANALYSIS=0 does, for every use of the model.
      */
     public function isConfigured(): bool
     {
@@ -61,11 +63,20 @@ final readonly class LanguageModels
     /**
      * Asks the model, and gives the call whether it answered or not: its answer is null when the model gave none in the
      * form asked for.
+     *
+     * @template T of object
+     *
+     * @param array<string, mixed> $responseFormat the JSON schema of the answer, in the option response_format of
+     *                                             Symfony AI
+     * @param \Closure(mixed): T $read reads the decoded JSON of the answer, and throws InvalidAnswer when it is not in
+     *                                 the form asked for
+     *
+     * @return ModelCall<T>
      */
-    public function analyze(MessageBag $messages): ModelCall
+    public function ask(MessageBag $messages, array $responseFormat, \Closure $read): ModelCall
     {
         $options = [
-            'response_format' => AnalysisPrompt::responseFormat(),
+            'response_format' => $responseFormat,
             PlatformOptions::MAX_OUTPUT_TOKENS => self::MAX_OUTPUT_TOKENS,
             'temperature' => 0.2,
             // The answer needs no reasoning: "minimal" turns the thinking of Gemma 4 off.
@@ -82,19 +93,22 @@ final readonly class LanguageModels
         $error = null;
         try {
             $result = $this->gemini->invoke(self::MODEL, $messages, $options);
-            $answer = AnalysisAnswer::fromArray(self::decoded($result));
+            $answer = $read(self::decoded($result));
         } catch (PlatformException|HttpClientException|InvalidAnswer $exception) {
-            // The class of the error only: the message of an API may repeat the article.
-            $this->logger->warning('A language model did not analyze an article.', [
-                'platform' => self::PLATFORM,
-                'model' => self::MODEL,
-                'error' => $exception::class,
-            ]);
-            $error = $exception::class . ': ' . $exception->getMessage();
+            $error = $exception;
         }
 
         $durationMs = (int) ((hrtime(true) - $start) / 1_000_000);
         [$status, $response] = self::received($result);
+        if (null !== $error) {
+            // The class of the error only: the message of an API may repeat what RssBase sent.
+            $this->logger->warning('A language model gave no answer in the form asked for.', [
+                'platform' => self::PLATFORM,
+                'model' => self::MODEL,
+                'error' => $error::class,
+                'status' => $status,
+            ]);
+        }
 
         return new ModelCall(
             self::PLATFORM,
@@ -103,7 +117,7 @@ final readonly class LanguageModels
             $status,
             $response,
             $answer,
-            $error,
+            null === $error ? null : $error::class . ': ' . $error->getMessage(),
             null === $answer || null === $result ? null : self::tokens($result->getMetadata()->get('token_usage')),
             $durationMs,
         );

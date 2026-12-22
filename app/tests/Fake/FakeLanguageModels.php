@@ -8,8 +8,9 @@ use App\AtProto\JsonObject;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * The generateContent method of the Gemini API, as the analyses of the articles call it (App\Article\Analysis\):
- * the client of the language models answers through it in the tests. A test gives the answer of a model; a model
+ * The generateContent method of the Gemini API, as the analyses of the articles (App\Article\Analysis\) and the
+ * suggestions of categories (App\Subscription\Suggestion\) call it: the client of the language models answers through
+ * it in the tests. A test gives the answer of a model; a model
  * without one answers that the article is editorial, with nothing to add. FakeOutages makes an API refuse or not
  * answer, as for any host.
  */

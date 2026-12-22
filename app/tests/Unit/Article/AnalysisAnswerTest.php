@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Article;
 
 use App\Article\Analysis\AnalysisAnswer;
-use App\Article\Analysis\InvalidAnswer;
+use App\LanguageModel\InvalidAnswer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -29,7 +29,8 @@ final readonly class BenchReaders
     /**
      * The reader follows the feeds, 1 in 13 in private, since a date of the last 400 days: the articles since then are
      * unread or read some hours after they came, an article of the last 2 days unread. Some feeds are in categories,
-     * those of index 0 modulo 40 in "aggregator", and the old addresses show under the feeds of index 1, 14, 27...
+     * 64 names in all, those of index 0 modulo 40 in "aggregator", and the old addresses show under the feeds of index
+     * 1, 14, 27...
      *
      * @param array<int, int> $followed by index
      * @param array<int, int> $moved    the old addresses, by index
@@ -144,6 +145,7 @@ final readonly class BenchReaders
             1 === ($index % 7) ? 'news' : null,
             2 === ($index % 5) ? 'tech' : null,
             3 === ($index % 11) ? 'music' : null,
+            0 === ($index % 2) ? 'topic ' . (($index * 7) % 120) : null,
         ]));
     }
 

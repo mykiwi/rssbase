@@ -67,11 +67,11 @@ let
       done
     ) &
 
-    # The worker of the analyses of the articles by a language model: a call takes seconds, and must not delay a
-    # reading. Without the key of a language model, nothing reaches its transport.
+    # The worker of the language model: a call takes seconds, and must not delay a reading. The categories that a reader
+    # waits for pass before the analyses of the articles. Without the key of the model, nothing reaches its transports.
     (
       while :; do
-        php bin/console messenger:consume analyses --time-limit=3600 --no-interaction || sleep 5
+        php bin/console messenger:consume suggestions analyses --time-limit=3600 --no-interaction || sleep 5
       done
     ) &
 

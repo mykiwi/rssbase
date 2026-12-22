@@ -1,0 +1,25 @@
+{#
+    A line of the list of the categories of the screen "Edit": a category of the account with the number of its feeds, a
+    suggestion of the language model, or "Create", whose text the controller writes.
+#}
+{% set suggested = target == 'suggested' %}
+<div
+    id="{{ id }}"
+    role="option"
+    aria-selected="false"
+    {{ target == 'create' ? 'hidden' }}
+    class="flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm hover:bg-accent aria-selected:bg-accent pointer-coarse:min-h-11"
+    data-name="{{ name }}"
+    data-categories-field-target="option {{ target }}"
+    data-test="category-{{ target == 'own' ? 'option' : target }}"
+>
+    {% if suggested %}
+        <svg viewBox="0 0 24 24" class="size-3.5 shrink-0 text-primary" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z"/></svg>
+    {% endif %}
+    <span class="min-w-0 flex-1 truncate">{{ name }}</span>
+    {% if suggested and isNew %}
+        <twig:ui:Badge variant="outline" data-test="category-new">{{ 'edit.suggestions.new'|trans }}</twig:ui:Badge>
+    {% elseif target == 'own' %}
+        <span class="shrink-0 text-xs text-muted-foreground tabular-nums">{{ 'edit.list.feeds'|trans({count: feeds}) }}</span>
+    {% endif %}
+</div>

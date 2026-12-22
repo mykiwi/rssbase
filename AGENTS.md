@@ -26,8 +26,8 @@ Run them from the repository root, through the dev shell:
 
 - `nix develop -c castor install`: installs the application.
 - `nix develop -c castor start`: serves it in the foreground on `http://localhost:8000`, or the next free port, with the worker of Messenger
-  (`messenger:consume async feeds_now scheduler_default feeds imports pages`), the worker of the analyses of the articles
-  (`messenger:consume analyses`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
+  (`messenger:consume async feeds_now scheduler_default feeds imports pages`), the worker of the language model
+  (`messenger:consume suggestions analyses`) and the Mercure hub of FrankenPHP, whose JWT key it draws at each start. When the code changes, it restarts the workers,
   rebuilds the stylesheet and reloads the browser. The worker of Messenger stops after its message when a file of `src/` or `config/` changes, and starts again with the new code, as after a crash. `castor stop` stops it. Browsers refuse a cookie for `localhost`: to stay signed in on both languages, use
   `http://rssbase.localhost:8000` and `http://fr.rssbase.localhost:8000`.
 - `nix develop -c castor qa`: formats, lints and analyzes with Mago, checks with symfony-lsp and the `bin/console lint:*` commands, audits with
@@ -82,7 +82,7 @@ Run them from the repository root, through the dev shell:
   The packages of `vendor/` are links to the download of Composer, a layer of its own that changes only with `composer.lock`, and
   `public/bundles/` a relative link into them: a deploy pushes and pulls the layer of the release alone, about 4 MB.
   Its entrypoint reveals `MERCURE_JWT_SECRET` from the vault for the Mercure hub of Caddy, and runs the two workers of `messenger:consume`, of
-  the feeds and of the analyses, each in a loop next to FrankenPHP.
+  the feeds and of the language model, each in a loop next to FrankenPHP.
   `castor prod:ember` shows its traffic and the threads and workers of FrankenPHP with Ember, from the admin endpoint and the
   `metrics` option of Caddy that the image turns on. The image serves the same metrics on port 9180, which the reverse proxy does not route,
   for the Prometheus of `infra/observability/`.
@@ -103,6 +103,8 @@ Run them from the repository root, through the dev shell:
   The analyses of the articles count in `article.analysis.queued`, `article.analysis`, by `result` (`analyzed`, by `platform`,
   `retried`, `failed`), the distribution `article.analysis.delay` (from the arrival of the article to its analysis, in seconds), all
   three by `origin` (`arrival`, or `catch_up` for the hourly catch-up), and `article.analysis.tokens`, by `platform`.
+  The categories suggested for a feed count in `category.suggestion`, by `result` (`suggested`, `none`, `failed`), the distribution
+  `category.suggestion.delay` (from the request of the page to the answer, in seconds) and `category.suggestion.tokens`.
   The searches of the new address of a failing feed count in `feed.address_search`, by `result` (`found`, `none`), and the
   subscriptions that move or merge to the address found in `feed.address_suggestion.used`.
   Each minute, `App\Metrics\RecordGauges` gives the gauges `account.count` (the accounts that signed in once), `account.connected`
@@ -295,6 +297,18 @@ Run them from the repository root, through the dev shell:
   index without unread articles, as the first reading came before them. A line lives until its feed is written; a
   review left for a day is erased, and the erasure of the forgotten private feeds spares the feeds of the lines that
   wait.
+- The field of the categories of "Edit" opens a list of the page (`categories_field_controller.js`): the categories of the account
+  with the number of their feeds, filtered without case nor accents, then "Create". Without JavaScript, the `<datalist>` of the browser
+  stays. For the accounts of `ADMIN_DIDS` only (`App\Subscription\Suggestion\SuggestionAccess`), the list starts with "AI suggestions"
+  (`App\Twig\Components\SuggestedCategories`): the first entry in the field sends `SuggestCategories` on the transport `suggestions`,
+  which the worker of the language model takes before `analyses`, and the page waits for 30 seconds at most. The request holds the
+  title that the feed announces, the address of its site without its query, its last 20 titles, the categories of the public
+  subscriptions and those of the edited one: never a category that only other private subscriptions have, nor anything that
+  names the account, its title of the feed or the visibility of the subscription (`App\Repository\CategorizedFeeds`). The names
+  of the answer that are valid stay for 30 days in `account_feed.suggested_categories`, for that account alone, and go with the
+  row of the subscription. Each display compares them with the categories that the reader has now
+  (`SuggestedCategory::among`): 3 at most, a new name only when no category of the reader suits the feed, "aggregator" never as a
+  new name. No row of `language_model_call` keeps these calls, as their requests hold categories of the reader.
 - The statistics of a feed, on its first page (`App\Twig\Components\FeedStatistics`), read two tables of counters derived from
   its articles, the same for all its readers: `feed_day`, its articles by day in UTC, and `feed_section`, its articles by
   site and by section of their addresses (`App\Feed\Statistics\ArticleSections`), with the date of the first. The
@@ -389,15 +403,15 @@ Run them from the repository root, through the dev shell:
   text. The analysis of a feed is off by default; `bin/console app:feed:analysis on|off <address>` turns it on or off, and so does the
   button "Analyze this feed" of the screen "Edit", for the accounts of `ADMIN_DIDS` only (`App\Twig\Components\FeedAnalysisSwitch`,
   `App\Controller\FeedAnalysisController`), until the feature of the readers. The analyses are public content of the sites, shared by the readers of the feed, in the table `article_analysis`, and
-  nothing shows them yet. A reading queues each new article of an analyzed feed on the transport `analyses`, which a worker of its own
+  nothing shows them yet. A reading queues each new article of an analyzed feed on the transport `analyses`, which the worker of the language model
   consumes: Gemma 4 (`gemma-4-26b-a4b-it`) answers on the Gemini API of Google, free of charge, a request every 8 seconds at most
   (the limiter `language_models`, under its quota of 16,000 input tokens a minute), without its thinking, with a JSON schema whose answer `App\Article\Analysis\AnalysisAnswer`
-  checks. Without `GEMINI_API_KEY`, a secret of the vault of `app/config/secrets/prod/`, nothing is queued. `ARTICLE_ANALYSIS=0` turns the analyses off: an empty key does not once
+  checks. Without `GEMINI_API_KEY`, a secret of the vault of `app/config/secrets/prod/`, nothing is queued. `ARTICLE_ANALYSIS=0` turns the model off, for the analyses and the suggested categories: an empty key does not once
   the key is in the vault, as Symfony reads the vault for an empty variable. When the feed gives an excerpt of less than 150 words, the page of the article is fetched
   first and kept as its full text. When the model does not answer, the handler queues the article again 1, 4 and 16 minutes later, without an event
   in Sentry, and each hour on the half hour the catch-up queues again the articles of the last 48 hours that have no analysis of the current
   `AnalysisPrompt::VERSION`. The content of the articles of an analyzed feed leaves RssBase for Google, even when the feed is
-  followed in private. Every call to the model, answered or not, keeps a row of `language_model_call`
+  followed in private. Every call for an analysis, answered or not, keeps a row of `language_model_call`
   (`App\Repository\LanguageModelCallRepository`): the request as RssBase asked it (the model, the instructions, the title, the
   address and the text of the article, the options), the HTTP status and the body of the answer (the text of the model, its
   token usage, or the error of the API), the error, the duration in milliseconds, the origin and the attempt. About 10 KB a call,

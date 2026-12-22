@@ -4,7 +4,8 @@
 # scheduler_default is the beat of App\Feed\Refresh\FeedSchedule, which puts the hourly readings in feeds. imports
 # comes after them: an import never delays a reading that a reader waits for. pages comes last: the pages that it
 # reads for the feeds they announce, hundreds when a feed enters the category "aggregator", never delay a reading or
-# an import. A second worker consumes analyses alone.
+# an import. A second worker consumes "suggestions analyses", in that order: both ask the language model, and a reader
+# waits for the suggestions.
 messenger:
     transports:
         # The test of /admin/sentry, which must fail in the worker: a failure ends it, without a retry.
@@ -42,8 +43,16 @@ messenger:
                 queue_name: pages
             retry_strategy:
                 max_retries: 0
-        # The articles that a language model analyzes (App\Article\Analysis\), which a worker of their own consumes: a
-        # call takes seconds, and must not delay a reading. The handler queues an article again when no model answers,
+        # The categories that a language model suggests for a feed (App\Subscription\Suggestion\), while the reader waits
+        # on the screen "Edit": 28 seconds at most, so a failure ends the search.
+        suggestions:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: suggestions
+            retry_strategy:
+                max_retries: 0
+        # The articles that a language model analyzes (App\Article\Analysis\), on the same worker of the model: a call
+        # takes seconds, and must not delay a reading. The handler queues an article again when no model answers,
         # so that the refusals of the free offers send no event to Sentry.
         analyses:
             dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
@@ -62,6 +71,7 @@ messenger:
         App\Article\Full\FetchFullArticle: feeds_now
         App\Subscription\Import\OpenImportLine: imports
         App\Feed\Announced\SearchAnnouncedFeeds: pages
+        App\Subscription\Suggestion\SuggestCategories: suggestions
         App\Article\Analysis\AnalyzeArticle: analyses
         # The test of /admin/sentry, on the transport that the worker takes first.
         App\Admin\FailForSentry: async
@@ -75,6 +85,7 @@ when@test:
             feeds: 'sync://'
             imports: 'sync://'
             pages: 'sync://'
+            suggestions: 'sync://'
             analyses: 'sync://'
             # The test of /admin/sentry fails in the worker, not in the request: the test consumes it.
             sentry_test:

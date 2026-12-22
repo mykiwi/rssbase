@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Article\Analysis\AnalyzeArticle;
-use App\Article\Analysis\ModelCall;
 use App\Entity\LanguageModelCall;
+use App\LanguageModel\ModelCall;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;

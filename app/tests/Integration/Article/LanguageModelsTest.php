@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Article;
 
 use App\Article\Analysis\AnalyzeArticleHandler;
-use App\Article\Analysis\LanguageModels;
+use App\LanguageModel\LanguageModels;
 use App\Repository\ArticleAnalysisRepository;
 use App\Tests\Fake\FakeAtProtoNetwork;
 use App\Tests\Fake\FakeLanguageModels;

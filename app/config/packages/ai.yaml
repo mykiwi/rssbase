@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../schema.json
-# The language model that analyzes the articles of the feeds whose analysis is on (App\Article\Analysis\): Gemma 4 on
-# the Gemini API of Google. Without its key, RssBase queues no analysis. The key is a secret of the vault of
-# config/secrets/prod.
+# The language model that analyzes the articles of the feeds whose analysis is on (App\Article\Analysis\) and suggests
+# categories for a feed (App\Subscription\Suggestion\): Gemma 4 on the Gemini API of Google. Without its key, RssBase
+# asks it nothing. The key is a secret of the vault of config/secrets/prod.
 ai:
     platform:
         gemini:

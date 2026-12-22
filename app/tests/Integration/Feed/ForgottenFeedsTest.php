@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Feed;
 
-use App\Article\Analysis\LanguageModels;
 use App\Article\ArticleBodies;
 use App\AtProto\Identity\Did;
 use App\AtProto\Identity\Handle;
 use App\Feed\FeedAddress;
 use App\Feed\Refresh\ForgottenFeeds;
+use App\LanguageModel\LanguageModels;
 use App\Repository\AccountFeedRepository;
 use App\Repository\AccountRepository;
 use App\Subscription\Copies;
