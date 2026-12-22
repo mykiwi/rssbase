@@ -469,9 +469,11 @@ function slower_tests(string $suite, array $tests): void
     }
 
     $file = context()->workingDirectory . "/var/phpunit/{$suite}.durations.json";
-    /** @var list<array<string, float>> $runs */
     $runs = is_file($file) ? json_decode((string) file_get_contents($file), true) : [];
-    file_put_contents($file, json_encode([...\array_slice($runs, -4), $durations]));
+    // An interrupted run may have left a damaged file: the history starts again, the tests that passed do not fail on it.
+    /** @var list<array<string, float>> $runs */
+    $runs = \is_array($runs) ? array_values(array_filter($runs, is_array(...))) : [];
+    fs()->dumpFile($file, json_encode([...\array_slice($runs, -4), $durations]));
     if (\count($runs) < 3) {
         return;
     }
