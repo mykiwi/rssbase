@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b5f9dae1e039bcf9c8425a4375078d5b",
+    "content-hash": "9ce4b7729cd9f94d541faf2b5e0ed799",
     "packages": [
         {
             "name": "brick/math",
@@ -11058,6 +11058,200 @@
             ],
             "time": "2026-12-02T09:50:32+00:00",
             "published-time": "2026-12-02T09:53:45+00:00"
+        },
+        {
+            "name": "flow-php/phpunit-telemetry-bridge",
+            "version": "0.49.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/flow-php/phpunit-telemetry-bridge.git",
+                "reference": "73dcdf985e46b91241ccf1186ca3407eb9830730"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/flow-php/phpunit-telemetry-bridge/zipball/73dcdf985e46b91241ccf1186ca3407eb9830730",
+                "reference": "73dcdf985e46b91241ccf1186ca3407eb9830730",
+                "shasum": ""
+            },
+            "require": {
+                "flow-php/telemetry": "self.version",
+                "flow-php/telemetry-otlp-bridge": "self.version",
+                "php": "~8.5.0 || ~8.6.0",
+                "phpunit/phpunit": "^11 || ^12 || ^13"
+            },
+            "require-dev": {
+                "google/protobuf": "^4.0 || ^5.0",
+                "grpc/grpc": "^1.74",
+                "open-telemetry/gen-otlp-protobuf": "^1.8"
+            },
+            "suggest": {
+                "ext-grpc": "Required for the gRPC transport",
+                "google/protobuf": "Required for the gRPC transport and for curl transport with protobuf serializer",
+                "open-telemetry/gen-otlp-protobuf": "Generated PHP classes for OTLP protobuf messages (required for gRPC transport)"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Flow\\": [
+                        "src/Flow"
+                    ]
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "PHPUnit extension that exports test suite telemetry to OTLP backends.",
+            "homepage": "https://github.com/flow-php/flow",
+            "keywords": [
+                "Bridge",
+                "flow-php",
+                "opentelemetry",
+                "otel",
+                "phpunit",
+                "telemetry",
+                "testing"
+            ],
+            "support": {
+                "issues": "https://github.com/flow-php/phpunit-telemetry-bridge/issues",
+                "source": "https://github.com/flow-php/phpunit-telemetry-bridge/tree/0.49.1"
+            },
+            "funding": [
+                {
+                    "url": "https://flow-php.com/sponsor",
+                    "type": "custom"
+                }
+            ],
+            "time": "2026-12-03T21:09:50+00:00",
+            "published-time": "2026-12-18T21:41:28+00:00"
+        },
+        {
+            "name": "flow-php/telemetry",
+            "version": "0.49.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/flow-php/telemetry.git",
+                "reference": "cab262c632c0e91995bd0dc4fed565e5109818fe"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/flow-php/telemetry/zipball/cab262c632c0e91995bd0dc4fed565e5109818fe",
+                "reference": "cab262c632c0e91995bd0dc4fed565e5109818fe",
+                "shasum": ""
+            },
+            "require": {
+                "composer-runtime-api": "^2.2",
+                "php": "~8.5.0 || ~8.6.0",
+                "psr/clock": "^1.0",
+                "symfony/polyfill-mbstring": "^1.33"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "src/Flow/Telemetry/DSL/functions.php"
+                ],
+                "psr-4": {
+                    "Flow\\": [
+                        "src/Flow"
+                    ]
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "OpenTelemetry-compatible traces, metrics and logs for PHP.",
+            "keywords": [
+                "Metrics",
+                "php",
+                "telemetry",
+                "tracing"
+            ],
+            "support": {
+                "issues": "https://github.com/flow-php/telemetry/issues",
+                "source": "https://github.com/flow-php/telemetry/tree/0.49.1"
+            },
+            "funding": [
+                {
+                    "url": "https://flow-php.com/sponsor",
+                    "type": "custom"
+                }
+            ],
+            "time": "2026-12-14T18:20:09+00:00",
+            "published-time": "2026-12-18T21:40:29+00:00"
+        },
+        {
+            "name": "flow-php/telemetry-otlp-bridge",
+            "version": "0.49.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/flow-php/telemetry-otlp-bridge.git",
+                "reference": "9aaedf2985b17d9b80cd8efddf3936a7d936cb4f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/flow-php/telemetry-otlp-bridge/zipball/9aaedf2985b17d9b80cd8efddf3936a7d936cb4f",
+                "reference": "9aaedf2985b17d9b80cd8efddf3936a7d936cb4f",
+                "shasum": ""
+            },
+            "require": {
+                "flow-php/telemetry": "self.version",
+                "php": "~8.5.0 || ~8.6.0"
+            },
+            "require-dev": {
+                "ext-curl": "*",
+                "google/protobuf": "^4.0 || ^5.0",
+                "grpc/grpc": "^1.74",
+                "nyholm/psr7": "^1.8",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.0",
+                "symfony/http-client": "^7.4 || ^8.0"
+            },
+            "suggest": {
+                "ext-grpc": "Required for gRPC transport",
+                "google/protobuf": "Required for gRPC transport with binary protobuf encoding"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "src/Flow/Bridge/Telemetry/OTLP/DSL/functions.php"
+                ],
+                "psr-4": {
+                    "Flow\\": [
+                        "src/Flow"
+                    ],
+                    "Opentelemetry\\Proto\\": "src/Opentelemetry/Proto/",
+                    "GPBMetadata\\Opentelemetry\\": "src/GPBMetadata/Opentelemetry/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "OTLP serializers and transports that export Flow Telemetry data.",
+            "homepage": "https://github.com/flow-php/flow",
+            "keywords": [
+                "Metrics",
+                "flow-php",
+                "logging",
+                "observability",
+                "opentelemetry",
+                "otlp",
+                "telemetry",
+                "tracing"
+            ],
+            "support": {
+                "issues": "https://github.com/flow-php/telemetry-otlp-bridge/issues",
+                "source": "https://github.com/flow-php/telemetry-otlp-bridge/tree/0.49.1"
+            },
+            "funding": [
+                {
+                    "url": "https://flow-php.com/sponsor",
+                    "type": "custom"
+                }
+            ],
+            "time": "2026-12-18T20:13:20+00:00",
+            "published-time": "2026-12-18T21:41:26+00:00"
         },
         {
             "name": "igor-php/igor-php",

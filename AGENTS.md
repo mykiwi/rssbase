@@ -38,7 +38,10 @@ Run them from the repository root, through the dev shell:
   survives a reworded or redated commit, and a change of any file drops it. A tree already noted runs nothing, unless
   `--force`. `castor list` shows the single tasks (`qa:phpunit`, `qa:e2e`...).
   The tasks that run tests take `app/var/qa.lock`: a second run waits for the first, as two runs at once share the test databases and
-  fail each other's tests.
+  fail each other's tests. Each suite writes a span for each test, with its duration, its result and the peak and the delta of its
+  memory, to `app/var/phpunit/<suite>.telemetry.jsonl`, OTLP JSON lines that each run empties first (flow-php/phpunit-telemetry-bridge in
+  `phpunit.dist.xml`), for `jq` (`.resourceSpans[].scopeSpans[].spans[]`). No metrics: the extension writes them when the root suite
+  ends, which no worker of paratest reaches.
 - `nix develop -c castor qa:igor`: the audit of Igor alone. The binary `igor` of the dev shell (`infra/packages/igor.nix`) reads the map of the
   services that the bundle of `igor-php/igor-php` writes in `var/cache/dev` when the container compiles: both stay at the same version. Not
   `vendor/bin/igor-php`, which downloads the binary from GitHub with no hash to check. `app/igor.json` leaves out the code of `vendor/`.

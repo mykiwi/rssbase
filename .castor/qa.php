@@ -331,10 +331,28 @@ function default_suite(array $arguments, ?string $coverage = null): int
     exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet']);
     $log = context()->workingDirectory . '/var/phpunit/default.junit.xml';
     [$php, $arguments] = measure($coverage, 'default', $arguments);
-    $exitCode = exit_code(['php', ...$php, 'vendor/bin/paratest', '--testsuite', 'default', '--log-junit', $log, ...$arguments]);
+    $exitCode = exit_code(
+        ['php', ...$php, 'vendor/bin/paratest', '--testsuite', 'default', '--log-junit', $log, ...$arguments],
+        context()->withEnvironment(telemetry('default')),
+    );
     slow_tests($log);
 
     return $exitCode;
+}
+
+/**
+ * The file of the traces and the metrics of a suite, as OTLP JSON lines, for the extension of
+ * flow-php/phpunit-telemetry-bridge (phpunit.dist.xml). The extension appends to it: each run starts from an empty file,
+ * and the tries of the failed browser tests add their lines to the run.
+ *
+ * @return array{FLOW_PHPUNIT_OTEL_ENDPOINT: string}
+ */
+function telemetry(string $suite): array
+{
+    $file = context()->workingDirectory . "/var/phpunit/{$suite}.telemetry.jsonl";
+    fs()->remove($file);
+
+    return ['FLOW_PHPUNIT_OTEL_ENDPOINT' => $file];
 }
 
 /**
@@ -399,6 +417,7 @@ function e2e_suite(array $arguments, ?string $coverage = null): int
         'ARTICLES_DIR' => '%kernel.project_dir%/var/articles_e2e',
         'APP_CACHE_DIR' => 'var/cache/e2e',
         'APP_SHARE_DIR' => 'var/share/e2e',
+        ...telemetry('e2e'),
     ]);
     exit_code(['bin/console', 'cache:warmup', '--env=test', '--quiet'], $context);
 
