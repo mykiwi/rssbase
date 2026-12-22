@@ -379,7 +379,7 @@ function test_reports(string $suite, bool $compareDurations): void
 
 /**
  * The tests of the run of a suite, from the spans of its telemetry file: the duration of each, and the peak of the
- * memory that PHP reserved during it, which the extension resets before each test, and its result.
+ * memory used during it, which the extension resets before each test, and its result.
  *
  * @return array<string, array{duration: float, peak: int, passed: bool}> by the id of the test, Class::method#data set
  */
@@ -417,7 +417,7 @@ function test_runs(string $suite): array
 }
 
 /**
- * The tests that reserved more than half of the memory_limit of phpunit.dist.xml, so that the suite learns it before
+ * The tests that used more than half of the memory_limit of phpunit.dist.xml, so that the suite learns it before
  * one of them dies on it: a warning past 80 %.
  *
  * @param array<string, array{duration: float, peak: int, passed: bool}> $tests
@@ -437,7 +437,7 @@ function memory_report(array $tests): void
     }
 
     arsort($heavy);
-    $title = \sprintf('%d tests reserved more than half of the memory_limit of %d MB:', \count($heavy), $limit >> 20);
+    $title = \sprintf('%d tests used more than half of the memory_limit of %d MB:', \count($heavy), $limit >> 20);
     if (max($heavy) > (0.8 * $limit)) {
         io()->warning($title);
     } else {

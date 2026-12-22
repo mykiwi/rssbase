@@ -41,7 +41,7 @@ Run them from the repository root, through the dev shell:
   fail each other's tests. Each suite writes a span for each test, with its duration, its result and the peak and the delta of its
   memory, to `app/var/phpunit/<suite>.telemetry.jsonl`, OTLP JSON lines that each run empties first (flow-php/phpunit-telemetry-bridge in
   `phpunit.dist.xml`), for `jq` (`.resourceSpans[].scopeSpans[].spans[]`). No metrics: the extension writes them when the root suite
-  ends, which no worker of paratest reaches. After each suite, the QA reports from these spans the tests that reserved more than
+  ends, which no worker of paratest reaches. After each suite, the QA reports from these spans the tests that used more than
   half of the `memory_limit` of `phpunit.dist.xml`, with a warning past 80 %, and those that took twice as long as in the slowest of the
   last five whole runs, kept in `app/var/phpunit/<suite>.durations.json`, the load of the machine set aside: neither fails the QA. The
   `e2e` suite runs its slowest classes first, by the history of PHPUnit, which the CI does not have.

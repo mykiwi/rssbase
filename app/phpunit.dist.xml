@@ -55,16 +55,15 @@
         <bootstrap class="Ergebnis\PHPUnit\SlowTestDetector\Extension"/>
         <!-- A span for each test, with its duration, its memory and its result, as OTLP JSON lines appended to the
              file. castor qa:phpunit and qa:e2e give each suite its own file, emptied at each run
-             (FLOW_PHPUNIT_OTEL_ENDPOINT), and report from it. The memory is the one that PHP reserved, which
-             memory_limit counts. The extension writes what it holds when the root suite ends, which never
-             happens in a worker of paratest: a batch of one span writes each span as it ends. The metrics wait for
-             that end, so only bin/phpunit writes them. -->
+             (FLOW_PHPUNIT_OTEL_ENDPOINT), and report from it. The memory is the one that the test used: PHP keeps
+             reserved what the previous test freed. The extension writes what it holds when the root suite ends,
+             which never happens in a worker of paratest: a batch of one span writes each span as it ends. The
+             metrics wait for that end, so only bin/phpunit writes them. -->
         <bootstrap class="Flow\Bridge\PHPUnit\Telemetry\TelemetryExtension">
             <parameter name="service_name" value="rssbase-tests"/>
             <parameter name="transport" value="stream"/>
             <parameter name="endpoint" value="var/phpunit/telemetry.jsonl"/>
             <parameter name="batch_size" value="1"/>
-            <parameter name="memory_real_usage" value="true"/>
         </bootstrap>
     </extensions>
 </phpunit>
