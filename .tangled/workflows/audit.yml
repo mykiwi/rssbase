@@ -1,12 +1,22 @@
-# Every two hours, audits composer.lock: the advisories depend on the time, not on a commit, so the QA of ci.yml
-# does not look for them. A run that finds nothing takes about a minute of the spindle. castor deps:fix commits the smallest update that fixes them, and the account of RssBase, a
-# collaborator of the repository, pushes it to the branch the run started from: main for the schedule, whose push
-# runs the whole QA of ci.yml, the commit having no note, then the deploy. A run by hand on another branch pushes
-# there, without a pipeline: the test of the push. A failure shows only on the page of the pipelines.
+# Every two hours, audits what no commit changes: the advisories of composer.lock and the releases of the runtime
+# that infra/packages/ builds (PHP, FrankenPHP, and the Caddy and the Mercure that it compiles). They depend on the
+# time, not on a commit, so the QA of ci.yml does not look for them. A run that finds nothing takes about a minute of
+# the spindle. castor deps:fix commits the smallest update that fixes the advisories, castor runtime:update the release
+# of PHP or of FrankenPHP once it builds, and the account of RssBase, a collaborator of the repository, pushes them
+# to the branch the run started from: main for the schedule, whose push runs the whole QA of ci.yml, the commit having
+# no note, then the deploy. One push for a run: a run that pushes a fix leaves the runtime to the next one. A run by
+# hand on another branch pushes there, without a pipeline: the test of the push.
+# Start it for audit.yml alone: a run by hand without a workflow runs ci.yml too, which deploys. A failure shows only
+# on the page of the pipelines.
 #
-# Secret of the repository: RSSBASE_PUSH_SSH_KEY, the private SSH key of the account of RssBase, whose public key
+# A new release of PHP compiles here for about 10 minutes with FrankenPHP, under the 15 minutes of the spindle, and
+# goes to Cachix as it builds: the pipeline of its push downloads it, and a run that the spindle stops pushes
+# nothing and leaves its finished builds to the next one.
+#
+# Secrets of the repository: RSSBASE_PUSH_SSH_KEY, the private SSH key of the account of RssBase, whose public key
 # its PDS publishes, in base64 (base64 -w0 < key). Deleting it turns the push off: a run with an update to push then
-# fails.
+# fails. CACHIX_AUTH_TOKEN, the one of ci.yml, whose QA refuses a push to main without it: castor runtime:update
+# does not run without it either.
 when:
   - event: ["schedule"]
     schedule:
@@ -17,9 +27,11 @@ when:
 engine: microvm
 image: nixos
 
+# cachix watches the builds of castor runtime:update, as in ci.yml.
 dependencies:
   - git
   - openssh
+  - cachix
 
 # The project's build of PHP, from Cachix, and the wrappers that nixpkgs marks for a local build, downloaded, as in
 # ci.yml: building the one of Node.js fetched gcc and binutils first.
@@ -51,9 +63,10 @@ steps:
       set -euo pipefail
 
       # Out of the environment while the updated packages run (plugins of Composer): a compromised version would find
-      # the key there.
+      # them there. The spindle gives every secret of the repository to every step, those of ci.yml too.
       key=${RSSBASE_PUSH_SSH_KEY:-}
-      unset RSSBASE_PUSH_SSH_KEY
+      cachix_token=${CACHIX_AUTH_TOKEN:-}
+      unset RSSBASE_PUSH_SSH_KEY CACHIX_AUTH_TOKEN TS_OAUTH_SECRET RSSBASE_REGISTRY DOKPLOY_URL DOKPLOY_APPLICATION_ID DOKPLOY_API_KEY
       # Every run names the key it received, so that a run with nothing to push shows too that the secret reaches it.
       if [ -n "$key" ]; then
         key_file=$(mktemp)
@@ -64,13 +77,13 @@ steps:
         echo "Push key: none."
       fi
 
-      checked_out=$(git rev-parse HEAD)
-      # The shell of castor deps:fix alone, without the tools of the QA and of the workstation.
-      nix develop .#ci-audit -c castor deps:fix
-
-      # Never the builtin exit: on it, a login shell runs the /etc/bash_logout of the image, which reads a variable that
-      # set -u finds unset, and the step fails even after "Nothing to push".
+      # The commits made since $1, to the branch of the run. The key stays in a file for the push only: the task
+      # after it must not find it.
       push() {
+        if [ "$(git rev-parse HEAD)" = "$1" ]; then
+          echo "Nothing to push."
+          return 0
+        fi
         : "${TANGLED_REF:?start the run on a branch}"
         if [ -z "$key" ]; then
           echo "Add RSSBASE_PUSH_SSH_KEY, the private SSH key of the account of RssBase, to the secrets of the repository." >&2
@@ -78,10 +91,10 @@ steps:
         fi
 
         ssh_dir=$(mktemp -d)
-        trap 'rm -rf "$ssh_dir"' EXIT
         # In base64 on one line: a key pasted as is reached ssh unreadable. The log shows the type and the fingerprint
         # of its public key, to compare with the key that the PDS of the account publishes.
         if ! printf '%s' "$key" | base64 -d > "$ssh_dir/key" 2> /dev/null || ! { chmod 600 "$ssh_dir/key" && ssh-keygen -l -f "$ssh_dir/key"; }; then
+          rm -rf "$ssh_dir"
           echo "RSSBASE_PUSH_SSH_KEY holds no private SSH key in base64: set it to the output of base64 -w0 < key." >&2
           return 1
         fi
@@ -89,12 +102,51 @@ steps:
         # a server that gives another is refused.
         echo "tangled.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII2UShEm/FFPmYZUizaPnIqOJuynoCQpcLhl5PPHd02n" > "$ssh_dir/known_hosts"
 
+        pushed=0
         GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" \
-          git push git@tangled.org:mykiwi.dev/rssbase.io "HEAD:${TANGLED_REF}"
+          git push git@tangled.org:mykiwi.dev/rssbase.io "HEAD:${TANGLED_REF}" || pushed=$?
+        rm -rf "$ssh_dir"
+        return "$pushed"
       }
 
-      if [ "$(git rev-parse HEAD)" = "$checked_out" ]; then
-        echo "Nothing to push."
+      # The shell of the two tasks alone, without the tools of the QA and of the workstation. The token of Cachix goes
+      # to the second one only, which runs no code that an update brings: cachix pushes to the cache each store path
+      # that the task builds, as soon as it is built.
+      runtime() {
+        if [ -z "$cachix_token" ]; then
+          echo "Add CACHIX_AUTH_TOKEN to the secrets of the repository: the pipeline of an update would compile it again." >&2
+          return 1
+        fi
+        CACHIX_AUTH_TOKEN=$cachix_token cachix watch-exec rssbase -- nix develop .#ci-audit -c castor runtime:update
+      }
+
+      failed=""
+
+      # The fix of an advisory first, pushed before the runtime compiles. When the task fails, after its commit too,
+      # nothing of it is pushed, and the checkout goes back to its commit for the next task.
+      checked_out=$(git rev-parse HEAD)
+      if nix develop .#ci-audit -c castor deps:fix; then
+        push "$checked_out" || failed="$failed the push of castor deps:fix,"
       else
-        push
+        failed="$failed castor deps:fix,"
+        git reset --quiet --hard "$checked_out"
+        git clean --quiet --force -d
+      fi
+
+      # One push for a run, so one pipeline of ci.yml: a second one would start next to the first, which would run its
+      # QA while the runtime compiles here, and each would deploy its own commit, the last to end staying in
+      # production. castor runtime:update commits only what it built, and fails after its commits on what it leaves to
+      # a human: they are pushed either way, with the fix whose push failed.
+      if [ -z "$failed" ] && [ "$(git rev-parse HEAD)" != "$checked_out" ]; then
+        echo "The fix is pushed: castor runtime:update waits for the next run."
+      else
+        runtime || failed="$failed castor runtime:update,"
+        push "$checked_out" || failed="$failed the push of castor runtime:update,"
+      fi
+
+      # Never the builtin exit: on it, a login shell runs the /etc/bash_logout of the image, which reads a variable that
+      # set -u finds unset, and the step fails even after "Nothing to push".
+      if [ -n "$failed" ]; then
+        echo "Failed:${failed%,}." >&2
+        false
       fi

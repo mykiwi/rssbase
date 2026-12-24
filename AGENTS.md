@@ -129,7 +129,7 @@ Run them from the repository root, through the dev shell:
   it fetches the target branch and runs `castor qa --coverage-since` with the commit of that branch: the log ends with the changed lines of
   `src/` that no test runs. On a push to `main`, it reads `refs/notes/qa` with git alone first, and enters neither the shell `ci-qa` nor `castor qa` for a tree whose QA passed locally;
   a run started by hand or a pull request never reads the notes. Each step ends its log with its duration, and the QA with the time it took
-  to get the shell `ci-qa`, the dev shell without FrankenPHP, flarectl, the CLI of Tangled, jq, skopeo, cachix and the shortcuts. On each push, the knot prints the command that shows the log of the pipeline in a terminal
+  to get the shell `ci-qa`, the dev shell without sqv, FrankenPHP, flarectl, the CLI of Tangled, jq, skopeo, cachix and the shortcuts. On each push, the knot prints the command that shows the log of the pipeline in a terminal
   (`ssh -t -p 3333 tangled.org <DID> <commit>`).
 - `nix develop -c castor push`: pushes the current branch to tangled, whose CI deploys `main`, then to GitHub, the remotes found by their
   address. It refuses a branch that one of them moved, runs `castor qa` on a clean tree without a note and pushes nothing when it fails, makes
@@ -145,10 +145,28 @@ Run them from the repository root, through the dev shell:
   `config/reference.php` and `config/schema.json`, which the container of `dev` writes again: left to the QA of the CI, they made the
   deploy refuse a changed tree. Composer leaves out by itself the versions that have an advisory: without another allowed version, the task fails and
   commits nothing. The QA of the CI does not audit, as the advisories depend on the day, not on the commit: `.tangled/workflows/audit.yml`
-  runs the task every two hours, and by hand, in the shell `ci-audit` (PHP, Composer and castor), then pushes its commit to the branch of the run with the SSH key of the account of
+  runs the task every two hours, and by hand, in the shell `ci-audit` (PHP, Composer, castor and sqv), then pushes its commit to the branch of the run with the SSH key of the account of
   RssBase, a collaborator of the repository (`RSSBASE_PUSH_SSH_KEY`, a secret of the repository: the private key in base64,
   `base64 -w0 < key`, whose type and fingerprint the log shows). On `main`, that push runs the whole QA of
   `ci.yml` before the deploy. Deleting the secret turns the push off. A failure shows only on the page of the pipelines.
+  Then the same run does the same with `castor runtime:update`.
+- `nix develop -c castor runtime:update`: looks for a release of the runtime that `infra/packages/` builds, newer than its recipes,
+  and commits each update that builds. PHP: the last release of its branch on php.net (`php.nix`: the version, and the hash from the
+  sha256 that php.net gives), once sqv finds on its tarball a good signature of a release manager of the branch, whose fingerprints
+  `.castor/runtime.php` pins (`PHP_RELEASE_MANAGERS`, from `php.net/gpg-keys.php`: another branch has others), and its sources name
+  that release. FrankenPHP: the last
+  release published on GitHub (`frankenphp.nix`: the version, then the hash of the source and the one of the Go modules, each taken
+  from the failure of its download), a patch release only: a minor or a major one fails the task until a human runs it with `--all`
+  and tries the server. Then the task builds the shell `ci-audit` and FrankenPHP: when two updates do not build together, it builds
+  each alone, FrankenPHP first, and keeps the first that builds. It commits each recipe that built in a commit of its own. No test of the QA runs FrankenPHP:
+  the deploy is the first run of a new one. Caddy and Mercure come only with a release of FrankenPHP, at the versions of its
+  `go.mod`: the task compares them with their releases on the proxy of Go, warns of a newer one, and fails once the first release
+  that FrankenPHP lacks is 7 days old. It fails, after its commits, on whatever it leaves to a human: a check without an answer,
+  a release that does not build, a tarball without a signature. `audit.yml` runs it under `cachix watch-exec`, with
+  `CACHIX_AUTH_TOKEN`, in a run that pushed no fix of `castor deps:fix`, as a run pushes once: the run compiles a new PHP and its
+  FrankenPHP for about 10 minutes, under the 15 of the spindle, and the pipeline of its push downloads them. It pushes the commits
+  of the task even when the task fails. Nothing follows the Go that
+  compiles FrankenPHP, the libraries of the dated set of nixpkgs (OpenSSL, curl, SQLite, ICU) nor Ember.
 - `nix develop -c castor ci:timings`: shows how long each step of the last runs of a workflow on `main` took (`--last=20`,
   `--workflow=ci.yml` or `audit.yml`): median, p90 and slowest, by kind of run (push with the QA skipped or run, schedule, by hand,
   failed), with the parts that `castor prod:deploy` times and the paths to the registry. It reads the public API of the spindle of tangled
