@@ -229,6 +229,8 @@ function download_hashes(array $derivations, bool $check): void
         'app.composerVendor' => "{$packages}/app.nix",
         'app.importmapVendor' => "{$packages}/app.nix",
         'playwright-browsers' => "{$packages}/playwright-browsers.json",
+        'frankenphp.src' => "{$packages}/frankenphp.nix",
+        'frankenphp.goModules' => "{$packages}/frankenphp.nix",
     ];
 
     foreach ($derivations as $derivation) {

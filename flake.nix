@@ -11,7 +11,7 @@
 
       pkgs = mv.at "2026-12-01";
       pins = mv.solvePins {
-        # Only the recipe: infra/packages/php.nix builds 8.6.1 from it until the index ships 8.6.1.
+        # Only the recipe: infra/packages/php.nix names the release that it builds.
         php86 = "8.6.0";
         nodejs_26 = "26.14.0";
       };
@@ -102,6 +102,9 @@
             php-dev.packages.composer
             php-dev.packages.castor
           ];
+          # castor runtime:update checks the signature of the tarball of PHP with sqv: 2 MB more to download in the
+          # shell of the audit, where gnupg brings 14.
+          runtime = [ pkgs.sequoia-sqv ];
           # castor qa: app/Makefile, the server of Playwright that npm installs, the linters and the stylesheet
           # besides. The e2e suite runs in the kernel of the tests, without FrankenPHP.
           qa = audit ++ [
@@ -123,6 +126,7 @@
         {
           default = shell (
             qa
+            ++ runtime
             ++ [
               frankenphp
               flarectl
@@ -137,7 +141,7 @@
           # The shells of the CI hold only what their castor task runs, besides the Nix and the Git of the VM:
           # each package of the dev shell that a step never runs is a download of each run.
           ci-qa = shell qa qaEnv;
-          ci-audit = shell audit { };
+          ci-audit = shell (audit ++ runtime) { };
           # castor prod:deploy: the build of the image brings its own tools.
           ci-deploy = shell [
             php-dev.packages.castor

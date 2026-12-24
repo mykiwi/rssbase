@@ -1,8 +1,8 @@
 { php86, icu }:
 
 (php86.override {
-  # PHP 8.6.1, a security release, from the recipe of 8.6.0. Drop these three lines once the multiverse index
-  # ships php86 8.6.1 and flake.nix pins it.
+  # The release of PHP and the hash of its tarball, which castor runtime:update moves to the last release of the
+  # branch, on the recipe of php86 that flake.nix pins: the multiverse index ships a release days after php.net.
   version = "8.6.1";
   phpSrc = null;
   hash = "sha256-hS0O+YWhrslcicaL6cGgn3wNH4fxMFmEwEQdOgmLKAg=";

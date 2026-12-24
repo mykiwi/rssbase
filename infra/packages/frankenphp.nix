@@ -27,6 +27,9 @@ buildGo127Module (finalAttrs: {
   # FrankenPHP ships C code that `go mod tidy` would drop: https://github.com/golang/go/issues/26366
   proxyVendor = true;
   vendorHash = "sha256-cXuJ+SBK8AidJ0yeHt/cVmrYPckM2x0xo/iesAx+vvY=";
+  # The download of the Go modules inherits preBuild, whose php-config made the build of PHP an input of it: castor
+  # runtime:update, which takes the new vendorHash from that download, compiled PHP first on a machine without it.
+  overrideModAttrs = _: _: { preBuild = ""; };
 
   buildInputs = [
     php.unwrapped
