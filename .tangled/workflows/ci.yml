@@ -77,7 +77,7 @@ cache:
 
 steps:
   # castor qa, in its CI mode: it checks the formatting instead of fixing it and checks the download hashes of
-  # infra/packages/. It audits no dependency: audit.yml does, each day.
+  # infra/packages/. It audits no dependency: audit.yml does, every two hours.
   - name: QA
     command: |
       set -euo pipefail

@@ -81,7 +81,7 @@ function all(
     parallel(...$jobs);
 
     // Not in CI, and never a failure: the advisories depend on the day, not on the commit. They neither decide the note
-    // nor stop castor push, and the daily workflow audit.yml updates the packages they name.
+    // nor stop castor push, and the workflow audit.yml, every two hours, updates the packages they name.
     if (null !== $tree && 0 !== security_audit()) {
         io()->warning('composer audit failed: castor deps:fix commits the update of the packages that have advisories.');
     }
